@@ -87,7 +87,7 @@ export function maskSecretValue(value: unknown) {
 
 export function buildTechnicalSettings() {
   const smtpUser = cleanString(process.env.DEFAULT_SMTP_USER || process.env.EMAIL_OS_SMTP_USER)
-  const smtpHost = cleanString(process.env.DEFAULT_SMTP_HOST || process.env.EMAIL_OS_SMTP_HOST || "smtp-auth.menara.ma")
+  const smtpHost = cleanString(process.env.DEFAULT_SMTP_HOST || process.env.EMAIL_OS_SMTP_HOST || "smtp-auth.angelcarehub.ma")
   const smtpPort = cleanString(process.env.DEFAULT_SMTP_PORT || process.env.EMAIL_OS_SMTP_PORT || "587")
 
   return {

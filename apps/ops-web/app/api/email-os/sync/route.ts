@@ -66,7 +66,7 @@ function resolveBridgeIncoming(mailbox: ResolvedEmailOSMailbox) {
   if (forceMenaraPop) {
     return {
       protocol: "pop3" as const,
-      host: "pop.menara.ma",
+      host: mailbox.incoming.host,
       port: 110,
       secure: false
     }

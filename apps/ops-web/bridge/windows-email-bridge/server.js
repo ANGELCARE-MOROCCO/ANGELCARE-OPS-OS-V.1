@@ -2351,7 +2351,7 @@ function getSettings() {
 }
 
 function getDefaultSmtpConfig() {
-  const host = clean(process.env.DEFAULT_SMTP_HOST || process.env.EMAIL_OS_SMTP_HOST || "smtp-auth.menara.ma")
+  const host = clean(process.env.DEFAULT_SMTP_HOST || process.env.EMAIL_OS_SMTP_HOST || "smtp-auth.angelcarehub.ma")
   const port = Number(process.env.DEFAULT_SMTP_PORT || process.env.EMAIL_OS_SMTP_PORT || 587)
   const secure = String(process.env.DEFAULT_SMTP_SECURE || process.env.EMAIL_OS_SMTP_SECURE || "false").toLowerCase() === "true"
   const user = clean(process.env.DEFAULT_SMTP_USER || process.env.EMAIL_OS_SMTP_USER || "")
@@ -3468,14 +3468,15 @@ function classifyStatus(snapshot) {
 
 async function buildNetworkSnapshot() {
   try {
+    const smtpConfig = getDefaultSmtpConfig()
     const [localBridgeHealth, caddyLocalHttp, publicHealth, duckdnsResolved, publicIp, smtpResolved, smtpPort, port80, port443, port3005, lanIp, caddyPreview, caddyValidation, bridgeService, caddyService] = await Promise.all([
       checkHttp(`http://${HOST}:${PORT}/health`, 5000),
       checkHttp("http://127.0.0.1:80/health", 5000),
       checkHttp(`https://${PUBLIC_DOMAIN}/health`, 5000),
       resolveDuckDns(),
       getPublicIp(),
-      resolveHostStatus("smtp-auth.menara.ma", "Menara SMTP"),
-      checkTcp("smtp-auth.menara.ma", 587, 4000),
+      resolveHostStatus(smtpConfig.host, "Menara SMTP"),
+      checkTcp(smtpConfig.host, smtpConfig.port, 4000),
       checkTcp("127.0.0.1", 80, 2000),
       checkTcp("127.0.0.1", 443, 2000),
       checkTcp("127.0.0.1", PORT, 2000),
@@ -3488,7 +3489,6 @@ async function buildNetworkSnapshot() {
 
     const configPreview = caddyPreview.ok ? caddyPreview.preview : ""
 
-    const smtpConfig = getDefaultSmtpConfig()
     let smtpAuth = makeSafeStatusResult({
       ok: false,
       status: "unknown",
@@ -3623,7 +3623,7 @@ async function buildNetworkSnapshot() {
       {
         step: "Menara host resolution",
         status: smtpResolved.ok ? "running" : "failed",
-        message: smtpResolved.ok ? smtpResolved.address : smtpResolved.error || "smtp-auth.menara.ma resolution failed"
+        message: smtpResolved.ok ? smtpResolved.address : smtpResolved.error || `${smtpConfig.host} resolution failed`
       },
       {
         step: "TCP 587 / 80 / 443 / 3005",

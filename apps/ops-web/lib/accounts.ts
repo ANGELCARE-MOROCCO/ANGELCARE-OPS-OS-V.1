@@ -52,7 +52,7 @@ export async function upsertAccountMetadata(input: any) {
     imap_host: process.env.MENARA_IMAP_HOST || 'imap.menara.ma',
     imap_port: Number(process.env.MENARA_IMAP_PORT || 993),
     imap_secure: String(process.env.MENARA_IMAP_SECURE || 'true') === 'true',
-    smtp_host: process.env.MENARA_SMTP_HOST || 'smtp-auth.menara.ma',
+    smtp_host: process.env.MENARA_SMTP_HOST || 'smtp-auth.angelcarehub.ma',
     smtp_port: Number(process.env.MENARA_SMTP_PORT || 587),
     smtp_secure: String(process.env.MENARA_SMTP_SECURE || 'false') === 'true',
     status: input.status || 'needs_credentials',

@@ -767,7 +767,7 @@ export default function EmailOSServerControlCenter() {
     {
       label: "Menara SMTP",
       value: badgeLabel(menaraStatus),
-      hint: "smtp-auth.menara.ma:587",
+      hint: "smtp-auth.angelcarehub.ma:587",
       tone: cardTone(menaraStatus),
       icon: MailCheck
     },
@@ -948,7 +948,7 @@ export default function EmailOSServerControlCenter() {
             <MetricCard label="Bridge public HTTPS" value={badgeLabel(publicHealthStatus)} hint={publicDomain} tone={cardTone(publicHealthStatus)} icon={Globe} />
             <MetricCard label="Service Email Bridge" value={badgeLabel(bridgeServiceStatus)} hint={`Uptime ${formatDuration(bridgeUptime * 1000)}`} tone={cardTone(bridgeServiceStatus)} icon={Server} />
             <MetricCard label="Service Caddy" value={badgeLabel(caddyServiceStatus)} hint="Proxy HTTPS Windows" tone={cardTone(caddyServiceStatus)} icon={ShieldCheck} />
-            <MetricCard label="Menara SMTP" value={badgeLabel(menaraStatus)} hint="smtp-auth.menara.ma:587" tone={cardTone(menaraStatus)} icon={MailCheck} />
+            <MetricCard label="Menara SMTP" value={badgeLabel(menaraStatus)} hint="smtp-auth.angelcarehub.ma:587" tone={cardTone(menaraStatus)} icon={MailCheck} />
             <MetricCard label="DuckDNS" value={badgeLabel(duckdnsStatus)} hint={`${duckdnsIp || "—"} vs ${publicIp || "—"}`} tone={cardTone(duckdnsStatus)} icon={Wifi} />
             <MetricCard label="Dernier email envoyé" value={lastSendSuccess ? formatDate(lastSendSuccess.timestamp || lastSendSuccess.time || lastSendSuccess.created_at) : "Aucun"} hint={lastSendSuccess?.message || "Aucun envoi confirmé"} tone="from-emerald-50 to-white" icon={Mail} />
             <MetricCard label="Dernière erreur" value={lastError ? formatDate(lastError.timestamp || lastError.time || lastError.created_at) : "Aucune"} hint={lastError?.message || "Aucune erreur récente"} tone={cardTone(lastError?.status || lastError?.level || "unknown")} icon={AlertTriangle} />
@@ -974,7 +974,7 @@ export default function EmailOSServerControlCenter() {
                 ["DuckDNS", "angelcare-mailbridge.duckdns.org", "bg-sky-50 text-sky-700"],
                 ["Caddy", ":443", "bg-emerald-50 text-emerald-700"],
                 ["Bridge", "127.0.0.1:3005", "bg-amber-50 text-amber-800"],
-                ["Menara", "smtp-auth.menara.ma:587", "bg-rose-50 text-rose-700"]
+                ["Menara", "smtp-auth.angelcarehub.ma:587", "bg-rose-50 text-rose-700"]
               ].map(([label, value, tone]) => (
                 <div key={label as string} className={`rounded-3xl border border-slate-200 p-4 ${tone}`}>
                   <div className="text-xs font-black uppercase tracking-[0.18em] opacity-70">{label}</div>
@@ -1156,7 +1156,7 @@ export default function EmailOSServerControlCenter() {
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <div className="rounded-[30px] border border-slate-200 bg-white p-5 shadow-[0_16px_48px_rgba(15,23,42,0.05)]">
               <div className="grid gap-4 md:grid-cols-2">
-                <MetricCard label="Host" value={badgeLabel(status?.smtp?.host || "smtp-auth.menara.ma")} hint="Transport SMTP" tone="from-white to-slate-50" icon={Mail} />
+                <MetricCard label="Host" value={badgeLabel(status?.smtp?.host || "smtp-auth.angelcarehub.ma")} hint="Transport SMTP" tone="from-white to-slate-50" icon={Mail} />
                 <MetricCard label="Port" value={badgeLabel(status?.smtp?.port || "587")} hint="Submission TLS STARTTLS" tone="from-white to-slate-50" icon={Database} />
                 <MetricCard label="Auth" value={badgeLabel(status?.smtp?.authStatus || status?.smtp?.status || menaraStatus)} hint="Connexion et authentification" tone={cardTone(status?.smtp?.authStatus || status?.smtp?.status || menaraStatus)} icon={ShieldCheck} />
                 <MetricCard label="Dernier test SMTP" value={status?.smtp?.lastTest ? badgeLabel(status?.smtp?.lastTest.status || status?.smtp?.lastTest.result || "unknown") : "Aucun"} hint={status?.smtp?.lastTest ? formatDate(status?.smtp?.lastTest.timestamp || status?.smtp?.lastTest.time) : "Aucun test récent"} tone={cardTone(status?.smtp?.lastTest?.status || status?.smtp?.lastTest?.result || "unknown")} icon={Bolt} />

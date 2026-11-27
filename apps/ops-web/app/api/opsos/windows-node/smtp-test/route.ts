@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     timestamp: new Date().toISOString(),
     actor: auth.context.operator,
     action: "windows_node_smtp_test",
-    target: "smtp-auth.menara.ma:587",
+    target: `${result.data.host || "smtp-auth.angelcarehub.ma"}:${result.data.port || 587}`,
     result: "ok",
     reason: "Validate SMTP connectivity",
     severity: result.data.status === "failed" ? "high" : "medium",

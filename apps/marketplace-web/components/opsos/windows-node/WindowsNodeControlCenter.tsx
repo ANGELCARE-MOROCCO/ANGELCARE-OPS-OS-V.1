@@ -1386,7 +1386,7 @@ export default function WindowsNodeControlCenter() {
     },
     {
       title: "Menara SMTP",
-      subtitle: smtp ? `${smtp.host}:${smtp.port}` : "smtp-auth.menara.ma:587",
+      subtitle: smtp ? `${smtp.host}:${smtp.port}` : "smtp-auth.angelcarehub.ma:587",
       status: smtp?.authStatus?.status || "unknown",
       detail: smtp?.authStatus?.latencyMs ? `${smtp.authStatus.latencyMs} ms` : "Authentification",
       Icon: MailCheck,

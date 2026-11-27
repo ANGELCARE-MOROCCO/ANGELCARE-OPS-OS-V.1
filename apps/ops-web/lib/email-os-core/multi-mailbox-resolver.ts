@@ -118,7 +118,7 @@ export function listEmailOSMultiMailboxes(): ResolvedEmailOSMailbox[] {
     env("GLOBAL_SMTP_HOST") ||
     env("EMAIL_OS_SMTP_HOST") ||
     env("MENARA_SMTP_HOST") ||
-    "smtp-auth.menara.ma"
+    "smtp-auth.angelcarehub.ma"
 
   const globalSmtpPort = toNumberText(
     env("GLOBAL_SMTP_PORT") || env("EMAIL_OS_SMTP_PORT") || env("MENARA_SMTP_PORT"),
@@ -134,7 +134,7 @@ export function listEmailOSMultiMailboxes(): ResolvedEmailOSMailbox[] {
     env("GLOBAL_POP_HOST") ||
     env("EMAIL_OS_POP_HOST") ||
     env("MENARA_POP_HOST") ||
-    "pop.menara.ma"
+    "pop.angelcarehub.ma"
 
   const globalPopPort = toNumberText(
     env("GLOBAL_POP_PORT") || env("EMAIL_OS_POP_PORT") || env("MENARA_POP_PORT"),
@@ -328,10 +328,10 @@ function buildResolvedMailboxFromDb(
       ""
   ).toLowerCase()
   const mailboxId = normalizeText(credential.mailbox_id || input.mailboxId || "")
-  const smtpHost = provider?.smtp_host || env("GLOBAL_SMTP_HOST") || env("EMAIL_OS_SMTP_HOST") || env("MENARA_SMTP_HOST") || "smtp-auth.menara.ma"
+  const smtpHost = provider?.smtp_host || env("GLOBAL_SMTP_HOST") || env("EMAIL_OS_SMTP_HOST") || env("MENARA_SMTP_HOST") || "smtp-auth.angelcarehub.ma"
   const smtpPort = toNumber(provider?.smtp_port, toNumber(env("GLOBAL_SMTP_PORT") || env("EMAIL_OS_SMTP_PORT") || env("MENARA_SMTP_PORT"), 587))
   const smtpSecure = toBool(provider?.smtp_secure, toBool(env("GLOBAL_SMTP_SECURE") || env("EMAIL_OS_SMTP_SECURE") || env("MENARA_SMTP_SECURE"), false))
-  const imapHost = provider?.imap_host || env("GLOBAL_POP_HOST") || env("EMAIL_OS_POP_HOST") || env("MENARA_POP_HOST") || "pop.menara.ma"
+  const imapHost = provider?.imap_host || env("GLOBAL_POP_HOST") || env("EMAIL_OS_POP_HOST") || env("MENARA_POP_HOST") || "pop.angelcarehub.ma"
   const imapPort = toNumber(provider?.imap_port, toNumber(env("GLOBAL_POP_PORT") || env("EMAIL_OS_POP_PORT") || env("MENARA_POP_PORT"), 110))
   const imapSecure = toBool(provider?.imap_secure, toBool(env("GLOBAL_POP_SECURE") || env("EMAIL_OS_POP_SECURE") || env("MENARA_POP_SECURE"), false))
   const username = normalizeText(credential.username || credential.email_address || email)
@@ -488,7 +488,7 @@ export async function listEmailOSMailboxConfigStatusFromDb() {
     const provider = providerMap.get(normalizeText(credential?.provider_profile_id || ""))
     const emailAddress = normalizeText(credential?.email_address || credential?.username || "")
     const username = normalizeText(credential?.username || emailAddress)
-    const smtpHost = provider?.smtp_host || env("GLOBAL_SMTP_HOST") || env("EMAIL_OS_SMTP_HOST") || env("MENARA_SMTP_HOST") || "smtp-auth.menara.ma"
+    const smtpHost = provider?.smtp_host || env("GLOBAL_SMTP_HOST") || env("EMAIL_OS_SMTP_HOST") || env("MENARA_SMTP_HOST") || "smtp-auth.angelcarehub.ma"
     const smtpPort = toNumber(provider?.smtp_port, toNumber(env("GLOBAL_SMTP_PORT") || env("EMAIL_OS_SMTP_PORT") || env("MENARA_SMTP_PORT"), 587))
     const smtpSecure = toBool(provider?.smtp_secure, toBool(env("GLOBAL_SMTP_SECURE") || env("EMAIL_OS_SMTP_SECURE") || env("MENARA_SMTP_SECURE"), false))
     const providerProfileId = normalizeText(credential?.provider_profile_id || "")

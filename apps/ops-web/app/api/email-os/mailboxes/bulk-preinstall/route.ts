@@ -67,7 +67,7 @@ function normalizeEmail(email: string) {
 export async function POST() {
   try {
     const db = createEmailOSCoreDb()
-    const smtpHost = process.env.GLOBAL_SMTP_HOST || "smtp-auth.menara.ma"
+    const smtpHost = process.env.GLOBAL_SMTP_HOST || "smtp-auth.angelcarehub.ma"
     const smtpPort = Number(process.env.GLOBAL_SMTP_PORT || 587)
     const smtpSecure = String(process.env.GLOBAL_SMTP_SECURE || "false").toLowerCase() === "true"
 
@@ -106,7 +106,7 @@ export async function POST() {
       smtp_host: smtpHost,
       smtp_port: smtpPort,
       smtp_secure: smtpSecure,
-      imap_host: process.env.GLOBAL_POP_HOST || process.env.EMAIL_OS_POP_HOST || "pop.menara.ma",
+      imap_host: process.env.GLOBAL_POP_HOST || process.env.EMAIL_OS_POP_HOST || "pop.angelcarehub.ma",
       imap_port: Number(process.env.GLOBAL_POP_PORT || process.env.EMAIL_OS_POP_PORT || 110),
       imap_secure: String(process.env.GLOBAL_POP_SECURE || process.env.EMAIL_OS_POP_SECURE || "false").toLowerCase() === "true",
       status: "active",

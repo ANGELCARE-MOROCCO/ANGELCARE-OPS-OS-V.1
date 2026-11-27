@@ -426,7 +426,7 @@ async function resolveMailboxes(): Promise<ResolvedEmailOSMailbox[]> {
   return dbRows.length ? dbRows : listEmailOSMultiMailboxes()
 }
 function mailboxPassword(mailbox: ResolvedEmailOSMailbox) { return clean(mailbox.password || mailbox.incoming.pass || mailbox.smtp?.pass || mailbox.credential?.passwordRef || "") }
-function bridgeIncoming(mailbox: ResolvedEmailOSMailbox) { const host = clean(mailbox.incoming.host).toLowerCase(); const menara = host === "pop.menara.ma" || clean(mailbox.provider?.providerKey).toLowerCase().includes("menara"); return { protocol: "pop3" as const, host: menara ? "pop.menara.ma" : mailbox.incoming.host, port: menara ? 110 : mailbox.incoming.port, secure: menara ? false : mailbox.incoming.secure } }
+function bridgeIncoming(mailbox: ResolvedEmailOSMailbox) { const host = clean(mailbox.incoming.host).toLowerCase(); const menara = host === "pop.menara.ma" || clean(mailbox.provider?.providerKey).toLowerCase().includes("menara"); return { protocol: "pop3" as const, host: mailbox.incoming.host, port: menara ? 110 : mailbox.incoming.port, secure: menara ? false : mailbox.incoming.secure } }
 
 export async function getProviderCapabilities(mailboxId: string, operator: string) {
   const mailboxes = await resolveMailboxes()
