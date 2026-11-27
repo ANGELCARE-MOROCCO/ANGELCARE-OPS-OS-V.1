@@ -29,6 +29,8 @@ import {
   X,
 } from "lucide-react"
 import SenderIdentityControlCenter from "@/components/opsos/windows-node/SenderIdentityControlCenter"
+import MailboxCredentialControlCenter from "@/components/opsos/windows-node/MailboxCredentialControlCenter"
+import PublicBrandIdentityPanel from "@/components/opsos/windows-node/PublicBrandIdentityPanel"
 import StorageDataControlCenter from "@/components/opsos/windows-node/StorageDataControlCenter"
 import type {
   MaintenanceModeState,
@@ -108,6 +110,7 @@ const SECTION_TABS = [
   { id: "diagnostics", label: "Diagnostics" },
   { id: "network", label: "Réseau & DNS" },
   { id: "smtp", label: "SMTP & preuve" },
+  { id: "mailbox-credentials", label: "Identifiants des boîtes" },
   { id: "sender-identities", label: "Identités d’expéditeur" },
   { id: "performance", label: "Performances" },
   { id: "storage", label: "Stockage & données" },
@@ -127,7 +130,8 @@ const SECTION_DESCRIPTIONS: Record<SectionId, string> = {
   diagnostics: "Diagnostic guidé de bout en bout avec preuves d’exécution.",
   network: "Connectivité publique, DNS, DuckDNS, Caddy et certificat TLS.",
   smtp: "Authentification Menara et validation par email de preuve.",
-  "sender-identities": "Noms commerciaux externes, preuves Gmail, activation, versions et rollback.",
+  "mailbox-credentials": "Remplacement sécurisé des mots de passe, historique et restauration.",
+  "sender-identities": "Noms commerciaux externes, preuves Gmail, activation, versions, rollback et identité de marque.",
   performance: "Capacité, disponibilité et seuils opérationnels du nœud.",
   storage: "Inventaire, classification et intelligence de stockage en lecture seule.",
   backups: "Protection, historique et préparation à la restauration.",
@@ -2144,8 +2148,13 @@ export default function WindowsNodeControlCenter() {
             </div>
           ) : null}
 
+          {activeSection === "mailbox-credentials" ? (
+            <div id="windows-node-panel-mailbox-credentials" role="tabpanel" aria-labelledby="windows-node-tab-mailbox-credentials"><MailboxCredentialControlCenter /></div>
+          ) : null}
+
           {activeSection === "sender-identities" ? (
             <div id="windows-node-panel-sender-identities" role="tabpanel" aria-labelledby="windows-node-tab-sender-identities">
+              <PublicBrandIdentityPanel />
               <SenderIdentityControlCenter />
             </div>
           ) : null}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createEmailOSCoreDb } from "@/lib/email-os-core/db"
 import { nowIso } from "@/lib/email-os-core/schema"
+import { credentialAdmin,sameOrigin } from "@/app/api/opsos/windows-node/mailbox-credentials/_shared"
 
 const accounts = [
   { email: process.env.SUPPORTS_EMAIL || "supports@angelcarehub.ma", password: process.env.SUPPORTS_PASSWORD || "", name: "Support Inbox", owner: "support" },
@@ -64,8 +65,11 @@ function normalizeEmail(email: string) {
 }
 
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
+    const auth=await credentialAdmin(request)
+    if(!auth.ok)return auth.response
+    if(!sameOrigin(request))return NextResponse.json({ok:false,error:"Origin rejected"},{status:403})
     const db = createEmailOSCoreDb()
     const smtpHost = process.env.GLOBAL_SMTP_HOST || "smtp-auth.angelcarehub.ma"
     const smtpPort = Number(process.env.GLOBAL_SMTP_PORT || 587)
@@ -112,7 +116,7 @@ export async function POST() {
       status: "active",
       created_at: nowIso(),
       updated_at: nowIso()
-    })
+    }, {ignoreDuplicates:true})
 
     const mailboxes = accounts.map((account) => ({
       id: mailboxId(normalizeEmail(account.email)),
@@ -139,10 +143,10 @@ export async function POST() {
       updated_at: nowIso()
     }))
 
-    const { error: mailboxError } = await db.from("email_os_core_mailboxes").upsert(mailboxes)
+    const { error: mailboxError } = await db.from("email_os_core_mailboxes").upsert(mailboxes, {ignoreDuplicates:true})
     if (mailboxError) throw mailboxError
 
-    const { error: credentialError } = await db.from("email_os_core_mailbox_credentials").upsert(credentials)
+    const { error: credentialError } = await db.from("email_os_core_mailbox_credentials").upsert(credentials, {ignoreDuplicates:true})
     if (credentialError) throw credentialError
 
     return NextResponse.json({
@@ -170,7 +174,7 @@ export async function POST() {
     })
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error instanceof Error ? error.message : "Bulk preinstall failed" },
+      { ok: false, error: "Bulk preinstall failed" },
       { status: 500 }
     )
   }

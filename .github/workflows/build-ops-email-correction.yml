@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOURCE_SHA: 4e9e33d0519159a22de16861a885b4698f48a158
+  SOURCE_SHA: ${{ github.sha }}
   RECIPE_SHA: 3a46a7cc65857806f676ea96312320733a0366db
   IMAGE: ghcr.io/angelcare-morocco/angelcare-saas-ops
 
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs
+          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs scripts/windows-node-email-credentials-r1.test.cjs
           node --check apps/ops-web/bridge/windows-email-bridge/server.js
 
       - name: Prepare existing build environment without exposing credentials
@@ -119,6 +119,8 @@ jobs:
           const path = require('node:path');
           const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json', 'utf8'));
           assert(manifest['/api/email-os/sync/route'], 'Compiled OPS email sync route missing');
+          assert(manifest['/api/opsos/windows-node/mailbox-credentials/route'], 'Compiled credential route missing');
+          assert(manifest['/api/opsos/windows-node/public-brand/route'], 'Compiled brand route missing');
           assert(manifest['/api/opsos-control-plane/health/ready/route'], 'Configured readiness route missing from candidate');
           let smtp = false, pop = false, count = 0;
           function scan(dir) {
