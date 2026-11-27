@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SOURCE_SHA: 5cabef776ff5e822bd43813ef8f34e3ce4fd8ac5
+  SOURCE_SHA: 4e9e33d0519159a22de16861a885b4698f48a158
   RECIPE_SHA: 3a46a7cc65857806f676ea96312320733a0366db
   IMAGE: ghcr.io/angelcare-morocco/angelcare-saas-ops
 
@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          node --test scripts/email-host-consistency.test.cjs
+          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs
           node --check apps/ops-web/bridge/windows-email-bridge/server.js
 
       - name: Prepare existing build environment without exposing credentials
@@ -119,6 +119,7 @@ jobs:
           const path = require('node:path');
           const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json', 'utf8'));
           assert(manifest['/api/email-os/sync/route'], 'Compiled OPS email sync route missing');
+          assert(manifest['/api/opsos-control-plane/health/ready/route'], 'Configured readiness route missing from candidate');
           let smtp = false, pop = false, count = 0;
           function scan(dir) {
             for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
@@ -137,6 +138,32 @@ jobs:
           assert(pop, 'Personalized POP3 fallback missing from compiled server');
           assert(!fs.existsSync('.env.production.local'), 'Build secret unexpectedly present in candidate image');
           console.log(`COMPILED_EMAIL_ENDPOINTS=PASS; SERVER_JS_FILES=${count}; BUILD_ENV_ABSENT=PASS`);
+          JS
+
+      - name: Verify candidate readiness HTTP contract with empty credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          CID="$(docker run -d -p 127.0.0.1::3000 -e SUPABASE_SERVICE_ROLE_KEY= -e NEXT_PUBLIC_SUPABASE_URL= "$IMAGE:$SOURCE_SHA")"
+          BODY="$RUNNER_TEMP/ops-readiness-candidate.json"
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true; rm -f "$BODY"' EXIT
+          PORT="$(docker port "$CID" 3000/tcp | head -1 | awk -F: '{print $NF}')"
+          STATUS=000
+          for ATTEMPT in $(seq 1 15); do
+            echo "READINESS_CONTRACT_ATTEMPT=$ATTEMPT/15"
+            STATUS="$(curl -sS --connect-timeout 1 --max-time 2 -o "$BODY" -w '%{http_code}' "http://127.0.0.1:$PORT/api/opsos-control-plane/health/ready" || true)"
+            if [ "$STATUS" = 503 ]; then break; fi
+            sleep 1
+          done
+          test "$STATUS" = 503
+          node - "$BODY" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const result = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(result.service, 'angelcare-saas-ops');
+          assert.equal(result.ok, false);
+          assert.equal(result.checks.configuration.ok, false);
+          console.log('CANDIDATE_READINESS_ROUTE=PASS; MISSING_CONFIG_RETURNS_503=PASS');
           JS
 
       - name: Publish immutable OPS OS image and record digest
