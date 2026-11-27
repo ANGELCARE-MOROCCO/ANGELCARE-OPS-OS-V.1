@@ -1,0 +1,159 @@
+name: Build OPS OS Email Correction Image
+
+on:
+  push:
+    branches: [upgrade/next-angelcare-upgrade]
+    paths: [.github/workflows/build-ops-email-correction.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ops-email-correction-image
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: 5cabef776ff5e822bd43813ef8f34e3ce4fd8ac5
+  RECIPE_SHA: 3a46a7cc65857806f676ea96312320733a0366db
+  IMAGE: ghcr.io/angelcare-morocco/angelcare-saas-ops
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout exact corrected application source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+
+      - name: Retrieve established OPS container recipe
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RECIPE_SHA }}
+          path: recipe
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Dockerfile.coolify
+            /Dockerfile.coolify.dockerignore
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify exact source and email regression tests
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          node --test scripts/email-host-consistency.test.cjs
+          node --check apps/ops-web/bridge/windows-email-bridge/server.js
+
+      - name: Prepare existing build environment without exposing credentials
+        env:
+          BUILD_ENV_B64: ${{ secrets.SAAS_OPS_STAGING_ENV_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$BUILD_ENV_B64" | base64 --decode > "$RUNNER_TEMP/ops-build.env"
+          test -s "$RUNNER_TEMP/ops-build.env"
+          python3 - <<'PY'
+          import os, pathlib, urllib.parse
+          values = {}
+          for line in pathlib.Path(os.environ['RUNNER_TEMP'], 'ops-build.env').read_text().splitlines():
+              line = line.strip()
+              if line.startswith('export '):
+                  line = line[7:]
+              if not line or line.startswith('#') or '=' not in line:
+                  continue
+              key, value = line.split('=', 1)
+              values[key.strip()] = value.strip().strip('\"\'')
+          url = urllib.parse.urlsplit(values.get('NEXT_PUBLIC_SUPABASE_URL', ''))
+          if url.scheme != 'https' or url.hostname != 'angelcare-supabase.duckdns.org':
+              raise SystemExit('BUILD_ENV_ORIGIN_MISMATCH: existing OPS build secret must use the accepted self-hosted Supabase origin; no credentials printed.')
+          if not values.get('NEXT_PUBLIC_SUPABASE_ANON_KEY'):
+              raise SystemExit('BUILD_ENV_ANON_KEY_MISSING: existing OPS build secret is incomplete; no credentials printed.')
+          print('BUILD_ENV_ORIGIN=PASS; BUILD_ENV_ANON_KEY_PRESENT=PASS')
+          PY
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to existing GHCR registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compile exact OPS OS candidate image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./source
+          file: ./recipe/Dockerfile.coolify
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}:${{ env.SOURCE_SHA }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
+            org.opencontainers.image.source=https://github.com/ANGELCARE-MOROCCO/ANGELCARE-OPS-OS-V.1
+          secret-files: |
+            envfile=${{ runner.temp }}/ops-build.env
+          cache-from: type=gha,scope=angelcare-saas-ops
+          cache-to: type=gha,mode=max,scope=angelcare-saas-ops
+
+      - name: Verify compiled email endpoints before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$SOURCE_SHA"
+          docker run --rm --entrypoint node "$IMAGE:$SOURCE_SHA" --check bridge/windows-email-bridge/server.js
+          docker run --rm -i --entrypoint node "$IMAGE:$SOURCE_SHA" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json', 'utf8'));
+          assert(manifest['/api/email-os/sync/route'], 'Compiled OPS email sync route missing');
+          let smtp = false, pop = false, count = 0;
+          function scan(dir) {
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) scan(file);
+              else if (entry.name.endsWith('.js')) {
+                const code = fs.readFileSync(file, 'utf8');
+                smtp ||= code.includes('smtp-auth.angelcarehub.ma');
+                pop ||= code.includes('pop.angelcarehub.ma');
+                count++;
+              }
+            }
+          }
+          scan('.next/server');
+          assert(smtp, 'Personalized SMTP fallback missing from compiled server');
+          assert(pop, 'Personalized POP3 fallback missing from compiled server');
+          assert(!fs.existsSync('.env.production.local'), 'Build secret unexpectedly present in candidate image');
+          console.log(`COMPILED_EMAIL_ENDPOINTS=PASS; SERVER_JS_FILES=${count}; BUILD_ENV_ABSENT=PASS`);
+          JS
+
+      - name: Publish immutable OPS OS image and record digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "$IMAGE:$SOURCE_SHA"
+          docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}'
+          {
+            echo '## OPS OS email correction image'
+            echo "Source: $SOURCE_SHA"
+            echo "Image: $IMAGE:$SOURCE_SHA"
+            docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}'
+            echo 'Built and published only; no Coolify deployment or mailbox operation performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary build environment
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/ops-build.env"
