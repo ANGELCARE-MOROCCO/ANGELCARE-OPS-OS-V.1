@@ -1097,3 +1097,23 @@
   font-size: 10px;
   color: #69819e;
 }
+/* Inspector thumbnails keep the same desktop canvas as the full source preview. */
+.compactPreview iframe {
+  width: 1280px !important;
+  max-width: none !important;
+  height: 1000px;
+  min-height: 0;
+  zoom: 0.2;
+  pointer-events: none;
+  border: 0;
+}
+@media (min-width: 1800px) {
+  .compactPreview iframe {
+    zoom: 0.23;
+  }
+}
+@media (max-width: 1200px) {
+  .compactPreview iframe {
+    zoom: 0.16;
+  }
+}

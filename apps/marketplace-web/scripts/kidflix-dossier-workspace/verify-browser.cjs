@@ -121,6 +121,20 @@ const { chromium } = require(process.env.KIDFLIX_QA_PLAYWRIGHT || "playwright");
           .getByRole("heading", { name: "Découverte", exact: true })
           .isVisible(),
       );
+      const thumbnail = page
+        .getByRole("complementary", { name: "Contexte & dépendances" })
+        .locator("iframe");
+      await thumbnail.waitFor();
+      const canvas = await thumbnail.evaluate((frame) => ({
+        width: frame.clientWidth,
+        painted: frame.getBoundingClientRect().width,
+        available: frame.parentElement.getBoundingClientRect().width,
+      }));
+      assert(canvas.width >= 1200, "Inspector must preserve a desktop canvas");
+      assert(
+        canvas.painted <= canvas.available + 1,
+        "Inspector desktop thumbnail must fit its panel",
+      );
       await page.screenshot({
         path: path.join(__dirname, "evidence/02-experience.png"),
       });
@@ -170,12 +184,10 @@ const { chromium } = require(process.env.KIDFLIX_QA_PLAYWRIGHT || "playwright");
           exact: true,
         })
         .check();
-      const publish = page
-        .locator("dialog>footer")
-        .getByRole("button", {
-          name: "Publier les éditions sélectionnées (3)",
-          exact: true,
-        });
+      const publish = page.locator("dialog>footer").getByRole("button", {
+        name: "Publier les éditions sélectionnées (3)",
+        exact: true,
+      });
       await publish.waitFor();
       await publish.click();
       await page.getByText("Opération enregistrée", { exact: true }).waitFor();
@@ -249,12 +261,10 @@ const { chromium } = require(process.env.KIDFLIX_QA_PLAYWRIGHT || "playwright");
       await page.screenshot({
         path: path.join(__dirname, "evidence/04-verification.png"),
       });
-      const apply = page
-        .locator("dialog>footer")
-        .getByRole("button", {
-          name: "Appliquer la sélection et revérifier (2)",
-          exact: true,
-        });
+      const apply = page.locator("dialog>footer").getByRole("button", {
+        name: "Appliquer la sélection et revérifier (2)",
+        exact: true,
+      });
       await apply.click();
       await gate
         .getByText("Correction enregistrée et revérifiée", { exact: false })
