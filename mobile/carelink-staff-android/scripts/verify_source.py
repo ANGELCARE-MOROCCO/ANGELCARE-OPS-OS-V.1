@@ -42,3 +42,13 @@ assert hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem.read_text())).hexdigest()=='e
 subprocess.run(['openssl','verify','-check_ss_sig','-CAfile',str(pem),str(pem)],check=True,timeout=10)
 print('CARELINK_DOMAIN_SCOPED_TRUST=PASS')
 print('CARELINK_NATIVE_DOMAIN_SOURCE=PASS')
+
+services=[x for x in app.findall('service') if x.attrib.get(ns+'name')=='.CareLinkSyncService']
+assert len(services)==1 and services[0].attrib.get(ns+'exported')=='false' and services[0].attrib.get(ns+'stopWithTask')=='true' and services[0].attrib.get(ns+'foregroundServiceType')=='dataSync'
+assert 'CareLinkLoadingView' in src and 'postVisualStateCallback' in src and 'carelink-native-sync' in src
+assert 'FileProvider.getUriForFile' in src and 'FLAG_GRANT_READ_URI_PERMISSION' in src
+sync=(a/'java/com/angelcare/carelink/staff/CareLinkSyncService.java').read_text()
+assert 'INTERVAL_MINUTES=10' in sync and 'setInstanceFollowRedirects(false)' in sync and 'START_NOT_STICKY' in sync
+assert 'https://ops.angelcarehub.com/api/carelink/mobile' in sync and 'setRequestMethod("GET")' in sync
+assert 'setHostnameVerifier' not in sync and 'setSSLSocketFactory' not in sync
+print('CARELINK_R14_NATIVE_FEATURES=PASS')

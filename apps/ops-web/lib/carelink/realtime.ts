@@ -111,9 +111,12 @@ export function useCareLinkRealtime(initialWorkspace: CareLinkMobileWorkspace | 
       }
     }
 
+    const nativeSync = () => scheduleRefresh('polling')
+    window.addEventListener('carelink-native-sync', nativeSync)
     connect()
 
     return () => {
+      window.removeEventListener('carelink-native-sync', nativeSync)
       mounted = false
       if (refreshTimeout) clearTimeout(refreshTimeout)
       if (intervalId) clearInterval(intervalId)

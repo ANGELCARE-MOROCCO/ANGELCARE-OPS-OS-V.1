@@ -1,4 +1,4 @@
-name: CareLink Staff Android R1.3 — scoped TLS trust
+name: CareLink Staff Android R1.4 — native loading and sync
 on:
   push:
     branches: [feat/carelink-staff-twa-r1]
@@ -50,7 +50,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/feat/carelink-staff-twa-r1' &&
       ((github.event_name == 'workflow_dispatch' && inputs.sign_release) ||
-       (github.event_name == 'push' && github.event.head_commit.message == 'ci(carelink): authorize signed R1.3 scoped trust build'))
+       (github.event_name == 'push' && github.event.head_commit.message == 'ci(carelink): authorize signed R1.4 native experience build'))
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 35
