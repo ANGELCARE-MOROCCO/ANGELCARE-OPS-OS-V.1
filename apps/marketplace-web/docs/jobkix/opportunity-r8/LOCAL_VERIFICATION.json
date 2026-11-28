@@ -5,7 +5,7 @@
   "results": [
     {
       "group": "source_api",
-      "logSha256": "62e281b68ec64eb837c098311204d72f96289a505937d5a9783744c2b1e81832",
+      "logSha256": "216eb7e1ec63f01b9755f1d356b752b3812450de954e23ea7df57a86ab3ae094",
       "tail": [
         "PASS manual scope changes require reviewed evidence tied to the same offer",
         "PASS source refresh preserves reviewed scope only for unchanged source identity",
@@ -16,12 +16,12 @@
         "PASS hirer pathway cannot read candidate bookmark state",
         "PASS duplicate bookmark query parameters fail closed",
         "PASS canonical onboarding differs only at the intended pathway assignment",
-        "JOBKIX_R8_SOURCE_API_CHECKS=20"
+        "JOBKIX_R8_SOURCE_API_CHECKS=21"
       ]
     },
     {
       "group": "postgresql",
-      "logSha256": "718517d40a3a6627ce4a4aba26232fbfbe6188c4a8cc201d13d70fb69090e7b5",
+      "logSha256": "e02e72721ecd0a496c0361323db09f8f490987f3a26d1ca3d913c4cb35d0b0ac",
       "tail": [
         "PASS external projection preserves explicit no, unknown and source observation separately",
         "PASS audit failure rolls back the publication and its receipt",
@@ -32,7 +32,7 @@
         "PASS candidate summary counts beyond one page and saved card reads only its owner application",
         "PASS new onboarding records intent atomically and cannot switch the existing pathway",
         "PASS legacy unassigned accounts are preserved and cannot self-assign a new pathway",
-        "JOBKIX_R8_SQL_CHECKS=20"
+        "JOBKIX_R8_SQL_CHECKS=21"
       ]
     },
     {

@@ -4,7 +4,7 @@
  */
 
 export type FieldMap=Record<string,unknown>;
-export type SourceAuthority={approved?:boolean;enabled?:boolean;archived_at?:string|null;publication_mode?:string;config?:unknown;publishedOccupations?:readonly string[]};
+export type SourceAuthority={approved?:boolean;enabled?:boolean;archived_at?:string|null;publication_mode?:string;config?:unknown;publishedOccupations?:readonly string[];publishedSettings?:readonly string[]};
 export type ExternalCandidate={title?:unknown;company?:unknown;country?:unknown;canonical_url?:unknown;description?:unknown;quality_score?:unknown;last_seen?:unknown;normalized?:unknown};
 
 const object=(x:unknown):FieldMap=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as FieldMap:{};
@@ -51,9 +51,9 @@ export const MANUAL_FIELDS=['settingId','occupationId','workSchedule','contractT
 /** Canonical sixteen child-related settings. Dynamic published occupations are supplied by the server. */
 export const CHILD_SETTINGS=['households','nurseries','preschool','primary-schools','secondary-colleges','international-schools','public-education','pediatrics','maternity-neonatal','therapy-development','hospitality','camps-sports','ngo-child-welfare','school-operations','digital-learning','public-specialist'] as const;
 const BUILTIN_OCCUPATIONS=['nanny','family-assistant','early-childhood-educator','montessori-guide','teacher','teaching-assistant','nurse','pediatrician','therapy-specialist','school-administrator','counselor','driver','cook','activity-leader','learning-designer','safeguarding-officer'];
-export function childSectorEligible(normalized:unknown,canonical:unknown,publishedOccupations:readonly string[]=BUILTIN_OCCUPATIONS):boolean{
+export function childSectorEligible(normalized:unknown,canonical:unknown,publishedOccupations:readonly string[]=BUILTIN_OCCUPATIONS,publishedSettings:readonly string[]=CHILD_SETTINGS):boolean{
  const n=object(normalized),setting=string(n.settingId),occupation=string(n.occupationId);
- if(!CHILD_SETTINGS.some(id=>id===setting)||!publishedOccupations.includes(occupation))return false;
+ if(!CHILD_SETTINGS.some(id=>id===setting)||!publishedSettings.includes(setting)||!publishedOccupations.includes(occupation))return false;
  const overrides=object(n.manualOverrides),review=object(n.nicheReview);
  // Source-mapped classification is evidence. An editorial override needs its own exact-source review.
  if(Object.hasOwn(overrides,'settingId')||Object.hasOwn(overrides,'occupationId'))
@@ -94,7 +94,7 @@ export function publicationAssessment(candidate:ExternalCandidate,source:SourceA
  const n=object(candidate.normalized),reasons:string[]=[];
  if(!source.approved||!source.enabled||source.archived_at)reasons.push('SOURCE_DISABLED_OR_UNAPPROVED');
  if(source.publication_mode!=='full')reasons.push('FULL_REPUBLICATION_RIGHTS_REQUIRED');
- if(!childSectorEligible(n,candidate.canonical_url,source.publishedOccupations))reasons.push('CHILD_SECTOR_EVIDENCE_REQUIRED');
+ if(!childSectorEligible(n,candidate.canonical_url,source.publishedOccupations,source.publishedSettings))reasons.push('CHILD_SECTOR_EVIDENCE_REQUIRED');
  if(string(candidate.title).length<3||string(candidate.company).length<2)reasons.push('IDENTITY_INCOMPLETE');
  if(!/^[A-Z]{2}$/.test(string(candidate.country))||n.countryEvidence!=='source')reasons.push('SOURCE_COUNTRY_REQUIRED');
  if(!publicHttpsUrl(candidate.canonical_url))reasons.push('ORIGINAL_URL_INVALID');

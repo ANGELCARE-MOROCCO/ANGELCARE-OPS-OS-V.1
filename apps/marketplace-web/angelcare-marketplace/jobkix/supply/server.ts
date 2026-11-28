@@ -20,8 +20,8 @@ const seal=(str:string)=>{const iv=randomBytes(12),cipher=createCipheriv('aes-25
 const unseal=(str:string)=>{const [iv,tag,data]=str.split('.');const dec=createDecipheriv('aes-256-gcm',cfgKey(),Buffer.from(iv,'base64'));dec.setAuthTag(Buffer.from(tag,'base64'));return Buffer.concat([dec.update(Buffer.from(data,'base64')),dec.final()]).toString('utf8')};
 
 async function publicationAuthority(db:Awaited<ReturnType<typeof createServiceClient>>,source:Row){
- const rows=await db.from('jobkix_taxonomy').select('key').eq('kind','occupation').eq('status','published');
- await mandatory(rows);return {...source,publishedOccupations:(rows.data||[]).map(row=>String(row.key))};
+ const rows=await db.from('jobkix_taxonomy').select('key,kind').in('kind',['occupation','setting']).eq('status','published');
+ await mandatory(rows);return {...source,publishedOccupations:(rows.data||[]).filter(row=>row.kind==='occupation').map(row=>String(row.key)),publishedSettings:(rows.data||[]).filter(row=>row.kind==='setting').map(row=>String(row.key))};
 }
 
 /** Opt-in publication for strictly verified, explicitly authorized external sources.
