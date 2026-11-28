@@ -9,7 +9,7 @@ import {opportunityText as o} from '../opportunity-copy';
 import s from '../vacancy-pm7.module.css';
 export type VacancyPanelId='overview'|'role'|'fit'|'terms'|'international'|'employer'|'apply';
 export interface VacancyPane{id:VacancyPanelId;label:string;content:ReactNode}
-export function VacancyWorkspace({locale,panels,applyHref,external=false,employerHref,employerName,actions,active,alreadyApplied,applyOpen,requirements,identity}:{locale:Locale;panels:VacancyPane[];applyHref:string;external?:boolean;employerHref:string|null;employerName:string;actions:ReactNode;active:boolean;alreadyApplied:boolean;applyOpen:boolean;requirements?:ReactNode;identity?:ReactNode}){
+export function VacancyWorkspace({locale,panels,applyHref,external=false,employerHref,employerName,actions,active,alreadyApplied,applyOpen,requirements,identity,preview=false}:{locale:Locale;panels:VacancyPane[];applyHref:string;external?:boolean;employerHref:string|null;employerName:string;actions:ReactNode;active:boolean;alreadyApplied:boolean;applyOpen:boolean;requirements?:ReactNode;identity?:ReactNode;preview?:boolean}){
  const router=useRouter(),copy=v7(locale),[selected,setSelected]=useState<VacancyPanelId>('overview');
  const tabRefs=useRef<Array<HTMLButtonElement|null>>([]),lastUrl=useRef('');
  useEffect(()=>{if(applyOpen)setSelected('apply');},[applyOpen]);
@@ -62,7 +62,7 @@ export function VacancyWorkspace({locale,panels,applyHref,external=false,employe
   <aside className={s.sidebar} aria-label={copy.action}>
    <div className={s.sideCard}>
     <h3>{o(locale,'next')}</h3>
-    {active?<button type="button" onClick={startApply} className={s.primary}>{external?o(locale,'externalApply'):alreadyApplied?o(locale,'viewApplication'):o(locale,'nativeApply')}{external?<ArrowUpRight size={16} aria-hidden="true"/>:<ArrowRight size={16} aria-hidden="true"/>}</button>:<div className={s.ended}>{copy.closed}</div>}
+    {active?<button type="button" onClick={startApply} className={s.primary}>{external?o(locale,'externalApply'):alreadyApplied?o(locale,'viewApplication'):o(locale,'nativeApply')}{external?<ArrowUpRight size={16} aria-hidden="true"/>:<ArrowRight size={16} aria-hidden="true"/>}</button>:<div className={s.ended}>{preview?o(locale,'preview'):copy.closed}</div>}
     <div className={s.actionArea} aria-label={copy.saveShare}>{actions}</div>
     {requirements?<div className={s.requirements}>{requirements}</div>:null}
     {!external?<div className={s.consentHint}><FileCheck2 size={14} aria-hidden="true"/>{copy.applicationText}</div>:null}
