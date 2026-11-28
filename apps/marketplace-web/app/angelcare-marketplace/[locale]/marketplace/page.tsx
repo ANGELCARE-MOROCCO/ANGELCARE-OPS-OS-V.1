@@ -1,3 +1,5 @@
+import { staticMetadata } from '@/angelcare-marketplace/localization-intelligence/publisher/policy'
+export async function generateMetadata({params}:{params:Promise<{locale:string}>}){return staticMetadata((await params).locale,"marketplace")}
 import {notFound} from 'next/navigation'
 import {MarketplaceIndex} from '@/angelcare-marketplace/catalog-discovery/components/MarketplaceIndex'
 import {searchDiscovery} from '@/angelcare-marketplace/catalog-discovery/repository'

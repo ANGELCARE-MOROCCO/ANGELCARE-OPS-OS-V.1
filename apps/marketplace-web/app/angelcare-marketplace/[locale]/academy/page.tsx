@@ -1,3 +1,5 @@
+import { staticMetadata } from '@/angelcare-marketplace/localization-intelligence/publisher/policy'
+export async function generateMetadata({params}:{params:Promise<{locale:string}>}){return staticMetadata((await params).locale,"academy")}
 import type { MarketplaceRequestContext } from '@/angelcare-marketplace/domain/types'
 import { listPrograms } from '@/angelcare-marketplace/academy-engine/repository'
 import { getMarketplaceContext } from '@/angelcare-marketplace/auth/context'
