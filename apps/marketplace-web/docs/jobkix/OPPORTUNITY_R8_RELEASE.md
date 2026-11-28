@@ -68,7 +68,7 @@ The dedicated `Verify JOBKIX Opportunity R8` workflow runs actual source/API pol
 
 Local verification groups:
 
-- 21 source/API checks: compensation, tri-state values, seven-language copy, RTL numeric rules, safe URLs, taxonomy/niche parity, rights/freshness, operator mappings and owner-scoped bookmark reads.
+- 22 source/API checks: client-boundary placement, compensation, tri-state values, seven-language copy, RTL numeric rules, safe URLs, taxonomy/niche parity, rights/freshness, operator mappings and owner-scoped bookmark reads.
 - 21 PostgreSQL checks: canonical install/reapply, combined installer/transaction failure, niche gates, exact-source evidence, publication/audit/receipt agreement, withdrawal, aggregate privileges/privacy, owner-only saved application state, counts beyond 24 rows and onboarding pathway preservation.
 - 24 browser checks: card contexts, save synchronization, actual native application receipt, seven detail tabs/hash/keyboard, external application semantics, candidate/employer navigation, source correction/publication/read-only access and the complete R4 state-transition control matrix, stale revision, lost reply recovery, initial-read recovery, edits during readiness refresh, aggregate unavailable state, mobile apply/overflow and Arabic RTL/Latin digits.
 - Existing domain/auth/document/panel/export/routing regression group, strategic-supply R4 group and admin navigation/access group remain separate preservation checks.

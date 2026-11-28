@@ -1,6 +1,6 @@
+'use client';
 import { OperationalMetrics } from './OperationalMetrics';
 import { metricDomain } from './metric-contract';
-'use client';
 import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';

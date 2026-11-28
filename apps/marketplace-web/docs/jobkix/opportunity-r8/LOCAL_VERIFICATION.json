@@ -5,7 +5,7 @@
   "results": [
     {
       "group": "source_api",
-      "logSha256": "216eb7e1ec63f01b9755f1d356b752b3812450de954e23ea7df57a86ab3ae094",
+      "logSha256": "f5edd95b03769bc3fe4183d717962d4887541d6830d2c5682a5d14b4016e42a8",
       "tail": [
         "PASS manual scope changes require reviewed evidence tied to the same offer",
         "PASS source refresh preserves reviewed scope only for unchanged source identity",
@@ -16,7 +16,7 @@
         "PASS hirer pathway cannot read candidate bookmark state",
         "PASS duplicate bookmark query parameters fail closed",
         "PASS canonical onboarding differs only at the intended pathway assignment",
-        "JOBKIX_R8_SOURCE_API_CHECKS=21"
+        "JOBKIX_R8_SOURCE_API_CHECKS=22"
       ]
     },
     {
