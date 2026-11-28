@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
+import { getCurrentAppUser } from '@/lib/auth/session'
 import { createClient } from '@/lib/supabase/server'
 import { attachMessageToAttachment, createAttachmentRecord, deleteAttachment, getAttachments, sendMessage } from '@/lib/connect/connect-repository'
 
@@ -13,7 +13,7 @@ function safeName(name: string) {
 export async function POST(req: Request) {
   let uploadedPath: string | null = null
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const form = await req.formData()
     const conversationId = String(form.get('conversationId') || '').trim()
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
 
 export async function GET(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: { attachments: [] }, attachments: [], error: 'Unauthorized' }, { status: 401 })
     const conversationId = new URL(req.url).searchParams.get('conversationId')
     if (!conversationId) return NextResponse.json({ ok: false, data: { attachments: [] }, attachments: [], error: 'conversationId required' }, { status: 400 })
@@ -92,7 +92,7 @@ export async function GET(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const url = new URL(req.url)
     const attachmentId = url.searchParams.get('attachmentId') || url.searchParams.get('id')
@@ -106,4 +106,3 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, data: null, error: message }, { status })
   }
 }
-

@@ -1,4 +1,4 @@
-name: CareLink Staff Android R1
+name: CareLink Staff Android R1.1 — native domain
 on:
   pull_request:
     branches: [infra/coolify-migration]
@@ -20,9 +20,6 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - run: node --experimental-strip-types --test apps/ops-web/scripts/carelink-staff-origin.test.mjs
       - run: python3 mobile/carelink-staff-android/scripts/verify_source.py
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
@@ -35,13 +32,14 @@ jobs:
         working-directory: mobile/carelink-staff-android
         run: |
           set -euo pipefail
-          gradle --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease
+          gradle --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
           APK=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$APK"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.angelcare.carelink.staff'"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/carelink-manifest.txt"
           grep -F 'CareLinkLauncherActivity' "$RUNNER_TEMP/carelink-manifest.txt"
-          grep -F 'asset_statements' "$RUNNER_TEMP/carelink-manifest.txt"
+          grep -F 'ops.angelcarehub.com' "$RUNNER_TEMP/carelink-manifest.txt"
+          grep -F '/carelink/' "$RUNNER_TEMP/carelink-manifest.txt"
           ! grep -F 'android:debuggable' "$RUNNER_TEMP/carelink-manifest.txt" | grep -F '0xffffffff'
           echo 'CARELINK_UNSIGNED_COMPILE=PASS'
   signed-release:
@@ -90,6 +88,9 @@ jobs:
           expected=$(printf '%s' "$EXPECTED" | tr -d ':\r\n' | tr '[:upper:]' '[:lower:]')
           test "${#expected}" -eq 64 && test "$actual" = "$expected"
           jarsigner -verify "$AAB"
+          keytool -printcert -jarfile "$AAB" > "$RUNNER_TEMP/carelink-aab-cert.txt"
+          aab_actual=$(sed -n 's/^[[:space:]]*SHA256: //p' "$RUNNER_TEMP/carelink-aab-cert.txt" | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$aab_actual" = "$expected"
           mkdir -p dist
           cp "$APK" "dist/carelink-staff-${GITHUB_SHA:0:12}.apk"
           cp "$AAB" "dist/carelink-staff-${GITHUB_SHA:0:12}.aab"
@@ -104,4 +105,3 @@ jobs:
       - name: Remove temporary signing material
         if: always()
         run: rm -f "$RUNNER_TEMP/carelink-staff.p12"
-

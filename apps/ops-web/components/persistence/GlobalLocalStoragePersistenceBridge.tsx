@@ -79,8 +79,6 @@ export default function GlobalLocalStoragePersistenceBridge() {
   }, [count, status])
 
   useEffect(() => {
-    // Keep staff-only offline data out of the global OPS persistence bridge.
-    if (window.location.hostname === 'carelink.angelcarehub.com') return
     if (typeof window === "undefined" || patchedRef.current) return
     patchedRef.current = true
 
@@ -198,4 +196,3 @@ export default function GlobalLocalStoragePersistenceBridge() {
     </div>
   )
 }
-

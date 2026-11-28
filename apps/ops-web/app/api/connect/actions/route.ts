@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
-import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
+import { getCurrentAppUser } from '@/lib/auth/session'
 import { createAction, deleteAction, getActions, updateAction } from '@/lib/connect/connect-repository'
 
 export async function GET() {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: { actions: [] }, actions: [], error: 'Unauthorized' }, { status: 401 })
     const actions = await getActions(user as any)
     return NextResponse.json({ ok: true, data: { actions }, actions, error: null })
@@ -15,7 +15,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     if (!String(body?.title || '').trim()) return NextResponse.json({ ok: false, data: null, error: 'title required' }, { status: 400 })
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     const actionId = String(body.actionId || body.id || '').trim()
@@ -44,7 +44,7 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const url = new URL(req.url)
     const actionId = String(url.searchParams.get('actionId') || '').trim()
@@ -56,4 +56,3 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, data: null, error: message }, { status: message.toLowerCase().includes('cannot') ? 403 : 500 })
   }
 }
-

@@ -44,10 +44,10 @@ function canUseStorage() {
   }
 }
 
-function loadQueue(storageKey: string): CareLinkOfflineQueueItem[] {
+function loadQueue(): CareLinkOfflineQueueItem[] {
   if (!canUseStorage()) return [...memoryQueue]
   try {
-    const raw = window.localStorage.getItem(storageKey)
+    const raw = window.localStorage.getItem(STORAGE_KEY)
     if (!raw) return []
     const data = JSON.parse(raw)
     return Array.isArray(data) ? data as CareLinkOfflineQueueItem[] : []
@@ -56,13 +56,13 @@ function loadQueue(storageKey: string): CareLinkOfflineQueueItem[] {
   }
 }
 
-function saveQueue(queue: CareLinkOfflineQueueItem[], storageKey: string) {
+function saveQueue(queue: CareLinkOfflineQueueItem[]) {
   if (!canUseStorage()) {
     memoryQueue.splice(0, memoryQueue.length, ...queue)
     return
   }
   try {
-    window.localStorage.setItem(storageKey, JSON.stringify(queue))
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(queue))
   } catch {
     memoryQueue.splice(0, memoryQueue.length, ...queue)
   }
@@ -72,17 +72,12 @@ function isOnline() {
   return typeof navigator !== 'undefined' ? navigator.onLine : true
 }
 
-async function performRequest(item: CareLinkOfflineQueueItem, ownerId: string) {
-  if (typeof window !== 'undefined' && window.location.hostname === 'carelink.angelcarehub.com') {
-    if (!ownerId || !/^\/api\/carelink\/(?!ops(?:\/|$)|admin(?:\/|$))[a-zA-Z0-9_/-]+$/.test(item.endpoint)) throw new Error('CareLink action hors périmètre')
-  }
-
+async function performRequest(item: CareLinkOfflineQueueItem) {
   const response = await fetch(item.endpoint, {
     method: item.method,
     headers: {
       'Content-Type': 'application/json',
       'Idempotency-Key': item.idempotencyKey,
-      ...(ownerId ? { 'X-CareLink-Agent-ID': ownerId } : {}),
     },
     body: JSON.stringify({ ...item.payload, idempotencyKey: item.idempotencyKey }),
   })
@@ -93,33 +88,19 @@ async function performRequest(item: CareLinkOfflineQueueItem, ownerId: string) {
   return data
 }
 
-export function useCareLinkOfflineQueue(ownerId = '') {
-  const storageKey = typeof window !== 'undefined' && window.location.hostname === 'carelink.angelcarehub.com' ? STORAGE_KEY + ':agent:' + encodeURIComponent(ownerId) : STORAGE_KEY
-  const [queue, setQueue] = useState<CareLinkOfflineQueueItem[]>([])
-  const [ready, setReady] = useState(false)
-  const syncLock = useRef(false)
-
+export function useCareLinkOfflineQueue() {
+  const [queue, setQueue] = useState<CareLinkOfflineQueueItem[]>(() => loadQueue())
   const [syncing, setSyncing] = useState(false)
   const mountedRef = useRef(false)
   const queueRef = useRef(queue)
 
   useEffect(() => {
-    const initial = loadQueue(storageKey)
-    queueRef.current = initial
-    setQueue(initial)
-    setReady(true)
-  }, [storageKey])
-
-  function persist(next: CareLinkOfflineQueueItem[]) {
-    queueRef.current = next
-    saveQueue(next, storageKey)
-    if (mountedRef.current) setQueue(next)
-  }
+    queueRef.current = queue
+    saveQueue(queue)
+  }, [queue])
 
   const syncQueue = useCallback(async () => {
-    if (!ready || !isOnline() || syncLock.current) return queueRef.current
-    if (storageKey !== STORAGE_KEY && !ownerId) return queueRef.current
-    syncLock.current = true
+    if (!isOnline() || syncing) return queueRef.current
     setSyncing(true)
     const nextQueue = [...queueRef.current]
     let mutated = false
@@ -129,24 +110,23 @@ export function useCareLinkOfflineQueue(ownerId = '') {
       if (item.status === 'synced') continue
       nextQueue[index] = { ...item, status: 'syncing', attempts: item.attempts + 1, updatedAt: now(), error: null }
       mutated = true
-      persist([...nextQueue])
+      if (mountedRef.current) setQueue([...nextQueue])
       try {
-        await performRequest(nextQueue[index], ownerId)
+        await performRequest(nextQueue[index])
         nextQueue[index] = { ...nextQueue[index], status: 'synced', updatedAt: now(), error: null }
         mutated = true
-        persist([...nextQueue])
+        if (mountedRef.current) setQueue([...nextQueue])
       } catch (error) {
         nextQueue[index] = { ...item, status: 'failed', attempts: item.attempts + 1, updatedAt: now(), error: error instanceof Error ? error.message : 'Synchronisation impossible' }
         mutated = true
-        persist([...nextQueue])
+        if (mountedRef.current) setQueue([...nextQueue])
       }
     }
 
-    if (mutated) persist(nextQueue)
-    syncLock.current = false
+    if (mutated) saveQueue(nextQueue)
     setSyncing(false)
     return nextQueue
-  }, [ready, storageKey, ownerId])
+  }, [syncing])
 
   useEffect(() => {
     mountedRef.current = true
@@ -163,7 +143,7 @@ export function useCareLinkOfflineQueue(ownerId = '') {
   }, [syncQueue])
 
   useEffect(() => {
-    if (!ready || !isOnline()) return
+    if (!isOnline()) return
     const handleOnline = () => {
       void syncQueue()
     }
@@ -179,7 +159,7 @@ export function useCareLinkOfflineQueue(ownerId = '') {
       window.removeEventListener('online', handleOnline)
       window.clearInterval(interval)
     }
-  }, [syncQueue, ready])
+  }, [syncQueue])
 
   const dispatch = useCallback(async (input: {
     endpoint: string
@@ -189,7 +169,6 @@ export function useCareLinkOfflineQueue(ownerId = '') {
     label?: string
     idempotencyKey?: string
   }): Promise<CareLinkQueueDispatchResult> => {
-    if (!ready || syncLock.current || (storageKey !== STORAGE_KEY && !ownerId)) return {ok:false, queued:false, error:'Synchronisation en cours ou session non disponible'}
     const item: CareLinkOfflineQueueItem = {
       id: uid(),
       endpoint: input.endpoint,
@@ -207,19 +186,21 @@ export function useCareLinkOfflineQueue(ownerId = '') {
 
     if (isOnline()) {
       try {
-        const data = await performRequest(item, ownerId)
+        const data = await performRequest(item)
         return { ok: true, queued: false, data }
       } catch (error) {
         const nextQueue = [...queueRef.current, item]
-        persist(nextQueue)
+        if (mountedRef.current) setQueue(nextQueue)
+        saveQueue(nextQueue)
         return { ok: true, queued: true, item }
       }
     }
 
     const nextQueue = [...queueRef.current, item]
-    persist(nextQueue)
+    if (mountedRef.current) setQueue(nextQueue)
+    saveQueue(nextQueue)
     return { ok: true, queued: true, item }
-  }, [ready, storageKey, ownerId])
+  }, [])
 
   const pendingCount = useMemo(() => queue.filter((item) => item.status === 'pending' || item.status === 'failed').length, [queue])
   const syncedCount = useMemo(() => queue.filter((item) => item.status === 'synced').length, [queue])
@@ -236,4 +217,3 @@ export function useCareLinkOfflineQueue(ownerId = '') {
     syncQueue,
   }
 }
-

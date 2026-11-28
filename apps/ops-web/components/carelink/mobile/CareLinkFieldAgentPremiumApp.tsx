@@ -640,10 +640,7 @@ function routeMeta(view: CareLinkMobileView, workspace: CareLinkMobileWorkspace 
   return config[view]
 }
 
-export function CareLinkFieldAgentPremiumApp(props: Props) {
-  return <CareLinkFieldAgentPremiumAppSession key={String(props.workspace?.agent?.id || '')} {...props} />
-}
-function CareLinkFieldAgentPremiumAppSession({ records, view = 'home', selectedId, dossier = null, workspace = null }: Props) {
+export function CareLinkFieldAgentPremiumApp({ records, view = 'home', selectedId, dossier = null, workspace = null }: Props) {
   const [localRecords, setLocalRecords] = useState(records)
   const [busy, setBusy] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast>(null)
@@ -651,7 +648,7 @@ function CareLinkFieldAgentPremiumAppSession({ records, view = 'home', selectedI
   const [notificationFeed, setNotificationFeed] = useState(workspace?.notifications || [])
   const [alertFeed, setAlertFeed] = useState(workspace?.alerts || [])
   const [messageFeed, setMessageFeed] = useState(workspace?.messages || [])
-  const { dispatch: dispatchQueue, pendingCount, syncing, isOnline } = useCareLinkOfflineQueue(String(workspace?.agent?.id || ''))
+  const { dispatch: dispatchQueue, pendingCount, syncing, isOnline } = useCareLinkOfflineQueue()
   const { workspace: liveWorkspace } = useCareLinkRealtime(workspace)
   const activeWorkspace = liveWorkspace || workspace
 
@@ -4067,4 +4064,3 @@ function BottomNav({ active }: { active: CareLinkMobileView }) {
     </nav>
   )
 }
-

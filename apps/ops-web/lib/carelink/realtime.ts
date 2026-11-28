@@ -37,15 +37,11 @@ export function useCareLinkRealtime(initialWorkspace: CareLinkMobileWorkspace | 
 
   const refresh = useCallback(async () => {
     const next = await loadWorkspace()
-    if (typeof window !== 'undefined' && window.location.hostname === 'carelink.angelcarehub.com' && String(next?.agent?.id || '') !== String(initialWorkspace?.agent?.id || '')) {
-      window.location.replace('/carelink/login')
-      throw new Error('CareLink session changed')
-    }
     setWorkspace(next)
     setLastSyncedAt(new Date().toISOString())
     setError(null)
     return next
-  }, [initialWorkspace?.agent?.id])
+  }, [])
 
   const tables = useMemo(() => [...REALTIME_TABLES], [])
 
@@ -131,4 +127,3 @@ export function useCareLinkRealtime(initialWorkspace: CareLinkMobileWorkspace | 
 
   return { workspace, connected, source, lastSyncedAt, error, refresh }
 }
-

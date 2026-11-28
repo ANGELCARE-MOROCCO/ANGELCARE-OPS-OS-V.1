@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
-import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
+import { getCurrentAppUser } from '@/lib/auth/session'
 import { createCall } from '@/lib/connect/connect-repository'
 
 export async function POST(req: Request) {
   try {
-    const user = await getCareLinkConnectActor()
+    const user = await getCurrentAppUser()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     const callLog = await createCall(user as any, {
@@ -21,4 +21,3 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, data: null, error: message }, { status: message.toLowerCase().includes('private') || message.toLowerCase().includes('recipient') ? 403 : 500 })
   }
 }
-
