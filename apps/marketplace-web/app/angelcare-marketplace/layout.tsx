@@ -4,11 +4,11 @@ import styles from '@/angelcare-marketplace/design-system/marketplace.module.css
 
 export const metadata: Metadata = {
   title: {
-    default: 'ANGELCARE Marketplace 360',
-    template: '%s · ANGELCARE Marketplace 360',
+    default: 'AngelCare — Childhood ecosystem',
+    template: '%s · AngelCare',
   },
   description:
-    'Fondation gouvernée du Marketplace Kids 360 ANGELCARE : public, SaaS, opérations, Academy, confiance et expansion territoriale.',
+    'Écosystème innovant tout-en-un de l’enfance dès la naissance : familles, professionnels, éducation, services, équipements, formation et solutions B2B.',
 }
 
 export default function AngelCareMarketplaceLayout({ children }: { children: ReactNode }) {

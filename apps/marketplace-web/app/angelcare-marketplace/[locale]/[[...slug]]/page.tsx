@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { staticMetadata,url,isLocale } from '@/angelcare-marketplace/localization-intelligence/publisher/policy'
+import { cmsMetadata } from '@/angelcare-marketplace/localization-intelligence/publisher/repository'
 import { notFound, permanentRedirect } from 'next/navigation'
 
 import { HomepageFlagship } from '@/angelcare-marketplace/homepage-flagship/components/HomepageFlagship'
@@ -18,22 +20,7 @@ const legacyRouteAliases: Record<PublicLocale, Record<string, string>> = {
 
 function canonicalAlias(locale: PublicLocale, slug: string): string | null { return legacyRouteAliases[locale][slug] || null }
 
-export async function generateMetadata({ params }: { params: Promise<{ locale: string; slug?: string[] }> }): Promise<Metadata> {
-  const current = await params
-  if (!locales.has(current.locale)) return {}
-  const locale = current.locale as PublicLocale
-  const slug = publicRoutePath(current.slug)
-  const alias = canonicalAlias(locale, slug)
-  if (alias) return { title: 'ANGELCARE Marketplace', alternates: { canonical: `/angelcare-marketplace/${locale}/${alias}` } }
-  if (slug === 'accueil') {
-    const homepage = await getHomepageExperience({ locale }).catch(() => null)
-    const campaign = homepage?.campaigns[0]
-    if (campaign) return { title: campaign.title, description: campaign.subtitle || undefined, alternates: { canonical: `/angelcare-marketplace/${locale}` } }
-  }
-  const result = await getPublicPage({ locale, slug }).catch(() => null)
-  if (!result) return { title: 'ANGELCARE Marketplace' }
-  return { title: result.page.seo_title || result.page.title, description: result.page.seo_description || result.page.description || undefined, alternates: { canonical: result.page.canonical_url || undefined } }
-}
+export async function generateMetadata({params}:{params:Promise<{locale:string;slug?:string[]}>}):Promise<Metadata>{const current=await params;if(!isLocale(current.locale))return {robots:{index:false,follow:false}};const locale=current.locale,slug=publicRoutePath(current.slug),alias=canonicalAlias(locale,slug);if(alias)return {...staticMetadata(locale,alias),alternates:{canonical:url(locale,alias)}};if(slug==='accueil')return staticMetadata(locale,'');const result=await getPublicPage({locale,slug});if(!result)return {robots:{index:false,follow:true}};return cmsMetadata(locale,slug,{...result.page})}
 
 export default async function Page({ params }: { params: Promise<{ locale: string; slug?: string[] }> }) {
   const current = await params
