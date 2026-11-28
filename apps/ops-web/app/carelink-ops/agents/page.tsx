@@ -63,7 +63,7 @@ function skillsOf(c: Row) {
 
 function statusTone(status: string) {
   const v = status.toLowerCase()
-  if (v.includes('available') || v.includes('active') || v.includes('validated')) {
+  if (['available','active','validated'].includes(v.trim())) {
     return 'border-emerald-200 bg-emerald-50 text-emerald-700'
   }
   if (v.includes('assigned') || v.includes('mission') || v.includes('busy') || v.includes('occupied')) {
@@ -88,7 +88,7 @@ function readinessBand(c: Row) {
   const reliability = reliabilityOf(c)
   const hasPhone = phoneOf(c) !== 'No phone'
   const hasCity = cityOf(c) !== 'Unassigned city'
-  const available = low(statusOf(c)).includes('available') || low(statusOf(c)).includes('active')
+  const available = low(statusOf(c)).includes('available') || low(statusOf(c)) === 'active'
   const certified = bool(c.academy_certified)
 
   let score = reliability
@@ -151,7 +151,7 @@ export default async function CareLinkOpsAgentsPage({
     return true
   })
 
-  const available = all.filter((c) => low(statusOf(c)).includes('available') || low(statusOf(c)).includes('active')).length
+  const available = all.filter((c) => low(statusOf(c)).includes('available') || low(statusOf(c)) === 'active').length
   const assigned = all.filter((c) => low(statusOf(c)).includes('assigned') || low(statusOf(c)).includes('mission') || low(statusOf(c)).includes('busy')).length
   const certified = all.filter((c) => bool(c.academy_certified)).length
   const specialNeeds = all.filter((c) => bool(c.special_needs_capable)).length
@@ -161,7 +161,7 @@ export default async function CareLinkOpsAgentsPage({
     const value = [c.online, c.is_online, c.live_status, c.connection_status, c.presence_status, c.status]
       .map((x) => String(x || '').toLowerCase())
       .join(' ')
-    return value.includes('online') || value.includes('connected') || value.includes('live') || value.includes('active')
+    return [c.online, c.is_online].some(x => x === true) || [c.presence_status, c.connection_status, c.live_status].some(x => ['online','connected'].includes(low(x)))
   }).length
 
   const inMission = all.filter((c) => {
@@ -190,7 +190,7 @@ export default async function CareLinkOpsAgentsPage({
     return {
       city,
       total: items.length,
-      available: items.filter((c) => low(statusOf(c)).includes('available') || low(statusOf(c)).includes('active')).length,
+      available: items.filter((c) => low(statusOf(c)).includes('available') || low(statusOf(c)) === 'active').length,
       risk: items.filter((c) => readinessBand(c).score < 55).length,
     }
   })
@@ -262,7 +262,7 @@ export default async function CareLinkOpsAgentsPage({
             <LiveSignalCard label="Filtered result" value={filtered.length} hint="current view result" tone="blue" />
             <LiveSignalCard label="No phone" value={noPhone} hint="contact missing" tone="rose" pulse={noPhone > 0} />
             <LiveSignalCard label="No zone" value={noZone} hint="coverage missing" tone="amber" pulse={noZone > 0} />
-            <LiveSignalCard label="Live sync" value="ON" hint="CareLink API active" tone="emerald" pulse />
+            <LiveSignalCard label="Mobile sync" value="UNVERIFIED" hint="Check individual agent identity" tone="slate" />
           </div>
 
           <div className="mt-6 grid gap-3 lg:grid-cols-3">

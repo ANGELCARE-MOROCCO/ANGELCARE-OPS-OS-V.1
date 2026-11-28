@@ -20,7 +20,7 @@ async function loadWorkspace() {
   const response = await fetch('/api/carelink/dashboard', { cache: 'no-store', headers: { Accept: 'application/json' } })
   const json = await response.json().catch(() => ({}))
   const payload = json?.data && json.data.records ? json.data : json
-  if (!response.ok || payload?.ok === false) {
+  if (!response.ok || payload?.ok === false || !Array.isArray(payload?.records)) {
     throw new Error(payload?.error || 'Impossible de synchroniser CareLink mobile')
   }
   return (payload?.records ? payload : payload?.data?.records ? payload.data : payload) as CareLinkMobileWorkspace
