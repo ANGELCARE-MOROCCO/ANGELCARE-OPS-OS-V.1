@@ -24,4 +24,21 @@ assert 'addJavascriptInterface' not in src
 assert 'handler.proceed(' not in src
 assert 'CareLinkTlsDiagnostic.describe' in src
 assert 'if (mainLoadFailed || recovering) return;' in src
+import hashlib,ssl,subprocess
+assert app.attrib[ns+'networkSecurityConfig']=='@xml/network_security_config'
+config=ET.parse(a/'res/xml/network_security_config.xml').getroot()
+base=config.findall('base-config')
+assert len(base)==1 and base[0].attrib=={'cleartextTrafficPermitted':'false'}
+assert [x.attrib for x in base[0].findall('trust-anchors/certificates')]==[{'src':'system'}]
+domains=config.findall('domain-config')
+assert len(domains)==1 and domains[0].attrib=={'cleartextTrafficPermitted':'false'}
+assert len(domains[0].findall('domain'))==1
+d=domains[0].find('domain')
+assert d.text=='ops.angelcarehub.com' and d.attrib=={'includeSubdomains':'false'}
+assert [x.attrib for x in domains[0].findall('trust-anchors/certificates')]==[{'src':'system'},{'src':'@raw/isrg_root_ye'}]
+assert not config.findall('.//debug-overrides')
+pem=a/'res/raw/isrg_root_ye.pem'
+assert hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem.read_text())).hexdigest()=='e14ffcad5b0025731006caa43a121a22d8e9700f4fb9cf852f02a708aa5d5666'
+subprocess.run(['openssl','verify','-check_ss_sig','-CAfile',str(pem),str(pem)],check=True,timeout=10)
+print('CARELINK_DOMAIN_SCOPED_TRUST=PASS')
 print('CARELINK_NATIVE_DOMAIN_SOURCE=PASS')

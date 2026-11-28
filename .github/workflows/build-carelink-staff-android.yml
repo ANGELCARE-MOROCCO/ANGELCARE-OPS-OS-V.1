@@ -1,4 +1,4 @@
-name: CareLink Staff Android R1.2 — TLS diagnostics
+name: CareLink Staff Android R1.3 — scoped TLS trust
 on:
   push:
     branches: [feat/carelink-staff-twa-r1]
@@ -50,7 +50,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/feat/carelink-staff-twa-r1' &&
       ((github.event_name == 'workflow_dispatch' && inputs.sign_release) ||
-       (github.event_name == 'push' && github.event.head_commit.message == 'ci(carelink): authorize signed R1.2 TLS diagnostics build'))
+       (github.event_name == 'push' && github.event.head_commit.message == 'ci(carelink): authorize signed R1.3 scoped trust build'))
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -60,6 +60,7 @@ jobs:
         working-directory: mobile/carelink-staff-android
     steps:
       - uses: actions/checkout@v4
+      - run: python3 mobile/carelink-staff-android/scripts/verify_source.py
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
