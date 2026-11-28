@@ -1,5 +1,8 @@
 name: CareLink Staff Android R1.1 — native domain
 on:
+  push:
+    branches: [feat/carelink-staff-twa-r1]
+    paths: ['.github/workflows/build-carelink-staff-android.yml']
   pull_request:
     branches: [infra/coolify-migration]
     paths: ['mobile/carelink-staff-android/**', 'apps/ops-web/**', '.github/workflows/build-carelink-staff-android.yml']
@@ -43,7 +46,11 @@ jobs:
           ! grep -F 'android:debuggable' "$RUNNER_TEMP/carelink-manifest.txt" | grep -F '0xffffffff'
           echo 'CARELINK_UNSIGNED_COMPILE=PASS'
   signed-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.sign_release
+    # Explicit opt-in on the protected release environment; never sign PR events.
+    if: >-
+      github.ref == 'refs/heads/feat/carelink-staff-twa-r1' &&
+      ((github.event_name == 'workflow_dispatch' && inputs.sign_release) ||
+       (github.event_name == 'push' && github.event.head_commit.message == 'ci(carelink): authorize signed R1.1 build'))
     needs: verify
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -68,6 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$STORE_B64" && test -n "$STORE_PASS" && test -n "$EXPECTED"
+          python3 -c 'import json,os; d=json.load(open("../../apps/ops-web/public/.well-known/assetlinks.json")); assert any(x.get("target",{}).get("package_name")=="com.angelcare.carelink.staff" and os.environ["EXPECTED"].strip().upper() in x["target"].get("sha256_cert_fingerprints",[]) for x in d)'
+          echo "CARELINK_SOURCE_ASSOCIATION_MATCH=PASS"
           umask 077
           printf '%s' "$STORE_B64" | base64 --decode > "$RUNNER_TEMP/carelink-staff.p12"
           test -s "$RUNNER_TEMP/carelink-staff.p12"
