@@ -2815,3 +2815,87 @@ fieldset.field > legend {
     flex-wrap: wrap;
   }
 }
+/* Content 360 R7: one full-width, independently scrolling production surface. */
+.workspaceDialog {
+  max-width: 2400px !important;
+  width: calc(100vw - 24px) !important;
+  height: calc(100dvh - 24px);
+  max-height: calc(100dvh - 24px);
+  border-radius: 12px !important;
+}
+.workspaceDialog > .dialogBody {
+  padding: 0;
+  max-height: none;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.workspaceDialog > header {
+  padding: 11px 18px;
+  background: #fff;
+  min-height: 52px;
+}
+.workspaceDialog > footer {
+  min-height: 54px;
+  padding: 9px 16px;
+  font-size: 11px;
+}
+.workspaceDialog .formGrid {
+  gap: 11px 14px;
+}
+.workspaceDialog .sectionTitle {
+  margin: 13px 0 9px;
+}
+.workspaceDialog .notice {
+  padding: 10px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+.workspaceDialog .rowCard {
+  padding: 11px;
+  border-radius: 6px;
+}
+.workspaceDialog .tabs {
+  gap: 5px;
+  margin-bottom: 11px;
+  flex-wrap: wrap;
+}
+.workspaceDialog .tab {
+  padding: 7px 10px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.workspaceDialog .field {
+  gap: 5px;
+}
+.workspaceDialog .field label {
+  font-size: 12px;
+}
+.workspaceDialog .button {
+  border-radius: 5px;
+  padding: 7px 10px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.workspaceDialog .formGrid input,
+.workspaceDialog .formGrid select,
+.workspaceDialog .formGrid textarea {
+  padding: 7px 9px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  .workspaceDialog {
+    width: 100vw !important;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 !important;
+  }
+  .workspaceDialog > footer {
+    padding: 8px;
+    gap: 6px;
+  }
+  .workspaceDialog > footer > small {
+    display: none;
+  }
+}

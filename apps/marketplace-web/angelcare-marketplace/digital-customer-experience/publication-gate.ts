@@ -1,3 +1,7 @@
+import {
+  effectiveCoverAssetId,
+  withLocalizedCoverAssetId,
+} from "./cover-contract";
 import { dossierCapabilityIndex } from "./production-model";
 import { classificationChoices } from "../kidflix/storefront-reference/taxonomy";
 import { DEPTH_COLLECTIONS } from "./experience-depth";
@@ -82,7 +86,14 @@ export function gateControl(record: DceRecord, path: string): GateControl {
       ),
     };
   if (clean === "coverAssetId")
-    return { kind: "media", path: clean, mime: ["image/png"] };
+    return {
+      kind: "media",
+      path: clean,
+      localized: /^locales\.(en|fr|ar)\.coverAssetId$/.test(
+        path.replace(/^data\./, ""),
+      ),
+      mime: ["image/png"],
+    };
   if (
     [
       "storefrontFocus",
@@ -215,6 +226,8 @@ export function gateValue(
 ): Json {
   if (control.path === "topic" || control.path === "audience")
     return record[control.path];
+  if (control.path === "coverAssetId" && control.localized)
+    return effectiveCoverAssetId(record.data, locale) || null;
   let v: unknown = record.data;
   const parts = control.path.split(".");
   if (parts.length === 3) {
@@ -296,6 +309,11 @@ export function setGateValue(
   locale: Locale,
   value: Json,
 ): DceRecord {
+  if (control.path === "coverAssetId" && control.localized)
+    return {
+      ...structuredClone(record),
+      data: withLocalizedCoverAssetId(record.data, locale, text(value) || null),
+    };
   const next = structuredClone(record),
     p = control.path.split(".");
   if (control.path === "topic") next.topic = text(value) || null;

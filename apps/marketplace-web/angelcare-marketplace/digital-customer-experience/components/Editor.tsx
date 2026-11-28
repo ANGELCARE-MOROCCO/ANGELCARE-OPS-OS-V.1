@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import p from "./production.module.css";
 import { BASE } from "../types";
 import { DossierStudio } from "./DossierStudio";
+import { DossierActionContext, type DossierAction } from "./DossierActions";
 import { DossierSource } from "./DossierSource";
 import { MultilingualCoverStudio } from "./MultilingualCoverStudio";
 import { withLocalizedCoverAssetId } from "../cover-contract";
@@ -79,16 +80,19 @@ export function Picker(props: {
   onSelect: (id: string) => void;
   onClose: () => void;
 }) {
-  if (props.type === "media") return <NativeMediaVaultChooser
-    max={1}
-    acceptedMimePrefixes={props.mime || []}
-    onClose={props.onClose}
-    onConfirm={assets => {
-      if (!assets[0]) return;
-      props.onSelect(assets[0].id);
-      props.onClose();
-    }}
-  />;
+  if (props.type === "media")
+    return (
+      <NativeMediaVaultChooser
+        max={1}
+        acceptedMimePrefixes={props.mime || []}
+        onClose={props.onClose}
+        onConfirm={(assets) => {
+          if (!assets[0]) return;
+          props.onSelect(assets[0].id);
+          props.onClose();
+        }}
+      />
+    );
   return <LegacyReferencePicker {...props} />;
 }
 function LegacyReferencePicker({
@@ -503,6 +507,7 @@ export function Editor({
     [loading, setLoading] = useState(Boolean(id)),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
+    [primaryAction, setPrimaryAction] = useState<DossierAction | null>(null),
     [dirty, setDirty] = useState(!id),
     [tab, setTab] = useState(initialTab),
     [lang, setLang] = useState<Locale>(language || locale),
@@ -526,6 +531,9 @@ export function Editor({
   }, [language]);
   const editorTabsId = useId(),
     editorSurface = useRef<HTMLDivElement>(null);
+  const latestDraft = useRef(draft),
+    saveInFlight = useRef(false);
+  latestDraft.current = draft;
   const baseline = useRef<Partial<DceRecord>>(draft),
     saveReceipt = useRef<{ payload: string; id: string } | null>(null),
     recoveryBaseline = useRef<Partial<DceRecord>>({});
@@ -690,12 +698,14 @@ export function Editor({
     }
   }
   function patch(p: Partial<DceRecord>) {
-    setDraft((old) => ({ ...old, ...p }));
+    setDraft((old) => (latestDraft.current = { ...old, ...p }));
     setDirty(true);
     setValidation(null);
   }
   function dataPatch(p: Data) {
-    setDraft((old) => ({ ...old, data: { ...old.data, ...p } }));
+    setDraft(
+      (old) => (latestDraft.current = { ...old, data: { ...old.data, ...p } }),
+    );
     setDirty(true);
     setValidation(null);
   }
@@ -710,6 +720,8 @@ export function Editor({
     if (field === "title" && !draft.title) patch({ title: value });
   }
   async function save() {
+    if (saveInFlight.current) return;
+    saveInFlight.current = true;
     setBusy(true);
     setError("");
     try {
@@ -732,12 +744,31 @@ export function Editor({
         record: r,
         requestId: saveReceipt.current.id,
       });
-      setDraft(result.record);
+      // An import/cover callback may finish while the save is in flight. Preserve
+      // those newer edits above the acknowledged revision instead of erasing them.
+      const newer = latestDraft.current !== draft;
+      const retained = newer
+        ? reconcileDraft(draft, latestDraft.current, result.record).record
+        : result.record;
+      latestDraft.current = retained;
+      setDraft(retained);
       baseline.current = structuredClone(result.record);
       saveReceipt.current = null;
-      setDirty(false);
-      sessionStorage.removeItem(storageKey);
-      void serverDraft.discard();
+      setDirty(newer);
+      if (newer)
+        sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            version: 2,
+            record: retained,
+            baseline: result.record,
+            savedAt: new Date().toISOString(),
+          }),
+        );
+      else {
+        sessionStorage.removeItem(storageKey);
+        void serverDraft.discard();
+      }
       setRestoreDraft(null);
       notify(
         tr(
@@ -750,7 +781,6 @@ export function Editor({
         ),
       );
       onSaved?.(result.record);
-      await refresh();
       return result.record as DceRecord;
     } catch (e) {
       setError((e as Error).message);
@@ -764,6 +794,7 @@ export function Editor({
           setChoices({});
         } catch {}
     } finally {
+      saveInFlight.current = false;
       setBusy(false);
     }
   }
@@ -774,37 +805,9 @@ export function Editor({
     setValidation(null);
     setRestoreDraft(null);
     sessionStorage.removeItem(storageKey);
+    onSaved?.(record);
   }
-  // HTML imports and metadata edits are saved once idle; permission, revision and receipts remain native.
-  useEffect(() => {
-    if (
-      !dirty ||
-      busy ||
-      loading ||
-      readOnly ||
-      onPrepared ||
-      remote ||
-      restoreDraft ||
-      error ||
-      !isHtmlDelivery(d, lang)
-    )
-      return;
-    const timer = setTimeout(() => {
-      void save();
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [
-    draft,
-    dirty,
-    busy,
-    loading,
-    readOnly,
-    onPrepared,
-    remote,
-    restoreDraft,
-    error,
-    lang,
-  ]);
+  // Local/server recovery remains automatic; publishing edits are saved together explicitly.
   async function act(action: string, extra: Data = {}) {
     if (dirty) {
       setError(
@@ -1210,13 +1213,18 @@ export function Editor({
     <Dialog
       workspace
       title={
-        <span>
-          {draft.title ||
-            tr(
-              message("New dossier", "Nouveau dossier", "ملف جديد"),
-              locale,
-            )}{" "}
-          {draft.id && <Badge>r{draft.revision}</Badge>}
+        <span className={w.modalIdentity}>
+          <b className={w.brand}>
+            KidFlix <span>· Content 360</span>
+          </b>
+          <span>
+            {draft.title ||
+              tr(
+                message("New dossier", "Nouveau dossier", "ملف جديد"),
+                locale,
+              )}{" "}
+            {draft.id && <Badge>r{draft.revision}</Badge>}
+          </span>
         </span>
       }
       onClose={requestClose}
@@ -1262,10 +1270,22 @@ export function Editor({
           <Button
             kind="primary"
             icon={busy ? "LoaderCircle" : "Save"}
-            disabled={readOnly || busy || loading}
-            onClick={save}
+            disabled={
+              primaryAction && !dirty
+                ? primaryAction.disabled || busy || loading
+                : readOnly || busy || loading || !dirty
+            }
+            onClick={
+              primaryAction && !dirty
+                ? () => {
+                    void primaryAction.run();
+                  }
+                : save
+            }
           >
-            {onPrepared ? (
+            {primaryAction && !dirty ? (
+              primaryAction.label
+            ) : onPrepared ? (
               <T
                 v={[
                   "Save correction",
@@ -1282,1464 +1302,1506 @@ export function Editor({
         </>
       }
     >
-      <div
-        ref={editorSurface}
-        className={s.root}
-        dir={locale === "ar" ? "rtl" : "ltr"}
-      >
-        {error && (
-          <div className={`${s.notice} ${s.alertError}`} role="alert">
-            {error}
-          </div>
-        )}
-        {readOnly && (
-          <div className={s.notice}>
-            <T
-              v={[
-                "Read-only role. Your native permissions govern every action.",
-                "Rôle lecture seule. Vos permissions natives gouvernent les actions.",
-                "دور للقراءة فقط. تتحكم الصلاحيات الأصلية في الإجراءات.",
-              ]}
-            />
-          </div>
-        )}
-        {restoreDraft && (
-          <div className={s.notice}>
-            <div>
+      <DossierActionContext.Provider value={setPrimaryAction}>
+        <div
+          ref={editorSurface}
+          className={`${s.root} ${w.editorRoot}`}
+          dir={locale === "ar" ? "rtl" : "ltr"}
+        >
+          {error && (
+            <div className={`${s.notice} ${s.alertError}`} role="alert">
+              {error}
+            </div>
+          )}
+          {readOnly && (
+            <div className={s.notice}>
               <T
                 v={[
-                  "A local recovery draft is available. It will still need server revision reconciliation.",
-                  "Un brouillon local existe. La version serveur sera vérifiée.",
-                  "تتوفر مسودة محلية. يجب مطابقة نسخة الخادم.",
+                  "Read-only role. Your native permissions govern every action.",
+                  "Rôle lecture seule. Vos permissions natives gouvernent les actions.",
+                  "دور للقراءة فقط. تتحكم الصلاحيات الأصلية في الإجراءات.",
                 ]}
               />
-              <div className={s.actions}>
-                <Button onClick={recoverEdits}>
-                  <T
-                    v={[
-                      "Recover edits",
-                      "Récupérer les saisies",
-                      "استعادة التعديلات",
-                    ]}
-                  />
-                </Button>
-                <Button
-                  onClick={() => {
-                    sessionStorage.removeItem(storageKey);
-                    setRestoreDraft(null);
-                  }}
-                >
-                  <T
-                    v={[
-                      "Discard local copy",
-                      "Effacer la copie locale",
-                      "حذف النسخة المحلية",
-                    ]}
-                  />
-                </Button>
+            </div>
+          )}
+          {restoreDraft && (
+            <div className={s.notice}>
+              <div>
+                <T
+                  v={[
+                    "A local recovery draft is available. It will still need server revision reconciliation.",
+                    "Un brouillon local existe. La version serveur sera vérifiée.",
+                    "تتوفر مسودة محلية. يجب مطابقة نسخة الخادم.",
+                  ]}
+                />
+                <div className={s.actions}>
+                  <Button onClick={recoverEdits}>
+                    <T
+                      v={[
+                        "Recover edits",
+                        "Récupérer les saisies",
+                        "استعادة التعديلات",
+                      ]}
+                    />
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      sessionStorage.removeItem(storageKey);
+                      setRestoreDraft(null);
+                    }}
+                  >
+                    <T
+                      v={[
+                        "Discard local copy",
+                        "Effacer la copie locale",
+                        "حذف النسخة المحلية",
+                      ]}
+                    />
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-        <State loading={loading} error="" retry={() => {}}>
-          <fieldset
-            aria-busy={busy}
-            style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
-          >
-            <DossierStudio
-              record={draft}
-              language={lang}
-              dirty={dirty}
-              readOnly={readOnly || busy}
-              busy={busy}
-              tabs={tabs}
-              active={tab}
-              onNavigate={key=>{if(!busy)setTab(key)}}
-              onLocate={locateControl}
-              onSave={save}
-              onChange={dataPatch}
+          )}
+          <State loading={loading} error="" retry={() => {}}>
+            <fieldset
+              aria-busy={busy}
+              style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}
             >
-              <div className={s.splitTabs}>
-                <Badge tone={draft.lifecycle === "approved" ? "green" : "blue"}>
-                  {draft.lifecycle || "draft"} · {draft.kind}
-                </Badge>
-                <select
-                  aria-label="Content language"
-                  value={lang}
-                  onChange={(e) => setLang(e.target.value as Locale)}
-                >
-                  {(["fr", "en", "ar"] as Locale[])
-                    .filter(
-                      (l) =>
-                        Boolean(draft.id) ||
-                        authoringLocales(boot.settings).includes(l),
-                    )
-                    .map((l) => (
-                      <option value={l} key={l}>
-                        {l.toUpperCase()}
-                      </option>
-                    ))}
-                </select>
-              </div>
-              <div id={`${editorTabsId}-panel`}>
-                {tab === "connections" && draft.id && (
-                  <DossierConnections
-                    id={draft.id}
-                    beforeNavigate={() => {
-                      if (dirty) retainDraft();
-                      return (
-                        !dirty ||
-                        confirm(
-                          tr(
-                            message(
-                              "Your draft is retained. Leave this editor?",
-                              "Votre brouillon est conservé. Quitter cet éditeur ?",
-                              "المسودة محفوظة. مغادرة المحرر؟",
+              <DossierStudio
+                record={draft}
+                baseline={baseline.current}
+                language={lang}
+                onLanguage={setLang}
+                dirty={dirty}
+                readOnly={readOnly || busy}
+                busy={busy}
+                tabs={tabs}
+                active={tab}
+                onNavigate={(key) => {
+                  if (!busy) setTab(key);
+                }}
+                onLocate={locateControl}
+                onSave={save}
+                onChange={dataPatch}
+              >
+                <div id={`${editorTabsId}-panel`}>
+                  {tab === "connections" && draft.id && (
+                    <DossierConnections
+                      id={draft.id}
+                      beforeNavigate={() => {
+                        if (dirty) retainDraft();
+                        return (
+                          !dirty ||
+                          confirm(
+                            tr(
+                              message(
+                                "Your draft is retained. Leave this editor?",
+                                "Votre brouillon est conservé. Quitter cet éditeur ?",
+                                "المسودة محفوظة. مغادرة المحرر؟",
+                              ),
+                              locale,
                             ),
-                            locale,
-                          ),
-                        )
-                      );
-                    }}
-                  />
-                )}
-                {serverDraft.status && serverDraft.status !== "✓" && (
-                  <p role="status">{serverDraft.status}</p>
-                )}
-                {tab === "source" && f && (
-                  <DossierSource
-                    record={draft}
-                    language={lang}
-                    readOnly={readOnly || busy}
-                    onChange={patch}
-                    onData={dataPatch}
-                    onBusy={setBusy}
-                    onTarget={acceptPersisted}
-                    onSave={save}
-                    onNavigate={key=>{if(!busy)setTab(key)}}
-                  />
-                )}
-                {isHtmlDelivery(d, lang) &&
-                  [
-                    "content",
-                    "experience",
-                    "media",
-                    "design",
-                    "journey",
-                  ].includes(tab) && (
-                    <div className={w.inactive}>
-                      <T
-                        v={[
-                          "HTML delivery is active. These native settings are preserved; only controls applicable to the HTML release affect its checks.",
-                          "La diffusion HTML est active. Ces réglages natifs sont conservés ; seuls les contrôles applicables à cette édition HTML influencent sa validation.",
-                          "عرض HTML نشط. الإعدادات الأصلية محفوظة؛ تؤثر فقط الأدوات الملائمة لهذا الإصدار في فحوصه.",
-                        ]}
-                      />
-                    </div>
+                          )
+                        );
+                      }}
+                    />
                   )}
-                {tab === "experience" && f && (
-                  <ExperienceStudio
-                    record={draft}
-                    family={f}
-                    data={d}
-                    language={lang}
-                    readOnly={readOnly || busy}
-                    onChange={dataPatch}
-                    renderField={field}
-                    focusPath={focusPath}
-                  />
-                )}
-                {tab === "delivery" && (
-                  <DeliveryStudio
-                    record={draft}
-                    language={lang}
-                    onLanguage={setLang}
-                    dirty={dirty}
-                    readOnly={readOnly || busy}
-                    onChange={dataPatch}
-                    focusPath={focusPath}
-                    onLocate={locateControl}
-                    onSave={save}
-                    onPersisted={acceptPersisted}
-                    onBusy={setBusy}
-                    renderSpecialist={path=> {
-                      const collection=f?.collections.find(c=>c.key===path.split(".")[0]);
-                      if(!f||!collection)return null;
-                      return <FamilyWorkbench family={{...f,fields:[],collections:[collection]}} data={d} language={lang} readOnly={readOnly||busy} onChange={dataPatch} renderField={field} focusPath={path}/>;
-                    }}
-                  />
-                )}
-                {tab === "overview" && (
-                  <>
-                    {f && (
-                      <section className={w.tools}>
+                  {serverDraft.status && serverDraft.status !== "✓" && (
+                    <p role="status">{serverDraft.status}</p>
+                  )}
+                  {tab === "source" && f && (
+                    <DossierSource
+                      record={draft}
+                      language={lang}
+                      readOnly={readOnly || busy}
+                      onChange={patch}
+                      onData={dataPatch}
+                      onBusy={setBusy}
+                      onTarget={acceptPersisted}
+                      onSave={save}
+                      onNavigate={(key) => {
+                        if (!busy) setTab(key);
+                      }}
+                    />
+                  )}
+                  {isHtmlDelivery(d, lang) &&
+                    [
+                      "content",
+                      "experience",
+                      "media",
+                      "design",
+                      "journey",
+                    ].includes(tab) && (
+                      <div className={w.inactive}>
+                        <T
+                          v={[
+                            "HTML delivery is active. These native settings are preserved; only controls applicable to the HTML release affect its checks.",
+                            "La diffusion HTML est active. Ces réglages natifs sont conservés ; seuls les contrôles applicables à cette édition HTML influencent sa validation.",
+                            "عرض HTML نشط. الإعدادات الأصلية محفوظة؛ تؤثر فقط الأدوات الملائمة لهذا الإصدار في فحوصه.",
+                          ]}
+                        />
+                      </div>
+                    )}
+                  {tab === "experience" && f && (
+                    <ExperienceStudio
+                      record={draft}
+                      family={f}
+                      data={d}
+                      language={lang}
+                      readOnly={readOnly || busy}
+                      onChange={dataPatch}
+                      renderField={field}
+                      focusPath={focusPath}
+                    />
+                  )}
+                  {["delivery", "verification", "actions"].includes(tab) && (
+                    <DeliveryStudio
+                      view={
+                        tab === "verification"
+                          ? "verification"
+                          : tab === "actions"
+                            ? "actions"
+                            : "publication"
+                      }
+                      record={draft}
+                      language={lang}
+                      onLanguage={setLang}
+                      onNavigate={setTab}
+                      dirty={dirty}
+                      readOnly={readOnly || busy}
+                      onChange={dataPatch}
+                      focusPath={focusPath}
+                      onLocate={locateControl}
+                      onSave={save}
+                      onPersisted={acceptPersisted}
+                      onBusy={setBusy}
+                      renderSpecialist={(path) => {
+                        const collection = f?.collections.find(
+                          (c) => c.key === path.split(".")[0],
+                        );
+                        if (!f || !collection) return null;
+                        return (
+                          <FamilyWorkbench
+                            family={{
+                              ...f,
+                              fields: [],
+                              collections: [collection],
+                            }}
+                            data={d}
+                            language={lang}
+                            readOnly={readOnly || busy}
+                            onChange={dataPatch}
+                            renderField={field}
+                            focusPath={path}
+                          />
+                        );
+                      }}
+                    />
+                  )}
+                  {tab === "overview" && (
+                    <>
+                      {f && (
+                        <section className={w.tools}>
+                          <h3>
+                            <T
+                              v={[
+                                "Category, subcategory & catalogue groups",
+                                "Catégorie, sous-catégorie et groupes catalogue",
+                                "الفئة والفئة الفرعية ومجموعات الكتالوج",
+                              ]}
+                            />
+                          </h3>
+                          <p>
+                            {tr(f.name, locale)} · {f.key}
+                          </p>
+                          <div className={s.formGrid}>
+                            {f.fields
+                              .filter((def) => organisationField(def.key))
+                              .map((def) => (
+                                <div key={def.key}>
+                                  {field(def, d[def.key], (value) =>
+                                    dataPatch({ [def.key]: value }),
+                                  )}
+                                </div>
+                              ))}
+                          </div>
+                        </section>
+                      )}
+                      <div className={s.formGrid}>
+                        <Field
+                          path="key"
+                          label={
+                            <T
+                              v={["Stable key", "Clé stable", "المعرّف الثابت"]}
+                            />
+                          }
+                          hint={
+                            <T
+                              v={[
+                                "Immutable after first save",
+                                "Immuable après sauvegarde",
+                                "لا يتغير بعد الحفظ",
+                              ]}
+                            />
+                          }
+                        >
+                          <input
+                            value={draft.key || ""}
+                            disabled={readOnly || Boolean(draft.id)}
+                            onChange={(e) => patch({ key: e.target.value })}
+                          />
+                        </Field>
+                        <Field
+                          path="staffTitle"
+                          label={
+                            <T
+                              v={[
+                                "Staff dossier title",
+                                "Titre opérateur",
+                                "عنوان الملف الداخلي",
+                              ]}
+                            />
+                          }
+                        >
+                          <input
+                            value={draft.title || ""}
+                            disabled={readOnly || busy}
+                            onChange={(e) => patch({ title: e.target.value })}
+                          />
+                        </Field>
+                        <Field
+                          label={
+                            <T
+                              v={[
+                                "Localized title",
+                                "Titre traduit",
+                                "العنوان المترجم",
+                              ]}
+                            />
+                          }
+                        >
+                          <input
+                            data-dce-path="title"
+                            value={text(object(object(d.locales)[lang]).title)}
+                            disabled={readOnly || busy}
+                            onChange={(e) =>
+                              localePatch("title", e.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field
+                          path="audience"
+                          label={<T v={["Audience", "Public", "الجمهور"]} />}
+                        >
+                          <select
+                            value={draft.audience || "parent"}
+                            disabled={readOnly || busy}
+                            onChange={(e) =>
+                              patch({ audience: e.target.value })
+                            }
+                          >
+                            {[
+                              "child",
+                              "parent",
+                              "educator",
+                              "professional",
+                              "school",
+                            ].map((v) => (
+                              <option key={v}>{v}</option>
+                            ))}
+                          </select>
+                        </Field>
+                        <Field
+                          path="summary"
+                          label={<T v={["Summary", "Résumé", "الملخص"]} />}
+                        >
+                          <textarea
+                            value={text(
+                              object(object(d.locales)[lang]).summary,
+                            )}
+                            disabled={readOnly || busy}
+                            onChange={(e) =>
+                              localePatch("summary", e.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field
+                          path="instructions"
+                          label={
+                            <T
+                              v={[
+                                "Instructions / accessibility",
+                                "Instructions / accessibilité",
+                                "التعليمات / الوصول",
+                              ]}
+                            />
+                          }
+                        >
+                          <textarea
+                            value={text(
+                              object(object(d.locales)[lang]).instructions,
+                            )}
+                            disabled={readOnly || busy}
+                            onChange={(e) =>
+                              localePatch("instructions", e.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field
+                          path="body"
+                          label={
+                            <T
+                              v={[
+                                "Main editorial text",
+                                "Texte éditorial principal",
+                                "النص التحريري الرئيسي",
+                              ]}
+                            />
+                          }
+                        >
+                          <textarea
+                            rows={6}
+                            disabled={readOnly || busy}
+                            value={text(object(object(d.locales)[lang]).body)}
+                            onChange={(e) =>
+                              localePatch("body", e.target.value)
+                            }
+                          />
+                        </Field>
+                        {["experience", "template"].includes(
+                          draft.kind || "",
+                        ) && (
+                          <Field
+                            label={
+                              <T
+                                v={[
+                                  "Viewer mode",
+                                  "Mode de lecture",
+                                  "وضع العرض",
+                                ]}
+                              />
+                            }
+                          >
+                            <select
+                              data-dce-path="mode"
+                              disabled={readOnly || busy}
+                              value={text(d.mode)}
+                              onChange={(e) =>
+                                dataPatch({
+                                  mode: e.target.value,
+                                  ...(f?.key === "learning" &&
+                                  e.target.value ===
+                                    "Assessment-linked learning path"
+                                    ? { completion: "assessment_pass" }
+                                    : {}),
+                                })
+                              }
+                            >
+                              {f?.modes.map((m) => (
+                                <option key={m}>{m}</option>
+                              ))}
+                            </select>
+                          </Field>
+                        )}
+                        {field(
+                          {
+                            key: "topic",
+                            label: message(
+                              "Child/family topic",
+                              "Thème enfant/famille",
+                              "موضوع الأطفال والأسرة",
+                            ),
+                            type: "reference",
+                          },
+                          draft.topic,
+                          (v) => patch({ topic: text(v) || null }),
+                        )}
+                        {field(
+                          {
+                            key: "ageMin",
+                            label: message(
+                              "Minimum age",
+                              "Âge minimal",
+                              "العمر الأدنى",
+                            ),
+                            type: "number",
+                            min: 0,
+                            max: 25,
+                          },
+                          d.ageMin,
+                          (v) => dataPatch({ ageMin: v }),
+                        )}
+                        {field(
+                          {
+                            key: "ageMax",
+                            label: message(
+                              "Maximum age",
+                              "Âge maximal",
+                              "العمر الأعلى",
+                            ),
+                            type: "number",
+                            min: 0,
+                            max: 25,
+                          },
+                          d.ageMax,
+                          (v) => dataPatch({ ageMax: v }),
+                        )}
+                      </div>
+                      <div className={s.sectionTitle}>
                         <h3>
                           <T
                             v={[
-                              "Category, subcategory & catalogue groups",
-                              "Catégorie, sous-catégorie et groupes catalogue",
-                              "الفئة والفئة الفرعية ومجموعات الكتالوج",
+                              "Authored languages · each releases independently",
+                              "Langues rédigées · publication indépendante",
+                              "لغات مؤلفة · نشر مستقل",
                             ]}
                           />
                         </h3>
-                        <p>
-                          {tr(f.name, locale)} · {f.key}
-                        </p>
+                      </div>
+                      <div className={s.checkOptions}>
+                        {(["fr", "en", "ar"] as Locale[]).map((l) => (
+                          <label key={l}>
+                            <input
+                              type="checkbox"
+                              disabled={readOnly || busy}
+                              checked={
+                                Array.isArray(d.requiredLocales) &&
+                                d.requiredLocales.includes(l)
+                              }
+                              onChange={(e) =>
+                                dataPatch({
+                                  requiredLocales: e.target.checked
+                                    ? [
+                                        ...((d.requiredLocales as string[]) ||
+                                          []),
+                                        l,
+                                      ]
+                                    : (
+                                        (d.requiredLocales as string[]) || []
+                                      ).filter((x) => x !== l),
+                                })
+                              }
+                            />
+                            {l.toUpperCase()}{" "}
+                            <Badge
+                              tone={
+                                text(object(object(d.locales)[l]).title)
+                                  ? "green"
+                                  : "orange"
+                              }
+                            >
+                              {text(object(object(d.locales)[l]).title)
+                                ? "✓"
+                                : "—"}
+                            </Badge>
+                          </label>
+                        ))}
+                      </div>
+                      <div className={s.notice} style={{ marginTop: 15 }}>
+                        <Icon name="ShieldCheck" />
+                        <T
+                          v={[
+                            "Private fields stay in staff records. Media, native offers and customer identities keep their existing authorities.",
+                            "Les champs privés restent internes. Médias, offres et identités conservent leurs autorités natives.",
+                            "تبقى الحقول الخاصة داخلية. تحتفظ الوسائط والعروض والهويات بمرجعيتها الأصلية.",
+                          ]}
+                        />
+                      </div>
+                    </>
+                  )}
+                  {tab === "content" && (
+                    <>
+                      {draft.family === "activities" && (
+                        <HtmlActivityEditor
+                          data={d}
+                          language={lang}
+                          onChange={dataPatch}
+                          disabled={readOnly || busy}
+                        />
+                      )}{" "}
+                      {draft.kind === "setting" &&
+                        draft.key === "world-defaults" && (
+                          <>
+                            <div className={s.checkOptions}>
+                              {FAMILIES.map((f) => (
+                                <label key={f.key}>
+                                  <input
+                                    type="checkbox"
+                                    disabled={readOnly || busy}
+                                    checked={authoringFamilies(d).some(
+                                      (v) => v.key === f.key,
+                                    )}
+                                    onChange={(e) =>
+                                      dataPatch({
+                                        familySelectionConfigured: true,
+                                        enabledFamilies: e.target.checked
+                                          ? [
+                                              ...authoringFamilies(d).map(
+                                                (v) => v.key,
+                                              ),
+                                              f.key,
+                                            ]
+                                          : authoringFamilies(d)
+                                              .filter((v) => v.key !== f.key)
+                                              .map((v) => v.key),
+                                      })
+                                    }
+                                  />
+                                  {tr(f.name, locale)}
+                                </label>
+                              ))}
+                            </div>
+                            <div className={s.sectionTitle}>
+                              <h3>
+                                <T
+                                  v={[
+                                    "Enabled authoring languages",
+                                    "Langues de création actives",
+                                    "لغات التأليف المفعلة",
+                                  ]}
+                                />
+                              </h3>
+                            </div>
+                            <div className={s.checkOptions}>
+                              {["fr", "en", "ar"].map((value) => (
+                                <label key={value}>
+                                  <input
+                                    disabled={readOnly || busy}
+                                    type="checkbox"
+                                    checked={
+                                      !Array.isArray(d.enabledLocales) ||
+                                      d.enabledLocales.includes(value)
+                                    }
+                                    onChange={(e) =>
+                                      dataPatch({
+                                        enabledLocales: e.target.checked
+                                          ? [
+                                              ...((d.enabledLocales as string[]) || [
+                                                "fr",
+                                                "en",
+                                                "ar",
+                                              ]),
+                                              value,
+                                            ]
+                                          : (
+                                              (d.enabledLocales as string[]) || [
+                                                "fr",
+                                                "en",
+                                                "ar",
+                                              ]
+                                            ).filter((l) => l !== value),
+                                      })
+                                    }
+                                  />
+                                  {value.toUpperCase()}
+                                </label>
+                              ))}
+                            </div>
+                            <p className={s.subtitle}>
+                              <T
+                                v={[
+                                  "The official AngelCare logo is fixed. These defaults govern new definitions; existing authored settings retain their values. Retention declares policy and never purges data automatically.",
+                                  "Le logo officiel reste fixe. Ces valeurs s’appliquent aux nouvelles définitions ; les dossiers existants gardent leurs réglages. La rétention ne supprime jamais les données automatiquement.",
+                                  "الشعار الرسمي ثابت. تطبق القيم على التعريفات الجديدة مع احتفاظ السجلات الحالية بإعداداتها. لا يحذف الاحتفاظ البيانات تلقائياً.",
+                                ]}
+                              />
+                            </p>
+                          </>
+                        )}
+                      {draft.kind === "setting" &&
+                      draft.key === "dce-protected-receiver" ? (
+                        <>
+                          <Switch
+                            disabled={readOnly || busy}
+                            label={
+                              <T
+                                v={[
+                                  "Protected receiver enabled",
+                                  "Réception protégée activée",
+                                  "الاستقبال المحمي مفعل",
+                                ]}
+                              />
+                            }
+                            value={d.enabled === true}
+                            onChange={(v) => dataPatch({ enabled: v })}
+                          />
+                          <p>
+                            dce_private_v1 · PDF/JPEG/PNG/WebP · 20 MiB · S:
+                          </p>
+                        </>
+                      ) : f ||
+                        ["bundle", "content", "asset"].includes(
+                          draft.kind || "",
+                        ) ? (
+                        <FamilyWorkbench
+                          family={
+                            (f
+                              ? {
+                                  ...f,
+                                  fields: f.fields.filter(
+                                    (def) => !organisationField(def.key),
+                                  ),
+                                }
+                              : undefined) ||
+                            (draft.kind === "content"
+                              ? CONTENT_WORKBENCH
+                              : draft.kind === "asset"
+                                ? MEDIA_WORKBENCH
+                                : familyByKey("bundles")!)
+                          }
+                          data={d}
+                          language={lang}
+                          readOnly={readOnly || busy}
+                          onChange={dataPatch}
+                          renderField={field}
+                          focusPath={focusPath}
+                        />
+                      ) : (
                         <div className={s.formGrid}>
-                          {f.fields
-                            .filter((def) => organisationField(def.key))
-                            .map((def) => (
-                              <div key={def.key}>
-                                {field(def, d[def.key], (value) =>
-                                  dataPatch({ [def.key]: value }),
+                          {(ROOT_FIELDS[draft.kind || "experience"] || []).map(
+                            (def) => (
+                              <div key={def.key} data-dce-path={def.key}>
+                                {field(
+                                  def,
+                                  localizedFields.has(def.key)
+                                    ? (object(object(d.locales)[lang])[
+                                        def.key
+                                      ] ?? d[def.key])
+                                    : d[def.key],
+                                  (v) => {
+                                    if (
+                                      localizedFields.has(def.key) &&
+                                      typeof v === "string"
+                                    )
+                                      localePatch(def.key, v);
+                                    else dataPatch({ [def.key]: v });
+                                  },
                                 )}
                               </div>
-                            ))}
+                            ),
+                          )}
                         </div>
-                      </section>
-                    )}
-                    <div className={s.formGrid}>
-                      <Field
-                        path="key"
-                        label={
-                          <T
-                            v={["Stable key", "Clé stable", "المعرّف الثابت"]}
-                          />
-                        }
-                        hint={
+                      )}
+                    </>
+                  )}
+
+                  {tab === "media" && (
+                    <>
+                      <div className={s.formGrid}>
+                        {["experience", "bundle", "template"].includes(
+                          draft.kind || "",
+                        ) ? (
+                          <div style={{ gridColumn: "1 / -1" }}>
+                            <MultilingualCoverStudio
+                              data={d}
+                              baseline={object(baseline.current.data)}
+                              readOnly={readOnly}
+                              busy={busy}
+                              onShared={(id) =>
+                                dataPatch({ coverAssetId: id || null })
+                              }
+                              onLocalized={(which, id) =>
+                                dataPatch({
+                                  locales: withLocalizedCoverAssetId(
+                                    d,
+                                    which,
+                                    id,
+                                  ).locales,
+                                })
+                              }
+                              chooseImage={(onSelected) =>
+                                setPicker({
+                                  type: "media",
+                                  mime: ["image/"],
+                                  set: onSelected,
+                                })
+                              }
+                            />
+                          </div>
+                        ) : (
+                          field(
+                            {
+                              key: "coverAssetId",
+                              label: message(
+                                "Editorial cover from the native vault",
+                                "Couverture éditoriale du coffre natif",
+                                "غلاف تحريري من الخزنة الأصلية",
+                              ),
+                              type: "reference",
+                            },
+                            d.coverAssetId,
+                            (v) => dataPatch({ coverAssetId: v }),
+                          )
+                        )}
+                        {field(
+                          {
+                            key: "accessibleText",
+                            label: message(
+                              "Accessible description",
+                              "Description accessible",
+                              "وصف يمكن الوصول إليه",
+                            ),
+                            type: "textarea",
+                          },
+                          object(object(d.locales)[lang]).accessibleText,
+                          (v) => localePatch("accessibleText", text(v)),
+                        )}
+                      </div>
+                      <div className={s.notice}>
+                        <T
+                          v={[
+                            "Bind source files in the authoring units. The Media Library uploads through the existing S: vault. Private form attachments must use a private receiving authority.",
+                            "Liez les sources dans les unités. La bibliothèque utilise le coffre S: existant. Les pièces privées restent dans leur réception protégée.",
+                            "اربط الملفات في الوحدات. تستخدم المكتبة خزنة S: الحالية. المرفقات الخاصة تتطلب استقبالاً محمياً.",
+                          ]}
+                        />
+                      </div>
+                      <div className={s.rowCard}>
+                        {draft.kind === "asset" && draft.id && (
+                          <Button
+                            icon="ScanLine"
+                            disabled={busy || dirty || !boot.actor.rights.media}
+                            onClick={() => act("process_media")}
+                          >
+                            <T
+                              v={[
+                                "Process source metadata",
+                                "Traiter les métadonnées source",
+                                "معالجة بيانات المصدر",
+                              ]}
+                            />
+                          </Button>
+                        )}
+                        {draft.kind === "asset" && (
+                          <div className={s.rowCard}>
+                            <Badge
+                              tone={
+                                d.processingState === "ready"
+                                  ? "green"
+                                  : d.processingState === "failed"
+                                    ? "pink"
+                                    : "orange"
+                              }
+                            >
+                              {text(d.processingState) || "not_inspected"}
+                            </Badge>
+                            <pre className={s.mono}>
+                              {JSON.stringify(
+                                d.processingMetadata || {},
+                                null,
+                                2,
+                              )}
+                            </pre>
+                            {d.processingError && (
+                              <p role="alert">{text(d.processingError)}</p>
+                            )}
+                          </div>
+                        )}
+                        <h3>
                           <T
                             v={[
-                              "Immutable after first save",
-                              "Immuable après sauvegarde",
-                              "لا يتغير بعد الحفظ",
+                              "Current bindings",
+                              "Liens actuels",
+                              "الروابط الحالية",
                             ]}
                           />
-                        }
-                      >
-                        <input
-                          value={draft.key || ""}
-                          disabled={readOnly || Boolean(draft.id)}
-                          onChange={(e) => patch({ key: e.target.value })}
-                        />
-                      </Field>
-                      <Field
-                        path="staffTitle"
-                        label={
+                        </h3>
+                        {references(d).media.map((id) => (
+                          <p key={id} className={s.mono}>
+                            {id}
+                          </p>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                  {tab === "design" && (
+                    <CompositionCanvas
+                      data={d}
+                      family={{
+                        ...f!,
+                        collections: f!.collections.filter(
+                          (c) => c.key !== "outputs",
+                        ),
+                      }}
+                      readOnly={readOnly || busy}
+                      onChange={dataPatch}
+                      renderField={field}
+                    />
+                  )}
+                  {tab === "journey" && (
+                    <JourneyCanvas
+                      data={d}
+                      onChange={dataPatch}
+                      readOnly={readOnly || busy}
+                      renderField={field}
+                      onAuthor={() => setTab("content")}
+                    />
+                  )}
+
+                  {tab === "access" && (
+                    <>
+                      <div className={s.formGrid}>
+                        {field(
+                          {
+                            key: "accessPolicyId",
+                            label: message(
+                              "Access policy",
+                              "Politique d’accès",
+                              "سياسة الوصول",
+                            ),
+                            type: "reference",
+                          },
+                          d.accessPolicyId,
+                          (v) => dataPatch({ accessPolicyId: v }),
+                        )}
+                        {field(
+                          {
+                            key: "visibility",
+                            label: message(
+                              "Access classification",
+                              "Classification d’accès",
+                              "تصنيف الوصول",
+                            ),
+                            type: "select",
+                            options: ["free"],
+                          },
+                          d.visibility,
+                          (v) => dataPatch({ visibility: v }),
+                        )}
+                        {field(
+                          {
+                            key: "downloadAllowed",
+                            label: message(
+                              "Download allowed",
+                              "Téléchargement autorisé",
+                              "التنزيل مسموح",
+                            ),
+                            type: "toggle",
+                          },
+                          d.downloadAllowed,
+                          (v) => dataPatch({ downloadAllowed: v }),
+                        )}
+                        {field(
+                          {
+                            key: "printAllowed",
+                            label: message(
+                              "Print allowed",
+                              "Impression autorisée",
+                              "الطباعة مسموحة",
+                            ),
+                            type: "toggle",
+                          },
+                          d.printAllowed,
+                          (v) => dataPatch({ printAllowed: v }),
+                        )}
+                      </div>
+                      <div className={s.sectionTitle}>
+                        <h3>
                           <T
                             v={[
-                              "Staff dossier title",
-                              "Titre opérateur",
-                              "عنوان الملف الداخلي",
+                              "Family capabilities",
+                              "Capacités de la famille",
+                              "قدرات العائلة",
                             ]}
                           />
-                        }
-                      >
-                        <input
-                          value={draft.title || ""}
-                          disabled={readOnly || busy}
-                          onChange={(e) => patch({ title: e.target.value })}
-                        />
-                      </Field>
-                      <Field
-                        label={
-                          <T
-                            v={[
-                              "Localized title",
-                              "Titre traduit",
-                              "العنوان المترجم",
-                            ]}
-                          />
-                        }
-                      >
-                        <input
-                          data-dce-path="title"
-                          value={text(object(object(d.locales)[lang]).title)}
-                          disabled={readOnly || busy}
-                          onChange={(e) => localePatch("title", e.target.value)}
-                        />
-                      </Field>
-                      <Field
-                        path="audience"
-                        label={<T v={["Audience", "Public", "الجمهور"]} />}
-                      >
-                        <select
-                          value={draft.audience || "parent"}
-                          disabled={readOnly || busy}
-                          onChange={(e) => patch({ audience: e.target.value })}
-                        >
+                        </h3>
+                      </div>
+                      <div className={s.checkOptions}>
+                        {f?.actions
+                          .filter(
+                            (action) =>
+                              !(
+                                ["forms", "community"].includes(
+                                  draft.family || "",
+                                ) &&
+                                [
+                                  "upload",
+                                  "submit",
+                                  "confirm",
+                                  "track_status",
+                                  "comment",
+                                  "review",
+                                  "rate",
+                                  "like",
+                                  "report",
+                                ].includes(action)
+                              ),
+                          )
+                          .map((action) => (
+                            <label key={action}>
+                              <input
+                                type="checkbox"
+                                disabled={readOnly || busy}
+                                checked={
+                                  Array.isArray(d.actions) &&
+                                  d.actions.includes(action)
+                                }
+                                onChange={(e) =>
+                                  dataPatch({
+                                    actions: e.target.checked
+                                      ? [
+                                          ...((d.actions as string[]) || []),
+                                          action,
+                                        ]
+                                      : ((d.actions as string[]) || []).filter(
+                                          (x) => x !== action,
+                                        ),
+                                  })
+                                }
+                              />
+                              {f.capabilities?.find((c) => c.id === action)
+                                ? tr(
+                                    f.capabilities.find((c) => c.id === action)!
+                                      .label,
+                                    locale,
+                                  )
+                                : action}
+                            </label>
+                          ))}
+                      </div>
+                      {draft.kind === "access_policy" && (
+                        <div className={s.checkOptions}>
                           {[
                             "child",
                             "parent",
                             "educator",
                             "professional",
                             "school",
-                          ].map((v) => (
-                            <option key={v}>{v}</option>
+                          ].map((a) => (
+                            <label key={a}>
+                              <input
+                                type="checkbox"
+                                disabled={readOnly || busy}
+                                checked={
+                                  Array.isArray(d.audiences) &&
+                                  d.audiences.includes(a)
+                                }
+                                onChange={(e) =>
+                                  dataPatch({
+                                    audiences: e.target.checked
+                                      ? [
+                                          ...((d.audiences as string[]) || []),
+                                          a,
+                                        ]
+                                      : (
+                                          (d.audiences as string[]) || []
+                                        ).filter((v) => v !== a),
+                                  })
+                                }
+                              />
+                              {a}
+                            </label>
                           ))}
-                        </select>
-                      </Field>
-                      <Field
-                        path="summary"
-                        label={<T v={["Summary", "Résumé", "الملخص"]} />}
-                      >
-                        <textarea
-                          value={text(object(object(d.locales)[lang]).summary)}
-                          disabled={readOnly || busy}
-                          onChange={(e) =>
-                            localePatch("summary", e.target.value)
-                          }
-                        />
-                      </Field>
-                      <Field
-                        path="instructions"
-                        label={
-                          <T
-                            v={[
-                              "Instructions / accessibility",
-                              "Instructions / accessibilité",
-                              "التعليمات / الوصول",
-                            ]}
-                          />
-                        }
-                      >
-                        <textarea
-                          value={text(
-                            object(object(d.locales)[lang]).instructions,
-                          )}
-                          disabled={readOnly || busy}
-                          onChange={(e) =>
-                            localePatch("instructions", e.target.value)
-                          }
-                        />
-                      </Field>
-                      <Field
-                        path="body"
-                        label={
-                          <T
-                            v={[
-                              "Main editorial text",
-                              "Texte éditorial principal",
-                              "النص التحريري الرئيسي",
-                            ]}
-                          />
-                        }
-                      >
-                        <textarea
-                          rows={6}
-                          disabled={readOnly || busy}
-                          value={text(object(object(d.locales)[lang]).body)}
-                          onChange={(e) => localePatch("body", e.target.value)}
-                        />
-                      </Field>
-                      {["experience", "template"].includes(
-                        draft.kind || "",
-                      ) && (
-                        <Field
-                          label={
-                            <T
-                              v={[
-                                "Viewer mode",
-                                "Mode de lecture",
-                                "وضع العرض",
-                              ]}
-                            />
-                          }
-                        >
-                          <select
-                            data-dce-path="mode"
-                            disabled={readOnly || busy}
-                            value={text(d.mode)}
-                            onChange={(e) =>
-                              dataPatch({
-                                mode: e.target.value,
-                                ...(f?.key === "learning" &&
-                                e.target.value ===
-                                  "Assessment-linked learning path"
-                                  ? { completion: "assessment_pass" }
-                                  : {}),
-                              })
-                            }
-                          >
-                            {f?.modes.map((m) => (
-                              <option key={m}>{m}</option>
-                            ))}
-                          </select>
-                        </Field>
+                        </div>
                       )}
-                      {field(
-                        {
-                          key: "topic",
-                          label: message(
-                            "Child/family topic",
-                            "Thème enfant/famille",
-                            "موضوع الأطفال والأسرة",
-                          ),
-                          type: "reference",
-                        },
-                        draft.topic,
-                        (v) => patch({ topic: text(v) || null }),
-                      )}
-                      {field(
-                        {
-                          key: "ageMin",
-                          label: message(
-                            "Minimum age",
-                            "Âge minimal",
-                            "العمر الأدنى",
-                          ),
-                          type: "number",
-                          min: 0,
-                          max: 25,
-                        },
-                        d.ageMin,
-                        (v) => dataPatch({ ageMin: v }),
-                      )}
-                      {field(
-                        {
-                          key: "ageMax",
-                          label: message(
-                            "Maximum age",
-                            "Âge maximal",
-                            "العمر الأعلى",
-                          ),
-                          type: "number",
-                          min: 0,
-                          max: 25,
-                        },
-                        d.ageMax,
-                        (v) => dataPatch({ ageMax: v }),
-                      )}
-                    </div>
-                    <div className={s.sectionTitle}>
-                      <h3>
-                        <T
-                          v={[
-                            "Authored languages · each releases independently",
-                            "Langues rédigées · publication indépendante",
-                            "لغات مؤلفة · نشر مستقل",
-                          ]}
-                        />
-                      </h3>
-                    </div>
-                    <div className={s.checkOptions}>
-                      {(["fr", "en", "ar"] as Locale[]).map((l) => (
-                        <label key={l}>
-                          <input
-                            type="checkbox"
-                            disabled={readOnly || busy}
-                            checked={
-                              Array.isArray(d.requiredLocales) &&
-                              d.requiredLocales.includes(l)
-                            }
-                            onChange={(e) =>
-                              dataPatch({
-                                requiredLocales: e.target.checked
-                                  ? [
-                                      ...((d.requiredLocales as string[]) ||
-                                        []),
-                                      l,
-                                    ]
-                                  : (
-                                      (d.requiredLocales as string[]) || []
-                                    ).filter((x) => x !== l),
-                              })
-                            }
-                          />
-                          {l.toUpperCase()}{" "}
-                          <Badge
-                            tone={
-                              text(object(object(d.locales)[l]).title)
-                                ? "green"
-                                : "orange"
-                            }
-                          >
-                            {text(object(object(d.locales)[l]).title)
-                              ? "✓"
-                              : "—"}
-                          </Badge>
-                        </label>
-                      ))}
-                    </div>
-                    <div className={s.notice} style={{ marginTop: 15 }}>
-                      <Icon name="ShieldCheck" />
-                      <T
-                        v={[
-                          "Private fields stay in staff records. Media, native offers and customer identities keep their existing authorities.",
-                          "Les champs privés restent internes. Médias, offres et identités conservent leurs autorités natives.",
-                          "تبقى الحقول الخاصة داخلية. تحتفظ الوسائط والعروض والهويات بمرجعيتها الأصلية.",
-                        ]}
-                      />
-                    </div>
-                  </>
-                )}
-                {tab === "content" && (
-                  <>
-                    {draft.family === "activities" && (
-                      <HtmlActivityEditor
-                        data={d}
-                        language={lang}
-                        onChange={dataPatch}
-                        disabled={readOnly || busy}
-                      />
-                    )}{" "}
-                    {draft.kind === "setting" &&
-                      draft.key === "world-defaults" && (
+                      {draft.kind === "ad_policy" && (
                         <>
-                          <div className={s.checkOptions}>
-                            {FAMILIES.map((f) => (
-                              <label key={f.key}>
-                                <input
-                                  type="checkbox"
-                                  disabled={readOnly || busy}
-                                  checked={authoringFamilies(d).some(
-                                    (v) => v.key === f.key,
-                                  )}
-                                  onChange={(e) =>
-                                    dataPatch({
-                                      familySelectionConfigured: true,
-                                      enabledFamilies: e.target.checked
-                                        ? [
-                                            ...authoringFamilies(d).map(
-                                              (v) => v.key,
-                                            ),
-                                            f.key,
-                                          ]
-                                        : authoringFamilies(d)
-                                            .filter((v) => v.key !== f.key)
-                                            .map((v) => v.key),
-                                    })
-                                  }
-                                />
-                                {tr(f.name, locale)}
-                              </label>
-                            ))}
-                          </div>
                           <div className={s.sectionTitle}>
                             <h3>
                               <T
                                 v={[
-                                  "Enabled authoring languages",
-                                  "Langues de création actives",
-                                  "لغات التأليف المفعلة",
+                                  "Eligible audiences, languages and devices",
+                                  "Publics, langues et appareils éligibles",
+                                  "الجماهير واللغات والأجهزة المؤهلة",
                                 ]}
                               />
                             </h3>
                           </div>
-                          <div className={s.checkOptions}>
-                            {["fr", "en", "ar"].map((value) => (
-                              <label key={value}>
-                                <input
-                                  disabled={readOnly || busy}
-                                  type="checkbox"
-                                  checked={
-                                    !Array.isArray(d.enabledLocales) ||
-                                    d.enabledLocales.includes(value)
-                                  }
-                                  onChange={(e) =>
-                                    dataPatch({
-                                      enabledLocales: e.target.checked
-                                        ? [
-                                            ...((d.enabledLocales as string[]) || [
-                                              "fr",
-                                              "en",
-                                              "ar",
-                                            ]),
-                                            value,
-                                          ]
-                                        : (
-                                            (d.enabledLocales as string[]) || [
-                                              "fr",
-                                              "en",
-                                              "ar",
-                                            ]
-                                          ).filter((l) => l !== value),
-                                    })
-                                  }
-                                />
-                                {value.toUpperCase()}
-                              </label>
-                            ))}
-                          </div>
-                          <p className={s.subtitle}>
-                            <T
-                              v={[
-                                "The official AngelCare logo is fixed. These defaults govern new definitions; existing authored settings retain their values. Retention declares policy and never purges data automatically.",
-                                "Le logo officiel reste fixe. Ces valeurs s’appliquent aux nouvelles définitions ; les dossiers existants gardent leurs réglages. La rétention ne supprime jamais les données automatiquement.",
-                                "الشعار الرسمي ثابت. تطبق القيم على التعريفات الجديدة مع احتفاظ السجلات الحالية بإعداداتها. لا يحذف الاحتفاظ البيانات تلقائياً.",
-                              ]}
-                            />
-                          </p>
-                        </>
-                      )}
-                    {draft.kind === "setting" &&
-                    draft.key === "dce-protected-receiver" ? (
-                      <>
-                        <Switch
-                          disabled={readOnly || busy}
-                          label={
-                            <T
-                              v={[
-                                "Protected receiver enabled",
-                                "Réception protégée activée",
-                                "الاستقبال المحمي مفعل",
-                              ]}
-                            />
-                          }
-                          value={d.enabled === true}
-                          onChange={(v) => dataPatch({ enabled: v })}
-                        />
-                        <p>dce_private_v1 · PDF/JPEG/PNG/WebP · 20 MiB · S:</p>
-                      </>
-                    ) : f ||
-                      ["bundle", "content", "asset"].includes(
-                        draft.kind || "",
-                      ) ? (
-                      <FamilyWorkbench
-                        family={
-                          (f
-                            ? {
-                                ...f,
-                                fields: f.fields.filter(
-                                  (def) => !organisationField(def.key),
-                                ),
-                              }
-                            : undefined) ||
-                          (draft.kind === "content"
-                            ? CONTENT_WORKBENCH
-                            : draft.kind === "asset"
-                              ? MEDIA_WORKBENCH
-                              : familyByKey("bundles")!)
-                        }
-                        data={d}
-                        language={lang}
-                        readOnly={readOnly || busy}
-                        onChange={dataPatch}
-                        renderField={field}
-                        focusPath={focusPath}
-                      />
-                    ) : (
-                      <div className={s.formGrid}>
-                        {(ROOT_FIELDS[draft.kind || "experience"] || []).map(
-                          (def) => (
-                            <div key={def.key} data-dce-path={def.key}>
-                              {field(
-                                def,
-                                localizedFields.has(def.key)
-                                  ? (object(object(d.locales)[lang])[def.key] ??
-                                      d[def.key])
-                                  : d[def.key],
-                                (v) => {
-                                  if (
-                                    localizedFields.has(def.key) &&
-                                    typeof v === "string"
-                                  )
-                                    localePatch(def.key, v);
-                                  else dataPatch({ [def.key]: v });
-                                },
-                              )}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-
-                {tab === "media" && (
-                  <>
-                    <div className={s.formGrid}>
-                      {["experience", "bundle", "template"].includes(draft.kind || "") ? (
-                        <div style={{ gridColumn: "1 / -1" }}>
-                          <MultilingualCoverStudio
-                            data={d}
-                            readOnly={readOnly}
-                            busy={busy}
-                            onShared={(id) => dataPatch({ coverAssetId: id || null })}
-                            onLocalized={(which, id) => dataPatch({
-                              locales: withLocalizedCoverAssetId(d, which, id).locales,
-                            })}
-                            chooseImage={(onSelected) => setPicker({
-                              type: "media", mime: ["image/"], set: onSelected,
-                            })}
-                          />
-                        </div>
-                      ) : field(
-                        {
-                          key: "coverAssetId",
-                          label: message(
-                            "Editorial cover from the native vault",
-                            "Couverture éditoriale du coffre natif",
-                            "غلاف تحريري من الخزنة الأصلية",
-                          ),
-                          type: "reference",
-                        },
-                        d.coverAssetId,
-                        (v) => dataPatch({ coverAssetId: v }),
-                      )}
-                      {field(
-                        {
-                          key: "accessibleText",
-                          label: message(
-                            "Accessible description",
-                            "Description accessible",
-                            "وصف يمكن الوصول إليه",
-                          ),
-                          type: "textarea",
-                        },
-                        object(object(d.locales)[lang]).accessibleText,
-                        (v) => localePatch("accessibleText", text(v)),
-                      )}
-                    </div>
-                    <div className={s.notice}>
-                      <T
-                        v={[
-                          "Bind source files in the authoring units. The Media Library uploads through the existing S: vault. Private form attachments must use a private receiving authority.",
-                          "Liez les sources dans les unités. La bibliothèque utilise le coffre S: existant. Les pièces privées restent dans leur réception protégée.",
-                          "اربط الملفات في الوحدات. تستخدم المكتبة خزنة S: الحالية. المرفقات الخاصة تتطلب استقبالاً محمياً.",
-                        ]}
-                      />
-                    </div>
-                    <div className={s.rowCard}>
-                      {draft.kind === "asset" && draft.id && (
-                        <Button
-                          icon="ScanLine"
-                          disabled={busy || dirty || !boot.actor.rights.media}
-                          onClick={() => act("process_media")}
-                        >
-                          <T
-                            v={[
-                              "Process source metadata",
-                              "Traiter les métadonnées source",
-                              "معالجة بيانات المصدر",
-                            ]}
-                          />
-                        </Button>
-                      )}
-                      {draft.kind === "asset" && (
-                        <div className={s.rowCard}>
-                          <Badge
-                            tone={
-                              d.processingState === "ready"
-                                ? "green"
-                                : d.processingState === "failed"
-                                  ? "pink"
-                                  : "orange"
-                            }
-                          >
-                            {text(d.processingState) || "not_inspected"}
-                          </Badge>
-                          <pre className={s.mono}>
-                            {JSON.stringify(
-                              d.processingMetadata || {},
-                              null,
-                              2,
-                            )}
-                          </pre>
-                          {d.processingError && (
-                            <p role="alert">{text(d.processingError)}</p>
-                          )}
-                        </div>
-                      )}
-                      <h3>
-                        <T
-                          v={[
-                            "Current bindings",
-                            "Liens actuels",
-                            "الروابط الحالية",
-                          ]}
-                        />
-                      </h3>
-                      {references(d).media.map((id) => (
-                        <p key={id} className={s.mono}>
-                          {id}
-                        </p>
-                      ))}
-                    </div>
-                  </>
-                )}
-                {tab === "design" && (
-                  <CompositionCanvas
-                    data={d}
-                    family={{
-                      ...f!,
-                      collections: f!.collections.filter(
-                        (c) => c.key !== "outputs",
-                      ),
-                    }}
-                    readOnly={readOnly || busy}
-                    onChange={dataPatch}
-                    renderField={field}
-                  />
-                )}
-                {tab === "journey" && (
-                  <JourneyCanvas
-                    data={d}
-                    onChange={dataPatch}
-                    readOnly={readOnly || busy}
-                    renderField={field}
-                    onAuthor={() => setTab("content")}
-                  />
-                )}
-
-                {tab === "access" && (
-                  <>
-                    <div className={s.formGrid}>
-                      {field(
-                        {
-                          key: "accessPolicyId",
-                          label: message(
-                            "Access policy",
-                            "Politique d’accès",
-                            "سياسة الوصول",
-                          ),
-                          type: "reference",
-                        },
-                        d.accessPolicyId,
-                        (v) => dataPatch({ accessPolicyId: v }),
-                      )}
-                      {field(
-                        {
-                          key: "visibility",
-                          label: message(
-                            "Access classification",
-                            "Classification d’accès",
-                            "تصنيف الوصول",
-                          ),
-                          type: "select",
-                          options: ["free"],
-                        },
-                        d.visibility,
-                        (v) => dataPatch({ visibility: v }),
-                      )}
-                      {field(
-                        {
-                          key: "downloadAllowed",
-                          label: message(
-                            "Download allowed",
-                            "Téléchargement autorisé",
-                            "التنزيل مسموح",
-                          ),
-                          type: "toggle",
-                        },
-                        d.downloadAllowed,
-                        (v) => dataPatch({ downloadAllowed: v }),
-                      )}
-                      {field(
-                        {
-                          key: "printAllowed",
-                          label: message(
-                            "Print allowed",
-                            "Impression autorisée",
-                            "الطباعة مسموحة",
-                          ),
-                          type: "toggle",
-                        },
-                        d.printAllowed,
-                        (v) => dataPatch({ printAllowed: v }),
-                      )}
-                    </div>
-                    <div className={s.sectionTitle}>
-                      <h3>
-                        <T
-                          v={[
-                            "Family capabilities",
-                            "Capacités de la famille",
-                            "قدرات العائلة",
-                          ]}
-                        />
-                      </h3>
-                    </div>
-                    <div className={s.checkOptions}>
-                      {f?.actions
-                        .filter(
-                          (action) =>
-                            !(
-                              ["forms", "community"].includes(
-                                draft.family || "",
-                              ) &&
-                              [
-                                "upload",
-                                "submit",
-                                "confirm",
-                                "track_status",
-                                "comment",
-                                "review",
-                                "rate",
-                                "like",
-                                "report",
-                              ].includes(action)
-                            ),
-                        )
-                        .map((action) => (
-                          <label key={action}>
-                            <input
-                              type="checkbox"
-                              disabled={readOnly || busy}
-                              checked={
-                                Array.isArray(d.actions) &&
-                                d.actions.includes(action)
-                              }
-                              onChange={(e) =>
-                                dataPatch({
-                                  actions: e.target.checked
-                                    ? [
-                                        ...((d.actions as string[]) || []),
-                                        action,
-                                      ]
-                                    : ((d.actions as string[]) || []).filter(
-                                        (x) => x !== action,
-                                      ),
-                                })
-                              }
-                            />
-                            {f.capabilities?.find((c) => c.id === action)
-                              ? tr(
-                                  f.capabilities.find((c) => c.id === action)!
-                                    .label,
-                                  locale,
-                                )
-                              : action}
-                          </label>
-                        ))}
-                    </div>
-                    {draft.kind === "access_policy" && (
-                      <div className={s.checkOptions}>
-                        {[
-                          "child",
-                          "parent",
-                          "educator",
-                          "professional",
-                          "school",
-                        ].map((a) => (
-                          <label key={a}>
-                            <input
-                              type="checkbox"
-                              disabled={readOnly || busy}
-                              checked={
-                                Array.isArray(d.audiences) &&
-                                d.audiences.includes(a)
-                              }
-                              onChange={(e) =>
-                                dataPatch({
-                                  audiences: e.target.checked
-                                    ? [...((d.audiences as string[]) || []), a]
-                                    : ((d.audiences as string[]) || []).filter(
-                                        (v) => v !== a,
-                                      ),
-                                })
-                              }
-                            />
-                            {a}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                    {draft.kind === "ad_policy" && (
-                      <>
-                        <div className={s.sectionTitle}>
-                          <h3>
-                            <T
-                              v={[
-                                "Eligible audiences, languages and devices",
-                                "Publics, langues et appareils éligibles",
-                                "الجماهير واللغات والأجهزة المؤهلة",
-                              ]}
-                            />
-                          </h3>
-                        </div>
-                        {[
-                          [
-                            "audiences",
+                          {[
                             [
-                              "child",
-                              "parent",
-                              "educator",
-                              "professional",
-                              "school",
+                              "audiences",
+                              [
+                                "child",
+                                "parent",
+                                "educator",
+                                "professional",
+                                "school",
+                              ],
                             ],
-                          ],
-                          ["allowedLocales", ["fr", "en", "ar"]],
-                          ["devices", ["desktop", "mobile"]],
-                          [
-                            "regions",
-                            ["MA", "FR", "US", "CA", "GB", "AE", "SA"],
-                          ],
-                        ].map(([key, options]) => (
-                          <div className={s.checkOptions} key={key as string}>
-                            {(options as string[]).map((v) => (
-                              <label key={v}>
-                                <input
-                                  type="checkbox"
-                                  checked={
-                                    Array.isArray(d[key as string]) &&
-                                    (d[key as string] as string[]).includes(v)
-                                  }
-                                  disabled={readOnly || busy}
-                                  onChange={(e) =>
-                                    dataPatch({
-                                      [key as string]: e.target.checked
-                                        ? [
-                                            ...((d[
-                                              key as string
-                                            ] as string[]) || []),
-                                            v,
-                                          ]
-                                        : (
-                                            (d[key as string] as string[]) || []
-                                          ).filter((x) => x !== v),
-                                    })
-                                  }
-                                />
-                                {v}
-                              </label>
-                            ))}
-                          </div>
-                        ))}
-                      </>
-                    )}
-                    {draft.kind === "ad_connection" && (
-                      <div className={s.checkOptions}>
-                        {[
-                          "adsense",
-                          "offerwall",
-                          "afs",
-                          "h5",
-                          "video_stack",
-                        ].map((v) => (
-                          <label key={v}>
-                            <input
-                              type="checkbox"
-                              checked={
-                                Array.isArray(d.programs) &&
-                                d.programs.includes(v)
-                              }
-                              disabled={readOnly || busy}
-                              onChange={(e) =>
-                                dataPatch({
-                                  programs: e.target.checked
-                                    ? [...((d.programs as string[]) || []), v]
-                                    : ((d.programs as string[]) || []).filter(
-                                        (x) => x !== v,
-                                      ),
-                                })
-                              }
-                            />
-                            {v}
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                    <div className={s.notice} style={{ marginTop: 18 }}>
-                      <T
-                        v={[
-                          "Recognized customer grants and payment outcomes are read from native issuers. No policy creates a purchase or reward by itself.",
-                          "Les droits reconnus et paiements viennent des autorités natives. Une politique ne crée pas d’achat ni de récompense.",
-                          "تأتي الأهلية والمدفوعات من الجهات الأصلية. السياسة لا تنشئ شراءً أو مكافأة.",
-                        ]}
-                      />
-                    </div>
-                  </>
-                )}
-                {tab === "validation" &&
-                  (["experience", "content", "template", "bundle"].includes(
-                    draft.kind || "",
-                  ) ? (
-                    <DeliveryStudio
-                      record={draft}
-                      language={lang}
-                      onLanguage={setLang}
-                      dirty={dirty}
-                      readOnly={readOnly || busy}
-                      onChange={dataPatch}
-                    />
-                  ) : (
-                    <>
-                      <div className={s.toolbar}>
-                        <Button
-                          icon="ScanLine"
-                          onClick={() => act("validate")}
-                          disabled={busy || !draft.id || dirty}
-                        >
-                          <T
-                            v={[
-                              "Validate saved revision",
-                              "Valider la version enregistrée",
-                              "تحقق من النسخة المحفوظة",
-                            ]}
-                          />
-                        </Button>
-                        <Button
-                          icon="Eye"
-                          onClick={() =>
-                            draft.id && preview(draft.id, undefined, lang)
-                          }
-                          disabled={!draft.id || dirty}
-                        >
-                          <T
-                            v={[
-                              "Open protected preview",
-                              "Ouvrir l’aperçu protégé",
-                              "افتح المعاينة المحمية",
-                            ]}
-                          />
-                        </Button>
-                        <Badge tone={validation?.valid ? "green" : "orange"}>
-                          {validation
-                            ? validation.valid
-                              ? "READY"
-                              : "BLOCKED"
-                            : "NOT_CHECKED"}
-                        </Badge>
-                      </div>
-                      {validation && (
-                        <>
-                          {[...validation.errors, ...validation.warnings].map(
-                            (issue, i) => (
-                              <button
-                                className={s.rowCard}
-                                style={{ width: "100%", textAlign: "start" }}
-                                key={i}
-                                onClick={() => locateControl(issue.path)}
-                              >
-                                <Badge
-                                  tone={
-                                    issue.severity === "error"
-                                      ? "pink"
-                                      : "orange"
-                                  }
-                                >
-                                  {issue.code}
-                                </Badge>{" "}
-                                <strong>{issue.path}</strong>
-                                <p>{tr(issue.message, locale)}</p>
-                              </button>
-                            ),
-                          )}
-                          {validation.valid && (
-                            <div className={s.result}>
-                              <T
-                                v={[
-                                  "Saved definition passes current dependencies.",
-                                  "La définition enregistrée valide ses dépendances.",
-                                  "نجحت النسخة المحفوظة في فحص الاعتماديات.",
-                                ]}
-                              />
+                            ["allowedLocales", ["fr", "en", "ar"]],
+                            ["devices", ["desktop", "mobile"]],
+                            [
+                              "regions",
+                              ["MA", "FR", "US", "CA", "GB", "AE", "SA"],
+                            ],
+                          ].map(([key, options]) => (
+                            <div className={s.checkOptions} key={key as string}>
+                              {(options as string[]).map((v) => (
+                                <label key={v}>
+                                  <input
+                                    type="checkbox"
+                                    checked={
+                                      Array.isArray(d[key as string]) &&
+                                      (d[key as string] as string[]).includes(v)
+                                    }
+                                    disabled={readOnly || busy}
+                                    onChange={(e) =>
+                                      dataPatch({
+                                        [key as string]: e.target.checked
+                                          ? [
+                                              ...((d[
+                                                key as string
+                                              ] as string[]) || []),
+                                              v,
+                                            ]
+                                          : (
+                                              (d[key as string] as string[]) ||
+                                              []
+                                            ).filter((x) => x !== v),
+                                      })
+                                    }
+                                  />
+                                  {v}
+                                </label>
+                              ))}
                             </div>
-                          )}
+                          ))}
                         </>
                       )}
-                      <div className={s.sectionTitle}>
-                        <h3>
-                          <T
-                            v={[
-                              "Approval and immutable release",
-                              "Approbation et release immuable",
-                              "الموافقة والإصدار الثابت",
-                            ]}
-                          />
-                        </h3>
-                      </div>
-                      <div className={s.actions}>
-                        <Button
-                          disabled={busy || dirty || !draft.id || readOnly}
-                          onClick={() => act("review")}
-                          icon="Send"
-                        >
-                          <T
-                            v={[
-                              "Send for review",
-                              "Soumettre en revue",
-                              "إرسال للمراجعة",
-                            ]}
-                          />
-                        </Button>
-                        <Button
-                          disabled={
-                            busy ||
-                            dirty ||
-                            draft.lifecycle !== "review" ||
-                            !boot.actor.rights.publish
-                          }
-                          onClick={() => act("approve")}
-                          icon="BadgeCheck"
-                        >
-                          <T v={["Approve", "Approuver", "اعتماد"]} />
-                        </Button>
-                        <Button
-                          disabled={
-                            busy ||
-                            dirty ||
-                            draft.lifecycle !== "approved" ||
-                            !boot.actor.rights.publish
-                          }
-                          onClick={() => act("release")}
-                          kind="primary"
-                          icon="Rocket"
-                        >
-                          <T
-                            v={[
-                              "Release revision",
-                              "Publier la version",
-                              "نشر النسخة",
-                            ]}
-                          />
-                        </Button>
-                      </div>
-                      <div className={s.formGrid} style={{ marginTop: 14 }}>
-                        <Field
-                          label={
-                            <T
-                              v={[
-                                "Schedule · world timezone",
-                                "Planifier · fuseau du monde",
-                                "الجدولة · المنطقة الزمنية للعالم",
-                              ]}
-                            />
-                          }
-                        >
-                          <input
-                            type="datetime-local"
-                            title={worldTimeZone(boot.settings)}
-                            value={schedule}
-                            onChange={(e) => setSchedule(e.target.value)}
-                          />
-                        </Field>
-                        <Button
-                          disabled={
-                            busy ||
-                            dirty ||
-                            !schedule ||
-                            draft.lifecycle !== "approved" ||
-                            !boot.actor.rights.publish
-                          }
-                          onClick={() => {
-                            try {
-                              void act("schedule", {
-                                scheduledAt: zonedDateInput(
-                                  schedule,
-                                  worldTimeZone(boot.settings),
-                                ),
-                              });
-                            } catch (e) {
-                              setError((e as Error).message);
-                            }
-                          }}
-                          icon="CalendarClock"
-                        >
-                          <T
-                            v={[
-                              "Schedule approved revision",
-                              "Planifier la version approuvée",
-                              "جدولة النسخة المعتمدة",
-                            ]}
-                          />
-                        </Button>
-                      </div>
-                      <div className={s.notice} style={{ marginTop: 15 }}>
+                      {draft.kind === "ad_connection" && (
+                        <div className={s.checkOptions}>
+                          {[
+                            "adsense",
+                            "offerwall",
+                            "afs",
+                            "h5",
+                            "video_stack",
+                          ].map((v) => (
+                            <label key={v}>
+                              <input
+                                type="checkbox"
+                                checked={
+                                  Array.isArray(d.programs) &&
+                                  d.programs.includes(v)
+                                }
+                                disabled={readOnly || busy}
+                                onChange={(e) =>
+                                  dataPatch({
+                                    programs: e.target.checked
+                                      ? [...((d.programs as string[]) || []), v]
+                                      : ((d.programs as string[]) || []).filter(
+                                          (x) => x !== v,
+                                        ),
+                                  })
+                                }
+                              />
+                              {v}
+                            </label>
+                          ))}
+                        </div>
+                      )}
+                      <div className={s.notice} style={{ marginTop: 18 }}>
                         <T
                           v={[
-                            "Publishing saves a DCE release manifest. Public viewers are a separate Chapter 2 activation. Draft edits never overwrite an active release.",
-                            "La publication crée un manifeste DCE. Les pages publiques sont activées au chapitre 2. Un brouillon n’écrase pas une release active.",
-                            "يحفظ النشر بيان إصدار DCE. تفعيل العرض العام في الفصل الثاني. لا تكتب المسودة فوق الإصدار الفعال.",
+                            "Recognized customer grants and payment outcomes are read from native issuers. No policy creates a purchase or reward by itself.",
+                            "Les droits reconnus et paiements viennent des autorités natives. Une politique ne crée pas d’achat ni de récompense.",
+                            "تأتي الأهلية والمدفوعات من الجهات الأصلية. السياسة لا تنشئ شراءً أو مكافأة.",
                           ]}
                         />
                       </div>
                     </>
-                  ))}
-                {tab === "team" && draft.id && !dirty && (
-                  <DossierTeam
-                    id={draft.id}
-                    onCommitted={(r) => {
-                      setDraft(r);
-                      baseline.current = structuredClone(r);
-                      setDirty(false);
-                    }}
-                  />
-                )}
-                {tab === "team" && dirty && (
-                  <p className={s.notice}>
-                    <T
-                      v={[
-                        "Save your local changes before opening shared editing.",
-                        "Enregistrez les modifications locales avant l’édition partagée.",
-                        "احفظ التغييرات المحلية قبل فتح التحرير المشترك.",
-                      ]}
-                    />
-                  </p>
-                )}
-                {tab === "history" && draft.id && (
-                  <>
-                    <div className={s.actions}>
-                      <Button
-                        disabled={
-                          busy ||
-                          readOnly ||
-                          Boolean(draft.published_release_id)
-                        }
-                        onClick={() => {
-                          if (
-                            confirm(
-                              tr(
-                                message(
-                                  "Archive this dossier? Active dependencies remain protected.",
-                                  "Archiver ce dossier ? Les dépendances restent protégées.",
-                                  "أرشفة الملف؟ الاعتماديات تبقى محمية.",
-                                ),
-                                locale,
+                  )}
+                  {tab === "validation" &&
+                    (["experience", "content", "template", "bundle"].includes(
+                      draft.kind || "",
+                    ) ? (
+                      <DeliveryStudio
+                        record={draft}
+                        language={lang}
+                        onLanguage={setLang}
+                        dirty={dirty}
+                        readOnly={readOnly || busy}
+                        onChange={dataPatch}
+                      />
+                    ) : (
+                      <>
+                        <div className={s.toolbar}>
+                          <Button
+                            icon="ScanLine"
+                            onClick={() => act("validate")}
+                            disabled={busy || !draft.id || dirty}
+                          >
+                            <T
+                              v={[
+                                "Validate saved revision",
+                                "Valider la version enregistrée",
+                                "تحقق من النسخة المحفوظة",
+                              ]}
+                            />
+                          </Button>
+                          <Button
+                            icon="Eye"
+                            onClick={() =>
+                              draft.id && preview(draft.id, undefined, lang)
+                            }
+                            disabled={!draft.id || dirty}
+                          >
+                            <T
+                              v={[
+                                "Open protected preview",
+                                "Ouvrir l’aperçu protégé",
+                                "افتح المعاينة المحمية",
+                              ]}
+                            />
+                          </Button>
+                          <Badge tone={validation?.valid ? "green" : "orange"}>
+                            {validation
+                              ? validation.valid
+                                ? "READY"
+                                : "BLOCKED"
+                              : "NOT_CHECKED"}
+                          </Badge>
+                        </div>
+                        {validation && (
+                          <>
+                            {[...validation.errors, ...validation.warnings].map(
+                              (issue, i) => (
+                                <button
+                                  className={s.rowCard}
+                                  style={{ width: "100%", textAlign: "start" }}
+                                  key={i}
+                                  onClick={() => locateControl(issue.path)}
+                                >
+                                  <Badge
+                                    tone={
+                                      issue.severity === "error"
+                                        ? "pink"
+                                        : "orange"
+                                    }
+                                  >
+                                    {issue.code}
+                                  </Badge>{" "}
+                                  <strong>{issue.path}</strong>
+                                  <p>{tr(issue.message, locale)}</p>
+                                </button>
                               ),
-                            )
-                          )
-                            act("archive");
-                        }}
-                        icon="Archive"
-                      >
-                        <T v={["Archive", "Archiver", "أرشفة"]} />
-                      </Button>
-                      <Button
-                        disabled={
-                          busy ||
-                          !boot.actor.rights.purge ||
-                          !["archived", "closed", "rejected"].includes(
-                            draft.lifecycle || "",
-                          )
-                        }
-                        kind="danger"
-                        onClick={() => {
-                          if (
-                            confirm(
-                              tr(
-                                message(
-                                  "Permanently delete this eligible dossier? The server blocks live releases and dependencies.",
-                                  "Supprimer définitivement ce dossier éligible ? Les liens et releases bloquent la suppression.",
-                                  "حذف هذا الملف المؤهل نهائياً؟ يمنع الخادم حذف الملفات المرتبطة.",
-                                ),
-                                locale,
-                              ),
-                            )
-                          )
-                            act("delete");
-                        }}
-                        icon="Trash2"
-                      >
-                        <T
-                          v={[
-                            "Delete permanently",
-                            "Supprimer définitivement",
-                            "حذف نهائي",
-                          ]}
-                        />
-                      </Button>
-                    </div>
-                    <History
+                            )}
+                            {validation.valid && (
+                              <div className={s.result}>
+                                <T
+                                  v={[
+                                    "Saved definition passes current dependencies.",
+                                    "La définition enregistrée valide ses dépendances.",
+                                    "نجحت النسخة المحفوظة في فحص الاعتماديات.",
+                                  ]}
+                                />
+                              </div>
+                            )}
+                          </>
+                        )}
+                        <div className={s.sectionTitle}>
+                          <h3>
+                            <T
+                              v={[
+                                "Approval and immutable release",
+                                "Approbation et release immuable",
+                                "الموافقة والإصدار الثابت",
+                              ]}
+                            />
+                          </h3>
+                        </div>
+                        <div className={s.actions}>
+                          <Button
+                            disabled={busy || dirty || !draft.id || readOnly}
+                            onClick={() => act("review")}
+                            icon="Send"
+                          >
+                            <T
+                              v={[
+                                "Send for review",
+                                "Soumettre en revue",
+                                "إرسال للمراجعة",
+                              ]}
+                            />
+                          </Button>
+                          <Button
+                            disabled={
+                              busy ||
+                              dirty ||
+                              draft.lifecycle !== "review" ||
+                              !boot.actor.rights.publish
+                            }
+                            onClick={() => act("approve")}
+                            icon="BadgeCheck"
+                          >
+                            <T v={["Approve", "Approuver", "اعتماد"]} />
+                          </Button>
+                          <Button
+                            disabled={
+                              busy ||
+                              dirty ||
+                              draft.lifecycle !== "approved" ||
+                              !boot.actor.rights.publish
+                            }
+                            onClick={() => act("release")}
+                            kind="primary"
+                            icon="Rocket"
+                          >
+                            <T
+                              v={[
+                                "Release revision",
+                                "Publier la version",
+                                "نشر النسخة",
+                              ]}
+                            />
+                          </Button>
+                        </div>
+                        <div className={s.formGrid} style={{ marginTop: 14 }}>
+                          <Field
+                            label={
+                              <T
+                                v={[
+                                  "Schedule · world timezone",
+                                  "Planifier · fuseau du monde",
+                                  "الجدولة · المنطقة الزمنية للعالم",
+                                ]}
+                              />
+                            }
+                          >
+                            <input
+                              type="datetime-local"
+                              title={worldTimeZone(boot.settings)}
+                              value={schedule}
+                              onChange={(e) => setSchedule(e.target.value)}
+                            />
+                          </Field>
+                          <Button
+                            disabled={
+                              busy ||
+                              dirty ||
+                              !schedule ||
+                              draft.lifecycle !== "approved" ||
+                              !boot.actor.rights.publish
+                            }
+                            onClick={() => {
+                              try {
+                                void act("schedule", {
+                                  scheduledAt: zonedDateInput(
+                                    schedule,
+                                    worldTimeZone(boot.settings),
+                                  ),
+                                });
+                              } catch (e) {
+                                setError((e as Error).message);
+                              }
+                            }}
+                            icon="CalendarClock"
+                          >
+                            <T
+                              v={[
+                                "Schedule approved revision",
+                                "Planifier la version approuvée",
+                                "جدولة النسخة المعتمدة",
+                              ]}
+                            />
+                          </Button>
+                        </div>
+                        <div className={s.notice} style={{ marginTop: 15 }}>
+                          <T
+                            v={[
+                              "Publishing saves a DCE release manifest. Public viewers are a separate Chapter 2 activation. Draft edits never overwrite an active release.",
+                              "La publication crée un manifeste DCE. Les pages publiques sont activées au chapitre 2. Un brouillon n’écrase pas une release active.",
+                              "يحفظ النشر بيان إصدار DCE. تفعيل العرض العام في الفصل الثاني. لا تكتب المسودة فوق الإصدار الفعال.",
+                            ]}
+                          />
+                        </div>
+                      </>
+                    ))}
+                  {tab === "team" && draft.id && !dirty && (
+                    <DossierTeam
                       id={draft.id}
-                      onRestore={(r) => {
-                        setDraft((old) => ({
-                          ...r,
-                          id: old.id,
-                          revision: old.revision,
-                          lifecycle: old.lifecycle,
-                          published_release_id: old.published_release_id,
-                        }));
-                        setDirty(true);
-                        setTab("overview");
+                      onCommitted={(r) => {
+                        setDraft(r);
+                        baseline.current = structuredClone(r);
+                        setDirty(false);
                       }}
                     />
-                  </>
-                )}
-              </div>
-            </DossierStudio>
-          </fieldset>
-        </State>
-      </div>
-      {remote &&
-        (() => {
-          const result = reconcileDraft(
-            baseline.current,
-            draft,
-            remote,
-            choices,
-          );
-          return (
-            <Dialog
-              wide
-              title={
-                <T
-                  v={[
-                    "Reconcile retained edits",
-                    "Réconcilier les modifications conservées",
-                    "تسوية التعديلات المحفوظة",
-                  ]}
-                />
-              }
-              onClose={() => setRemote(null)}
-            >
-              <p>
-                <T
-                  v={[
-                    "Remote changes are preserved. Choose the source for each overlapping change before saving a new revision.",
-                    "Les changements distants sont conservés. Choisissez la source de chaque conflit avant une nouvelle version.",
-                    "يتم الحفاظ على التغييرات البعيدة. اختر مصدر كل تعارض قبل حفظ نسخة جديدة.",
-                  ]}
-                />
-              </p>
-              {result.conflicts.map((conflict) => (
-                <div key={conflict.path} className={s.rowCard}>
-                  <strong>{conflict.path}</strong>
-                  <div className={s.scenarioGrid}>
-                    {(["mine", "latest"] as const).map((choice) => (
-                      <label key={choice}>
-                        <input
-                          type="radio"
-                          name={conflict.path}
-                          checked={choices[conflict.path] === choice}
-                          onChange={() =>
-                            setChoices((old) => ({
-                              ...old,
-                              [conflict.path]: choice,
-                            }))
+                  )}
+                  {tab === "team" && dirty && (
+                    <p className={s.notice}>
+                      <T
+                        v={[
+                          "Save your local changes before opening shared editing.",
+                          "Enregistrez les modifications locales avant l’édition partagée.",
+                          "احفظ التغييرات المحلية قبل فتح التحرير المشترك.",
+                        ]}
+                      />
+                    </p>
+                  )}
+                  {tab === "history" && draft.id && (
+                    <>
+                      <div className={s.actions}>
+                        <Button
+                          disabled={
+                            busy ||
+                            readOnly ||
+                            Boolean(draft.published_release_id)
                           }
-                        />
-                        {choice}
-                        <pre className={s.mono}>
-                          {JSON.stringify(conflict[choice], null, 2)}
-                        </pre>
-                      </label>
-                    ))}
-                  </div>
+                          onClick={() => {
+                            if (
+                              confirm(
+                                tr(
+                                  message(
+                                    "Archive this dossier? Active dependencies remain protected.",
+                                    "Archiver ce dossier ? Les dépendances restent protégées.",
+                                    "أرشفة الملف؟ الاعتماديات تبقى محمية.",
+                                  ),
+                                  locale,
+                                ),
+                              )
+                            )
+                              act("archive");
+                          }}
+                          icon="Archive"
+                        >
+                          <T v={["Archive", "Archiver", "أرشفة"]} />
+                        </Button>
+                        <Button
+                          disabled={
+                            busy ||
+                            !boot.actor.rights.purge ||
+                            !["archived", "closed", "rejected"].includes(
+                              draft.lifecycle || "",
+                            )
+                          }
+                          kind="danger"
+                          onClick={() => {
+                            if (
+                              confirm(
+                                tr(
+                                  message(
+                                    "Permanently delete this eligible dossier? The server blocks live releases and dependencies.",
+                                    "Supprimer définitivement ce dossier éligible ? Les liens et releases bloquent la suppression.",
+                                    "حذف هذا الملف المؤهل نهائياً؟ يمنع الخادم حذف الملفات المرتبطة.",
+                                  ),
+                                  locale,
+                                ),
+                              )
+                            )
+                              act("delete");
+                          }}
+                          icon="Trash2"
+                        >
+                          <T
+                            v={[
+                              "Delete permanently",
+                              "Supprimer définitivement",
+                              "حذف نهائي",
+                            ]}
+                          />
+                        </Button>
+                      </div>
+                      <History
+                        id={draft.id}
+                        onRestore={(r) => {
+                          setDraft((old) => ({
+                            ...r,
+                            id: old.id,
+                            revision: old.revision,
+                            lifecycle: old.lifecycle,
+                            published_release_id: old.published_release_id,
+                          }));
+                          setDirty(true);
+                          setTab("overview");
+                        }}
+                      />
+                    </>
+                  )}
                 </div>
-              ))}
-              <Button
-                kind="primary"
-                disabled={result.unresolved.length > 0}
-                onClick={() => {
-                  setDraft(result.record);
-                  baseline.current = structuredClone(remote);
-                  setRemote(null);
-                  setDirty(true);
-                  setError("");
-                  saveReceipt.current = null;
-                }}
+              </DossierStudio>
+            </fieldset>
+          </State>
+        </div>
+        {remote &&
+          (() => {
+            const result = reconcileDraft(
+              baseline.current,
+              draft,
+              remote,
+              choices,
+            );
+            return (
+              <Dialog
+                wide
+                title={
+                  <T
+                    v={[
+                      "Reconcile retained edits",
+                      "Réconcilier les modifications conservées",
+                      "تسوية التعديلات المحفوظة",
+                    ]}
+                  />
+                }
+                onClose={() => setRemote(null)}
               >
-                <T
-                  v={[
-                    "Use reconciled draft",
-                    "Utiliser le brouillon réconcilié",
-                    "استخدام المسودة بعد التسوية",
-                  ]}
-                />
-              </Button>
-            </Dialog>
-          );
-        })()}
-      {picker && (
-        <Picker
-          type={picker.type}
-          kind={picker.kind}
-          mime={picker.mime}
-          onSelect={picker.set}
-          onClose={() => setPicker(null)}
-        />
-      )}
+                <p>
+                  <T
+                    v={[
+                      "Remote changes are preserved. Choose the source for each overlapping change before saving a new revision.",
+                      "Les changements distants sont conservés. Choisissez la source de chaque conflit avant une nouvelle version.",
+                      "يتم الحفاظ على التغييرات البعيدة. اختر مصدر كل تعارض قبل حفظ نسخة جديدة.",
+                    ]}
+                  />
+                </p>
+                {result.conflicts.map((conflict) => (
+                  <div key={conflict.path} className={s.rowCard}>
+                    <strong>{conflict.path}</strong>
+                    <div className={s.scenarioGrid}>
+                      {(["mine", "latest"] as const).map((choice) => (
+                        <label key={choice}>
+                          <input
+                            type="radio"
+                            name={conflict.path}
+                            checked={choices[conflict.path] === choice}
+                            onChange={() =>
+                              setChoices((old) => ({
+                                ...old,
+                                [conflict.path]: choice,
+                              }))
+                            }
+                          />
+                          {choice}
+                          <pre className={s.mono}>
+                            {JSON.stringify(conflict[choice], null, 2)}
+                          </pre>
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <Button
+                  kind="primary"
+                  disabled={result.unresolved.length > 0}
+                  onClick={() => {
+                    setDraft(result.record);
+                    baseline.current = structuredClone(remote);
+                    setRemote(null);
+                    setDirty(true);
+                    setError("");
+                    saveReceipt.current = null;
+                  }}
+                >
+                  <T
+                    v={[
+                      "Use reconciled draft",
+                      "Utiliser le brouillon réconcilié",
+                      "استخدام المسودة بعد التسوية",
+                    ]}
+                  />
+                </Button>
+              </Dialog>
+            );
+          })()}
+        {picker && (
+          <Picker
+            type={picker.type}
+            kind={picker.kind}
+            mime={picker.mime}
+            onSelect={picker.set}
+            onClose={() => setPicker(null)}
+          />
+        )}
+      </DossierActionContext.Provider>
     </Dialog>
   );
 }

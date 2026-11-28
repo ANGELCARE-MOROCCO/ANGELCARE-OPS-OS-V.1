@@ -22,6 +22,8 @@ import {
 import { Badge, Button, Field, T, useUI, useQuery, query } from "./ui";
 import { FamilyWorkbench } from "./FamilyWorkbench";
 import s from "./workspace.module.css";
+import w from "./dossier-workspace.module.css";
+import { isHtmlDelivery } from "../delivery-contract";
 type RenderField = (
   definition: Definition,
   value: unknown,
@@ -29,6 +31,7 @@ type RenderField = (
   path?: string,
 ) => ReactNode;
 const groups = [
+  ["workspace", ["Working overview", "Vue de travail", "نظرة العمل"]],
   [
     "detail",
     ["Detail experience", "Expérience détaillée", "التجربة التفصيلية"],
@@ -77,7 +80,7 @@ export function ExperienceStudio({
   focusPath?: string;
 }) {
   const { locale } = useUI(),
-    [tab, setTab] = useState("brief"),
+    [tab, setTab] = useState("workspace"),
     [score, setScore] = useState(70),
     [complete, setComplete] = useState(true),
     [error, setError] = useState(""),
@@ -102,34 +105,37 @@ export function ExperienceStudio({
       ...(family.key === "stories" ? ["storyChoices"] : []),
     ],
   };
-  const fields = DEPTH_FIELDS.filter((f) =>
-    tab === "kidflix"
-      ? f.key.startsWith("kidflix")
-      : tab === "continuity"
-        ? [
-            "continuityPolicy",
-            "progressTtlDays",
-            "releaseChangePolicy",
-            "reducedMotion",
-          ].includes(f.key)
-        : tab === "discovery"
-          ? ["discoveryTitle", "seoDescription", "slug"].includes(f.key)
-          : tab === "results"
-            ? f.key === "resultsEnabled"
-            : tab === "brief"
-              ? !f.key.startsWith("kidflix") &&
-                ![
-                  "continuityPolicy",
-                  "progressTtlDays",
-                  "releaseChangePolicy",
-                  "reducedMotion",
-                  "discoveryTitle",
-                  "seoDescription",
-                  "slug",
-                  "resultsEnabled",
-                ].includes(f.key)
-              : false,
-  );
+  function fieldsFor(tab: string) {
+    return DEPTH_FIELDS.filter((f) =>
+      tab === "kidflix"
+        ? f.key.startsWith("kidflix")
+        : tab === "continuity"
+          ? [
+              "continuityPolicy",
+              "progressTtlDays",
+              "releaseChangePolicy",
+              "reducedMotion",
+            ].includes(f.key)
+          : tab === "discovery"
+            ? ["discoveryTitle", "seoDescription", "slug"].includes(f.key)
+            : tab === "results"
+              ? f.key === "resultsEnabled"
+              : tab === "brief"
+                ? !f.key.startsWith("kidflix") &&
+                  ![
+                    "continuityPolicy",
+                    "progressTtlDays",
+                    "releaseChangePolicy",
+                    "reducedMotion",
+                    "discoveryTitle",
+                    "seoDescription",
+                    "slug",
+                    "resultsEnabled",
+                  ].includes(f.key)
+                : false,
+    );
+  }
+  const fields = fieldsFor(tab);
   const issue = depthIssues(data, family),
     result = selectResult(data, score, complete);
   function set(def: Definition, value: Json) {
@@ -168,15 +174,65 @@ export function ExperienceStudio({
             </button>
           ))}
       </div>
-      <div className={s.notice}>
-        <T
-          v={[
-            "Design the experience here; save the dossier, then validate and release each language in Editions, actions & outputs. Normal visitor actions never create admin submissions.",
-            "Concevez ici ; enregistrez le dossier, puis validez et publiez chaque langue dans Éditions, actions et sorties. Les actions ordinaires ne créent aucune demande administrative.",
-            "صمم التجربة هنا؛ احفظ الملف ثم تحقق من كل لغة وانشرها من النسخ والإجراءات والمخرجات. الإجراءات العادية لا تنشئ طلبات إدارية.",
-          ]}
-        />
-      </div>
+      {tab === "workspace" && (
+        <div className={w.experienceOverview}>
+          {(["brief", "kidflix", "continuity", "discovery"] as const).map(
+            (group) => (
+              <section className={w.experienceCard} key={group}>
+                <h3>{tr(groups.find(([key]) => key === group)![1], locale)}</h3>
+                <div>
+                  {fieldsFor(group).map((def) => (
+                    <div
+                      key={def.key}
+                      style={
+                        def.key === "learningObjectives"
+                          ? { gridColumn: "1 / -1" }
+                          : undefined
+                      }
+                    >
+                      {renderField(
+                        def,
+                        def.localized
+                          ? (object(object(data.locales)[language])[def.key] ??
+                              (language === (data.defaultLocale || "en")
+                                ? data[def.key]
+                                : ""))
+                          : data[def.key],
+                        (value) => set(def, value),
+                        def.key,
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ),
+          )}
+          {isHtmlDelivery(data, language) && (
+            <div className={w.inactive} style={{ gridColumn: "1 / -1" }}>
+              <strong>
+                {tr(
+                  [
+                    "Native reader settings retained",
+                    "Réglages du lecteur natif conservés",
+                    "إعدادات القارئ الأصلي محفوظة",
+                  ],
+                  locale,
+                )}
+              </strong>
+              <p>
+                {tr(
+                  [
+                    "HTML keeps its authored interactions. Native configuration remains in Content & collections and Presentation, without changing the imported code.",
+                    "Le HTML conserve ses interactions. La configuration native reste dans Contenu & collections et Présentation, sans modifier le code importé.",
+                    "يحتفظ HTML بتفاعلاته. تبقى الإعدادات الأصلية في المحتوى والعرض دون تغيير الشفرة المستوردة.",
+                  ],
+                  locale,
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       {tab === "kidflix" ? (
         <div className={s.notice}>
           <p>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   array,
   object,
@@ -15,6 +15,7 @@ import { deliveryRepairPlan } from "../delivery-repair";
 import { familyByKey } from "../registry";
 import { queueFile, uploadCreationFile } from "../creation-upload";
 import { Button, Badge, T, query, useReceiptMutation, useUI } from "./ui";
+import { useDossierAction } from "./DossierActions";
 import s from "./dossier-workspace.module.css";
 type Gate = {
   revision: number;
@@ -51,19 +52,50 @@ export function PublicationGate({
 }) {
   const { locale, boot } = useUI(),
     t = (en: string, fr: string, ar: string) => tr([en, fr, ar], locale);
+  const recoveryKey =
+    "kidflix.dossier.repairs." +
+    boot.actor.id +
+    "." +
+    String(boot.health.scopeKey || "global") +
+    "." +
+    record.id +
+    "." +
+    language;
   const [gate, setGate] = useState<Gate | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
     [busy, setBusy] = useState(false),
     [version, setVersion] = useState(0),
-    [receipt, setReceipt] = useState<any>(null);
+    [receipt, setReceipt] = useState<any>(null),
+    [pending, setPending] = useState<
+      Record<string, { value: Json; before: Json; selected: boolean }>
+    >(() => {
+      try {
+        return JSON.parse(sessionStorage.getItem(recoveryKey) || "{}");
+      } catch {
+        return {};
+      }
+    }),
+    [focused, setFocused] = useState(""),
+    [filter, setFilter] = useState("all"),
+    [search, setSearch] = useState("");
+  const context = useRef("");
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(recoveryKey, JSON.stringify(pending));
+    } catch {}
+  }, [pending, recoveryKey]);
   const mutate = useReceiptMutation(),
     epoch = useRef(0);
   useEffect(() => {
     const token = ++epoch.current;
-    setGate(null);
+    const key = record.id + ":" + language;
+    if (context.current !== key) {
+      setGate(null);
+      setReceipt(null);
+      context.current = key;
+    }
     setError("");
-    setReceipt(null);
     if (!record.id || dirty) return;
     const controller = new AbortController();
     setLoading(true);
@@ -88,25 +120,56 @@ export function PublicationGate({
       });
     return () => controller.abort();
   }, [record.id, record.revision, language, dirty, version]);
-  async function apply(issue: GateDiagnostic, value: Json) {
-    if (!gate || dirty || readOnly || busy || !onPersisted) return;
+  async function stage(issue: GateDiagnostic, value: Json) {
+    setPending((p) => ({
+      ...p,
+      [issue.path]: { value, before: issue.current, selected: true },
+    }));
+  }
+  const selected = Object.entries(pending).filter(([, p]) => p.selected);
+  const stale = selected.some(
+    ([path, p]) =>
+      !gate?.diagnostics.some(
+        (i) =>
+          i.path === path &&
+          JSON.stringify(i.current) === JSON.stringify(p.before),
+      ),
+  );
+  async function applySelection() {
+    if (
+      !gate ||
+      dirty ||
+      readOnly ||
+      busy ||
+      loading ||
+      !onPersisted ||
+      !selected.length ||
+      stale
+    )
+      return;
     setBusy(true);
     onBusy?.(true);
     setError("");
     const token = epoch.current;
     try {
       const result = await mutate<any>({
-        action: "publication_repair",
+        action: "publication_repair_batch",
         id: record.id,
         revision: gate.revision,
         locale: language,
         fingerprint: gate.fingerprint,
-        path: issue.path,
-        value,
+        repairs: selected.map(([path, p]) => ({ path, value: p.value })),
       });
       if (token !== epoch.current) return;
       setGate(result.gate);
       setReceipt(result.receipt);
+      setPending((p) =>
+        Object.fromEntries(
+          Object.entries(p).filter(
+            ([path]) => !selected.some(([applied]) => path === applied),
+          ),
+        ),
+      );
       onPersisted(result.record);
       onRefresh?.();
     } catch (e) {
@@ -116,6 +179,37 @@ export function PublicationGate({
       onBusy?.(false);
     }
   }
+  const action = useMemo(
+    () =>
+      selected.length
+        ? {
+            label:
+              t(
+                "Apply selection & recheck",
+                "Appliquer la sélection et revérifier",
+                "تطبيق المحدد وإعادة الفحص",
+              ) +
+              " (" +
+              selected.length +
+              ")",
+            disabled:
+              busy || loading || dirty || readOnly || stale || !onPersisted,
+            run: applySelection,
+            count: selected.length,
+          }
+        : null,
+    [pending, gate, busy, loading, dirty, readOnly, stale, !!onPersisted],
+  );
+  useDossierAction(action);
+  const shown = (gate?.diagnostics || []).filter(
+    (i) =>
+      (filter === "all" || i.severity === filter) &&
+      (!search ||
+        [i.path, ...i.title, ...i.cause]
+          .join(" ")
+          .toLowerCase()
+          .includes(search.toLowerCase())),
+  );
   const errors = gate?.diagnostics.filter((i) => i.severity === "error") || [],
     warnings = gate?.diagnostics.filter((i) => i.severity === "warning") || [];
   return (
@@ -166,8 +260,8 @@ export function PublicationGate({
           </h2>
           <p>
             {t(
-              "Choose a correction, apply it here, and the server checks the result again.",
-              "Choisissez une correction, appliquez-la ici : le serveur contrôle à nouveau le résultat.",
+              "Prepare decisions here, then apply the selected corrections together. The server checks the saved result again.",
+              "Préparez vos décisions ici, puis appliquez les corrections sélectionnées ensemble. Le serveur revérifie la version enregistrée.",
               "اختر تصحيحاً وطبقه هنا؛ يفحص الخادم النتيجة مجدداً.",
             )}
           </p>
@@ -276,23 +370,179 @@ export function PublicationGate({
               )}
             </div>
           )}
-          {gate.diagnostics.map((issue) => (
-            <GateIssue
-              key={issue.id + gate.revision}
-              record={record as DceRecord}
-              language={language}
-              issue={issue}
-              disabled={busy || readOnly || !onPersisted}
-              canUpload={boot.actor.rights.media}
-              onApply={(value) => apply(issue, value)}
-              onLocate={onLocate}
-              specialist={
-                issue.control.kind === "decision"
-                  ? renderSpecialist?.(issue.path)
-                  : null
-              }
+          <div className={s.actions}>
+            <select
+              value={filter}
+              aria-label={t("Severity", "Sévérité", "الشدة")}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="all">
+                {t("All", "Tous", "الكل")} ({gate.diagnostics.length})
+              </option>
+              <option value="error">
+                {t("Blocking", "Bloquants", "عوائق")} ({errors.length})
+              </option>
+              <option value="warning">
+                {t("Warnings", "Avertissements", "تنبيهات")} ({warnings.length})
+              </option>
+            </select>
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label={t(
+                "Find a decision",
+                "Rechercher une décision",
+                "بحث عن قرار",
+              )}
             />
+            <span>
+              {t("Prepared", "Préparées", "محضرة")}:{" "}
+              {Object.keys(pending).length} ·{" "}
+              {t("Selected", "Sélectionnées", "محددة")}: {selected.length}
+            </span>
+          </div>
+          <div className={`${s.tableWrap} ${s.issueTable}`}>
+            <table className={s.denseTable}>
+              <thead>
+                <tr>
+                  <th>
+                    <span aria-label={t("Selection", "Sélection", "اختيار")}>
+                      ✓
+                    </span>
+                  </th>
+                  <th>{t("Severity", "Sévérité", "الشدة")}</th>
+                  <th>{t("Decision", "Décision", "القرار")}</th>
+                  <th>
+                    {t("Current value", "Valeur actuelle", "القيمة الحالية")}
+                  </th>
+                  <th>
+                    {t("Proposed value", "Valeur proposée", "القيمة المقترحة")}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((issue) => (
+                  <tr key={issue.id} data-focused={focused === issue.path}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        aria-label={
+                          t("Select", "Sélectionner", "تحديد") +
+                          " " +
+                          tr(issue.title, locale)
+                        }
+                        disabled={
+                          busy || loading || readOnly || !pending[issue.path]
+                        }
+                        checked={!!pending[issue.path]?.selected}
+                        onChange={(e) =>
+                          setPending((p) => ({
+                            ...p,
+                            [issue.path]: {
+                              ...p[issue.path],
+                              selected: e.target.checked,
+                            },
+                          }))
+                        }
+                      />
+                    </td>
+                    <td>
+                      <Badge
+                        tone={issue.severity === "error" ? "orange" : "blue"}
+                      >
+                        {issue.severity === "error"
+                          ? t("Blocking", "Bloquant", "عائق")
+                          : t("Review", "À revoir", "مراجعة")}
+                      </Badge>
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        onClick={() => setFocused(issue.path)}
+                      >
+                        {tr(issue.title, locale)}
+                        <small>{issue.path}</small>
+                      </button>
+                    </td>
+                    <td>
+                      {JSON.stringify(issue.current)?.slice(0, 90) || "—"}
+                    </td>
+                    <td>
+                      {pending[issue.path]
+                        ? JSON.stringify(pending[issue.path].value)?.slice(
+                            0,
+                            90,
+                          )
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {gate.diagnostics.map((issue, index) => (
+            <div
+              hidden={
+                (shown.some((i) => i.path === focused)
+                  ? focused
+                  : shown[0]?.path) !== issue.path
+              }
+              key={String(record.id) + language + issue.id}
+              className={s.decisionBody}
+            >
+              <GateIssue
+                record={record as DceRecord}
+                language={language}
+                issue={issue}
+                disabled={busy || loading || dirty || readOnly || !onPersisted}
+                canUpload={boot.actor.rights.media}
+                onApply={(value) => stage(issue, value)}
+                onLocate={onLocate}
+                specialist={
+                  issue.control.kind === "decision"
+                    ? renderSpecialist?.(issue.path)
+                    : null
+                }
+              />
+            </div>
           ))}
+          {!!Object.keys(pending).length && (
+            <div className={s.pendingBar}>
+              <div>
+                <strong>
+                  {selected.length}{" "}
+                  {t(
+                    "selected corrections",
+                    "corrections sélectionnées",
+                    "تصحيحات محددة",
+                  )}
+                </strong>
+                <p>
+                  {stale
+                    ? t(
+                        "A selected value changed. Reopen that decision before applying.",
+                        "Une valeur sélectionnée a changé. Rouvrez cette décision avant application.",
+                        "تغيرت قيمة محددة. راجع القرار قبل التطبيق.",
+                      )
+                    : t(
+                        "Other prepared choices remain in place.",
+                        "Les autres choix préparés restent en place.",
+                        "تبقى القرارات الأخرى محفوظة هنا.",
+                      )}
+                </p>
+              </div>
+              <Button disabled={busy} onClick={() => setPending({})}>
+                <T
+                  v={[
+                    "Clear selection",
+                    "Effacer la préparation",
+                    "مسح التحضير",
+                  ]}
+                />
+              </Button>
+            </div>
+          )}
           {isHtmlDelivery(object(record.data), language) && (
             <div className={s.inactive}>
               <strong>
@@ -327,7 +577,13 @@ export function PublicationGate({
                   <div className={s.evidence} key={h.requestId}>
                     <strong>{h.path}</strong>
                     <p>
-                      {JSON.stringify(h.before)} → {JSON.stringify(h.after)}
+                      {h.decisions ? (
+                        JSON.stringify(h.decisions)
+                      ) : (
+                        <>
+                          {JSON.stringify(h.before)} → {JSON.stringify(h.after)}
+                        </>
+                      )}
                     </p>
                     <code>
                       {h.requestId} · {h.at} · r{h.revisionBefore}
@@ -560,9 +816,9 @@ function GateIssue({
           <Button disabled={disabled} onClick={() => onApply(suggestion.after)}>
             <T
               v={[
-                "Apply this reviewed correction",
-                "Appliquer cette correction vérifiée",
-                "تطبيق التصحيح المراجع",
+                "Prepare this correction",
+                "Préparer cette correction",
+                "تحضير هذا التصحيح",
               ]}
             />
           </Button>
@@ -862,9 +1118,9 @@ function GateIssue({
           <Button type="submit" kind="primary" disabled={disabled}>
             <T
               v={[
-                "Apply & recheck",
-                "Appliquer et revérifier",
-                "تطبيق وإعادة الفحص",
+                "Add to selection",
+                "Ajouter à la sélection",
+                "إضافة إلى المحدد",
               ]}
             />
           </Button>

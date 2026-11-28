@@ -73,6 +73,7 @@ jobs:
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.sanila-world-360.json --pretty false
+          NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.dce-completion.json --pretty false
 
       - name: Verify public Imagery Studio runtime recovery
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-imagery-public-runtime.test.mjs

@@ -54,8 +54,8 @@ test("actual editor, edition projection, native validator and public manifest pa
  const model=readFileSync(new URL("model.ts",root),"utf8");
  const service=readFileSync(new URL("master-service.ts",root),"utf8");
  assert.match(editor,/<MultilingualCoverStudio/);
- assert.match(editor,/withLocalizedCoverAssetId\(d, which, id\)/);
- assert.match(editor,/type: "media", mime: \["image\/"\]/);
+ assert.match(editor,/withLocalizedCoverAssetId\(\s*d,\s*which,\s*id,?\s*\)/);
+ assert.match(editor,/type:\s*"media",\s*mime:\s*\["image\/"\]/);
  assert.match(projection,/data.coverAssetId = effectiveCoverAssetId\(source, locale\)/);
  assert.match(validation,/!effectiveCoverAssetId\(d, coverLocale\)/);
  assert.match(validation,/locales\." \+ locale \+ "\.coverAssetId"/);

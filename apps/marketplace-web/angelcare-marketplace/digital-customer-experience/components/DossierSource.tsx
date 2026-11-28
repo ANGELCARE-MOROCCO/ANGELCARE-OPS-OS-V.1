@@ -1,4 +1,8 @@
 "use client";
+import {
+  effectiveCoverAssetId,
+  withLocalizedCoverAssetId,
+} from "../cover-contract";
 import { useRef, useState } from "react";
 import {
   attachInteractivePackage,
@@ -98,7 +102,7 @@ export function DossierSource({
     ]);
   }
   return (
-    <div className={s.gate}>
+    <div className={`${s.gate} ${s.sourceWorkspace}`}>
       <div className={s.gateHeader}>
         <div>
           <h2>
@@ -238,25 +242,43 @@ export function DossierSource({
       />
       <UniversalInteractiveImport
         embedded
-        currentAgeMin={typeof record.data?.ageMin==="number"?record.data.ageMin:undefined}
-        currentAgeMax={typeof record.data?.ageMax==="number"?record.data.ageMax:undefined}
-        onUseDeclaredAudience={(ageMin,ageMax)=>onData({ageMin,ageMax})}
-        onPreview={()=>onNavigate("preview")}
+        dossierWorkspace
+        onBusy={onBusy}
+        currentAgeMin={
+          typeof record.data?.ageMin === "number"
+            ? record.data.ageMin
+            : undefined
+        }
+        currentAgeMax={
+          typeof record.data?.ageMax === "number"
+            ? record.data.ageMax
+            : undefined
+        }
+        onUseDeclaredAudience={(ageMin, ageMax) => onData({ ageMin, ageMax })}
+        onPreview={() => onNavigate("preview")}
         locale={language}
         family={family.key}
         canManage={!readOnly}
         attached={packageForLocale(object(record.data), language)}
         recordId={record.id}
         currentTitle={record.title}
-        coverAssetId={text(record.data?.coverAssetId)}
+        coverAssetId={effectiveCoverAssetId(object(record.data), language)}
         onTitleChange={(title) => onChange({ title })}
         onAttach={(pkg) => attach(pkg)}
         onBatchAttach={batchAttach}
-        onCover={(coverAssetId) => onData({ coverAssetId })}
+        onCover={(coverAssetId) =>
+          onData({
+            locales: withLocalizedCoverAssetId(
+              object(latest.current.data),
+              language,
+              coverAssetId,
+            ).locales,
+          })
+        }
         onSaveDraft={async () => {
           if (!(await onSave())) throw Error("DRAFT_SAVE_FAILED");
         }}
-        onContinue={() => onNavigate("delivery")}
+        onContinue={() => onNavigate("verification")}
         onOpenDossier={() => onNavigate("overview")}
       />
       {!!receipts.length && (

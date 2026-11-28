@@ -2,6 +2,9 @@
 import p from "./production.module.css";
 import { PublicReachability } from "./PublicReachability";
 import { PublicationGate } from "./PublicationGate";
+import { MediaArtwork } from "./MultilingualCoverStudio";
+import w from "./dossier-workspace.module.css";
+import { CoordinatedPublication } from "./CoordinatedPublication";
 import { explainIssue } from "../operator-guidance";
 import { EditionMedia, EditionAdvertising } from "./OperatorDesk";
 
@@ -37,9 +40,11 @@ import {
 } from "./ui";
 import s from "./workspace.module.css";
 export function DeliveryStudio({
+  view = "publication",
   record,
   language,
   onLanguage,
+  onNavigate,
   dirty,
   readOnly,
   onChange,
@@ -50,9 +55,11 @@ export function DeliveryStudio({
   onBusy,
   renderSpecialist,
 }: {
+  view?: "verification" | "actions" | "publication" | "legacy";
   record: Partial<DceRecord>;
   language: Locale;
   onLanguage: (l: Locale) => void;
+  onNavigate?: (section: string) => void;
   dirty: boolean;
   readOnly: boolean;
   onChange: (patch: Data) => void;
@@ -64,7 +71,7 @@ export function DeliveryStudio({
   renderSpecialist?: (path: string) => ReactNode;
 }) {
   const { locale, boot, refresh, notify, preview, open } = useUI(),
-    [tab, setTab] = useState("editions"),
+    [tab, setTab] = useState(view === "actions" ? "actions" : "editions"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [date, setDate] = useState(""),
@@ -75,6 +82,9 @@ export function DeliveryStudio({
     mutate = useReceiptMutation(),
     d = object(record.data),
     policy = certificatePolicy(d);
+  useEffect(() => {
+    if (view === "actions") setTab("actions");
+  }, [view]);
   useEffect(() => {
     if (focusPath?.startsWith("outputs")) setTab("actions");
     else if (focusPath?.startsWith("certificatePolicy")) setTab("certificate");
@@ -139,9 +149,10 @@ export function DeliveryStudio({
       }),
     patchPolicy = (p: Data) =>
       onChange({ certificatePolicy: { ...policy, ...p } });
-  return (
-    <div className={s.helpList}>
+  if (view === "verification")
+    return (
       <PublicationGate
+        key={String(record.id) + language}
         record={record}
         language={language}
         dirty={dirty}
@@ -156,6 +167,60 @@ export function DeliveryStudio({
           ready.reload();
         }}
       />
+    );
+  if (view === "publication")
+    return (
+      <div className={s.helpList}>
+        <CoordinatedPublication
+          record={record}
+          language={language}
+          dirty={dirty}
+          readOnly={readOnly}
+          onBusy={onBusy}
+          onLocate={(path) =>
+            path === "team" ? onNavigate?.("team") : onLocate?.(path)
+          }
+          comparison={
+            <EditionChangeReview
+              initiallyExpanded
+              record={record}
+              language={language}
+              dirty={dirty}
+              onLocate={onLocate}
+            />
+          }
+        />
+        <details className={s.advanced}>
+          <summary>
+            <T
+              v={[
+                "Individual edition operations, media & advertising",
+                "Opérations individuelles, médias & publicité",
+                "عمليات الإصدارات الفردية والوسائط والإعلان",
+              ]}
+            />
+          </summary>
+          <DeliveryStudio
+            view="legacy"
+            record={record}
+            language={language}
+            onLanguage={onLanguage}
+            onNavigate={onNavigate}
+            dirty={dirty}
+            readOnly={readOnly}
+            onChange={onChange}
+            focusPath={focusPath}
+            onLocate={onLocate}
+            onSave={onSave}
+            onPersisted={onPersisted}
+            onBusy={onBusy}
+            renderSpecialist={renderSpecialist}
+          />
+        </details>
+      </div>
+    );
+  return (
+    <div className={s.helpList}>
       {record.id && record.key && selected?.activeReleaseId ? (
         <PublicReachability
           resourceKey={record.key}
@@ -462,7 +527,7 @@ export function DeliveryStudio({
                 )}
                 <Button
                   icon="Rocket"
-                  kind="primary"
+                  kind="secondary"
                   disabled={
                     dirty ||
                     busy ||
@@ -1053,18 +1118,20 @@ function OutputName({
 }
 
 function EditionChangeReview({
+  initiallyExpanded = false,
   record,
   language,
   dirty,
   onLocate,
 }: {
+  initiallyExpanded?: boolean;
   record: Partial<DceRecord>;
   language: Locale;
   dirty: boolean;
   onLocate?: (path: string) => void;
 }) {
   const { locale } = useUI(),
-    [expanded, setExpanded] = useState(false),
+    [expanded, setExpanded] = useState(initiallyExpanded),
     [page, setPage] = useState(0);
   const q = useQuery<any>(
     expanded && record.id
@@ -1079,7 +1146,10 @@ function EditionChangeReview({
   );
   useEffect(() => setPage(0), [language, record.revision]);
   return (
-    <details onToggle={(e) => setExpanded(e.currentTarget.open)}>
+    <details
+      open={expanded}
+      onToggle={(e) => setExpanded(e.currentTarget.open)}
+    >
       <summary>
         <T
           v={[
@@ -1104,6 +1174,35 @@ function EditionChangeReview({
           )}
           {q.value.activeRelease ? (
             <>
+              {q.value.coverComparison && (
+                <div className={w.coverDiff}>
+                  <div>
+                    <small>
+                      <T
+                        v={[
+                          "Current public cover",
+                          "Couverture publique actuelle",
+                          "الغلاف العام الحالي",
+                        ]}
+                      />
+                    </small>
+                    <MediaArtwork id={q.value.coverComparison.before || ""} />
+                  </div>
+                  <span aria-hidden="true">→</span>
+                  <div>
+                    <small>
+                      <T
+                        v={[
+                          "Saved draft cover",
+                          "Couverture du brouillon enregistré",
+                          "غلاف المسودة المحفوظة",
+                        ]}
+                      />
+                    </small>
+                    <MediaArtwork id={q.value.coverComparison.after || ""} />
+                  </div>
+                </div>
+              )}
               <p>
                 r{q.value.activeRelease.revision} → r{q.value.workingRevision} ·{" "}
                 {q.value.changes.length}

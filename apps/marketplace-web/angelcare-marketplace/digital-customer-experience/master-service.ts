@@ -1,3 +1,5 @@
+import { effectiveCoverAssetId } from "./cover-contract";
+import { selectedEditionLanguages } from "./dossier-workspace-contract";
 import { isHtmlDelivery } from "./delivery-contract";
 import { changedDefinitionPaths } from "./production-model";
 import {
@@ -224,7 +226,10 @@ export async function inspectEdition(
         "Choose a published assessment in this language and scope.",
       );
   }
-  const publicMedia = publicMediaReadiness(publicManifest(projected, v.bindings), ["experience", "bundle"].includes(r.kind));
+  const publicMedia = publicMediaReadiness(
+    publicManifest(projected, v.bindings),
+    ["experience", "bundle"].includes(r.kind),
+  );
   v.validation.errors.push(...publicMedia.issues);
   const unique = new Map<string, (typeof v.validation.errors)[number]>();
   for (const issue of v.validation.errors) {
@@ -265,7 +270,7 @@ export async function inspectEdition(
     publicMedia,
   };
 }
-export async function editionCommand(c: Context, cmd: Command) {
+async function prepareEditionCommand(c: Context, cmd: Command) {
   const action = cmd.action.replace("master_edition_", ""),
     l = language(cmd.locale);
   authorize(c, action === "review" ? "manage" : "publish");
@@ -291,11 +296,20 @@ export async function editionCommand(c: Context, cmd: Command) {
   }
   const interactiveCandidate = isHtmlDelivery(object(source.data), l);
   const verifiedInteractive = interactiveCandidate
-    ? await (await import("../kidflix/interactive/service")).assertPackageForPublication(c, source, l)
+    ? await (
+        await import("../kidflix/interactive/service")
+      ).assertPackageForPublication(c, source, l)
     : null;
   const v = await inspectEdition(c, source, l);
   if (
-    ["review", "approve", "release", "schedule", "restore", "direct_publish"].includes(action) &&
+    [
+      "review",
+      "approve",
+      "release",
+      "schedule",
+      "restore",
+      "direct_publish",
+    ].includes(action) &&
     !v.validation.valid
   )
     throw new MarketplaceError(
@@ -320,10 +334,20 @@ export async function editionCommand(c: Context, cmd: Command) {
           ? certificatePolicy(p.data)
           : { enabled: false },
     };
-  const applied: any = await checked(
-    db.rpc(action === "direct_publish" ? "ac_dce_creation_publish" : "ac_dce_r5_edition", {
+  return {
+    action,
+    payload: {
       ...receipt(c, cmd),
-      ...(action === "direct_publish" ? {p_hash: hash({command:cmd,tenant:c.tenantId,territory:c.territoryId,actor:c.actor.id})} : {}),
+      ...(action === "direct_publish"
+        ? {
+            p_hash: hash({
+              command: cmd,
+              tenant: c.tenantId,
+              territory: c.territoryId,
+              actor: c.actor.id,
+            }),
+          }
+        : {}),
       p_id: r.id,
       p_revision: Number(cmd.revision),
       p_locale: l,
@@ -336,14 +360,129 @@ export async function editionCommand(c: Context, cmd: Command) {
         ? text(cmd.scheduledAt)
         : null,
       p_release: text(cmd.releaseId) || null,
-    }),
-  );
-  return applied;
+    },
+  };
 }
-export async function masterRead(c: Context, input: Record<string, unknown>) {
+export async function editionCommand(c: Context, cmd: Command) {
+  const prepared = await prepareEditionCommand(c, cmd);
+  return checked(
+    (await createServiceClient()).rpc(
+      prepared.action === "direct_publish"
+        ? "ac_dce_creation_publish"
+        : "ac_dce_r5_edition",
+      prepared.payload,
+    ),
+  );
+}
+export async function editionBatchCommand(c: Context, cmd: Command) {
+  const locales = selectedEditionLanguages(cmd.locales),
+    operation = text(cmd.operation);
+  if (
+    !["review", "approve", "release", "schedule", "direct_publish"].includes(
+      operation,
+    )
+  )
+    throw new MarketplaceError(
+      "VALIDATION_ERROR",
+      "INVALID_EDITION_BATCH_OPERATION",
+    );
+  authorize(c, operation === "review" ? "manage" : "publish");
+  const batchReceipt = receipt(c, cmd);
+  // A timed-out response may already have committed. Read its authoritative receipt
+  // before reinspection; time-dependent validation must not invalidate a retry.
+  const db = await createServiceClient();
+  const previous = await checked(
+    db
+      .from("ac_dce_commands")
+      .select("response")
+      .eq("actor_id", c.actor.id)
+      .eq("request_id", cmd.requestId)
+      .maybeSingle(),
+  );
+  if (previous) {
+    const response = previous.response;
+    if (
+      response?.contract !== "KIDFLIX_DOSSIER_WORKSPACE_R7" ||
+      response.commandHash !== batchReceipt.p_hash ||
+      response.recordId !== cmd.id ||
+      response.tenantId !== c.tenantId ||
+      response.territoryId !== c.territoryId
+    )
+      throw new MarketplaceError("CONFLICT", "IDEMPOTENCY_CONFLICT");
+    return response;
+  }
+  const items = [];
+  for (const locale of locales) {
+    const prepared = await prepareEditionCommand(c, {
+      ...cmd,
+      action: "master_edition_" + operation,
+      locale,
+    });
+    items.push({
+      locale,
+      definition: prepared.payload.p_definition,
+      definitionHash: prepared.payload.p_definition_hash,
+      manifest: prepared.payload.p_manifest,
+      validation: prepared.payload.p_validation,
+    });
+  }
+  const result = await (
+    await createServiceClient()
+  ).rpc("ac_dce_dossier_editions", {
+    ...receipt(c, cmd),
+    p_id: text(cmd.id),
+    p_revision: Number(cmd.revision),
+    p_action: operation,
+    p_items: items,
+    p_schedule: operation === "schedule" ? text(cmd.scheduledAt) : null,
+  });
+  if (
+    result.error &&
+    /does not exist|schema cache|PGRST20[25]/i.test(result.error.message || "")
+  )
+    throw new MarketplaceError(
+      "CONFIGURATION_ERROR",
+      "Activate INSTALL_DOSSIER_WORKSPACE_R7.sql before grouped publication. No edition was changed.",
+    );
+  if (result.error) masterError(result.error);
+  return result.data;
+}
+
+export async function masterRead(
+  c: Context,
+  input: Record<string, unknown>,
+): Promise<any> {
   authorize(c, "view");
   const db = await createServiceClient(),
     op = text(input.op);
+  if (op === "master_workspace_status") {
+    const result = await db.rpc("ac_dce_dossier_workspace_status");
+    return result.error
+      ? {
+          groupedEditions: false,
+          error: "DOSSIER_WORKSPACE_SQL_ACTIVATION_REQUIRED",
+        }
+      : result.data;
+  }
+  if (op === "master_workspace_preflight") {
+    const r = await record(c, text(input.id));
+    const editions = await masterRead(c, { op: "master_editions", id: r.id });
+    const rows = [];
+    for (const locale of ["fr", "en", "ar"] as Locale[]) {
+      const ready = await inspectEdition(c, r, locale);
+      rows.push({
+        ...editions.rows.find((e: any) => e.locale === locale),
+        locale,
+        validation: ready.validation,
+      });
+    }
+    if ((await record(c, r.id)).revision !== r.revision)
+      throw new MarketplaceError(
+        "CONFLICT",
+        "Dossier changed during preflight. Recheck the current revision.",
+      );
+    return { revision: r.revision, rows };
+  }
   if (op === "master_edition_inventory") {
     const l = language(input.locale),
       reply = await checked(
@@ -438,6 +577,10 @@ export async function masterRead(c: Context, input: Record<string, unknown>) {
         publishedAt: release.published_at,
       },
       workingRevision: r.revision,
+      coverComparison: {
+        before: effectiveCoverAssetId(object(release.snapshot?.data), l),
+        after: effectiveCoverAssetId(r.data, l),
+      },
       ...changedDefinitionPaths(
         editionDefinition(release.snapshot, l),
         editionDefinition(r, l),
@@ -513,6 +656,8 @@ export async function masterRead(c: Context, input: Record<string, unknown>) {
 }
 export async function masterCommand(c: Context, cmd: Command) {
   authorize(c, "view");
+  if (cmd.action === "master_editions_batch")
+    return editionBatchCommand(c, cmd);
   if (cmd.action.startsWith("master_edition_")) return editionCommand(c, cmd);
   if (cmd.action === "master_validate")
     return inspectEdition(
