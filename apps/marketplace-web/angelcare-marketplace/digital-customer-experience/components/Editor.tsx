@@ -1095,6 +1095,11 @@ export function Editor({
   }
   function locateControl(path: string) {
     const target = issueDestination(path, f, d, draft.kind);
+    if (
+      target.section === "delivery" &&
+      (target.group === "actions" || target.group === "certificate")
+    )
+      target.section = "actions";
     if (organisationField(target.path.split(".")[0]))
       target.section = "overview";
     if (target.language) setLang(target.language);

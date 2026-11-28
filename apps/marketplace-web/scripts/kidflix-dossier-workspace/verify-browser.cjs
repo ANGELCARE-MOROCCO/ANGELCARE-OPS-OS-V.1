@@ -229,6 +229,16 @@ const { chromium } = require(process.env.KIDFLIX_QA_PLAYWRIGHT || "playwright");
           .first()
           .isVisible(),
       );
+      await page
+        .getByRole("searchbox", { name: "Rechercher dans tous les réglages" })
+        .fill("outputs");
+      await page.getByRole("button", { name: /^Sorties PDF \/ PNG/ }).click();
+      await page
+        .getByRole("heading", {
+          name: "Actions adaptées à cette ressource",
+          exact: true,
+        })
+        .waitFor();
     });
     await test("grouped corrections keep prepared decisions and commit once", async () => {
       await page.goto(base + "&legacy=1&missingcover=1");
