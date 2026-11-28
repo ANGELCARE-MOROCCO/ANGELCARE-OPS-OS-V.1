@@ -31,6 +31,10 @@ public final class CareLinkLauncherActivity extends Activity {
     private GeolocationPermissions.Callback locationCallback;
     private String locationOrigin;
     private boolean recovering;
+    private boolean mainLoadFailed;
+    private String pendingMainUrl;
+    private String lastTlsDiagnostic;
+    private boolean committedMainPage;
 
     private boolean trustedPage() { return web != null && CareLinkUrlPolicy.allows(web.getUrl()); }
     private boolean trustedOrigin(String origin) {
@@ -96,6 +100,10 @@ public final class CareLinkLauncherActivity extends Activity {
             @Override public void onPageStarted(WebView view,String url,android.graphics.Bitmap favicon) {
                 if (!CareLinkUrlPolicy.allows(url)) { rejectNavigation(); return; }
                 recovering=false;
+                mainLoadFailed=false;
+                committedMainPage=false;
+                pendingMainUrl=url;
+                lastTlsDiagnostic=null;
                 show("Connexion à CareLink…");
             }
             @Override public void doUpdateVisitedHistory(WebView view,String url,boolean reload) {
@@ -103,13 +111,33 @@ public final class CareLinkLauncherActivity extends Activity {
             }
             @Override public void onPageCommitVisible(WebView view,String url) {
                 if (!CareLinkUrlPolicy.allows(url) || !trustedPage()) { rejectNavigation(); return; }
+                if (mainLoadFailed || recovering) return;
+                committedMainPage=true;
                 lastSafe=url; notice.setVisibility(View.GONE); web.setVisibility(View.VISIBLE);
             }
             @Override public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error) {
-                if (request.isForMainFrame()) show("Connexion indisponible. Vérifiez votre réseau.");
+                if (request.isForMainFrame()) {
+                    mainLoadFailed=true;
+                    String detail=lastTlsDiagnostic;
+                    if (detail==null) detail="WebView "+error.getErrorCode()+" · "+CareLinkTlsDiagnostic.safeHost(request.getUrl().toString());
+                    show("Connexion indisponible.\n"+detail+"\nVérifiez votre réseau, la date et Android System WebView.");
+                }
             }
             @Override public void onReceivedSslError(WebView view,SslErrorHandler handler,SslError error) {
-                handler.cancel(); show("Connexion sécurisée indisponible.");
+                // Always reject invalid certificates, including secondary resources.
+                handler.cancel();
+                String failedUrl=error.getUrl();
+                String diagnostic=CareLinkTlsDiagnostic.describe(error.getPrimaryError(),failedUrl);
+                boolean main=CareLinkTlsDiagnostic.sameDocument(failedUrl,pendingMainUrl)
+                    || (!committedMainPage && CareLinkTlsDiagnostic.sameDocument(failedUrl,view.getUrl()));
+                android.util.Log.w("CareLinkTLS",(main?"MAIN ":"RESOURCE ")+diagnostic);
+                if (main) {
+                    lastTlsDiagnostic=diagnostic;
+                    mainLoadFailed=true;
+                    show("Connexion sécurisée indisponible.\n"+diagnostic+"\nVérifiez la date et Android System WebView.");
+                }
+                // Secondary resource stays blocked; do not replace a valid CareLink page.
+
             }
             @Override public boolean onRenderProcessGone(WebView view,RenderProcessGoneDetail detail) {
                 view.destroy(); web=null; finish(); return true;
@@ -151,7 +179,7 @@ public final class CareLinkLauncherActivity extends Activity {
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);setIntent(intent);open(incoming(intent));}
     private void show(String text){if(web!=null)web.setVisibility(View.INVISIBLE);message.setText(text);notice.setVisibility(View.VISIBLE);}
-    private void open(String url){if(web==null)return; String target=CareLinkUrlPolicy.allows(url)?url:CareLinkUrlPolicy.LOGIN;lastSafe=target;show("Connexion à CareLink…");web.loadUrl(target);}
+    private void open(String url){if(web==null)return; String target=CareLinkUrlPolicy.allows(url)?url:CareLinkUrlPolicy.LOGIN;lastSafe=target;pendingMainUrl=target;mainLoadFailed=false;committedMainPage=false;lastTlsDiagnostic=null;recovering=false;show("Connexion à CareLink…");web.loadUrl(target);}
     private void rejectNavigation(){if(recovering||web==null)return;recovering=true;web.stopLoading();show("Lien hors de CareLink bloqué.");}
     private void confirmMedia(){
         final PermissionRequest r=mediaRequest;if(r==null)return;

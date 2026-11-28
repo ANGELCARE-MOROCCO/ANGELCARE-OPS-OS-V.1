@@ -21,4 +21,7 @@ src=(a/'java/com/angelcare/carelink/staff/CareLinkLauncherActivity.java').read_t
 for marker in ['shouldOverrideUrlLoading','shouldInterceptRequest','onPageStarted','doUpdateVisitedHistory','onPageCommitVisible','handler.cancel()','setAllowFileAccess(false)','setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)']:
     assert marker in src,marker
 assert 'addJavascriptInterface' not in src
+assert 'handler.proceed(' not in src
+assert 'CareLinkTlsDiagnostic.describe' in src
+assert 'if (mainLoadFailed || recovering) return;' in src
 print('CARELINK_NATIVE_DOMAIN_SOURCE=PASS')
