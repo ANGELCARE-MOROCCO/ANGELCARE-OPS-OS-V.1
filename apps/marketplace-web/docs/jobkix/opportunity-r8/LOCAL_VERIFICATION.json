@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-28",
+  "baseline": "af98eae9dfaf8912553c89ce0c5f65809cbecec9",
+  "scope": "isolated source, PostgreSQL and actual components; no production deployment acceptance",
+  "results": [
+    {
+      "group": "source_api",
+      "logSha256": "62e281b68ec64eb837c098311204d72f96289a505937d5a9783744c2b1e81832",
+      "tail": [
+        "PASS manual scope changes require reviewed evidence tied to the same offer",
+        "PASS source refresh preserves reviewed scope only for unchanged source identity",
+        "PASS niche eligibility cannot replace rights, official-host or freshness checks",
+        "PASS all28 unbound operator tabs have closed, permission-owned aggregate contracts",
+        "PASS bookmark read is scoped to actor and50 IDs; no private fields selected",
+        "PASS oversized bookmark batch is rejected before any data read",
+        "PASS hirer pathway cannot read candidate bookmark state",
+        "PASS duplicate bookmark query parameters fail closed",
+        "PASS canonical onboarding differs only at the intended pathway assignment",
+        "JOBKIX_R8_SOURCE_API_CHECKS=20"
+      ]
+    },
+    {
+      "group": "postgresql",
+      "logSha256": "718517d40a3a6627ce4a4aba26232fbfbe6188c4a8cc201d13d70fb69090e7b5",
+      "tail": [
+        "PASS external projection preserves explicit no, unknown and source observation separately",
+        "PASS audit failure rolls back the publication and its receipt",
+        "PASS aggregate source rejects arbitrary table/domain input",
+        "PASS service-only aggregates expose counts, not private records",
+        "PASS public and authenticated roles cannot execute operator metric RPC",
+        "PASS candidate summary authenticates and rejects employer pathway",
+        "PASS candidate summary counts beyond one page and saved card reads only its owner application",
+        "PASS new onboarding records intent atomically and cannot switch the existing pathway",
+        "PASS legacy unassigned accounts are preserved and cannot self-assign a new pathway",
+        "JOBKIX_R8_SQL_CHECKS=20"
+      ]
+    },
+    {
+      "group": "actual_component_browser",
+      "logSha256": "38bce10de916ad00a80c97682fd951527cc9f09bb185ab59440aef9b6f69df50",
+      "tail": [
+        "PASS stale source revision preserves the prepared draft and blocks overwriting another operator",
+        "PASS lost save response recovers by authoritative read without a duplicate correction",
+        "PASS read-only source operator cannot enrich, approve or publish",
+        "PASS source dossier exposes every and only valid R4 state transition",
+        "PASS operator aggregates expose actual scope and distinct evidence lenses",
+        "PASS uninstalled aggregate RPC does not display a fabricated zero",
+        "PASS cards, detail and supply retain all controls without horizontal overflow on mobile",
+        "PASS Arabic keeps RTL, seven sections and Latin numeric output",
+        "PASS no uncaught browser or React consistency errors",
+        "JOBKIX_R8_BROWSER_CHECKS=22"
+      ]
+    },
+    {
+      "group": "native_regression",
+      "logSha256": "5e8174820c379a73fdc6ee77ed0e49cdab9ff59ed23595eaf775fe18a3cce939",
+      "tail": [
+        "✔ error/HTML/redirect responses and unsafe or wrong-subject download metadata never become export blobs (2.869783ms)",
+        "✔ all seven locales supply preparing, readiness and retry text without missing parameters (34.671796ms)",
+        "ℹ tests 93",
+        "ℹ suites 0",
+        "ℹ pass 93",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 3124.088755"
+      ]
+    },
+    {
+      "group": "supply_and_navigation",
+      "logSha256": "53965d6e96ad270a1a123e2aee239e17d51c0439922712f1cf45f4cd7b601272",
+      "tail": [
+        "✔ SQL migration uses an atomic audit and visibility gate (1.174168ms)",
+        "✔ Manual editorial content cannot survive a changed source identity (0.262325ms)",
+        "ℹ tests 9",
+        "ℹ suites 0",
+        "ℹ pass 9",
+        "ℹ fail 0",
+        "ℹ cancelled 0",
+        "ℹ skipped 0",
+        "ℹ todo 0",
+        "ℹ duration_ms 782.544172"
+      ]
+    },
+    {
+      "group": "jobkix_transitive_typecheck",
+      "logSha256": "2be399ee52b808ed6cc7fd7e8668ef90cffaccdcee35d6cc3993c7c44fc6d3e8",
+      "tail": [
+        "{\"scope\":\"JOBKIX and transitive dependencies\",\"roots\":293,\"transitiveFiles\":1572,\"diagnostics\":0,\"productionBuild\":false}"
+      ]
+    }
+  ]
+}

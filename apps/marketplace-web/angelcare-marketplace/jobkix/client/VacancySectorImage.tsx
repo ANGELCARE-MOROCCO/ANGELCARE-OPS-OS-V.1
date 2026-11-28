@@ -7,6 +7,6 @@ export function VacancySectorImage({setting,description}:{setting:string;descrip
  const [failed,setFailed]=useState(false);
  return <div className={s.editorialPhoto}>
   {src&&!failed?<img src={src} alt={description} width={850} height={630} loading="eager" onError={()=>setFailed(true)}/>:<div className={s.imageFallback} aria-label={description}><span>JOBKIX</span></div>}
-  <div className={s.photoShade}/><div className={s.photoCaption}><span>JOBKIX / SECTOR EDITORIAL</span><small>{description}</small></div>
+  <div className={s.photoShade}/><div className={s.photoCaption}><span>JOBKIX</span><small>{description}</small></div>
  </div>;
 }

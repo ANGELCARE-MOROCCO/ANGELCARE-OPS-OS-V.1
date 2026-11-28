@@ -143,17 +143,17 @@ export function isMessageKey(key: string): key is MessageKey { return Object.has
 export function t(locale: Locale, key: MessageKey, params: Record<string,string|number> = {}): string {
   return TEXT[key][locale].replace(/\{([A-Za-z][A-Za-z0-9]*)\}/g, (_match, name: string) => {
     const value=params[name];if(value===undefined)throw new JobkixFault('DEPENDENCY_UNAVAILABLE');
-    return typeof value==='number'?new Intl.NumberFormat(locale).format(value):value;
+    return typeof value==='number'?new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(value):value;
   });
 }
 export const errorText = (locale: Locale, code: FaultCode): string => t(locale,`error.${code}`);
 export const LANGUAGE_NAMES: Readonly<Record<Locale,string>> = {en:'English',fr:'Français',es:'Español',hi:'हिन्दी',tl:'Tagalog',id:'Bahasa Indonesia',ar:'العربية'};
 export const direction = (locale: Locale) => locale==='ar'?'rtl':'ltr';
 export function formatDate(value: string, locale: Locale, timezone = 'UTC',dateOnly=false): string {
-  return new Intl.DateTimeFormat(locale,{dateStyle:'medium',...(dateOnly?{}:{timeStyle:'short'}),timeZone:timezone}).format(new Date(value));
+  return new Intl.DateTimeFormat(locale,{numberingSystem:'latn',dateStyle:'medium',...(dateOnly?{}:{timeStyle:'short'}),timeZone:timezone}).format(new Date(value));
 }
 export function formatMoney(value: number, currency: string, locale: Locale): string {
-  return new Intl.NumberFormat(locale,{style:'currency',currency,maximumFractionDigits:2}).format(value);
+  return new Intl.NumberFormat(locale,{numberingSystem:'latn',style:'currency',currency,maximumFractionDigits:2}).format(value);
 }
 type PluralForms={other:string}&Partial<Record<Intl.LDMLPluralRule,string>>;
 const OPPORTUNITIES:Record<Locale,PluralForms>={
@@ -165,5 +165,5 @@ const OPPORTUNITIES:Record<Locale,PluralForms>={
 export function opportunityCount(locale:Locale,count:number):string {
  if(!Number.isSafeInteger(count)||count<0)throw new JobkixFault('INVALID_INPUT');
  const forms=OPPORTUNITIES[locale],category=new Intl.PluralRules(locale).select(count);
- return (forms[category]||forms.other).replaceAll('{count}',new Intl.NumberFormat(locale).format(count));
+ return (forms[category]||forms.other).replaceAll('{count}',new Intl.NumberFormat(locale,{numberingSystem:'latn'}).format(count));
 }

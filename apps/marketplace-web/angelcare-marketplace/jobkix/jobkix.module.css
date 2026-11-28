@@ -673,3 +673,8 @@
 @media(max-width:550px){[data-jobkix-candidate-pm5] .savedCollectionFilters{grid-template-columns:minmax(0,1fr)}[data-jobkix-candidate-pm5] .sectionHeading{align-items:start;flex-direction:column}[data-jobkix-candidate-pm5] .pm5CandidateApplicationRow{padding:15px}}
 /* END JOBKIX CANDIDATE PRO MAX 5 */
 [data-jobkix-candidate-pm5] .pm5CandidateSavedCollection{box-shadow:0 12px 28px #2469bd17}
+
+/* R8 shared dense search rows; discovery grids retain their original placement. */
+.searchCards{grid-template-columns:minmax(0,1fr);gap:12px}
+
+.previewCard{max-width:420px;margin-block:12px}.savedCollectionFilters{margin-bottom:16px}

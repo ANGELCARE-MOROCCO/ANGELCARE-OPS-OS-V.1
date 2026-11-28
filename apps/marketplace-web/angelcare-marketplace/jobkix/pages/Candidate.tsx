@@ -1,3 +1,4 @@
+import { RecruitmentDossierHeader } from '../components/RecruitmentDossierHeader';
 import Link from 'next/link';
 import { notFound,redirect } from 'next/navigation';
 import type { Locale } from '../contracts';
@@ -5,7 +6,7 @@ import type { ReactNode } from 'react';
 import { APPLICATION_STATUS,applicationStatus } from '../application-copy';
 import { studioSession } from '../server/studio-session';
 import { pathwayNotice } from '../pathway-notice';
-import { studioRows,studioPage,searchVacancies,type DataRow,type SearchResult } from '../server/repository';
+import { studioRows,studioPage,searchVacancies,candidateSummary,type DataRow,type SearchResult } from '../server/repository';
 import { dependencyError } from '../server/http';
 import { Notifications } from '../components/Notifications';
 import { StudioShell } from '../components/StudioShell';
@@ -65,7 +66,7 @@ export async function CandidatePage({locale,screen,id,search}:{locale:Locale;scr
   const [history,threads,interviews,offers,drafts]=await Promise.all([studioPage('history',{application_id:id},integer(Number(queryValue(search,'historyPage')||1),'historyPage',1,10000)),studioRows('threads',{application_id:id}),studioPage('interviews',{application_id:id,candidate_user_id:session.userId},integer(Number(queryValue(search,'interviewsPage')||1),'interviewsPage',1,10000)),studioPage('offers',{application_id:id,candidate_user_id:session.userId},integer(Number(queryValue(search,'offersPage')||1),'offersPage',1,10000)),studioRows('drafts',{user_id:session.userId,kind:'message',draft_key:id})]);
   const messages=threads[0]?await studioPage('messages',{thread_id:str(threads[0],'id')},page):{items:[],total:0,page:1,pageSize:24};
   const snap=snapshot(application),submittedProfile=object(snap.profile),vacancy=snap.vacancy?object(snap.vacancy):{};
-  return wrap(<div className={`${s.stack} ${s.pm5CandidateDetail}`}><section className={s.panel}><span className={s.chip}>{applicationStatus(locale,str(application,'state'))}</span><h2>{jobTitle(application)}</h2><p>{t(locale,'receipt',{reference:str(application,'receipt')})}</p><Link className={s.textLink} href={href(locale,'jobs/'+str(application,'vacancy_id'))}>{t(locale,'viewJob')}</Link></section>
+  return wrap(<div className={`${s.stack} ${s.pm5CandidateDetail}`}><RecruitmentDossierHeader locale={locale} title={jobTitle(application)} status={applicationStatus(locale,str(application,'state'))} reference={t(locale,'receipt',{reference:str(application,'receipt')})} links={[{label:t(locale,'viewJob'),href:href(locale,'jobs/'+str(application,'vacancy_id'))},{label:screenName('C04',locale),href:href(locale,'career/applications')},{label:screenName('C07',locale),href:href(locale,'career/cv')}]}/>
    <div className={s.detailsLayout}><div className={s.stack}><section className={s.panel}><h2>{st(locale,'snapshot')}</h2><p className={s.notice}>{e(locale,'snapshotNotice')}</p><h3>{str(submittedProfile,'displayName')}</h3><p>{str(submittedProfile,'headline')}</p><p className={s.authoredText}>{str(submittedProfile,'summary')}</p>{['skills','occupations','languages'].map(key=>Array.isArray(submittedProfile[key])?<p key={key}>{submittedProfile[key].filter((value):value is string=>typeof value==='string').join(' · ')}</p>:null)}
     {['experience','education'].map(key=>Array.isArray(submittedProfile[key])?<section key={key}><h3>{st(locale,key==='experience'?'experience':'education')}</h3>{submittedProfile[key].map((entry,index)=>{const row=object(entry);return <div key={index}><strong>{str(row,'title')} · {str(row,'organization')}</strong><p>{str(row,'start')} – {str(row,'end')}</p><p className={s.authoredText}>{str(row,'description')}</p></div>;})}</section>:null)}
     {Array.isArray(vacancy.questions)?<dl>{vacancy.questions.map(value=>{const question=object(value),answers=object(snap.answers);return <div key={str(question,'id')}><dt>{str(question,'label')}</dt><dd className={s.authoredText}>{str(answers,str(question,'id'))}</dd></div>;})}</dl>:null}{snap.file?<a className={s.textLink} download href={'/api/jobkix/files/'+str(object(snap.file),'id')}>{st(locale,'download')} · {e(locale,'document')}</a>:null}
@@ -88,8 +89,8 @@ export async function CandidatePage({locale,screen,id,search}:{locale:Locale;scr
   return wrap(<div className={s.pm5CandidateMessages}><Link className={s.textLink} href={href(locale,path,new URLSearchParams({tab:'notifications'}))}>{w(locale,'notificationTitle')}</Link><div className={s.twoColumns}><aside className={s.panel}><h2>{screenName('C04',locale)}</h2><nav className={s.stack}>{applications.items.map(application=><Link className={s.textLink} key={str(application,'id')} href={href(locale,path,new URLSearchParams({...Object.fromEntries(routeQuery),application:str(application,'id'),page:'1'}))} aria-current={selectedId===application.id?'page':undefined}>{jobTitle(application)}</Link>)}</nav>{!applications.items.length?<p>{st(locale,'noActivity')}</p>:null}<Pagination locale={locale} path={path} search={search} result={applications} pageKey="applicationsPage"/></aside><div className={s.stack}>{conversation}</div></div></div>);
  }
  if(screen==='C01'){
-  const [applications,interviews,offers]=await Promise.allSettled([studioPage('applications',{candidate_user_id:session.userId},1),studioPage('interviews',{candidate_user_id:session.userId},1,{upcoming:true}),studioPage('offers',{candidate_user_id:session.userId},1)]);
-  return wrap(<CandidateCockpit locale={locale} profile={profile} applications={applications} interviews={interviews} offers={offers} timezone={session.timezone}/>);
+  const [applications,interviews,offers,summary]=await Promise.allSettled([studioPage('applications',{candidate_user_id:session.userId},1),studioPage('interviews',{candidate_user_id:session.userId},1,{upcoming:true}),studioPage('offers',{candidate_user_id:session.userId},1),candidateSummary()]);
+  return wrap(<CandidateCockpit summary={summary} locale={locale} profile={profile} applications={applications} interviews={interviews} offers={offers} timezone={session.timezone}/>);
  }
  notFound();
 }

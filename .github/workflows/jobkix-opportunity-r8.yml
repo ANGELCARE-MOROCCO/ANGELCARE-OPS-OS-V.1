@@ -1,0 +1,71 @@
+name: Verify JOBKIX Opportunity R8
+on:
+  push:
+    branches: [upgrade/next-angelcare-upgrade]
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/jobkix/**'
+      - 'apps/marketplace-web/app/jobkix/**'
+      - 'apps/marketplace-web/app/api/jobkix/**'
+      - 'apps/marketplace-web/app/angelcare-marketplace/(protected)/admin/jobkix/**'
+      - 'apps/marketplace-web/scripts/jobkix/**'
+      - 'apps/marketplace-web/scripts/jobkix-opportunity-r8/**'
+      - 'apps/marketplace-web/docs/jobkix/**'
+      - '.github/workflows/jobkix-opportunity-r8.yml'
+  pull_request:
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/jobkix/**'
+      - 'apps/marketplace-web/app/api/jobkix/**'
+      - 'apps/marketplace-web/scripts/jobkix-opportunity-r8/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contracts-sql-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/marketplace-web/scripts/kidflix-delivery-r2/package-lock.json
+      - name: Install existing pinned isolated verification dependencies
+        working-directory: apps/marketplace-web/scripts/kidflix-delivery-r2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify offer contracts, private reads and PostgreSQL transactions
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
+          node apps/marketplace-web/scripts/jobkix-opportunity-r8/build-installer.cjs --check
+          node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify.cjs
+          node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-sql.cjs
+          node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix/strategic-supply-r4.test.mjs
+          node apps/marketplace-web/scripts/angelcare-marketplace/verify-jobkix-admin-navigation-r1.mjs
+      - name: Preserve native domain, authentication, documents, panel selection and exports
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
+          export JOBKIX_TEST_TOOLS="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2"
+          node --test apps/marketplace-web/scripts/jobkix/domain.test.cjs apps/marketplace-web/scripts/jobkix/auth-workflow.test.cjs apps/marketplace-web/scripts/jobkix/files.test.cjs apps/marketplace-web/scripts/jobkix/panel-selection.test.cjs apps/marketplace-web/scripts/jobkix/private-export.test.cjs
+      - name: Verify actual shared cards, portals, dossiers, recovery and mobile RTL
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
+          export JOBKIX_QA_NODE_MODULES="$NODE_PATH"
+          export JOBKIX_QA_CHROME="$(command -v google-chrome || command -v chromium || true)"
+          if [ -z "$JOBKIX_QA_CHROME" ]; then
+            "$NODE_PATH/.bin/playwright" install --with-deps chromium
+            export JOBKIX_QA_CHROME="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          fi
+          node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobkix-opportunity-r8-${{ github.sha }}
+          path: apps/marketplace-web/scripts/jobkix-opportunity-r8/evidence/
+          if-no-files-found: warn
+          retention-days: 30

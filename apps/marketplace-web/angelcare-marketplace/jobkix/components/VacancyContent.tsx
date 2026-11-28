@@ -1,3 +1,4 @@
+import { declaration, compensationText } from '../opportunity';
 import { isLocale,type Locale } from '../contracts';
 import type { DataRow } from '../server/repository';
 import { str,number } from './Public';
@@ -10,8 +11,8 @@ import s from '../jobkix.module.css';
 const list=(job:DataRow,key:string)=>Array.isArray(job[key])?job[key].filter((item):item is string=>typeof item==='string'):[];
 export function VacancyTerms({job,locale}:{job:DataRow;locale:Locale}){
  const pay=job.compensation&&typeof job.compensation==='object'&&!Array.isArray(job.compensation)?Object.fromEntries(Object.entries(job.compensation)):null;
- const salary=pay?[number(pay,'minimum'),number(pay,'maximum')].filter((value):value is number=>value!==null).map(value=>formatMoney(value,str(pay,'currency'),locale)).join(' – ')+' · '+employmentLabel(locale,str(pay,'unit')):t(locale,'notDeclared');
- return <dl className={s.definitionGrid}>{[[e(locale,'workSchedule'),employmentLabel(locale,str(job,'workSchedule'))],[e(locale,'contractType'),employmentLabel(locale,str(job,'contractType'))],[e(locale,'workLocation'),employmentLabel(locale,str(job,'workLocation'))],[e(locale,'hours'),number(job,'hoursPerWeek')===null?t(locale,'notDeclared'):new Intl.NumberFormat(locale).format(number(job,'hoursPerWeek')||0)],[e(locale,'liveIn'),t(locale,job.liveIn===true?'yes':'no')],[t(locale,'compensation'),salary]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
+ const salary=compensationText(job.compensation,locale);
+ return <dl className={s.definitionGrid}>{[[e(locale,'workSchedule'),employmentLabel(locale,str(job,'workSchedule'))],[e(locale,'contractType'),employmentLabel(locale,str(job,'contractType'))],[e(locale,'workLocation'),employmentLabel(locale,str(job,'workLocation'))],[e(locale,'hours'),number(job,'hoursPerWeek')===null?t(locale,'notDeclared'):new Intl.NumberFormat(locale).format(number(job,'hoursPerWeek')||0)],[e(locale,'liveIn'),t(locale,declaration(job.liveIn))],[t(locale,'compensation'),salary]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>;
 }
 function ListSection({title,items,locale,id,language}:{title:string;items:string[];locale:Locale;id:string;language:string}){return <section className={s.panel} id={id}><h2>{title}</h2>{items.length?<ul lang={language}>{items.map((item,index)=><li key={index} className={s.authoredText}>{item}</li>)}</ul>:<p>{t(locale,'notDeclared')}</p>}</section>;}
 export function VacancyDescription({job,locale}:{job:DataRow;locale:Locale}){

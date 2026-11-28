@@ -58,7 +58,7 @@ export function EmployerShell({locale,screenId,title,children,context,organizati
  const PrimaryIcon=ICONS[screenId]||BriefcaseBusiness;
  return <div className={pm.root} data-jobkix-employer-pm5 data-employer-screen={screenId}>
   <aside className={pm.sidebar} aria-label={v.menu}>
-   <div className={pm.sideBrand}><Link href={href(locale,'hiring')} aria-label="JOBKIX employer workspace"><img src="/jobkix/brand/jobkix-logo-white.png" alt="JOBKIX · Global Careers Platform"/></Link><small>{v.command}</small></div>
+   <div className={pm.sideBrand}><Link href={href(locale,'hiring')} aria-label="JOBKIX employer workspace"><img src="/jobkix/brand/jobkix-logo-color.png" alt="JOBKIX · Global Careers Platform"/></Link><small>{v.command}</small></div>
    <div className={pm.sidebarContext}><Globe2 size={19} aria-hidden="true"/><div><strong>{v.workspace}</strong><span>{v.scope}</span></div><ChevronRight size={16}/></div>
    <Nav/>
    <div className={pm.sidebarFoot}><Link href={href(locale,'help')}><CircleHelp size={18}/><span>{v.support}</span><ArrowRight size={14}/></Link><small><LockKeyhole size={13}/>{v.security}</small></div>

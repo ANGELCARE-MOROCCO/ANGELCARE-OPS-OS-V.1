@@ -186,3 +186,5 @@ export async function executeCommand(action:string,payload:Record<string,unknown
 export async function pipelineReceipt(key:string):Promise<DataRow|null>{await requireJobkixSession();const value=await rpc('jobkix_pipeline_receipt',{p_key:key});return value===null?null:object(value);}
 
 export async function restrictedCases(id:string|null,page:number):Promise<SearchResult&{case:DataRow|null;draft:DataRow|null}>{const value=object(await rpc('jobkix_restricted_cases',{p_id:id?uuid(id):null,p_page:integer(page,'page',1,10000)}));return {...pagedResult(value),case:value.case?object(value.case):null,draft:value.draft?object(value.draft):null};}
+
+export async function candidateSummary():Promise<DataRow>{const value=object(await rpc('jobkix_r8_candidate_summary',{}));if(value.scope!=='all_candidate_applications'||typeof value.total!=='number'||!value.applicationStates||typeof value.applicationStates!=='object')throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return value;}

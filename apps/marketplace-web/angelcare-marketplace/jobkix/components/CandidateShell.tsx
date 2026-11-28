@@ -51,7 +51,7 @@ export function CandidateShell({locale,screenId,title,children}:Props){
  const related=(RELATED[screenId]||RELATED.C01).filter(id=>id!=='C05'||screenId==='C05');
  return <div className={pm.frame} data-jobkix-candidate-pm5 data-candidate-screen={screenId}>
   <aside className={pm.sidebar} aria-label={l.menu}>
-   <div className={pm.brand}><Link href={href(locale,'career')} aria-label="JOBKIX Global Careers Platform"><img src="/jobkix/brand/jobkix-logo-white.png" alt="JOBKIX · Global Careers Platform"/></Link><small>{l.platform}</small></div>
+   <div className={pm.brand}><Link href={href(locale,'career')} aria-label="JOBKIX Global Careers Platform"><img src="/jobkix/brand/jobkix-logo-color.png" alt="JOBKIX · Global Careers Platform"/></Link><small>{l.platform}</small></div>
    <div className={pm.userBlock}><span className={pm.userSymbol}><UserRound size={22}/></span><div><strong>{l.workspace}</strong><small>{l.privacy}</small></div></div>
    {nav(false)}
    <div className={pm.sidebarBottom}><Link href={href(locale,'career/help')}><HeartHandshake size={19}/>{l.support}<ArrowUpRight size={14}/></Link><p><LockKeyhole size={14}/>{l.rights}</p></div>

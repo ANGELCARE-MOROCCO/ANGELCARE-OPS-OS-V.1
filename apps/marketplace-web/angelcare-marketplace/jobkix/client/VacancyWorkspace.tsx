@@ -5,10 +5,11 @@ import {useJobkixRouter as useRouter} from './useJobkixRouter';
 import {ArrowRight,ArrowUpRight,ShieldCheck,FileCheck2} from 'lucide-react';
 import type {Locale} from '../contracts';
 import {v7} from '../vacancy-pm7-copy';
+import {opportunityText as o} from '../opportunity-copy';
 import s from '../vacancy-pm7.module.css';
 export type VacancyPanelId='overview'|'role'|'fit'|'terms'|'international'|'employer'|'apply';
 export interface VacancyPane{id:VacancyPanelId;label:string;content:ReactNode}
-export function VacancyWorkspace({locale,panels,applyHref,external=false,employerHref,employerName,actions,active,alreadyApplied,applyOpen}:{locale:Locale;panels:VacancyPane[];applyHref:string;external?:boolean;employerHref:string|null;employerName:string;actions:ReactNode;active:boolean;alreadyApplied:boolean;applyOpen:boolean}){
+export function VacancyWorkspace({locale,panels,applyHref,external=false,employerHref,employerName,actions,active,alreadyApplied,applyOpen,requirements,identity}:{locale:Locale;panels:VacancyPane[];applyHref:string;external?:boolean;employerHref:string|null;employerName:string;actions:ReactNode;active:boolean;alreadyApplied:boolean;applyOpen:boolean;requirements?:ReactNode;identity?:ReactNode}){
  const router=useRouter(),copy=v7(locale),[selected,setSelected]=useState<VacancyPanelId>('overview');
  const tabRefs=useRef<Array<HTMLButtonElement|null>>([]),lastUrl=useRef('');
  useEffect(()=>{if(applyOpen)setSelected('apply');},[applyOpen]);
@@ -17,7 +18,7 @@ export function VacancyWorkspace({locale,panels,applyHref,external=false,employe
   if(h==='application')return 'apply';
   const matched=panels.find(p=>p.id===h)?.id;
   if(matched)return matched;
-  return new URLSearchParams(window.location.search).get('apply')==='1'?'apply':'overview';
+  return applyOpen||new URLSearchParams(window.location.search).get('apply')==='1'?'apply':'overview';
  };
  useEffect(()=>{
   const sync=()=>{const id=getHash();setSelected(id)};
@@ -54,19 +55,21 @@ export function VacancyWorkspace({locale,panels,applyHref,external=false,employe
  return <div className={s.workspace}>
   <div className={s.mainRail}>
    <nav className={s.tabs} role="tablist" aria-label={copy.explore}>
-    {panels.map((panel,index)=><button key={panel.id} ref={node=>{tabRefs.current[index]=node}} id={`jobkix-v7-tab-${panel.id}`} role="tab" aria-controls={`jobkix-v7-panel-${panel.id}`} aria-selected={selected===panel.id} tabIndex={selected===panel.id?0:-1} onClick={()=>select(panel.id)} onKeyDown={event=>keys(event,index)} className={selected===panel.id?s.active:''}>{String(index+1).padStart(2,'0')} <span>{panel.label}</span></button>)}
+    {panels.map((panel,index)=><button key={panel.id} ref={node=>{tabRefs.current[index]=node}} id={`jobkix-v7-tab-${panel.id}`} role="tab" aria-controls={`jobkix-v7-panel-${panel.id}`} aria-selected={selected===panel.id} tabIndex={selected===panel.id?0:-1} onClick={()=>select(panel.id)} onKeyDown={event=>keys(event,index)} className={selected===panel.id?s.active:''}><span>{panel.label}</span></button>)}
    </nav>
    {panels.map(panel=><section key={panel.id} id={`jobkix-v7-panel-${panel.id}`} role="tabpanel" aria-labelledby={`jobkix-v7-tab-${panel.id}`} tabIndex={0} className={s.panelViewport} hidden={selected!==panel.id} aria-hidden={selected!==panel.id}>{panel.content}</section>)}
   </div>
   <aside className={s.sidebar} aria-label={copy.action}>
    <div className={s.sideCard}>
-    <div className={s.sideEyebrow}>{copy.action}</div><h3>{copy.next}</h3><p>{copy.applicationText}</p>
-    {active?<button type="button" onClick={startApply} className={s.primary}>{copy.continueApplication}<ArrowRight size={16} aria-hidden="true"/></button>:<div className={s.ended}>{copy.closed}</div>}
+    <h3>{o(locale,'next')}</h3>
+    {active?<button type="button" onClick={startApply} className={s.primary}>{external?o(locale,'externalApply'):alreadyApplied?o(locale,'viewApplication'):o(locale,'nativeApply')}{external?<ArrowUpRight size={16} aria-hidden="true"/>:<ArrowRight size={16} aria-hidden="true"/>}</button>:<div className={s.ended}>{copy.closed}</div>}
     <div className={s.actionArea} aria-label={copy.saveShare}>{actions}</div>
-    <div className={s.consentHint}><FileCheck2 size={14} aria-hidden="true"/>{copy.declared}</div>
+    {requirements?<div className={s.requirements}>{requirements}</div>:null}
+    {!external?<div className={s.consentHint}><FileCheck2 size={14} aria-hidden="true"/>{copy.applicationText}</div>:null}
+    {identity?<div className={s.reviewScope}>{identity}</div>:null}
+    <div className={s.contextLinks}>{employerHref?<Link className={s.sideLink} href={employerHref}>{employerName}<ArrowUpRight size={15} aria-hidden="true"/></Link>:null}<button onClick={()=>select('fit')} type="button" className={s.sideLink}><FileCheck2 size={15} aria-hidden="true"/>{o(locale,'fit')}<ArrowRight size={15} aria-hidden="true"/></button><small>{o(locale,'noScore')}</small></div>
    </div>
-   <div className={s.sideCard}><div className={s.sideEyebrow}>{copy.company}</div><h3>{employerName}</h3><p>{copy.employerWorld}</p>{employerHref?<Link className={s.sideLink} href={employerHref}>{copy.viewEmployer}<ArrowUpRight size={15} aria-hidden="true"/></Link>:null}</div>
-   <div className={`${s.sideCard} ${s.trustCard}`}><ShieldCheck size={19} aria-hidden="true"/><strong>{copy.noScore}</strong><p>{copy.fitNotice}</p><button onClick={()=>select('fit')} type="button" className={s.sideLink}>{copy.fit} <ArrowRight size={15} aria-hidden="true"/></button></div>
+   {active?<div className={s.mobileApply}><button type="button" onClick={startApply} className={s.primary}>{external?o(locale,'externalApply'):alreadyApplied?o(locale,'viewApplication'):o(locale,'nativeApply')}{external?<ArrowUpRight size={16}/>:<ArrowRight size={16}/>}</button></div>:null}
   </aside>
  </div>;
 }

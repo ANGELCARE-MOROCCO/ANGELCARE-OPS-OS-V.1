@@ -17,3 +17,5 @@
 .kpi:hover{border-color:#cedbee}
 .sideNav:hover:not(.locked){background:#ffffff14}
 @media(prefers-reduced-motion:reduce){.shell *, .shell *::before,.shell *::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+/* R8 keeps the operator authority and navigation while sharing the white JOBKIX doctrine. */
+.shell{--ops-accent:#4e43ef;background:#fbfcff;color:#101a32}.sidebar{background:#fff;color:#101a32;border-inline-end:1px solid #e4e7f1}.brand{border-color:#e4e7f1}.brandSub{color:#68718b}.org{background:#faf9ff;border-color:#e4e7f1;color:#526078}.org strong{color:#101a32}.sideSection{color:#68718b}.sideNav{color:#34415a}.sideNav:hover{background:#f7f5ff;color:#4e43ef}.sideNav.active{background:#f0edff;color:#4e43ef;box-shadow:none}.sideEnd{border-color:#e4e7f1;color:#34415a}.sideEnd small,.restricted{color:#68718b}.sidebarRule{background:#e4e7f1}.operatorAvatar{background:#f0edff;color:#4e43ef}.titlebar h1{color:#101a32}.topbar{box-shadow:none;border-color:#e4e7f1}.footer{border-color:#e4e7f1}

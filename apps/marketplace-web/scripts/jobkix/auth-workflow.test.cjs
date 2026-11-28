@@ -96,12 +96,12 @@ test('failed recovery links offer recovery again while confirmation failures kee
  assert.equal(new URL(response.headers.get('location')).searchParams.get('next'),payload.returnTo);
 });
 
-function authPage({state='anonymous',profile=null,invitation=null}={}){
+function authPage({state='anonymous',pathway='candidate',profile=null,invitation=null}={}){
  const calls=[],redirect=target=>{throw Object.assign(new Error('redirect'),{target});};
  const load=loader({
   'next/navigation':{redirect},
   '../client/AuthForm':{AuthForm:()=>null},'../client/InvitationAcceptance':{InvitationAcceptance:()=>null},
-  '../server/identity':{getJobkixSession:async()=>({state,userId:'fixture',timezone:'UTC'})},
+  '../server/identity':{getJobkixSession:async()=>({state,pathway,userId:'fixture',timezone:'UTC'})},
   '../server/repository':{accountTerms:async()=>({revision:'a'.repeat(64),terms:{title:'Reviewed terms'},privacy:{title:'Reviewed privacy'}}),invitationPreview:async(...args)=>(calls.push(args),invitation)},
   '../server/http':{dependencyError:()=>({code:'DEPENDENCY_UNAVAILABLE'})},
   '../components/Public':{Empty:()=>null},
@@ -117,24 +117,25 @@ function authPage({state='anonymous',profile=null,invitation=null}={}){
 test('auth pages skip completed steps and preserve intended workspace',async()=>{
  for(const intent of ['candidate','hirer']){
   const screen=intent==='candidate'?'A02':'A04',next='/jobkix/en/'+(intent==='candidate'?'career':'hiring');
-  await assert.rejects(authPage({state:'active'}).page({locale:'en',screen,search:{next}}),error=>error.target===next);
+  await assert.rejects(authPage({state:'active',pathway:intent}).page({locale:'en',screen,search:{next}}),error=>error.target===next);
   await assert.rejects(authPage({state:'onboarding'}).page({locale:'en',screen,search:{next}}),error=>new URL(error.target,'https://fixture.invalid').searchParams.get('intent')===intent);
  }
  await assert.rejects(authPage({state:'active',profile:{id:'profile'}}).page({locale:'en',screen:'A08',search:{intent:'candidate'}}),error=>error.target==='/jobkix/en/career');
 });
-test('onboarding reuses sign-up name and still offers candidate setup for existing employer accounts',async()=>{
- for(const state of ['onboarding','active']){
+test('onboarding reuses sign-up name; completed employer pathway cannot turn into candidate setup',async()=>{
+ for(const state of ['onboarding']){
   const result=await authPage({state}).page({locale:'en',screen:'A08',search:{intent:'candidate'}}),form=result.props.children[1];
   assert.equal(form.props.initialName,'Sign-up Name');assert.equal(form.props.intent,'candidate');assert.equal(form.props.consentRevision,'a'.repeat(64));assert.ok(form.props.consentDocuments);
  }
 });
+test('active employer cannot switch pathway from candidate onboarding',async()=>{await assert.rejects(authPage({state:'active',pathway:'hirer'}).page({locale:'en',screen:'A08',search:{intent:'candidate'}}),error=>error.target==='/jobkix/en/hiring?pathway=rejected');});
 test('invitation context survives anonymous sign-in and active account acceptance',async()=>{
  const search={intent:'hirer',invitation:'10000000-0000-4000-8000-000000000001',token:'f'.repeat(64)};
  await assert.rejects(authPage().page({locale:'en',screen:'A08',search}),error=>{
   const signin=new URL(error.target,'https://fixture.invalid'),next=new URL(signin.searchParams.get('next'),'https://fixture.invalid');
   return signin.pathname==='/jobkix/en/hirer/sign-in'&&next.searchParams.get('invitation')===search.invitation&&next.searchParams.get('token')===search.token;
  });
- const h=authPage({state:'active',invitation:{id:search.invitation}}),result=await h.page({locale:'en',screen:'A08',search});assert.equal(result.props.children.props.token,search.token);assert.deepEqual(h.calls,[[search.invitation,search.token]]);
+ const h=authPage({state:'active',pathway:'hirer',invitation:{id:search.invitation}}),result=await h.page({locale:'en',screen:'A08',search});assert.equal(result.props.children.props.token,search.token);assert.deepEqual(h.calls,[[search.invitation,search.token]]);
 });
 test('consent disclosure renders reviewed snapshot content as escaped HTML',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server'),{ConsentDocuments}=loader()(path.join(root,'components/ConsentDocuments.tsx'));
