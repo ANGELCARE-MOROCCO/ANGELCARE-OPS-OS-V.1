@@ -1335,6 +1335,14 @@ export default function WindowsNodeControlCenter() {
   const bridgeService = status?.services?.bridge || status?.bridgeService
   const caddyService = status?.services?.caddy || status?.caddyService
   const network = status?.network
+  const localHealth = network?.localBridgeHealth ?? network?.localHealth
+  const lanHttps = network?.lanHttps
+  const publicHealth = network?.publicHealth?.scope === "external-unverified" ? network.publicHealth : undefined
+  const dnsMatch = network?.ipMatch ?? network?.duckDnsMatch
+  const dnsAddress = network?.duckdnsResolvedIp || network?.duckDnsResolvedIp || status?.duckdns?.resolvedIp
+  const dnsObserved = Boolean(dnsAddress && (network?.publicIp || status?.duckdns?.currentPublicIp))
+  const dnsMatchLabel = dnsObserved && typeof dnsMatch === "boolean" ? (dnsMatch ? "Confirmée" : "Non confirmée") : "Non vérifiée"
+  const cert = lanHttps?.certificate
   const smtp = status?.smtp
   const duckdns = status?.duckdns
   const security = status?.security
@@ -1368,23 +1376,23 @@ export default function WindowsNodeControlCenter() {
       Icon: Monitor,
     },
     {
-      title: "Endpoint public",
-      subtitle: status?.publicDomain || "angelcare-mailbridge.duckdns.org",
-      status: network?.publicHealth?.status || status?.publicHealth || "unknown",
-      detail: network?.publicHealth?.latencyMs ? `${network.publicHealth.latencyMs} ms` : "HTTPS / 443",
+      title: "HTTPS LAN",
+      subtitle: network?.lanIp || "Interface Caddy",
+      status: lanHttps?.status || "unknown",
+      detail: lanHttps?.message || lanHttps?.error || "Contrôle TLS LAN non disponible",
       Icon: Wifi,
     },
     {
       title: "Caddy Gateway",
       subtitle: "Reverse proxy & TLS",
       status: caddyService?.status || status?.caddy?.configStatus || "unknown",
-      detail: status?.caddy?.certificateStatus?.message || "Certificat public",
+      detail: lanHttps?.message || lanHttps?.error || "Certificat LAN non vérifié",
       Icon: ShieldCheck,
     },
     {
       title: "Windows Bridge",
       subtitle: bridgeService?.serviceName || "angelcare-email-bridge",
-      status: bridgeService?.status || status?.localHealth || "unknown",
+      status: localHealth?.status || bridgeService?.status || "unknown",
       detail: bridgeService?.processStatus || `PID ${status?.processId || "—"}`,
       Icon: Server,
     },
@@ -1409,7 +1417,8 @@ export default function WindowsNodeControlCenter() {
     : [
         { step: "Hôte Windows", status: status?.status || "unknown", message: status?.hostname || "Nœud non identifié" },
         { step: "Service Email Bridge", status: bridgeService?.status || "unknown", message: bridgeService?.detail || "État non disponible" },
-        { step: "Passerelle publique", status: network?.publicHealth?.status || "unknown", message: network?.publicHealth?.message || "État non disponible" },
+        { step: "HTTPS LAN", status: lanHttps?.status || "unknown", message: lanHttps?.message || lanHttps?.error || "État non disponible" },
+        { step: "HTTPS externe", status: "unknown", message: publicHealth?.message || "Vérification indépendante requise" },
         { step: "SMTP Menara", status: smtp?.authStatus?.status || "unknown", message: smtp?.authStatus?.message || "État non disponible" },
       ]
 
@@ -1422,7 +1431,7 @@ export default function WindowsNodeControlCenter() {
         : "Incident critique en cours"
   const incidentImpact =
     incidentTone === "healthy"
-      ? "L’envoi Email OS, l’accès HTTPS et le relais SMTP sont disponibles."
+      ? "Les dépendances internes contrôlées sont opérationnelles. L’accessibilité HTTPS externe est mesurée séparément."
       : incidentTone === "degraded"
         ? "Une partie de la chaîne est dégradée. La livraison peut être ralentie ou partiellement indisponible."
         : "La chaîne de production ne garantit plus l’envoi des communications Email OS."
@@ -1605,7 +1614,7 @@ export default function WindowsNodeControlCenter() {
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
           <HealthStripItem label="État global" status={overallStatus} value={statusLabel(overallStatus)} detail={status?.recommendedAction || "Décision consolidée"} />
           <HealthStripItem label="Email Bridge" status={bridgeService?.status} value={statusLabel(bridgeService?.status)} detail={bridgeService?.lastCheckedAt ? formatRelative(bridgeService.lastCheckedAt) : "Non vérifié"} />
-          <HealthStripItem label="Caddy / HTTPS" status={caddyService?.status} value={statusLabel(caddyService?.status)} detail={status?.caddy?.certificateStatus?.message || "TLS"} />
+          <HealthStripItem label="Caddy / HTTPS LAN" status={lanHttps?.status || "unknown"} value={statusLabel(lanHttps?.status)} detail={lanHttps?.message || lanHttps?.error || "TLS LAN non vérifié"} />
           <HealthStripItem label="SMTP Menara" status={smtp?.authStatus?.status} value={statusLabel(smtp?.authStatus?.status)} detail={smtp?.authStatus?.latencyMs ? `${smtp.authStatus.latencyMs} ms` : "Authentification"} />
           <HealthStripItem label="DuckDNS" status={duckdns?.status} value={duckdns?.syncStatus || statusLabel(duckdns?.status)} detail={duckdns?.resolvedIp || "Non résolu"} />
           <HealthStripItem label="Sauvegarde" status={backupTone} value={effectiveBackup?.latestBackupAt ? formatRelative(effectiveBackup.latestBackupAt) : "Absente"} detail={`${effectiveBackup?.backupCount || 0} sauvegarde(s)`} />
@@ -1767,7 +1776,7 @@ export default function WindowsNodeControlCenter() {
                       subtitle={node.subtitle}
                       status={node.status}
                       detail={node.detail}
-                      latency={index === 1 ? network?.publicHealth?.latencyMs : index === 3 ? network?.localHealth?.latencyMs : index === 4 ? smtp?.authStatus?.latencyMs : undefined}
+                      latency={index === 1 ? lanHttps?.latencyMs : index === 3 ? localHealth?.latencyMs : index === 4 ? smtp?.authStatus?.latencyMs : undefined}
                     />
                     {index < topologyNodes.length - 1 ? (
                       <ArrowRight className="absolute -right-3 top-1/2 z-10 hidden h-5 w-5 -translate-y-1/2 text-sky-300 xl:block" />
@@ -2017,8 +2026,8 @@ export default function WindowsNodeControlCenter() {
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
                 <DataPair label="IP LAN" value={network?.lanIp} />
                 <DataPair label="IP publique" value={network?.publicIp || duckdns?.currentPublicIp} />
-                <DataPair label="IP DuckDNS" value={network?.duckDnsResolvedIp || duckdns?.resolvedIp} />
-                <DataPair label="Correspondance" value={network?.duckDnsMatch ? "Confirmée" : "Non confirmée"} />
+                <DataPair label="IP DuckDNS" value={dnsAddress} />
+                <DataPair label="Correspondance" value={dnsMatchLabel} />
                 <DataPair label="Domaine" value={duckdns?.domain || status?.publicDomain} />
                 <DataPair label="Dernière mise à jour" value={formatDateTime(duckdns?.lastUpdatedAt)} />
               </div>
@@ -2038,10 +2047,13 @@ export default function WindowsNodeControlCenter() {
               </div>
               <div className="mt-5 space-y-3">
                 {[
-                  ["Port 80", network?.ports?.["80"] || "Non vérifié", "Redirection HTTP / certificat"],
-                  ["Port 443", network?.ports?.["443"] || "Non vérifié", "Entrée HTTPS publique"],
-                  ["Endpoint local", network?.localHealth?.message || statusLabel(network?.localHealth?.status), network?.localHealth?.latencyMs ? `${network.localHealth.latencyMs} ms` : "Bridge /health"],
-                  ["Endpoint public", network?.publicHealth?.message || statusLabel(network?.publicHealth?.status), network?.publicHealth?.latencyMs ? `${network.publicHealth.latencyMs} ms` : "Caddy /health"],
+                  ["Port 80 LAN", statusLabel(network?.ports?.["80"]), "Connectivité TCP"],
+                  ["Port 443 LAN", statusLabel(network?.ports?.["443"]), "Interface Caddy"],
+                  ["Endpoint local", localHealth?.message || localHealth?.error || statusLabel(localHealth?.status), localHealth?.latencyMs ? `${localHealth.latencyMs} ms` : "Bridge /health"],
+                  ["HTTPS LAN", lanHttps?.message || lanHttps?.error || statusLabel(lanHttps?.status), lanHttps?.target || "Contrôle TLS strict"],
+                  ["HTTPS externe", publicHealth?.message || "Non vérifié depuis un réseau indépendant", "Aucune conclusion depuis Dell"],
+                  ["Chemin public depuis Dell", network?.internalPublicProbe?.message || network?.internalPublicProbe?.error || "Non vérifié", network?.internalPublicProbe?.causeCode || "NAT loopback · distinct de la disponibilité externe"],
+                  ["Certificat TLS LAN", cert?.issuer || "Non vérifié", cert?.validTo ? `Expire le ${formatDateTime(cert.validTo)}` : "Émetteur et expiration après validation"],
                 ].map(([label, value, detail]) => (
                   <div key={label} className="flex items-center justify-between gap-4 rounded-[18px] border border-slate-200 bg-slate-50 px-4 py-3">
                     <div>
@@ -2057,7 +2069,7 @@ export default function WindowsNodeControlCenter() {
 
           {viewMode === "technical" ? (
             <div className="mt-5 grid gap-4 lg:grid-cols-3">
-              <DataPair label="Caddy local HTTP" value={network?.caddyLocalHttp?.message || statusLabel(network?.caddyLocalHttp?.status)} />
+              <DataPair label="Caddy TCP 80 LAN" value={network?.caddyLocalHttp?.message || statusLabel(network?.caddyLocalHttp?.status)} />
               <DataPair label="Résolution SMTP" value={network?.smtpHostResolution || statusLabel(network?.smtpHostResolutionStatus)} />
               <DataPair label="Port SMTP" value={statusLabel(network?.smtpPortStatus)} />
             </div>

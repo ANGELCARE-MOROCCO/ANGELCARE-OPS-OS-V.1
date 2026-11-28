@@ -1,4 +1,5 @@
 const http = require("http")
+const https = require("https")
 const net = require("net")
 const tls = require("tls")
 const os = require("os")
@@ -3321,7 +3322,8 @@ async function checkHttp(url, timeoutMs = 5000) {
     return makeSafeStatusResult({
       ok: false,
       status: "failed",
-      error: error instanceof Error ? error.message : String(error || "fetch failed"),
+      error: error instanceof Error ? (error.cause?.message || error.message) : String(error || "fetch failed"),
+      causeCode: error?.cause?.code || error?.code || "",
       raw: "",
       latencyMs: Date.now() - started
     })
@@ -3427,24 +3429,26 @@ function classifyStatus(snapshot) {
   const bridgeService = snapshot.bridgeService || snapshot.services?.bridge || fallbackHealthResult("bridge service", "missing status")
   const caddyService = snapshot.caddyService || snapshot.services?.caddy || fallbackHealthResult("caddy service", "missing status")
   const localHealth = snapshot.localHealth || snapshot.network?.localBridgeHealth || fallbackHealthResult("local bridge health", "missing status")
-  const publicHealth = snapshot.publicHealth || snapshot.network?.publicHealth || fallbackHealthResult("public health", "missing status")
+  const lanHttps = snapshot.network?.lanHttps || fallbackHealthResult("Caddy LAN HTTPS", "missing status")
   const duckdns = snapshot.duckdns || fallbackHealthResult("duckdns", "missing status")
   const menara = snapshot.menara || snapshot.smtp || fallbackHealthResult("menara", "missing status")
-  const caddyLocalHttp = snapshot.network?.caddyLocalHttp || fallbackHealthResult("caddy local http", "missing status")
   const ports = snapshot.network?.ports || {}
 
   if (safeStatusValue(bridgeService.status) !== "running") critical.push("Bridge service is not running")
   if (safeStatusValue(caddyService.status) !== "running") critical.push("Caddy service is not running")
   if (safeStatusValue(localHealth.status) !== "running") critical.push("Local bridge health failed")
-  if (safeStatusValue(publicHealth.status) !== "running") critical.push("Public HTTPS health failed")
-  if (safeStatusValue(menara.authStatus?.status || menara.status) !== "running") critical.push("SMTP auth failed")
+  if (safeStatusValue(lanHttps.status) === "failed") critical.push("Caddy LAN HTTPS failed")
+  else if (safeStatusValue(lanHttps.status) !== "running") issues.push("Caddy LAN HTTPS not verified")
+  const smtpStatus = safeStatusValue(menara.authStatus?.status || menara.status)
+  if (smtpStatus === "failed") critical.push("SMTP auth failed")
+  else if (smtpStatus !== "running") issues.push("SMTP authentication not yet verified")
 
   if (safeStatusValue(duckdns.status) !== "running") issues.push("DuckDNS mismatch")
   if (!["ok", "running"].includes(ports[80])) issues.push("Port 80 unavailable")
   if (!["ok", "running"].includes(ports[443])) issues.push("Port 443 unavailable")
   if (!["ok", "running"].includes(ports[3005])) issues.push("Port 3005 unavailable")
   if (!["ok", "running"].includes(ports[587])) issues.push("Port 587 unavailable")
-  if (safeStatusValue(caddyLocalHttp.status) !== "running") issues.push("Caddy HTTP local check failed")
+  // Port 80 is a LAN TCP observation, not loopback HTTP.
 
   if (critical.length) {
     return {
@@ -3466,27 +3470,76 @@ function classifyStatus(snapshot) {
   }
 }
 
+// Health probes only. The public DNS name remains the TLS identity.
+function monitoringLanIp() {
+  const expected = clean(process.env.WINDOWS_NODE_CADDY_LAN_IP || "192.168.1.240")
+  return net.isIPv4(expected) && Object.values(os.networkInterfaces()).flat().some(a => a && !a.internal && a.address === expected) ? expected : ""
+}
+function checkCaddyLanHttps(ip, timeoutMs = 5000) {
+  const started = Date.now()
+  if (!ip) return Promise.resolve(makeSafeStatusResult({ok:false,status:"unknown",error:"Configured Caddy LAN address is not assigned to this host"}))
+  return new Promise(resolve => {
+    let req, timer, settled = false
+    const finish = result => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(makeSafeStatusResult({...result,latencyMs:Date.now()-started,target:ip,scope:"lan-https",checkedAt:nowIso()}))
+    }
+    const fail = e => finish({ok:false,status:"failed",error:String(e.message || e),causeCode:e.code || "HTTPS_PROBE_FAILED"})
+    try {
+      req = https.request({hostname:ip,port:443,path:"/health",method:"GET",servername:PUBLIC_DOMAIN,
+        headers:{Host:PUBLIC_DOMAIN},agent:false,rejectUnauthorized:true,
+        checkServerIdentity:(_host,cert)=>tls.checkServerIdentity(PUBLIC_DOMAIN,cert)}, res => {
+        const peer = res.socket.getPeerCertificate()
+        const certificate = {subject:peer.subject?.CN || "",issuer:peer.issuer?.CN || "",validTo:peer.valid_to || "",fingerprint256:peer.fingerprint256 || ""}
+        let body = ""
+        res.setEncoding("utf8")
+        res.on("data",chunk => {
+          body += chunk
+          if(body.length > 16384) { fail(new Error("HEALTH_BODY_TOO_LARGE")); req.destroy() }
+        })
+        res.on("error",fail)
+        res.on("aborted",()=>fail(new Error("HEALTH_RESPONSE_ABORTED")))
+        res.on("end",()=>{
+          try {
+            const data=JSON.parse(body)
+            if(res.statusCode!==200 || data.ok!==true || data.data?.serviceName!==SERVICE_NAME || data.data?.publicDomain!==PUBLIC_DOMAIN || data.data?.processId!==process.pid) throw new Error("BRIDGE_HEALTH_IDENTITY_MISMATCH")
+            finish({ok:true,status:"running",message:"HTTPS LAN · TLS vérifié",statusCode:200,certificate})
+          } catch(e) {fail(e)}
+        })
+      })
+      req.on("error",fail)
+      timer=setTimeout(()=>{fail(Object.assign(new Error("HTTPS_LAN_TIMEOUT"),{code:"ETIMEDOUT"}));req.destroy()},timeoutMs)
+      req.end()
+    } catch(e) {fail(e)}
+  })
+}
+
 async function buildNetworkSnapshot() {
   try {
     const smtpConfig = getDefaultSmtpConfig()
-    const [localBridgeHealth, caddyLocalHttp, publicHealth, duckdnsResolved, publicIp, smtpResolved, smtpPort, port80, port443, port3005, lanIp, caddyPreview, caddyValidation, bridgeService, caddyService] = await Promise.all([
+    const lanIp = monitoringLanIp()
+    const [localBridgeHealth, lanHttps, internalPublicProbe, duckdnsResolved, publicIp, smtpResolved, smtpPort, port80, port443, port3005, caddyPreview, caddyValidation, bridgeService, caddyService] = await Promise.all([
       checkHttp(`http://${HOST}:${PORT}/health`, 5000),
-      checkHttp("http://127.0.0.1:80/health", 5000),
+      checkCaddyLanHttps(lanIp),
       checkHttp(`https://${PUBLIC_DOMAIN}/health`, 5000),
       resolveDuckDns(),
       getPublicIp(),
       resolveHostStatus(smtpConfig.host, "Menara SMTP"),
       checkTcp(smtpConfig.host, smtpConfig.port, 4000),
-      checkTcp("127.0.0.1", 80, 2000),
-      checkTcp("127.0.0.1", 443, 2000),
+      lanIp ? checkTcp(lanIp, 80, 2000) : Promise.resolve({ok:false}),
+      lanIp ? checkTcp(lanIp, 443, 2000) : Promise.resolve({ok:false}),
       checkTcp("127.0.0.1", PORT, 2000),
-      Promise.resolve(detectLanIp()),
       Promise.resolve(readCaddyConfig()),
       Promise.resolve(runtimeState.lastCaddyValidation || null),
       getServiceStatus(SERVICE_NAME),
       getServiceStatus(CADDY_SERVICE_NAME)
     ])
 
+    const publicHealth = makeSafeStatusResult({ok:false,status:"unknown",message:"Accessibilité externe non mesurée depuis un réseau indépendant",scope:"external-unverified"})
+    const caddyLocalHttp = makeSafeStatusResult({ok:port80.ok,status:port80.ok?"running":"failed",message:"Port TCP 80 LAN (pas un contrôle HTTP)",scope:"lan-tcp"})
+    const loopback = normalizeHealth(internalPublicProbe)
     const configPreview = caddyPreview.ok ? caddyPreview.preview : ""
 
     let smtpAuth = makeSafeStatusResult({
@@ -3498,11 +3551,11 @@ async function buildNetworkSnapshot() {
     if (runtimeState.lastSmtpTest) {
       const lastStatus = String(runtimeState.lastSmtpTest.status || "").toLowerCase()
       smtpAuth = makeSafeStatusResult({
-        ok: lastStatus === "ok",
-        status: lastStatus === "ok" ? "running" : lastStatus === "failed" ? "failed" : "unknown",
+        ...runtimeState.lastSmtpTest,
+        ok: lastStatus === "ok" || lastStatus === "running",
+        status: lastStatus === "ok" || lastStatus === "running" ? "running" : lastStatus === "failed" ? "failed" : "unknown",
         error: lastStatus === "ok" ? "" : runtimeState.lastSmtpTest.message || "SMTP test not successful",
-        raw: runtimeState.lastSmtpTest.response || runtimeState.lastSmtpTest.message || "",
-        ...runtimeState.lastSmtpTest
+        raw: runtimeState.lastSmtpTest.response || runtimeState.lastSmtpTest.message || ""
       })
     }
 
@@ -3527,7 +3580,7 @@ async function buildNetworkSnapshot() {
       bridgeService,
       caddyService,
       localHealth: normalizeHealth(localBridgeHealth),
-      publicHealth: normalizeHealth(publicHealth),
+      publicHealth,
       menara: {
         host: smtpConfig.host,
         port: smtpConfig.port,
@@ -3547,10 +3600,15 @@ async function buildNetworkSnapshot() {
         error: "",
         publicDomain: PUBLIC_DOMAIN,
         localBridgeHealth: normalizeHealth(localBridgeHealth),
-        publicHealth: normalizeHealth(publicHealth),
+        localHealth: normalizeHealth(localBridgeHealth),
+        lanHttps,
+        internalPublicProbe: {...loopback,scope:"internal-public-path",causeCode:internalPublicProbe.causeCode || "",message:loopback.ok ? "Accès au domaine public depuis Dell" : (loopback.error || "Échec du chemin public interne")},
+        publicHealth,
+        duckDnsResolvedIp: duckdnsResolved.ok ? duckdnsResolved.ip : "",
+        duckDnsMatch: duckdnsResolved.ok && publicIp.ok ? duckdnsSync : null,
         duckdnsResolvedIp: duckdnsResolved.ok ? duckdnsResolved.ip : "",
         publicIp: publicIp.ok ? publicIp.ip : "",
-        ipMatch: duckdnsSync,
+        ipMatch: duckdnsResolved.ok && publicIp.ok ? duckdnsSync : null,
         lanIp,
         ports: {
           587: smtpPort.ok ? "running" : "failed",
@@ -3558,7 +3616,7 @@ async function buildNetworkSnapshot() {
           443: port443.ok ? "running" : "failed",
           3005: port3005.ok ? "running" : "failed"
         },
-        caddyLocalHttp: normalizeHealth(caddyLocalHttp),
+        caddyLocalHttp,
         diagnosticTree: [],
         smtpHostResolution: smtpResolved.ok ? smtpResolved.address : "",
         smtpHostResolutionStatus: smtpResolved.ok ? "running" : "failed",
@@ -3588,7 +3646,7 @@ async function buildNetworkSnapshot() {
       caddy: {
         configStatus: caddyPreview.ok ? "running" : "failed",
         configPreview,
-        certificateStatus: publicHealth.ok ? { status: "running", message: "Public HTTPS reachable" } : { status: "unknown", message: "Public HTTPS not confirmed" }
+        certificateStatus: {status:lanHttps.status,message:lanHttps.ok ? "Certificat TLS LAN vérifié" : (lanHttps.error || "TLS LAN non vérifié"),...lanHttps.certificate}
       },
       lastSendSuccess: await findLatestEvent((entry) => String(entry.action || "").includes("SEND_OK") || String(entry.event || "").includes("SEND_OK")),
       lastError: await findLatestEvent((entry) => String(entry.action || "").includes("ERROR") || String(entry.result || "").includes("error") || String(entry.event || "").includes("ERROR"))
@@ -3601,14 +3659,19 @@ async function buildNetworkSnapshot() {
         message: snapshot.network.localBridgeHealth.message || "Local /health on 127.0.0.1:3005"
       },
       {
-        step: "Caddy local HTTP",
-        status: snapshot.network.caddyLocalHttp.status,
-        message: snapshot.network.caddyLocalHttp.message || "Local Caddy HTTP health on 127.0.0.1:80"
+        step: "Caddy HTTPS LAN",
+        status: lanHttps.status,
+        message: lanHttps.message || lanHttps.error || "TLS LAN non vérifié"
       },
       {
-        step: "Public HTTPS health",
-        status: snapshot.network.publicHealth.status,
-        message: snapshot.network.publicHealth.message || `https://${PUBLIC_DOMAIN}/health`
+        step: "HTTPS externe",
+        status: publicHealth.status,
+        message: publicHealth.message
+      },
+      {
+        step: "Chemin public depuis Dell (NAT loopback)",
+        status: loopback.ok ? "running" : "degraded",
+        message: snapshot.network.internalPublicProbe.message
       },
       {
         step: "DuckDNS resolution",
@@ -3635,6 +3698,9 @@ async function buildNetworkSnapshot() {
     const classification = classifyStatus(snapshot)
     snapshot.classification = classification.classification
     snapshot.recommendedAction = classification.recommendedAction
+    snapshot.network.classification = classification.classification
+    snapshot.network.recommendedAction = classification.recommendedAction
+    snapshot.network.lastCheckedAt = nowIso()
     snapshot.network.status = classification.classification === "operational" ? "running" : classification.classification === "degraded" ? "degraded" : "failed"
     snapshot.network.ok = classification.classification === "operational"
     snapshot.network.error = classification.recommendedAction === "No immediate action required" ? "" : classification.recommendedAction
@@ -3666,11 +3732,15 @@ async function buildNetworkSnapshot() {
         error: message,
         publicDomain: PUBLIC_DOMAIN,
         localBridgeHealth: fallbackHealthResult("local bridge health", message),
-        publicHealth: fallbackHealthResult("public health", message),
+        localHealth: fallbackHealthResult("local bridge health", message),
+        lanHttps: fallbackHealthResult("Caddy LAN HTTPS", message),
+        internalPublicProbe: fallbackHealthResult("internal public path", message),
+        publicHealth: fallbackHealthResult("external HTTPS", "not independently measured"),
         duckdnsResolvedIp: "",
         publicIp: "",
-        ipMatch: false,
-        lanIp: detectLanIp(),
+        ipMatch: null,
+        duckDnsMatch: null,
+        lanIp: monitoringLanIp(),
         ports: { 587: "failed", 80: "failed", 443: "failed", 3005: "failed" },
         caddyLocalHttp: fallbackHealthResult("caddy local http", message),
         diagnosticTree: [

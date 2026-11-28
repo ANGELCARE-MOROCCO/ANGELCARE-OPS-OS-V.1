@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
-          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs scripts/windows-node-email-credentials-r1.test.cjs
+          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs scripts/windows-node-email-credentials-r1.test.cjs scripts/windows-node-monitoring-r2.test.cjs
           node --check apps/ops-web/bridge/windows-email-bridge/server.js
 
       - name: Prepare existing build environment without exposing credentials

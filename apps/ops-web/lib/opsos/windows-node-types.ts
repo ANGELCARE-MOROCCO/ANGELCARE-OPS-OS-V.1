@@ -18,6 +18,11 @@ export interface WindowsNodeHealthDetail {
   raw?: string
   latencyMs?: number
   statusCode?: number
+  scope?: string
+  causeCode?: string
+  target?: string
+  checkedAt?: string
+  certificate?: { subject: string; issuer: string; validTo: string; fingerprint256: string }
   payload?: unknown
 }
 
@@ -47,7 +52,10 @@ export interface WindowsNetworkTreeStep {
 }
 
 export interface WindowsNetworkDiagnostic {
-  ipMatch?: boolean
+  ipMatch?: boolean | null
+  duckdnsResolvedIp?: string
+  lanHttps?: WindowsNodeHealthDetail
+  internalPublicProbe?: WindowsNodeHealthDetail
   status: WindowsNodeHealthStatus
   classification: "operational" | "degraded" | "critical"
   recommendedAction: string
@@ -55,7 +63,7 @@ export interface WindowsNetworkDiagnostic {
   lanIp: string
   publicIp: string
   duckDnsResolvedIp: string
-  duckDnsMatch: boolean
+  duckDnsMatch: boolean | null
   ports: Record<string, string>
   localHealth: WindowsNodeHealthDetail
   publicHealth: WindowsNodeHealthDetail
