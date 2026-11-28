@@ -211,7 +211,7 @@ export function CareLinkCaregiverCreateModal({
   }, [fullName, phone, email, city, zone, skills, missionTypes, languages, mobileEnabled, loginEmail, preferredDays, startTime, endTime, hourlyRate, dailyRate, missionRate])
 
   function splitList(value: string) { return value.split(',').map((x) => x.trim()).filter(Boolean) }
-  function generatePassword() { setPassword(`AC-${Math.random().toString(36).slice(2, 8).toUpperCase()}-${Math.floor(1000 + Math.random() * 8999)}`) }
+  function generatePassword() { setPassword('AC-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')) }
 
   async function api(path: string, body: AnyRecord) {
     const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(body) })
@@ -398,8 +398,9 @@ async function createProfile() {
     try {
       const res = await fetch(`/api/carelink/ops/agents/${id}/command`, { cache: 'no-store' })
       const json = await res.json()
-      if (json?.ok) setCommand(json)
-    } catch {}
+      if (json?.ok) setCommand(json.command || json)
+      else setCommand(null)
+    } catch { setCommand(null) }
   }
 
   useEffect(() => { if (tab === 'history' || tab === 'finance' || tab === 'access') refreshCommand() }, [tab, createdId])
@@ -479,6 +480,7 @@ async function createProfile() {
         throw new Error(json?.error || 'Unable to save mobile access.')
       }
 
+      setPassword('')
       setAccessStatus(targetStatus)
       setMobileEnabled(targetMobileEnabled)
 
@@ -490,8 +492,9 @@ async function createProfile() {
         setNotice(json.authWarning ? `Mobile access saved. Auth warning: ${json.authWarning}` : 'Mobile access saved.')
       }
 
-      await refreshCommand()
+      await refreshCommand(id)
     } catch (error) {
+      await refreshCommand(id)
       setError(error instanceof Error ? error.message : 'Unable to save mobile access.')
     } finally {
       setBusy(false)
@@ -811,10 +814,7 @@ if (!open) return null
   const mobileLive = Boolean(liveAccess.mobile_enabled ?? mobileEnabled)
   const statusLive = text(liveAccess.access_status || accessStatus, 'draft')
   const loginContractReady =
-    carelinkIsRealEmail(displayedAuthEmail) &&
-    authLinked &&
-    mobileLive &&
-    ['active', 'enabled', 'approved', 'live'].includes(statusLive.toLowerCase())
+    command?.identityHealth?.ready === true && carelinkIsRealEmail(displayedAuthEmail) && authLinked && mobileLive && ['active', 'enabled', 'approved', 'live'].includes(statusLive.toLowerCase())
 
   return <div className="fixed inset-0 z-[6000] bg-slate-950/55 p-4 backdrop-blur-md"><div className="mx-auto flex h-[calc(100vh-32px)] max-w-[1700px] flex-col overflow-hidden rounded-[34px] border border-white/70 bg-slate-50 shadow-[0_40px_100px_rgba(2,6,23,.45)]"><header className="border-b border-slate-200 bg-white p-5"><div className="flex flex-wrap items-start justify-between gap-4"><div><div className="inline-flex rounded-full bg-blue-50 px-4 py-2 text-[11px] font-black uppercase tracking-[.3em] text-blue-700">CareLink Ops · Agent Command Console</div><h2 className="mt-3 select-none text-4xl font-black tracking-[-.06em] text-slate-950" style={{ color: "#020617", WebkitTextFillColor: "#020617", userSelect: "none" }}>{isEditMode ? 'Existing caregiver operational dossier' : 'New caregiver operational setup'}</h2><p className="mt-2 max-w-5xl text-sm font-semibold leading-6 text-slate-500">This is a low-load operational cockpit: create profile, assign CareLink Mobile login, set roster conditions, configure honoraires, validate payments, review live mission history and training readiness.</p></div><div className="flex items-center gap-3"><div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="text-[10px] font-black uppercase tracking-[.22em] text-slate-400">Profile ID</div><div className="mt-1 text-2xl font-black text-slate-950">{createdId || 'Draft'}</div></div><div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="text-[10px] font-black uppercase tracking-[.22em] text-slate-400">Readiness</div><div className="mt-1 text-2xl font-black text-slate-950">{readiness}%</div><div className="mt-2 h-2 w-36 rounded-full bg-slate-100"><div className={`${readiness >= 80 ? 'bg-emerald-500' : readiness >= 55 ? 'bg-amber-500' : 'bg-rose-500'} h-2 rounded-full`} style={{ width: `${readiness}%` }} /></div></div><button onClick={onClose} className="rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm font-black text-slate-700 shadow-sm hover:bg-slate-50">Close</button></div></div>{error ? <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-black text-rose-700">{error}</div> : null}{notice ? <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-700">{notice}</div> : null}</header><div className="grid min-h-0 flex-1 grid-cols-[340px_1fr_360px]"><aside className="overflow-y-auto border-r border-slate-200 bg-white p-5"><div className="space-y-3">{TAB_META.map((item, index) => <button key={item.key} onClick={() => setTab(item.key)} className={`w-full rounded-[24px] border p-4 text-left transition ${tab === item.key ? 'border-blue-200 bg-blue-50 shadow-sm' : 'border-slate-200 bg-white hover:bg-slate-50'}`}><div className="flex gap-3"><div className={`grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-xs font-black ${tab === item.key ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-500'}`}>{index + 1}</div><div><div className="text-xs font-black uppercase tracking-[.18em] text-blue-700">{item.kicker}</div><div className="mt-1 text-sm font-black text-slate-950">{item.label}</div><div className="mt-1 text-xs font-bold leading-5 text-slate-500">{item.detail}</div></div></div></button>)}</div></aside><main className="overflow-y-auto p-6">{tab === 'identity' ? <div className="space-y-5">
   <Panel
@@ -875,7 +875,7 @@ if (!open) return null
       <Stat label="Access status" value={statusLive} tone={String(statusLive).includes('suspended') ? 'rose' : 'emerald'} />
       <Stat label="Mobile enabled" value={mobileLive ? 'Enabled' : 'Disabled'} tone={mobileLive ? 'emerald' : 'rose'} />
       <Stat label="Auth user" value={authLinked ? 'Linked' : 'Pending'} tone={authLinked ? 'blue' : 'amber'} />
-      <Stat label="Login ready" value={loginContractReady ? 'READY' : 'NOT READY'} tone={loginContractReady ? 'emerald' : 'rose'} />
+      <Stat label="Identity check" value={loginContractReady ? 'VERIFIED' : 'REVIEW'} tone={loginContractReady ? 'emerald' : 'rose'} />
     </div>
 
     <div className="mt-4 rounded-[26px] border border-slate-200 bg-white p-4 shadow-sm">
@@ -886,7 +886,7 @@ if (!open) return null
           <p className="mt-1 text-xs font-bold leading-5 text-slate-500">Real Auth Email creates/links the Supabase login user. Username Alias is optional and must never replace the real email.</p>
         </div>
         <div className={`rounded-2xl px-4 py-3 text-xs font-black ${loginContractReady ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
-          {loginContractReady ? 'LOGIN READY' : 'AUTH LINK REQUIRED'}
+          {loginContractReady ? 'IDENTITY VERIFIED · PASSWORD NOT TESTED' : (command?.identityHealth?.code || 'IDENTITY NOT VERIFIED')}
         </div>
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
@@ -908,7 +908,7 @@ if (!open) return null
     <div className="mt-5 grid gap-4 lg:grid-cols-3">
       <Field label="Real Auth Email / Supabase login" value={loginEmail} setValue={setLoginEmail} placeholder="agent@angelcarehub.com" />
       <Field label="Username alias optional" value={usernameAlias} setValue={setUsernameAlias} placeholder="qsafae, isalma, oasmae..." />
-      <Field label="Temporary password" value={password} setValue={setPassword} placeholder="Generate or type password" />
+      <Field type="password" label="Temporary password" value={password} setValue={setPassword} placeholder="Generate or type password" />
       <Select label="Access level" value={accessLevel} setValue={setAccessLevel} options={['carelink_mobile_agent', 'carelink_mobile_supervisor', 'restricted_agent']} />
       <Select label="Access status" value={accessStatus} setValue={setAccessStatus} options={['active', 'pending_invitation', 'temporarily_suspended', 'revoked']} />
       <Field label="Session limit" value={sessionLimit} setValue={setSessionLimit} type="number" />

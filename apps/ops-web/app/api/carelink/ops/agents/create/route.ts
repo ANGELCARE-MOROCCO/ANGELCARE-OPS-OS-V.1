@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requireCareLinkOpsActor, carelinkMobileErrorResponse } from '@/lib/carelink/mobile-auth'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -87,7 +88,7 @@ function buildCaregiverRow(body: AnyRecord) {
       onboarding_status: text(body.onboarding_status || body.onboardingStatus),
       certification_status: text(body.certification_status || body.certificationStatus),
     },
-    raw: body,
+    // Never persist request bodies containing possible authentication secrets.
   }
 
   return compact({
@@ -123,6 +124,7 @@ function buildCaregiverRow(body: AnyRecord) {
 
 export async function POST(request: Request) {
   try {
+    await requireCareLinkOpsActor()
     const body = await request.json()
     const supabase = await createClient()
     const fullName = text(body.full_name || body.fullName || body.name)
@@ -141,6 +143,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ ok: true, caregiver: data, savedPayload: row })
   } catch (error) {
-    return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Unable to create caregiver.' }, { status: 500 })
+    return carelinkMobileErrorResponse(error, 'Unable to create caregiver.')
   }
 }

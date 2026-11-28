@@ -6,16 +6,7 @@ function hasCookie(request: NextRequest, names: string[]) {
 }
 
 function hasCareLinkMobileSession(request: NextRequest) {
-  return hasCookie(request, [
-    'carelink_mobile_session',
-    'carelink_mobile_token',
-    'carelink_agent_session',
-    'carelink_agent_token',
-    'carelink_session',
-    'carelink_token',
-    'sb-access-token',
-    'supabase-auth-token',
-  ])
+  return hasCookie(request, ['angelcare_ops_session'])
 }
 
 function hasCareLinkOpsSession(request: NextRequest) {
@@ -122,16 +113,7 @@ export function proxy(request: NextRequest) {
   }
 
   if (isCareLinkMobilePublicPath(pathname)) {
-    if (
-      (pathname === '/carelink/login' ||
-        pathname.startsWith('/carelink/login/') ||
-        pathname === '/carelink/mobile-login' ||
-        pathname.startsWith('/carelink/mobile-login/')) &&
-      hasCareLinkMobileSession(request)
-    ) {
-      return NextResponse.redirect(new URL('/carelink', request.url))
-    }
-
+    // An expired or unrelated OPS cookie must not trap an agent in a redirect loop.
     return NextResponse.next()
   }
 
