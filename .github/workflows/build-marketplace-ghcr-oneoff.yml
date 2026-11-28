@@ -51,6 +51,9 @@ jobs:
       - name: Verify KidFlix multilingual experience cover contract
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-kidflix-multilingual-covers.test.mjs
 
+      - name: Verify KidFlix native cover delivery on private LAN
+        run: node --experimental-vm-modules scripts/kidflix-native-cover-delivery.test.cjs
+
       - name: Verify shared native Media Vault picker contract
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-native-media-vault-pro.test.mjs
 
