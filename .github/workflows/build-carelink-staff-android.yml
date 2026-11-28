@@ -60,7 +60,7 @@ jobs:
         working-directory: mobile/carelink-staff-android
     steps:
       - uses: actions/checkout@v4
-      - run: python3 mobile/carelink-staff-android/scripts/verify_source.py
+      - run: python3 scripts/verify_source.py
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: android-actions/setup-android@v3
