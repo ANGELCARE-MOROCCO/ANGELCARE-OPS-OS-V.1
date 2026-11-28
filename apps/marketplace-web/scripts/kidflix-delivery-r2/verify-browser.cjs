@@ -1,7 +1,7 @@
 require('./preview.cjs');
 const {chromium}=require(process.env.KIDFLIX_QA_PLAYWRIGHT||'playwright'),assert=require('node:assert/strict'),fs=require('fs');
 (async()=>{
- const browser=await chromium.launch({headless:true,executablePath:process.env.KIDFLIX_QA_CHROME||undefined,args:['--no-sandbox','--no-zygote','--single-process','--disable-gpu']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.KIDFLIX_QA_CHROME||undefined,args:process.env.KIDFLIX_QA_BROWSER_ARGS?JSON.parse(process.env.KIDFLIX_QA_BROWSER_ARGS):['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:1440,height:1100}}),errors=[];page.on('pageerror',e=>errors.push(e.message));let checks=0;
  const check=async(name,fn)=>{await fn();checks++;console.log('PASS '+name)};
  await page.goto('http://127.0.0.1:4087/?legacy=1');
