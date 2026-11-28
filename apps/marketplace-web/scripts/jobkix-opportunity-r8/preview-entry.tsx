@@ -19,7 +19,7 @@ const external={...job,id:id(2),sourceOrigin:'external',title:'Teaching Assistan
 const profile={user_id:id(4),version:3,display_name:'Example Candidate',headline:'Early years professional',summary:'Illustrative professional evidence',skills:['early-years','communication'],languages:['fr','en'],country:'MA',occupations:['early-childhood-educator'],experience:[],education:[]};
 const authority={approved:true,enabled:true,publication_mode:'full',config:{officialApplyHosts:['careers.example.edu']}};
 let supply:any={id:id(2),source_id:id(5),mission_id:id(6),version:2,state:['new','ready','needs_review','approved','published','rejected','withdrawn'].includes(params.get('state')||'')?params.get('state'):'approved',title:external.title,company:external.employerName,country:'MA',city:'Casablanca',description:external.description,quality_score:95,canonical_url:external.originalSourceUrl,last_seen:new Date().toISOString(),first_seen:'2026-11-25T12:00:00Z',normalized:{...external,countryEvidence:'source',applicationUrl:external.externalApplyUrl,liveIn:null},review_notes:'Initial reviewed source',raw:{title:external.title}};
-let failSaveReply=false;const requests:any[]=[];(window as any).__QA={requests,failNextSaveReply:()=>{failSaveReply=true;},get record(){return supply;},changeVersion:()=>{supply={...supply,version:supply.version+1,review_notes:'Another operator changed this record'};}};
+let failSaveReply=false,failFirstRead=params.get('initialfail')==='1',holdRead=false,releaseRead:(()=>void)|null=null,waitingRead=false;const requests:any[]=[];(window as any).__QA={requests,deferNextRead:()=>{holdRead=true;},releaseRead:()=>releaseRead?.(),get waitingRead(){return waitingRead;},failNextSaveReply:()=>{failSaveReply=true;},get record(){return supply;},changeVersion:()=>{supply={...supply,version:supply.version+1,review_notes:'Another operator changed this record'};}};
 const originalFetch=window.fetch.bind(window);let saveVersion=0;
 window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{
  const url=new URL(typeof input==='string'?input:input instanceof URL?input.href:input.url,location.origin);if(!url.pathname.startsWith('/api/jobkix/'))return originalFetch(input,init);
@@ -32,7 +32,7 @@ window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{
    if(body.action==='vacancy.enrich'){supply={...supply,version:supply.version+1,review_notes:body.notes,normalized:withManualEnrichment(supply.normalized,body.fields)};if(failSaveReply){failSaveReply=false;throw new TypeError('Fixture reply lost after commit');}}
    if(body.action==='vacancy.decide'){if(body.decision==='published'&&!publicationAssessment(supply,authority).eligible)return Response.json({ok:false,error:{code:'PUBLICATION_NOT_ELIGIBLE',message:'Blocked'}},{status:422});supply={...supply,version:supply.version+1,state:body.decision};}
    result={ok:true,id:supply.id,version:supply.version};
-  }else result={record:supply,source:{name:'Official school careers',...authority},assessment:{...publicationAssessment(supply,authority),qualityScore:95}};
+  }else{if(failFirstRead){failFirstRead=false;return Response.json({ok:false,error:{code:'DEPENDENCY_UNAVAILABLE',message:'Fixture initial read unavailable'}},{status:503});}result=structuredClone({record:supply,source:{name:'Official school careers',...authority},assessment:{...publicationAssessment(supply,authority),qualityScore:95}});if(holdRead){holdRead=false;waitingRead=true;await new Promise<void>(resolve=>{releaseRead=resolve;});waitingRead=false;}}
  }
  return Response.json({ok:true,result});
 };

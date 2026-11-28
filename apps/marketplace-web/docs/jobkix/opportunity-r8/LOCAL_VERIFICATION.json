@@ -37,10 +37,10 @@
     },
     {
       "group": "actual_component_browser",
-      "logSha256": "38bce10de916ad00a80c97682fd951527cc9f09bb185ab59440aef9b6f69df50",
+      "logSha256": "9f81b0b7c6001370d06afb3cd98630bd0fff7c4d37ff2b3ab599d6631d168ab1",
       "tail": [
-        "PASS stale source revision preserves the prepared draft and blocks overwriting another operator",
-        "PASS lost save response recovers by authoritative read without a duplicate correction",
+        "PASS failed initial source read can recover and enable authoritative editing",
+        "PASS readiness refresh cannot erase corrections typed while its response was pending",
         "PASS read-only source operator cannot enrich, approve or publish",
         "PASS source dossier exposes every and only valid R4 state transition",
         "PASS operator aggregates expose actual scope and distinct evidence lenses",
@@ -48,7 +48,7 @@
         "PASS cards, detail and supply retain all controls without horizontal overflow on mobile",
         "PASS Arabic keeps RTL, seven sections and Latin numeric output",
         "PASS no uncaught browser or React consistency errors",
-        "JOBKIX_R8_BROWSER_CHECKS=22"
+        "JOBKIX_R8_BROWSER_CHECKS=24"
       ]
     },
     {
