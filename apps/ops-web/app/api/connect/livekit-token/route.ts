@@ -1,10 +1,12 @@
+import { getCalls } from '@/lib/connect/connect-repository'
+import { isCareLinkStaffHost } from '@/lib/carelink/staff-origin'
 import { NextRequest, NextResponse } from "next/server";
 import { AccessToken } from "livekit-server-sdk";
-import { getCurrentAppUser } from "@/lib/auth/session";
+import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getCurrentAppUser();
+    const user = await getCareLinkConnectActor();
     if (!user?.id) {
       return NextResponse.json(
         { ok: false, data: null, error: "Unauthorized" },
@@ -28,6 +30,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (isCareLinkStaffHost(req.headers)) {
+      const calls = await getCalls(user as any)
+      const allowed = calls.some(call => call.room_name === roomName && ['ringing','answered','connected','active'].includes(String(call.status)))
+      if (!allowed) return NextResponse.json({ok:false,error:'CareLink call not assigned'}, {status:403})
+    }
     const apiKey = process.env.LIVEKIT_API_KEY;
     const apiSecret = process.env.LIVEKIT_API_SECRET;
     const livekitUrl = process.env.NEXT_PUBLIC_LIVEKIT_URL;
@@ -64,3 +71,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

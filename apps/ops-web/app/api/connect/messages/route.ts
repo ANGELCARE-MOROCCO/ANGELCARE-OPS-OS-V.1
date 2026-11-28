@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAppUser } from '@/lib/auth/session'
+import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
 import { deleteMessage, getConversationMessages, markConversationRead, sendMessage, updateMessage } from '@/lib/connect/connect-repository'
 
 export async function GET(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: { messages: [] }, messages: [], error: 'Unauthorized' }, { status: 401 })
     const { searchParams } = new URL(req.url)
     const conversationId = searchParams.get('conversationId') || searchParams.get('roomId')
@@ -20,7 +20,7 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     if (!String(body?.conversationId || body?.roomId || '').trim()) return NextResponse.json({ ok: false, data: null, error: 'conversationId required' }, { status: 400 })
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     if (String(body.action || '').trim() === 'read') {
@@ -58,7 +58,7 @@ export async function PATCH(req: Request) {
 
 export async function DELETE(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const url = new URL(req.url)
     const messageId = String(url.searchParams.get('messageId') || '').trim()
@@ -71,3 +71,4 @@ export async function DELETE(req: Request) {
     return NextResponse.json({ ok: false, data: null, error: message }, { status })
   }
 }
+

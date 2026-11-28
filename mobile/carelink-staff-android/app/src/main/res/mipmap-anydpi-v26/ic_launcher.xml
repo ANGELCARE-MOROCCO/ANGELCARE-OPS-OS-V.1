@@ -1,0 +1,1 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/carelink_white"/><foreground android:drawable="@drawable/carelink_foreground"/></adaptive-icon>

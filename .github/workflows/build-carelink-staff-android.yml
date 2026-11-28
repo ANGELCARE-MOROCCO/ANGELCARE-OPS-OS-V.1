@@ -1,0 +1,107 @@
+name: CareLink Staff Android R1
+on:
+  pull_request:
+    branches: [infra/coolify-migration]
+    paths: ['mobile/carelink-staff-android/**', 'apps/ops-web/**', '.github/workflows/build-carelink-staff-android.yml']
+  workflow_dispatch:
+    inputs:
+      sign_release:
+        description: 'Sign with persistent CareLink release identity'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: carelink-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: node --experimental-strip-types --test apps/ops-web/scripts/carelink-staff-origin.test.mjs
+      - run: python3 mobile/carelink-staff-android/scripts/verify_source.py
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: '', log-accepted-android-sdk-licenses: 'false'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.13'}
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Compile unsigned release and check manifest
+        working-directory: mobile/carelink-staff-android
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.angelcare.carelink.staff'"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/carelink-manifest.txt"
+          grep -F 'CareLinkLauncherActivity' "$RUNNER_TEMP/carelink-manifest.txt"
+          grep -F 'asset_statements' "$RUNNER_TEMP/carelink-manifest.txt"
+          ! grep -F 'android:debuggable' "$RUNNER_TEMP/carelink-manifest.txt" | grep -F '0xffffffff'
+          echo 'CARELINK_UNSIGNED_COMPILE=PASS'
+  signed-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.sign_release
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: carelink-android-release
+    defaults:
+      run:
+        working-directory: mobile/carelink-staff-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: '', log-accepted-android-sdk-licenses: 'false'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.13'}
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Restore dedicated persistent signing identity
+        env:
+          STORE_B64: ${{ secrets.CARELINK_ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.CARELINK_ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED: ${{ vars.CARELINK_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" && test -n "$STORE_PASS" && test -n "$EXPECTED"
+          umask 077
+          printf '%s' "$STORE_B64" | base64 --decode > "$RUNNER_TEMP/carelink-staff.p12"
+          test -s "$RUNNER_TEMP/carelink-staff.p12"
+          echo 'CARELINK_PERSISTENT_SIGNING_IDENTITY=RESTORED'
+      - name: Compile and verify release APK/AAB
+        env:
+          CARELINK_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/carelink-staff.p12
+          CARELINK_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.CARELINK_ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED: ${{ vars.CARELINK_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:assembleRelease :app:bundleRelease
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$APK" && test -s "$AAB"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > "$RUNNER_TEMP/carelink-signature.txt"
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$RUNNER_TEMP/carelink-signature.txt" | head -1 | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$EXPECTED" | tr -d ':\r\n' | tr '[:upper:]' '[:lower:]')
+          test "${#expected}" -eq 64 && test "$actual" = "$expected"
+          jarsigner -verify "$AAB"
+          mkdir -p dist
+          cp "$APK" "dist/carelink-staff-${GITHUB_SHA:0:12}.apk"
+          cp "$AAB" "dist/carelink-staff-${GITHUB_SHA:0:12}.aab"
+          (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
+          echo 'CARELINK_SIGNED_RELEASE=PASS'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: carelink-staff-signed-${{ github.run_id }}
+          path: mobile/carelink-staff-android/dist/*
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/carelink-staff.p12"
+

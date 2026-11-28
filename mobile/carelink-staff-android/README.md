@@ -1,0 +1,13 @@
+# AngelCare CareLink Staff Android R1
+Standalone Android Browser Helper TWA, following Marketplace R5.3. Approved concept 01 recreated as vector with the AngelCare wordmark, four brand shapes, blue divider and CareLink label. Single OEM adaptive mask; legacy subtly rounded white tile. No change to Marketplace or the old RN app.
+
+## Deployment contract (not an automatic production deploy)
+- Dedicated origin https://carelink.angelcarehub.com, launch /carelink/login.
+- Point DNS at the existing production ingress and configure HTTPS for this host; preserve the original Host header. Do not alias the whole OPS site without the route perimeter. Deny unknown hosts at ingress. Test 404 for /login, /carelink-ops, /api/carelink/ops, /api/email-os, /angelcare-marketplace, including encoded paths.
+- Existing CareLink and Connect API routes remain authoritative. No DB migration, no demo mode.
+- Generate and securely back up a dedicated PKCS12 key (alias carelink-staff), never a debug or Marketplace key. Store base64/password in protected GitHub environment carelink-android-release secrets CARELINK_ANDROID_KEYSTORE_B64 and CARELINK_ANDROID_KEYSTORE_PASSWORD. Set public certificate SHA-256 colon-delimited fingerprint as environment variable CARELINK_ANDROID_CERT_SHA256 in both GitHub environment and OPS Coolify runtime. Never commit private material.
+- PR compile is unsigned. Manual signed workflow needs the protected environment, default-branch workflow availability, and authorization. APK and AAB certificate must match the deployed assetlinks.json. Play App Signing uses a separate app-signing certificate if enabled; update association only after verifying that identity.
+- Chrome/TWA trust is origin-level. The dedicated origin denies unrelated same-origin routes; external support and media links may open browser/system handlers. A TWA is not a kiosk. Chrome may show a toolbar if domain verification fails; do not release until verified fullscreen.
+- Staff login uses existing real credentials; sign-out revokes the cookie-backed session. Offline items are keyed by agent on the dedicated origin; no automatic migration of the legacy shared queue. No public Marketplace FCM topic.
+- Device acceptance: real assigned staff account, login/invalid/revoked account, profile sign-out, account switching and pending queue, mission lifecycle/idempotency, messages, voice/video, file upload/download, GPS/attendance, SOS, notifications foreground/background, airplane mode, Android back, external support. Verify behavior on Android 7 and current Android; background notifications are not guaranteed by a TWA and require separate validated delivery. No production release until all required checks pass.
+

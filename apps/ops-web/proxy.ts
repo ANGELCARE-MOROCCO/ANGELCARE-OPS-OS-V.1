@@ -1,5 +1,6 @@
 import { consumeAngelCareGlobalBurstToken } from '@/lib/runtime/governor/burst'
 import { NextResponse, type NextRequest } from 'next/server'
+import { CARELINK_STAFF_ORIGIN, careLinkStaffPathKind, isCareLinkStaffHost } from '@/lib/carelink/staff-origin'
 
 function hasCookie(request: NextRequest, names: string[]) {
   return names.some((name) => Boolean(request.cookies.get(name)?.value))
@@ -80,6 +81,27 @@ function buildCareLinkMobileLoginRequiredResponse(request: NextRequest) {
 }
 
 export function proxy(request: NextRequest) {
+  if (isCareLinkStaffHost(request.headers, request.nextUrl.hostname)) {
+    const kind = careLinkStaffPathKind(request.nextUrl.pathname, request.nextUrl.searchParams.get('url') || '')
+    if (kind === 'deny') return new NextResponse('CareLink — accès non disponible', { status: 404, headers: { 'Cache-Control': 'no-store' } })
+    if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && request.headers.get('origin') !== CARELINK_STAFF_ORIGIN) {
+      return new NextResponse('CareLink — origine non autorisée', { status: 403, headers: { 'Cache-Control': 'no-store' } })
+    }
+    if (kind === 'root') return NextResponse.redirect(CARELINK_STAFF_ORIGIN + '/carelink/login', 303)
+    if (kind === 'asset' || kind === 'trust') return NextResponse.next()
+    const rate = consumeAngelCareGlobalBurstToken(request.nextUrl.pathname, request.method)
+    if (!rate.allowed) return NextResponse.json({ ok: false, code: 'ANGELCARE_GLOBAL_BURST_SATURATED' }, { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': String(Math.max(1, Math.ceil(rate.retryAfterMs / 1000))) } })
+    // Actual CareLink page/API guards resolve the signed-in agent and current access.
+    // Avoid cookie-presence redirect loops (the canonical cookie is angelcare_ops_session).
+    const response = NextResponse.next()
+    response.headers.set('Cache-Control', 'private, no-store')
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    response.headers.set('Referrer-Policy', 'same-origin')
+    return response
+  }
+  // Preserve the former proxy behavior on all other origins.
+  const path = request.nextUrl.pathname
+  if (!['/carelink', '/carelink-ops', '/api/carelink', '/api/connect'].some(root => path === root || path.startsWith(root + '/'))) return NextResponse.next()
 
   const angelcareBurst =
     consumeAngelCareGlobalBurstToken(
@@ -148,9 +170,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/carelink/:path*',
-    '/carelink-ops/:path*',
-    '/api/carelink/:path*',
-    '/api/connect/:path*',
+    '/:path*',
   ],
 }
+

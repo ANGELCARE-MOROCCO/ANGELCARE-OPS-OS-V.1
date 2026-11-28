@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { headers } from 'next/headers'
 import { getCurrentAppUser } from '@/lib/auth/session'
 import { createClient } from '@/lib/supabase/server'
 import { getMissionRow } from '@/lib/missions/repository'
@@ -235,6 +236,10 @@ export async function requireCareLinkMobileAgent(capability: MobileCapability = 
   assertMobileAccessIsLive(access, capability)
 
   const caregiverId = Number(caregiver.id)
+  const expectedAgent = request?.headers.get('x-carelink-agent-id') || (await headers()).get('x-carelink-agent-id')
+  if (expectedAgent && expectedAgent !== String(caregiverId)) {
+    throw new CareLinkMobileAccessError('CareLink session changed. Sign in again.', 403, 'carelink_agent_context_changed')
+  }
   const userId = normalizeString((user as AnyRow).id)
   const deviceDecision = request
     ? await evaluateCareLinkMobileDeviceGovernance({
@@ -336,3 +341,4 @@ export function carelinkMobileErrorResponse(error: unknown, fallback = 'CareLink
     { status: 500, headers: { 'Cache-Control': 'no-store' } },
   )
 }
+

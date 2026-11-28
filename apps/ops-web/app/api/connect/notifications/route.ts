@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getCurrentAppUser } from '@/lib/auth/session'
+import { getCareLinkConnectActor } from '@/lib/carelink/staff-connect-actor'
 import { createNotification, getNotifications, markNotificationsRead } from '@/lib/connect/connect-repository'
 import { createClient as createSupabaseServerClient } from '@/lib/supabase/server'
 
@@ -71,7 +71,7 @@ function acMemoToConnectNotification(memo: any) {
 
 export async function GET() {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
 
     if (!user?.id) {
       return NextResponse.json(
@@ -144,7 +144,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json()
     if (!String(body?.title || '').trim()) return NextResponse.json({ ok: false, data: null, error: 'title required' }, { status: 400 })
@@ -158,7 +158,7 @@ export async function POST(req: Request) {
 
 export async function PATCH(req: Request) {
   try {
-    const user = await getCurrentAppUser()
+    const user = await getCareLinkConnectActor()
     if (!user?.id) return NextResponse.json({ ok: false, data: null, error: 'Unauthorized' }, { status: 401 })
     const body = await req.json().catch(() => ({}))
     const result = await markNotificationsRead(user as any, body.notificationIds || body.ids)
@@ -167,3 +167,4 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ ok: false, data: null, error: error instanceof Error ? error.message : 'Update Connect notifications failed' }, { status: 500 })
   }
 }
+
