@@ -1,3 +1,5 @@
+import { productMetadata } from '@/angelcare-marketplace/localization-intelligence/publisher/repository'
+export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}){const p=await params;return productMetadata(p.locale,p.slug)}
 import { notFound } from 'next/navigation'
 import { AdaptiveExperience } from '@/angelcare-marketplace/category-native-experience/components/AdaptiveExperience'
 import { getAdaptiveExperience } from '@/angelcare-marketplace/category-native-experience/repository'

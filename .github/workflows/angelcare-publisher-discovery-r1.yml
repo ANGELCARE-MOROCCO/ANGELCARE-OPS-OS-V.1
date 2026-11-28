@@ -1,0 +1,24 @@
+name: AngelCare Publisher Discovery R1
+on:
+  push:
+    branches: [fix/angelcare-publisher-discovery-r1]
+  pull_request:
+    branches: [infra/coolify-migration]
+    paths: ['apps/marketplace-web/**','.github/workflows/angelcare-publisher-discovery-r1.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/publisher-discovery-r1.test.mjs
+      - run: npx tsc -p tsconfig.vercel-production.json --noEmit --pretty false
