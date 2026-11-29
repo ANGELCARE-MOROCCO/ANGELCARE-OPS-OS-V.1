@@ -4,8 +4,8 @@ import vm from 'node:vm'
 import ts from 'typescript'
 const exports={}
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('angelcare-marketplace/localization-intelligence/publisher/policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,console,encodeURIComponent,Date})
-assert.equal(exports.url('fr','accueil'),'https://angelcarehub.com/angelcare-marketplace/fr')
-assert.equal(exports.canonical('en','about','https://wrong.example/'),'https://angelcarehub.com/angelcare-marketplace/en/about')
+assert.equal(exports.url('fr','accueil'),'https://my.angelcarehub.com/angelcare-marketplace/fr')
+assert.equal(exports.canonical('en','about','https://wrong.example/'),'https://my.angelcarehub.com/angelcare-marketplace/en/about')
 assert.equal(exports.cmsSlug('account/private'),false)
 assert.equal(exports.cmsSlug('academy/programs/fake'),false)
 assert.equal(exports.cmsSlug('about'),true)

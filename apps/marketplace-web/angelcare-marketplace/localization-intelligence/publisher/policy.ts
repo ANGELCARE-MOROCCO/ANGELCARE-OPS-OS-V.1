@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-export const ORIGIN='https://angelcarehub.com'
+export const ORIGIN='https://my.angelcarehub.com'
 export const PREFIX='/angelcare-marketplace'
 export const LOCALES=['fr','en','ar'] as const
 export type Locale=typeof LOCALES[number]
