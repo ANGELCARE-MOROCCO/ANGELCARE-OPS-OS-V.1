@@ -1,0 +1,30 @@
+name: AngelCare Domain Mapping — External Read-only Audit
+on:
+  push:
+    branches: [audit/angelcare-domain-mapping-20261129]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            tools/domain-mapping
+      - name: Query public DNS, certificates, redirects, robots, sitemap and ads.txt
+        run: python3 tools/domain-mapping/audit_angelcare_domains.py
+      - name: Summarize the dated evidence
+        run: cat domain_mapping_report.md
+      - name: Save JSON and human report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANGELCARE_DOMAIN_MAPPING_20261129
+          path: |
+            domain_mapping_report.json
+            domain_mapping_report.md
+          retention-days: 30
