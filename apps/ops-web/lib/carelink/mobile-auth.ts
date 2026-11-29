@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getCurrentAppUser } from '@/lib/auth/session'
+import { findCareLinkAccessForLoginIdentifier, findExistingMobileAppUser } from './mobile-login-session'
 import { createClient } from '@/lib/supabase/server'
 import { getMissionRow } from '@/lib/missions/repository'
 import { recordCareLinkMobileGuardPass } from '@/lib/carelink/mobile-audit-ledger'
@@ -197,7 +198,7 @@ export async function requireCareLinkOpsActor() {
   }
 
   const role = normalizeLower((user as AnyRow).role || (user as AnyRow).role_key)
-  const allowed = OPS_ROLES.has(role) || hasAnyPermission(user as AnyRow, [
+  const allowed = !['caregiver', 'field_agent', 'childcare_specialist', 'home_care_provider'].includes(role) && (OPS_ROLES.has(role) || hasAnyPermission(user as AnyRow, [
     'operations.view',
     'operations.manage',
     'interventions.dispatch',
@@ -205,13 +206,22 @@ export async function requireCareLinkOpsActor() {
     'missions.view',
     'missions.assign',
     'caregivers.view',
-  ])
+  ]))
 
   if (!allowed) {
     throw new CareLinkMobileAccessError('CareLink OPS access denied.', 403, 'carelink_ops_access_denied')
   }
 
   return user as AnyRow
+}
+
+export async function requireCareLinkIdentityManager() {
+  const user = await requireCareLinkOpsActor()
+  const role = normalizeLower(user.role || user.role_key)
+  if (!['ceo','owner','super_admin','direction','admin'].includes(role) && !hasAnyPermission(user, ['caregivers.manage', 'operations.manage'])) {
+    throw new CareLinkMobileAccessError('CareLink identity management denied.', 403, 'carelink_identity_management_denied')
+  }
+  return user
 }
 
 export async function requireCareLinkMobileAgent(capability: MobileCapability = 'can_view_missions', request?: Request | null) {
@@ -221,12 +231,13 @@ export async function requireCareLinkMobileAgent(capability: MobileCapability = 
   }
 
   const supabase = await createClient()
-  let caregiver = await resolveCaregiverForAppUser(supabase, user as AnyRow)
-  const access = await resolveMobileAccessForUser(supabase, user as AnyRow, caregiver)
-
-  if (!caregiver && access?.caregiver_id) {
-    caregiver = await resolveCaregiverFromAccess(supabase, access)
-  }
+  if (normalizeLower(user.role) !== 'caregiver') throw new CareLinkMobileAccessError('CareLink agent identity required.', 403, 'carelink_agent_role_required')
+  const email = normalizeLower(user.email || user.username)
+  const access = await findCareLinkAccessForLoginIdentifier(supabase, email)
+  if (!access?.auth_user_id || normalizeLower(access.email) !== email) throw new CareLinkMobileAccessError('CareLink identity is not linked.', 403, 'carelink_mobile_not_provisioned')
+  const linkedUser = await findExistingMobileAppUser(supabase, String(access.auth_user_id), email)
+  if (!linkedUser || String(linkedUser.id) !== String(user.id)) throw new CareLinkMobileAccessError('CareLink identity mismatch.', 403, 'carelink_mobile_identity_mismatch')
+  const caregiver = await resolveCaregiverFromAccess(supabase, access)
 
   if (!caregiver?.id) {
     throw new CareLinkMobileAccessError('No caregiver profile is linked to this account.', 403, 'carelink_mobile_caregiver_not_linked')

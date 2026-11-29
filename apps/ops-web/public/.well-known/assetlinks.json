@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.angelcare.carelink.staff",
+      "sha256_cert_fingerprints": [
+        "3E:39:AC:02:B1:DC:E5:B0:D4:4D:A4:85:1C:5C:9E:02:35:F9:E1:DD:E7:32:46:FB:BF:E0:45:55:52:19:46:40"
+      ]
+    }
+  }
+]
