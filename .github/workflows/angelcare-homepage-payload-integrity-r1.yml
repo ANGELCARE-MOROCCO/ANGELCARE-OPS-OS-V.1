@@ -21,13 +21,28 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Verify public homepage projection behavioral parity and rollback switch
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
-      - name: Verify no infrastructure, data, or UI modifications in R1 patch
+      - name: Verify exact surgical scope — five authorized files only
         shell: bash
         run: |
           set -euo pipefail
-          git diff --name-only HEAD^ HEAD | sort
+          git rev-parse HEAD^ >/dev/null
+          while IFS= read -r changed; do
+            case "$changed" in
+              ".github/workflows/angelcare-homepage-payload-integrity-r1.yml"|\
+              "apps/marketplace-web/angelcare-marketplace/homepage-flagship/public-home-payload.ts"|\
+              "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx"|\
+              "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs"|\
+              "apps/marketplace-web/docs/ANGELCARE_PAYLOAD_INTEGRITY_360_R1.md")
+                echo "ALLOWED: $changed" ;;
+              *)
+                echo "::error::UNAUTHORIZED PATCH SCOPE: $changed"
+                exit 1 ;;
+            esac
+          done < <(git diff --name-only HEAD^ HEAD)
