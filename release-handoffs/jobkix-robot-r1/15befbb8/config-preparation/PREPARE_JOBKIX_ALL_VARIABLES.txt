@@ -1,9 +1,20 @@
-# Prepare ALL JobKix variables together. No application changes, SQL or deployment.
+# R2 — Prepare ALL JobKix variables together. No application changes, SQL or deployment.
 # Paste the COMPLETE file into the angelcare-coolify Linux SERVER HOST terminal.
 (
 set -eu
+jobkix_actual_host=$(hostname)
+if [ "$jobkix_actual_host" != "angelcare-coolify" ]; then
+  printf 'STOP=USE_SERVER_HOST_TERMINAL\nACTUAL_HOST=%s\nEXPECTED_HOST=angelcare-coolify\nFINAL_EXIT=4\n' "$jobkix_actual_host"
+  exit 4
+fi
+for jobkix_required_command in python3 docker mktemp; do
+  if ! command -v "$jobkix_required_command" >/dev/null 2>&1; then
+    printf 'STOP=MISSING_HOST_COMMAND_%s\nFINAL_EXIT=4\n' "$jobkix_required_command"
+    exit 4
+  fi
+done
 umask 077
-jobkix_prepare_file=$(mktemp /tmp/jobkix-all-variables.XXXXXXXX.py)
+jobkix_prepare_file=$(mktemp /tmp/jobkix-all-variables.XXXXXX)
 cat > "$jobkix_prepare_file" <<'JOBKIX_COMPLETE_CONFIGURATION_PREPARATION'
 #!/usr/bin/env python3
 """Prepare a complete private JobKix configuration batch; do not deploy or change SQL."""
