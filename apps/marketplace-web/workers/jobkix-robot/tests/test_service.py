@@ -263,6 +263,49 @@ def test_actual_private_teaching_replay_and_encrypted_profile_round_trip(
                         }
                     ]
                 )
+                chosen = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "select_option",
+                        "target": {"kind": "css", "value": "#location"},
+                        "value": "fr",
+                        "key": str(uuid.uuid4()),
+                    },
+                    headers=headers,
+                )
+                assert chosen.status_code == 200, chosen.text
+                assert await session.page.locator("#location").input_value() == "fr"
+                hovered = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "hover",
+                        "target": {"kind": "css", "value": "#location"},
+                        "key": str(uuid.uuid4()),
+                    },
+                    headers=headers,
+                )
+                assert hovered.status_code == 200
+                box = await session.page.locator("#location").bounding_box()
+                marked = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "mark",
+                        "x": box["x"] + box["width"] / 2,
+                        "y": box["y"] + box["height"] / 2,
+                        "key": str(uuid.uuid4()),
+                    },
+                    headers=headers,
+                )
+                assert marked.status_code == 200, marked.text
+                assert marked.json()["target"]["value"] == "#location"
+                assert any(
+                    o["value"] == "fr" and o["selected"]
+                    for o in marked.json()["options"]
+                )
+
                 frame = await session.frame()
                 assert len(frame["image"]) > 1000
                 denied = await client.post(
@@ -312,6 +355,21 @@ def test_actual_private_teaching_replay_and_encrypted_profile_round_trip(
                     headers=headers,
                 )
                 assert conflict.status_code == 409
+                invalid = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "fill",
+                        "target": {"kind": "css", "value": "##invalid"},
+                        "value": "never-log-this",
+                        "key": str(uuid.uuid4()),
+                    },
+                    headers=headers,
+                )
+                assert invalid.status_code == 422
+                assert invalid.json()["code"] == "BROWSER_ACTION_FAILED"
+                assert "never-log-this" not in invalid.text
+
                 state = await client.get(
                     "/v1/sessions/" + spec["id"],
                     params={"actor": actor},
@@ -360,5 +418,51 @@ def test_actual_private_teaching_replay_and_encrypted_profile_round_trip(
                         headers=headers,
                     )
                 ).status_code == 200
+
+    asyncio.run(run())
+
+
+def test_claimed_source_scope_is_rechecked_before_starting_a_browser(monkeypatch):
+    import robot.service as service
+    from robot.browser import BrowserSession
+
+    started = []
+    results = []
+
+    async def start(self):
+        started.append(self.id)
+        raise AssertionError("A revoked scope must not open a browser")
+
+    async def callback(action, body=None):
+        results.append((action, body))
+        return {}
+
+    monkeypatch.setattr(BrowserSession, "start", start)
+    monkeypatch.setattr(service, "callback", callback)
+
+    async def run():
+        base = {
+            "id": str(uuid.uuid4()),
+            "robot_fence": 1,
+            "robot_plan": recipe(),
+            "robot_controls": DEFAULTS,
+            "robot_variables": {},
+            "source_version": 1,
+            "created_by": str(uuid.uuid4()),
+            "source": {
+                "id": str(uuid.uuid4()),
+                "endpoint": "https://another.fixture.test",
+                "config": {},
+                "version": 1,
+            },
+        }
+        await service.execute_mission(base)
+        assert results[-1][1]["error"] == "SOURCE_SCOPE_INVALID"
+        assert results[-1][1]["state"] == "blocked"
+        base["id"] = str(uuid.uuid4())
+        base["source"]["version"] = 2
+        await service.execute_mission(base)
+        assert results[-1][1]["error"] == "SOURCE_REVERIFICATION_REQUIRED"
+        assert not started
 
     asyncio.run(run())

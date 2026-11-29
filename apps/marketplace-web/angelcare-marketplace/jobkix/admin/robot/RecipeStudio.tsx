@@ -141,6 +141,9 @@ export function VariableInputs({
     </div>
   );
 }
+function recipeRootId(recipe: Recipe) {
+  return recipe.rows.find((r) => r.type === "recipe")?.id || "recipe";
+}
 function fresh(): Recipe {
   return {
     schema: registry.schema,
@@ -282,6 +285,7 @@ export function RecipeStudio({
   definitionRef.current = definition;
   const draftKey = `jobkix.robot.draft.${operatorId}.${id || "new"}`,
     meta = metadata(definition),
+    rootId = recipeRootId(definition),
     dirty = saved !== canonical(definition),
     row = definition.rows.find((r) => r.id === selected),
     source = sources.find((s) => s.id === sourceId),
@@ -294,6 +298,7 @@ export function RecipeStudio({
         const d = JSON.parse(stored);
         if (d.schema === registry.schema && Array.isArray(d.rows)) {
           setDefinition(d);
+          setSelected(recipeRootId(d));
           setRecovered(true);
           return true;
         }
@@ -328,6 +333,7 @@ export function RecipeStudio({
           setVersions(vs);
           if (!editing.current) {
             setDefinition(v.definition as Recipe);
+            setSelected(recipeRootId(v.definition as Recipe));
             setSaved(canonical(v.definition));
             recover();
           }
@@ -535,7 +541,7 @@ export function RecipeStudio({
       ...definition,
       rows: definition.rows.filter((r) => !removed.has(r.id)),
     });
-    setSelected("recipe");
+    setSelected(rootId);
   }
   function move(direction: number) {
     if (!row) return;
@@ -689,7 +695,7 @@ export function RecipeStudio({
         .filter((r) => r.parent === null && ["step", "loop"].includes(r.type))
         .sort((a, b) => a.position - b.position),
       anchor =
-        selected === "recipe"
+        selected === rootId
           ? roots.find((r) => r.data.action === "open_url")
           : roots.find((r) => r.id === selected);
     const at = anchor ? roots.indexOf(anchor) + 1 : 0,
@@ -1134,8 +1140,8 @@ export function RecipeStudio({
                 <div className={css.stepList}>
                   <button
                     className={css.step}
-                    aria-selected={selected === "recipe"}
-                    onClick={() => setSelected("recipe")}
+                    aria-selected={selected === rootId}
+                    onClick={() => setSelected(rootId)}
                   >
                     <span className={css.stepIcon}>
                       <Globe2 size={13} />
@@ -1333,7 +1339,7 @@ export function RecipeStudio({
             </div>
             {showRight ? (
               <aside className={css.inspector}>
-                {selected === "recipe" ? (
+                {selected === rootId ? (
                   <div className={css.form}>
                     <Field
                       label={copy(
@@ -1740,7 +1746,7 @@ export function RecipeStudio({
                               )
                             ) {
                               update(v.definition as Recipe);
-                              setSelected("recipe");
+                              setSelected(recipeRootId(v.definition as Recipe));
                               setPane("journey");
                             }
                           }}

@@ -7,7 +7,7 @@ from robot.browser import BrowserSession, ProfileStore
 from robot.http_session import HttpSession
 from robot.executor import Executor
 
-HTML = """<!doctype html><title>Fixture jobs</title><input id="search"><input id="password" name="password" type="password"><article class="job"><h2>Early childhood educator {n}</h2><a href="https://jobs.fixture.test/detail/{n}">Details</a><span class="employer">Fixture nursery</span></article>{next}"""
+HTML = """<!doctype html><title>Fixture jobs</title><input id="search"><select id="location"><option value="ma">Morocco</option><option value="fr">France</option></select><input id="password" name="password" type="password"><article class="job"><h2>Early childhood educator {n}</h2><a href="https://jobs.fixture.test/detail/{n}">Details</a><span class="employer">Fixture nursery</span></article>{next}"""
 
 
 def recipe(mode="browser"):

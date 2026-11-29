@@ -124,6 +124,24 @@ async def _execute_mission(mission):
     heart = asyncio.create_task(heartbeat())
     try:
         source = mission["source"]
+        from urllib.parse import urlsplit
+
+        if source.get("version") != mission.get("source_version"):
+            raise RobotFailure("SOURCE_REVERIFICATION_REQUIRED", "blocked")
+        allowed = [
+            urlsplit(source["endpoint"]).hostname,
+            *(source.get("config") or {}).get("allowedDomains", []),
+        ]
+        if any(
+            not any(
+                domain == host or domain.endswith("." + host)
+                for host in allowed
+                if host
+            )
+            for domain in meta["allowedDomains"]
+        ):
+            raise RobotFailure("SOURCE_SCOPE_INVALID", "blocked")
+
         spec = dict(
             id=id,
             actor=mission["created_by"],
@@ -493,7 +511,12 @@ async def open_session(request: Request):
     OPENING.add(id)
     session = BrowserSession(spec, PROXY, PROFILES)
     try:
-        await session.start()
+        try:
+            await session.start()
+        except RobotFailure:
+            raise
+        except Exception:
+            raise RobotFailure("BROWSER_SESSION_START_FAILED", "blocked") from None
         SESSIONS[id] = session
         return {"id": id, "state": "active"}
     finally:
@@ -584,7 +607,12 @@ async def control(id: str, request: Request):
 
         s.task = asyncio.create_task(replay())
         return {"id": id, "state": "replaying"}
-    return await s.control(data)
+    try:
+        return await s.control(data)
+    except RobotFailure:
+        raise
+    except Exception:
+        raise RobotFailure("BROWSER_ACTION_FAILED", "intervention_required") from None
 
 
 @app.get("/v1/sessions/{id}/frames")

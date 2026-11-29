@@ -177,6 +177,11 @@ export function BrowserViewport({
         y,
       });
       setSelected(info);
+      setInput(
+        info.tag === "select"
+          ? text(entries(info.options).find((v) => v.selected === true)?.value)
+          : "",
+      );
       setSecret(info.secret === true);
       if (mode === "mark") onMark?.(info);
     } catch (error) {
@@ -423,30 +428,67 @@ export function BrowserViewport({
       {selected && mode === "browse" ? (
         <div className={css.browserFill}>
           <span className={css.muted}>{text(selected.tag)}</span>
-          <input
-            type={secret ? "password" : "text"}
-            aria-label="Value for selected browser field"
-            placeholder={copy(
-              locale,
-              "Type into selected field",
-              "Saisir dans le champ sélectionné",
-              "اكتب في الحقل المحدد",
-            )}
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-          />
+          {["input", "textarea", "select"].includes(text(selected.tag)) ? (
+            <>
+              {selected.tag === "select" ? (
+                <select
+                  aria-label={copy(
+                    locale,
+                    "Observed browser options",
+                    "Options du navigateur observées",
+                    "خيارات المتصفح المرصودة",
+                  )}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                >
+                  {entries(selected.options).map((o) => (
+                    <option key={text(o.value)} value={text(o.value)}>
+                      {text(o.label)}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={secret ? "password" : "text"}
+                  aria-label={copy(
+                    locale,
+                    "Value for selected browser field",
+                    "Valeur du champ sélectionné",
+                    "قيمة الحقل المحدد",
+                  )}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                />
+              )}
+              <button
+                className={css.mini}
+                disabled={busy || !canEdit}
+                onClick={() =>
+                  void perform({
+                    action:
+                      selected.tag === "select" ? "select_option" : "fill",
+                    target: record(selected.target),
+                    value: input,
+                  })
+                }
+              >
+                {copy(
+                  locale,
+                  selected.tag === "select" ? "Choose" : "Fill",
+                  selected.tag === "select" ? "Choisir" : "Saisir",
+                  selected.tag === "select" ? "اختيار" : "إدخال",
+                )}
+              </button>
+            </>
+          ) : null}
           <button
             className={css.mini}
             disabled={busy || !canEdit}
             onClick={() =>
-              void perform({
-                action: "fill",
-                target: record(selected.target),
-                value: input,
-              })
+              void perform({ action: "hover", target: record(selected.target) })
             }
           >
-            {copy(locale, "Fill", "Saisir", "إدخال")}
+            {copy(locale, "Hover", "Survoler", "تمرير المؤشر")}
           </button>
           <button
             className={css.iconButton}

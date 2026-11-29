@@ -8,7 +8,7 @@ from .contracts import RobotFailure, DEFAULTS
 from .security import permitted, public_url, safe_url
 
 SECRET_SELECTOR = 'input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"],input[name*="token" i],input[name*="secret" i],input[name*="password" i],input[name*="authorization" i]'
-MARK = r"""({x,y})=>{let e=document.elementFromPoint(x,y);if(!e)return null;let t=e.closest('a,button,input,select,textarea,[role=button]')||e;let path='';if(t.id&&document.querySelectorAll('#'+CSS.escape(t.id)).length===1)path='#'+CSS.escape(t.id);else if(t.getAttribute('data-testid'))path='[data-testid='+JSON.stringify(t.getAttribute('data-testid'))+']';else{let n=t;while(n&&n.nodeType===1&&n!==document.body){let s=n.tagName.toLowerCase();let siblings=n.parentElement?[...n.parentElement.children].filter(v=>v.tagName===n.tagName):[];if(siblings.length>1)s+=':nth-of-type('+(siblings.indexOf(n)+1)+')';path=s+(path?' > '+path:'');n=n.parentElement;}}let repeating=[];let a=t;for(let level=0;level<6&&a&&a!==document.body;level++,a=a.parentElement){let classes=[...a.classList].filter(c=>/^[a-zA-Z_][\w-]*$/.test(c));let selector=a.tagName.toLowerCase()+(classes.length?'.'+classes.map(c=>CSS.escape(c)).join('.'):'');let count=document.querySelectorAll(selector).length;if(count>1)repeating.push({target:{kind:'css',value:selector},count,tag:a.tagName.toLowerCase()});}return {repeating,tag:t.tagName.toLowerCase(),text:(t.innerText||t.getAttribute('aria-label')||'').slice(0,160),href:t.href||null,secret:t.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"]')||/password|token|secret|authorization|session|cookie/i.test(t.name||''),target:{kind:'css',value:path}}}"""
+MARK = r"""({x,y})=>{let e=document.elementFromPoint(x,y);if(!e)return null;let t=e.closest('a,button,input,select,textarea,[role=button]')||e;let path='';if(t.id&&document.querySelectorAll('#'+CSS.escape(t.id)).length===1)path='#'+CSS.escape(t.id);else if(t.getAttribute('data-testid'))path='[data-testid='+JSON.stringify(t.getAttribute('data-testid'))+']';else{let n=t;while(n&&n.nodeType===1&&n!==document.body){let s=n.tagName.toLowerCase();let siblings=n.parentElement?[...n.parentElement.children].filter(v=>v.tagName===n.tagName):[];if(siblings.length>1)s+=':nth-of-type('+(siblings.indexOf(n)+1)+')';path=s+(path?' > '+path:'');n=n.parentElement;}}let repeating=[];let a=t;for(let level=0;level<6&&a&&a!==document.body;level++,a=a.parentElement){let classes=[...a.classList].filter(c=>/^[a-zA-Z_][\w-]*$/.test(c));let selector=a.tagName.toLowerCase()+(classes.length?'.'+classes.map(c=>CSS.escape(c)).join('.'):'');let count=document.querySelectorAll(selector).length;if(count>1)repeating.push({target:{kind:'css',value:selector},count,tag:a.tagName.toLowerCase()});}return {options:t.tagName==='SELECT'?Array.from(t.options).map(o=>({value:o.value,label:o.text,selected:o.selected})):[],repeating,tag:t.tagName.toLowerCase(),text:(t.innerText||t.getAttribute('aria-label')||'').slice(0,160),href:t.href||null,secret:t.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"]')||/password|token|secret|authorization|session|cookie/i.test(t.name||''),target:{kind:'css',value:path}}}"""
 
 
 class ProfileStore:
@@ -314,6 +314,18 @@ class BrowserSession:
                         "value": body.get("value", ""),
                     }
                 )
+            elif action == "select_option":
+                target = (await self.locator(body["target"])).first
+                await target.select_option(str(body.get("value", "")))
+                event = {
+                    "action": "select_option",
+                    "target": body["target"],
+                    "value": body.get("value", ""),
+                }
+            elif action == "hover":
+                target = (await self.locator(body["target"])).first
+                await target.hover()
+                event = {"action": "hover", "target": body["target"]}
             elif action == "scroll":
                 distance = max(-2000, min(2000, float(body.get("distance", 650))))
                 await self.page.mouse.wheel(0, distance)

@@ -263,6 +263,20 @@ const { chromium } = require("playwright"),
         fullPage: true,
       });
     });
+    await test("imported atomic identifiers never collide with the editor identity panel", async () => {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await page.goto("http://127.0.0.1:4091/?rootAlias=1&view=recipes");
+      await page
+        .getByRole("button", { name: "Open studio", exact: true })
+        .click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel("Recipe name", { exact: true }).waitFor();
+      await dialog.getByRole("button", { name: /Open listings/ }).click();
+      await dialog.getByLabel("Action", { exact: true }).waitFor();
+      await dialog.getByRole("button", { name: /Recipe identity/ }).click();
+      await dialog.getByLabel("Recipe name", { exact: true }).waitFor();
+      await dialog.getByRole("button", { name: "Close workspace" }).click();
+    });
     assert.deepEqual(errors, []);
     console.log("ROBOT_UI_BROWSER_ACCEPTANCE=" + count);
   } finally {

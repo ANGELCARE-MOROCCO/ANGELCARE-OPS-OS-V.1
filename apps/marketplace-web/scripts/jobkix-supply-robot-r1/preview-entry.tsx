@@ -254,6 +254,10 @@ window.fetch = async (input: any, init: any = {}) => {
 };
 const query = new URLSearchParams(location.search),
   locale = query.get("locale") || "en";
+if (query.get("rootAlias") === "1") {
+  definition.rows[0].id = "root.settings";
+  definition.rows[1].id = "recipe";
+}
 createRoot(document.getElementById("root")!).render(
   <RobotWorkspace
     locale={locale}
