@@ -17,6 +17,23 @@ jobs:
             tools/domain-mapping
       - name: Query public DNS, certificates, redirects, robots, sitemap and ads.txt
         run: python3 tools/domain-mapping/audit_angelcare_domains.py
+      - name: Probe legacy www against AngelCare direct ingress (without DNS change)
+        run: |
+          set +e
+          echo 'DIRECT_ORIGIN_PREFLIGHT=READ_ONLY'
+          for route in / /ads.txt /robots.txt /sitemap.xml; do
+            uri="https://www.angelcarehub.com${route}"
+            echo "BEGIN_DIRECT_ORIGIN=${uri}"
+            curl --silent --show-error --resolve www.angelcarehub.com:443:102.54.251.222 \
+              --connect-timeout 7 --max-time 15 --dump-header /tmp/angelcare_direct_www_headers \
+              --output /dev/null \
+              --write-out 'RESULT_HTTP=%{http_code} IP=%{remote_ip} SSL=%{ssl_verify_result} TYPE=%{content_type} URL=%{url_effective}\n' \
+              "$uri"
+            echo "CURL_EXIT=$?"
+            echo 'INITIAL_HTTP_HEADERS:'
+            sed -n '1,18p' /tmp/angelcare_direct_www_headers
+            echo "END_DIRECT_ORIGIN=${uri}"
+          done
       - name: Summarize the dated evidence
         run: cat domain_mapping_report.md
       - name: Save JSON and human report
