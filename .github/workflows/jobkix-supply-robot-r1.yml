@@ -114,5 +114,5 @@ jobs:
           set -euo pipefail
           docker pull "$IMAGE"
           test "$(docker inspect "$IMAGE" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" = "$GITHUB_SHA"
-          docker run --rm --network none --read-only --tmpfs /tmp:rw,size=1g,mode=1777 --shm-size 1g --entrypoint python "$IMAGE" -m robot.smoke
+          docker run --rm --network none --read-only --cap-drop=ALL --security-opt no-new-privileges --tmpfs /tmp:rw,size=1g,mode=1777 --shm-size 1g --entrypoint python "$IMAGE" -m robot.smoke
           echo "WORKER_IMAGE=$IMAGE" >> "$GITHUB_STEP_SUMMARY"

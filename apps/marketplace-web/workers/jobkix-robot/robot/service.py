@@ -146,9 +146,9 @@ async def _execute_mission(mission):
         session = (HttpSession if meta.get("mode") == "http" else BrowserSession)(
             spec, PROXY, PROFILES
         )
+        session.manual = False
         SESSIONS[id] = session
         await session.start()
-        session.manual = False
         await owned("session.started", {})
         executor = Executor(
             session,

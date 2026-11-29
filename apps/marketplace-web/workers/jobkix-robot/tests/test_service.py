@@ -187,3 +187,178 @@ def test_checkpoint_size_is_independent_of_collected_record_count():
     assert len(checkpoint["pageCache"]) <= 128
     assert len(json.dumps(checkpoint).encode()) < 16000
     assert "identities" not in checkpoint
+
+
+def test_actual_private_teaching_replay_and_encrypted_profile_round_trip(
+    monkeypatch, tmp_path
+):
+    monkeypatch.setenv("JOBKIX_SUPPLY_WORKER_KEY", "z" * 48)
+    monkeypatch.setenv("JOBKIX_MARKETPLACE_ORIGIN", "http://marketplace.test")
+    monkeypatch.setenv("JOBKIX_ROBOT_PROFILE_KEY", base64.b64encode(b"p" * 32).decode())
+    monkeypatch.setenv("JOBKIX_ROBOT_DATA", str(tmp_path))
+    import robot.service as service
+    from robot.browser import BrowserSession
+
+    service = importlib.reload(service)
+
+    async def callback(action, body=None):
+        return None
+
+    monkeypatch.setattr(service, "callback", callback)
+    original = BrowserSession.navigate
+
+    async def navigate(self, url):
+        if not getattr(self, "fixture_attached", False):
+
+            async def route(route):
+                if route.request.url.startswith("https://jobs.fixture.test/"):
+                    n = 2 if "page=2" in route.request.url else 1
+                    await route.fulfill(
+                        status=200,
+                        content_type="text/html",
+                        body=HTML.format(
+                            n=n,
+                            next=(
+                                '<a class="next" href="?page=2">Next</a>'
+                                if n == 1
+                                else ""
+                            ),
+                        ),
+                    )
+                else:
+                    await self.guard(route)
+
+            await self.context.route("**/*", route)
+            self.fixture_attached = True
+        return await original(self, url)
+
+    monkeypatch.setattr(BrowserSession, "navigate", navigate)
+
+    async def run():
+        actor, other, profile = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+        spec = {
+            "id": str(uuid.uuid4()),
+            "actor": actor,
+            "url": "https://jobs.fixture.test/jobs",
+            "sourceId": str(uuid.uuid4()),
+            "profileId": profile,
+            "allowedDomains": ["jobs.fixture.test"],
+            "controls": {**DEFAULTS, "paceMs": 100},
+        }
+        headers = {"X-JobKix-Worker-Key": "z" * 48}
+        async with service.lifespan(service.app):
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=service.app),
+                base_url="http://robot.test",
+            ) as client:
+                response = await client.post("/v1/sessions", json=spec, headers=headers)
+                assert response.status_code == 200, response.text
+                session = service.SESSIONS[spec["id"]]
+                await session.context.add_cookies(
+                    [
+                        {
+                            "name": "jobkix_fixture",
+                            "value": "encrypted-cookie-only",
+                            "url": "https://jobs.fixture.test",
+                        }
+                    ]
+                )
+                frame = await session.frame()
+                assert len(frame["image"]) > 1000
+                denied = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={"actor": other, "action": "takeover"},
+                    headers=headers,
+                )
+                assert denied.status_code == 422
+                key = str(uuid.uuid4())
+                target = {"kind": "css", "value": "#password"}
+                result = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "fill",
+                        "target": target,
+                        "value": "do-not-record-this",
+                        "key": key,
+                        "epoch": session.epoch,
+                    },
+                    headers=headers,
+                )
+                assert result.status_code == 200, result.text
+                replay = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "fill",
+                        "target": target,
+                        "value": "do-not-record-this",
+                        "key": key,
+                        "epoch": session.epoch,
+                    },
+                    headers=headers,
+                )
+                assert replay.status_code == 200
+                conflict = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "fill",
+                        "target": target,
+                        "value": "different",
+                        "key": key,
+                        "epoch": session.epoch,
+                    },
+                    headers=headers,
+                )
+                assert conflict.status_code == 409
+                state = await client.get(
+                    "/v1/sessions/" + spec["id"],
+                    params={"actor": actor},
+                    headers=headers,
+                )
+                assert "do-not-record-this" not in state.text
+                request = await client.post(
+                    "/v1/sessions/" + spec["id"] + "/control",
+                    json={
+                        "actor": actor,
+                        "action": "replay",
+                        "definition": recipe(),
+                        "variables": {},
+                    },
+                    headers=headers,
+                )
+                assert request.status_code == 200, request.text
+                await asyncio.wait_for(session.task, 10)
+                assert (
+                    session.events[-1]["action"] == "replay_completed"
+                ), session.events[-1]
+                assert session.events[-1]["records"] == 2
+                closed = await client.request(
+                    "DELETE",
+                    "/v1/sessions/" + spec["id"],
+                    json={"actor": actor},
+                    headers=headers,
+                )
+                assert closed.status_code == 200, closed.text
+                encrypted = service.PROFILES.path(profile).read_bytes()
+                assert b"encrypted-cookie-only" not in encrypted
+                spec["id"] = str(uuid.uuid4())
+                opened = await client.post("/v1/sessions", json=spec, headers=headers)
+                assert opened.status_code == 200, opened.text
+                cookies = await service.SESSIONS[spec["id"]].context.cookies()
+                assert any(
+                    c["name"] == "jobkix_fixture"
+                    and c["value"] == "encrypted-cookie-only"
+                    for c in cookies
+                )
+                assert (
+                    await client.request(
+                        "DELETE",
+                        "/v1/sessions/" + spec["id"],
+                        json={"actor": actor},
+                        headers=headers,
+                    )
+                ).status_code == 200
+
+    asyncio.run(run())
