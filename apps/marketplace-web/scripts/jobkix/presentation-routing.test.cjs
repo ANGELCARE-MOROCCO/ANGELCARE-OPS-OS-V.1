@@ -9,6 +9,7 @@ const loaded=new Map();
 function load(file){if(loaded.has(file))return loaded.get(file).exports;const m=new Module(file,module);m.filename=file;m.paths=module.paths;loaded.set(file,m);m.require=name=>{
  if(name==='@/angelcare-marketplace/customer-commerce/customer-session-proxy'||name==='../customer-commerce/customer-session-proxy')return customer;
  if(name.startsWith('@/angelcare-marketplace/jobkix/'))return load(path.join(owned,name.split('/').at(-1)+'.ts'));
+ if(name==='@/angelcare-marketplace/seo-public-r6/locale')return load(path.join(app,'angelcare-marketplace/seo-public-r6/locale.ts'));
  if(name.startsWith('./'))return load(path.resolve(path.dirname(file),name+'.ts'));
  return require(name);
 };m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
