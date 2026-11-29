@@ -1,0 +1,140 @@
+import 'server-only';
+import {createHash,randomUUID} from 'node:crypto';
+import {createServiceClient} from '@/lib/supabase/server';
+import {hasMarketplaceWorkspaceAccess} from '@/angelcare-marketplace/auth/context';
+import {supplyAdmin,workerAuthorized} from '../server';
+import {normalizeVacancy,sourceInput} from '../contracts';
+import {sourceIdentityKey,withManualEnrichment} from '../native-gate';
+import {registry,record,str,canonical,requireRecipe,validateRecipe,metadata,settings,defaults,bindVariables,publicUrl,keyPattern,RobotError,type Data,type Recipe} from './contracts';
+import {importRecipe,recipeDownload} from './csv';
+import {nextDue,previewSchedule,scheduleSpec} from './schedule';
+
+const hash=(v:unknown)=>createHash('sha256').update(canonical(v)).digest('hex');
+const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(v)?v:(()=>{throw new RobotError('INVALID_INPUT','A valid record identifier is required');})();
+async function need<T extends {error:unknown}>(v:T):Promise<T>{if(v.error){const e=record(v.error),message=str(e.message);throw new RobotError(/^[A-Z][A-Z_]+$/.test(message)?message:message.includes('duplicate key')?'VERSION_CONFLICT':'DEPENDENCY_UNAVAILABLE');}return v;}
+async function actor(write=false){const a=await supplyAdmin();if(write&&!hasMarketplaceWorkspaceAccess(a,'jobkix.editorial'))throw new RobotError('FORBIDDEN');return a;}
+async function rpc(name:string,args:Data){const db=await createServiceClient(),r=await need(await db.rpc(name,args));if(r.data?.ok===false)throw new RobotError(r.data.code||'COMMAND_FAILED',r.data.code||'Command failed',r.data.assessment?.reasons?.map((code:string)=>({code,message:code}))||[]);return r.data;}
+
+export async function robotRead(view:string,p:URLSearchParams){
+ const a=await actor(),db=await createServiceClient(),page=Math.max(1,Math.floor(Number(p.get('page'))||1)),size=50,q=str(p.get('q')).slice(0,150),state=str(p.get('state'));
+ if(view==='registry')return {registry,defaults:defaults()};
+ if(view==='controls'){const r=await need(await db.from('jobkix_robot_control').select('*').eq('id',1).single());return {...r.data,settings:settings(r.data.settings),registry:registry.settings};}
+ if(view==='recipe'){
+  const id=uuid(p.get('id')),r=await need(await db.from('jobkix_robot_recipes').select('*').eq('id',id).single()),v=await need(await db.from('jobkix_robot_recipe_versions').select('*').eq('recipe_id',id).order('revision',{ascending:false}));return {recipe:r.data,versions:v.data};
+ }
+ if(view==='mission'){
+  const r=await need(await db.from('jobkix_supply_missions').select('*').eq('id',uuid(p.get('id'))).not('robot_recipe_id','is',null).single()),events=await need(await db.from('jobkix_supply_events').select('*').eq('mission_id',r.data.id).order('created_at',{ascending:false}).limit(100));return {mission:r.data,events:events.data};
+ }
+ if(view==='overview'){
+  const count=async(table:string,field?:string,value?:string)=>{let query=db.from(table).select('id',{count:'exact',head:true});if(field&&value)query=query.eq(field,value);return (await need(await query)).count||0;};
+  const [recipes,queued,running,review,publications,blocked,control,recent]=await Promise.all([count('jobkix_robot_recipes'),count('jobkix_supply_missions','state','queued'),count('jobkix_supply_missions','state','running'),count('jobkix_supply_vacancies','state','needs_review'),count('jobkix_supply_vacancies','state','published'),count('jobkix_supply_missions','state','blocked'),need(await db.from('jobkix_robot_control').select('*').eq('id',1).single()),need(await db.from('jobkix_supply_missions').select('id,state,robot_progress,updated_at,created_at,error_message,robot_recipe_id,processed,accepted,rejected').not('robot_recipe_id','is',null).order('updated_at',{ascending:false}).limit(12))]);return {counts:{recipes,queued,running,review,publications,blocked},control:control.data,recent:recent.data,serverTime:new Date().toISOString()};
+ }
+ if(view==='taxonomy'){const r=await need(await db.from('jobkix_taxonomy').select('kind,key,source_name_en,localized_names,status').eq('status','published')),l=await need(await db.from('jobkix_robot_labels').select('key,name'));return {rows:r.data,labels:l.data};}
+ if(view==='worker'){await actor(true);try{return await (await privateWorker('/ready')).json();}catch(e){return {ok:false,code:e instanceof RobotError?e.code:'WORKER_UNAVAILABLE'};}}
+ if(view==='offer'){
+  const r=await need(await db.from('jobkix_supply_vacancies').select('*').eq('id',uuid(p.get('id'))).single()),proposals=await need(await db.from('jobkix_robot_proposals').select('*').eq('vacancy_id',r.data.id).order('created_at',{ascending:false})),source=await need(await db.from('jobkix_supply_sources').select('id,name,approved,enabled,publication_mode,config').eq('id',r.data.source_id).single());return {record:r.data,proposals:proposals.data,source:source.data};
+ }
+ const table=({recipes:'jobkix_robot_recipes',missions:'jobkix_supply_missions',sources:'jobkix_supply_sources',profiles:'jobkix_robot_profiles',sessions:'jobkix_robot_sessions',proposals:'jobkix_robot_proposals',audit:'jobkix_supply_events',labels:'jobkix_robot_labels',dictionaries:'jobkix_robot_dictionaries',evidence:'jobkix_robot_evidence',schedules:'jobkix_robot_schedules',duplicates:'jobkix_robot_duplicates',collection:'jobkix_supply_vacancies',publications:'jobkix_robot_publications'} as Record<string,string>)[view];if(!table)throw new RobotError('VIEW_UNSUPPORTED');
+ const columns=view==='sources'?'id,name,kind,country,endpoint,config,enabled,approved,publication_mode,version,archived_at,updated_at':view==='sessions'?'id,source_id,profile_id,recipe_id,mission_id,state,version,error_code,updated_at,expires_at':view==='profiles'?'id,name,source_id,version,config,updated_at':'*';let query=db.from(table).select(columns,{count:'exact'});
+ if(view==='missions')query=query.not('robot_recipe_id','is',null);
+ if(view==='sessions')query=query.eq('actor',a.user.id);
+ if(state&&['missions','proposals','sessions','collection','duplicates'].includes(view))query=query.eq('state',state);
+ if(q&&['recipes','sources','profiles','dictionaries'].includes(view))query=query.ilike('name','%'+q.replaceAll('%','\\%').replaceAll('_','\\_')+'%');
+ if(q&&view==='collection')query=query.ilike('title','%'+q.replaceAll('%','\\%').replaceAll('_','\\_')+'%');
+ const sort=['audit','evidence','proposals','labels','duplicates'].includes(view)?'created_at':view==='publications'?'approved_at':'updated_at';const r=await need(await query.order(sort,{ascending:false}).range((page-1)*size,page*size-1));return {rows:r.data||[],count:r.count||0,page,size};
+}
+
+async function loadRecipe(id:unknown,revision:unknown){const db=await createServiceClient();return (await need(await db.from('jobkix_robot_recipe_versions').select('*').eq('recipe_id',uuid(id)).eq('revision',Number(revision)).single())).data;}
+async function checkLabels(recipe:Recipe){const db=await createServiceClient();for(const r of recipe.rows.filter(r=>r.type==='label')){const d=r.data,query=d.kind==='tag'?db.from('jobkix_robot_labels').select('key').eq('key',str(d.key)):db.from('jobkix_taxonomy').select('key').eq('kind',str(d.kind)).eq('key',str(d.key)).eq('status','published');if(!(await need(await query.maybeSingle())).data)throw new RobotError('TAXONOMY_UNKNOWN',str(d.key));}}
+async function plan(body:Data){
+ const db=await createServiceClient(),v=await loadRecipe(body.recipeId,body.revision),definition=requireRecipe(v.definition),s=(await need(await db.from('jobkix_supply_sources').select('id,name,endpoint,approved,enabled,archived_at,config,version').eq('id',uuid(body.sourceId)).single())).data;
+ if(!s.approved||!s.enabled||s.archived_at)throw new RobotError('SOURCE_UNAUTHORIZED');
+ const c=(await need(await db.from('jobkix_robot_control').select('settings,version').eq('id',1).single())).data;
+ let profile:Data={};if(body.profileId){const p=(await need(await db.from('jobkix_robot_profiles').select('source_id,config').eq('id',uuid(body.profileId)).single())).data;if(p.source_id!==s.id)throw new RobotError('PROFILE_SCOPE_INVALID');profile=record(p.config);}
+ const effective=settings({...record(c.settings),...record(record(s.config).controls),...profile,...record(metadata(definition).controls),...settings(body.controls,true)}),variables=bindVariables(definition,body.variables),meta=metadata(definition);
+ const sourceHost=new URL(s.endpoint).hostname,approved=[sourceHost,...(Array.isArray(record(s.config).allowedDomains)?record(s.config).allowedDomains as string[]:[])];
+ if((meta.allowedDomains as string[]).some(d=>!approved.some(h=>d===h||d.endsWith('.'+h))))throw new RobotError('SOURCE_SCOPE_INVALID','Approve all recipe destinations in Sources first');
+ for(const start of meta.startUrls as string[]){const match=/^\{\{([A-Za-z][\w.-]*)\}\}$/.exec(start),value=match?variables[match[1]]:start;for(const url of Array.isArray(value)?value:[value]){if(!publicUrl(url)||!(meta.allowedDomains as string[]).some(d=>new URL(str(url)).hostname===d||new URL(str(url)).hostname.endsWith('.'+d)))throw new RobotError('SOURCE_SCOPE_INVALID');}}
+ const priority=Number(body.priority??50);if(!Number.isInteger(priority)||priority<0||priority>100)throw new RobotError('PRIORITY_INVALID');
+ return {recipeId:body.recipeId,revision:Number(body.revision),sourceId:s.id,profileId:body.profileId||null,controls:effective,variables,priority,test:body.test===true,dueAt:body.dueAt||null,definition,hash:v.hash,verification:v.verification,source:s,configVersion:c.version};
+}
+export async function robotCommand(body:Data){
+ const a=await actor(true),user=a.user.id,action=str(body.action);let payload:Data={...body};delete payload.action;delete payload.key;
+ if(action==='recipe.validate')return validateRecipe(body.definition);
+ if(action==='csv.preview'){const r=importRecipe(str(body.csv));return {...r,checksum:hash(str(body.csv))};}
+ if(action==='download'){const v=body.recipeId?await loadRecipe(body.recipeId,body.revision):null;return recipeDownload(str(body.kind),v?.definition);}
+ if(action==='recipe.save'||action==='csv.commit'){
+  const r=action==='csv.commit'?importRecipe(str(body.csv)):validateRecipe(body.definition);if(r.issues.length)throw new RobotError('RECIPE_INVALID','Correct the complete recipe before saving',r.issues);const definition=requireRecipe(r.recipe);await checkLabels(definition);
+  payload={id:body.id||null,version:Number(body.version||0),definition,name:metadata(definition).name,hash:hash(definition),import:action==='csv.commit'?{checksum:hash(str(body.csv)),filename:str(body.filename).slice(0,150)}:null};return rpc('jobkix_robot_command',{p_action:'recipe.save',p_body:payload,p_actor:user,p_key:uuid(body.key)});
+ }
+ if(action==='mission.preview'||action==='mission.launch'){const p=await plan(body);if(action==='mission.preview')return p;payload={...p,definition:undefined,source:undefined,verification:undefined};}
+ if(action==='mission.configure')payload={id:uuid(body.id),version:Number(body.version),controls:settings(body.controls),priority:Number(body.priority??50)};
+ if(action==='controls.save')payload={version:Number(body.version),settings:settings(body.settings)};
+ if(action==='profile.save'){if(str(body.name).trim().length<3)throw new RobotError('NAME_REQUIRED');for(const k of Object.keys(record(body.config)))if(!['viewportWidth','viewportHeight','locale','timezone','sessionIdleMinutes'].includes(k))throw new RobotError('SETTING_INVALID',k);payload={id:body.id||null,version:Number(body.version||0),name:body.name,sourceId:uuid(body.sourceId),config:settings(body.config,true)};}
+ if(action==='label.save'){if(!keyPattern.test(str(body.keyName))||str(body.name).length<2)throw new RobotError('LABEL_INVALID');payload={key:body.keyName,name:body.name};}
+ if(action==='dictionary.save'){if(!keyPattern.test(str(body.keyName))||str(body.name).length<2||Object.values(record(body.entries)).some(x=>!['string','number','boolean'].includes(typeof x)))throw new RobotError('DICTIONARY_INVALID');payload={key:body.keyName,name:body.name,version:body.version??null,entries:record(body.entries)};}
+ if(action==='source.save'){
+  const s=record(body.source);if(s.kind!=='browser')throw new RobotError('SOURCE_KIND_INVALID','Legacy API/RSS sources remain in Sources & Engines');
+  const name=str(s.name).trim(),endpoint=str(s.endpoint),config=record(s.config),country=str(s.country).toUpperCase();if(name.length<3||name.length>120||!publicUrl(endpoint)||country&&!/^[A-Z]{2}$/.test(country))throw new RobotError('SOURCE_INVALID');
+  const domains=Array.isArray(config.allowedDomains)?config.allowedDomains:[];if(domains.some(x=>!/^([a-z0-9-]+\.)+[a-z]{2,}$/i.test(str(x))))throw new RobotError('DOMAIN_INVALID');
+  if(!['none','metadata','full'].includes(str(s.publicationMode))||s.enabled===true&&s.approved!==true)throw new RobotError('SOURCE_UNAUTHORIZED');
+  payload={source:{id:s.id||null,name,endpoint,country,kind:'browser',approved:s.approved===true,enabled:s.enabled===true,publicationMode:s.publicationMode,expectedVersion:Number(s.expectedVersion||0),config:{allowedDomains:domains,officialApplyHosts:Array.isArray(config.officialApplyHosts)?config.officialApplyHosts:[],controls:settings(config.controls,true),rightsReference:str(config.rightsReference).slice(0,1000)}}};
+ }
+ if(action==='schedule.preview')return {spec:scheduleSpec(body.spec),times:previewSchedule(body.spec)};
+ if(action==='schedule.save'){const p=await plan(body),spec=scheduleSpec(body.spec),due=nextDue(spec);if(str(body.name).trim().length<3)throw new RobotError('NAME_REQUIRED');payload={id:body.id||null,version:Number(body.version||0),name:body.name,...p,definition:undefined,source:undefined,verification:undefined,controls:p.controls,spec,enabled:body.enabled===true,nextDueAt:body.enabled===true?due?.toISOString()||null:null};}
+ if(action==='approve_publish')return rpc('jobkix_robot_approve_publish',{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user,p_key:uuid(body.key),p_proposal:body.proposalId?uuid(body.proposalId):null});
+ if(action==='offer.prepare'){
+  if(body.confirmed!==true)throw new RobotError('SOURCE_CONFIRMATION_REQUIRED');const db=await createServiceClient(),old=(await need(await db.from('jobkix_supply_vacancies').select('*').eq('id',uuid(body.id)).single())).data;
+  let base=old,proposalVersion:number|undefined;
+  if(body.proposalId){const p=(await need(await db.from('jobkix_robot_proposals').select('payload,version').eq('id',uuid(body.proposalId)).eq('vacancy_id',old.id).eq('state','needs_review').single())).data;base={...old,...record(p.payload)};proposalVersion=p.version;}
+  if(str(body.evidenceUrl)!==base.canonical_url)throw new RobotError('EXACT_SOURCE_EVIDENCE_REQUIRED');
+  const fields=record(body.fields),raw={...record(base.raw),...fields,title:fields.title??base.title,url:base.canonical_url,company:fields.company??base.company,description:fields.description??base.description,country:fields.country??base.country,city:fields.city??base.city};
+  const n=normalizeVacancy(raw,'');if(!n)throw new RobotError('OFFER_INVALID');
+  n.normalized={...n.normalized,...withManualEnrichment(n.normalized,{...fields,editorialVerified:true,nicheVerified:true,evidenceUrl:body.evidenceUrl})} as typeof n.normalized;
+  payload={id:body.id,version:Number(body.version),proposalId:body.proposalId||null,proposalVersion,record:{...n,quality_score:quality(n)},evidenceUrl:body.evidenceUrl};
+ }
+ if(action==='session.open')return openSession(user,body);
+ if(action==='session.close')return closeSession(user,uuid(body.id));
+ return rpc('jobkix_robot_command',{p_action:action,p_body:payload,p_actor:user,p_key:uuid(body.key)});
+}
+
+function workerOrigin(){let u:URL;try{u=new URL(process.env.JOBKIX_ROBOT_WORKER_ORIGIN||'');}catch{throw new RobotError('WORKER_NOT_CONFIGURED');}if(!['http:','https:'].includes(u.protocol)||u.username||u.password||u.pathname!=='/'||u.search||u.hash)throw new RobotError('WORKER_ORIGIN_INVALID');return u.origin;}
+async function privateWorker(path:string,method='GET',body?:Data,signal?:AbortSignal){const key=process.env.JOBKIX_SUPPLY_WORKER_KEY||'';if(key.length<32)throw new RobotError('WORKER_NOT_CONFIGURED');const r=await fetch(workerOrigin()+path,{method,headers:{'X-JobKix-Worker-Key':key,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',redirect:'error',signal:signal||AbortSignal.timeout(45000)});if(!r.ok){const p=await r.json().catch(()=>({code:'WORKER_UNAVAILABLE'}));throw new RobotError(str(p.code)||'WORKER_UNAVAILABLE');}return r;}
+async function ownSession(user:string,id:string){const db=await createServiceClient(),s=(await need(await db.from('jobkix_robot_sessions').select('*').eq('id',id).eq('actor',user).single())).data;if(!s||['closed','failed'].includes(s.state)||Date.parse(s.expires_at)<Date.now())throw new RobotError('SESSION_UNAVAILABLE');const source=(await need(await db.from('jobkix_supply_sources').select('approved,enabled,archived_at').eq('id',s.source_id).single())).data;if(!source.approved||!source.enabled||source.archived_at)throw new RobotError('SOURCE_UNAUTHORIZED');return s;}
+async function openSession(user:string,body:Data){
+ const db=await createServiceClient(),s=(await need(await db.from('jobkix_supply_sources').select('id,endpoint,approved,enabled,config,archived_at').eq('id',uuid(body.sourceId)).single())).data;if(!s.approved||!s.enabled||s.archived_at)throw new RobotError('SOURCE_UNAUTHORIZED');
+ const url=str(body.url)||s.endpoint;if(!publicUrl(url))throw new RobotError('URL_INVALID');const sourceHost=new URL(s.endpoint).hostname,allowed=[sourceHost,...(Array.isArray(record(s.config).allowedDomains)?record(s.config).allowedDomains as string[]:[])];if(!allowed.some(d=>new URL(url).hostname===d||new URL(url).hostname.endsWith('.'+d)))throw new RobotError('SOURCE_SCOPE_INVALID');
+ const c=(await need(await db.from('jobkix_robot_control').select('settings').eq('id',1).single())).data,id=randomUUID(),effective=settings(c.settings);
+ if(body.profileId){const p=(await need(await db.from('jobkix_robot_profiles').select('source_id').eq('id',uuid(body.profileId)).single())).data;if(p.source_id!==body.sourceId)throw new RobotError('PROFILE_SCOPE_INVALID');}
+ await need(await db.from('jobkix_robot_sessions').update({state:'closed'}).lt('expires_at',new Date().toISOString()).in('state',['opening','active','paused']));
+ await need(await db.from('jobkix_robot_sessions').insert({id,actor:user,source_id:s.id,profile_id:body.profileId||null,recipe_id:body.recipeId||null,config:{url,controls:effective},expires_at:new Date(Date.now()+Number(effective.sessionIdleMinutes)*60000).toISOString()}));
+ try{const r=await privateWorker('/v1/sessions','POST',{id,actor:user,url,sourceId:s.id,profileId:body.profileId||null,allowedDomains:allowed,controls:effective});const result=await r.json();await need(await db.from('jobkix_robot_sessions').update({state:'active',updated_at:new Date().toISOString()}).eq('id',id));return result;}
+ catch(error){await db.from('jobkix_robot_sessions').update({state:'failed',error_code:error instanceof RobotError?error.code:'WORKER_UNAVAILABLE'}).eq('id',id);throw error;}
+}
+async function closeSession(user:string,id:string){await ownSession(user,id);try{await privateWorker('/v1/sessions/'+id,'DELETE',{actor:user});}finally{const db=await createServiceClient();await need(await db.from('jobkix_robot_sessions').update({state:'closed',updated_at:new Date().toISOString()}).eq('id',id).eq('actor',user));}return {id,state:'closed'};}
+export async function browserControl(id:string,body:Data){const a=await actor(true);await ownSession(a.user.id,uuid(id));return (await privateWorker('/v1/sessions/'+id+'/control','POST',{...body,actor:a.user.id})).json();}
+export async function browserFrames(id:string,signal:AbortSignal){const a=await actor(true);await ownSession(a.user.id,uuid(id));return privateWorker('/v1/sessions/'+id+'/frames?actor='+encodeURIComponent(a.user.id),'GET',undefined,signal);}
+export async function browserState(id:string){const a=await actor(true);await ownSession(a.user.id,uuid(id));return (await privateWorker('/v1/sessions/'+id+'?actor='+encodeURIComponent(a.user.id))).json();}
+export async function evidenceResponse(id:string){await actor(true);const db=await createServiceClient(),e=(await need(await db.from('jobkix_robot_evidence').select('*').eq('id',uuid(id)).single())).data;if(Date.parse(e.expires_at)<Date.now())throw new RobotError('EVIDENCE_EXPIRED');return privateWorker('/v1/evidence/'+uuid(id));}
+
+function quality(n:ReturnType<typeof normalizeVacancy>){if(!n)return 0;return Math.min(100,(n.title?25:0)+(n.company?20:0)+(n.city?10:0)+(n.description.length>=120?20:0)+(n.normalized.duties.length||n.normalized.requirements.length?10:0)+(n.canonical_url?10:0)+(n.normalized.countryEvidence==='source'?5:0));}
+export async function robotWorker(key:string,body:Data){
+ if(!workerAuthorized(key))throw new RobotError('FORBIDDEN');const worker=str(body.worker);if(!/^[A-Za-z0-9_-]{4,128}$/.test(worker))throw new RobotError('INVALID_WORKER');const action=str(body.action),db=await createServiceClient();
+ if(action==='health')return {protocol:registry.protocol,time:new Date().toISOString()};
+ if(action==='tick'){
+  const control=(await need(await db.from('jobkix_robot_control').select('settings').eq('id',1).single())).data;if(record(control.settings).globalPause!==false)return {paused:true};
+  const rows=(await need(await db.from('jobkix_robot_schedules').select('*').eq('enabled',true).lte('next_due_at',new Date().toISOString()).order('next_due_at').limit(25))).data||[];const outcomes=[];
+  for(const s of rows)try{const due=nextDue(s.spec,new Date()),spec=scheduleSpec(s.spec),skip=spec.missedPolicy==='skip'&&Date.now()-Date.parse(s.next_due_at)>Math.max(60000,Number(spec.intervalMinutes)*60000);outcomes.push(await rpc('jobkix_robot_schedule_dispatch',{p_id:s.id,p_due:s.next_due_at,p_next:due?.toISOString()||null,p_skip:skip}));}catch(e){outcomes.push({id:s.id,error:e instanceof RobotError?e.code:'SCHEDULE_FAILED'});}return {outcomes};
+ }
+ if(action==='claim'){
+  const result=await rpc('jobkix_robot_claim',{p_worker:worker}),m=Array.isArray(result)?result[0]:null;if(!m)return null;
+  const s=(await need(await db.from('jobkix_supply_sources').select('id,endpoint,config,country,version,approved,enabled').eq('id',m.source_id).single())).data,d=(await need(await db.from('jobkix_robot_dictionaries').select('key,entries'))).data||[];return {...m,source:s,dictionaries:Object.fromEntries(d.map(r=>[r.key,r.entries]))};
+ }
+ if(action==='batch'){
+  if(!Array.isArray(body.items)||body.items.length>40)throw new RobotError('BATCH_INVALID');const m=(await need(await db.from('jobkix_supply_missions').select('source_id').eq('id',uuid(body.missionId)).single())).data;
+  const items:Data[]=[];let rejected=0;
+  for(const raw of body.items){const n=normalizeVacancy(raw,'');if(!n){rejected++;continue;}const proof=record(record(raw)._provenance),country=record(proof.country);if(country.observed!==true||country.url!==n.canonical_url)n.normalized.countryEvidence='source_default';items.push({...n,country:n.country||null,fingerprint:createHash('sha256').update(sourceIdentityKey(m.source_id,n.external_ref,n.canonical_url)).digest('hex'),quality_score:quality(n)});}body={...body,items,rejected};
+ }
+ if(!['heartbeat','checkpoint','batch','finish','evidence','session.started'].includes(action))throw new RobotError('ACTION_UNSUPPORTED');return rpc('jobkix_robot_worker',{p_action:action,p_body:body,p_worker:worker});
+}
+export function robotFailure(error:unknown){const e=error instanceof RobotError?error:new RobotError('DEPENDENCY_UNAVAILABLE');const code=e.code,status=['FORBIDDEN','AUTHENTICATION_REQUIRED'].includes(code)?403:['VERSION_CONFLICT','IDEMPOTENCY_CONFLICT','LEASE_LOST'].includes(code)?409:['DEPENDENCY_UNAVAILABLE','WORKER_NOT_CONFIGURED','WORKER_UNAVAILABLE'].includes(code)?503:422;return Response.json({ok:false,error:{code,message:e.message,issues:e.issues,requestId:randomUUID()}},{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});}
