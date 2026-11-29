@@ -4,3 +4,4 @@ uvicorn==0.42.0
 httpx==0.28.1
 cryptography==47.0.0
 rapidfuzz==3.14.3
+regex==2025.11.3

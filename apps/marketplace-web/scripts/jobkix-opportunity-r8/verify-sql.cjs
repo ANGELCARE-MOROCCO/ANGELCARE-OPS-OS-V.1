@@ -14,7 +14,7 @@ const root=path.resolve(__dirname,'../../angelcare-marketplace/jobkix/migrations
  -- PGlite lacks pgcrypto packaging; use PostgreSQL's built-in sha256 for its digest interface.
  -- All actual migration functions/transactions below execute unchanged. Hosted extension installation is a separate release gate.
  create function public.digest(text,text) returns bytea language sql immutable strict as $$select case when $2='sha256' then sha256(convert_to($1,'UTF8')) else null end$$;`);
- const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)).sort();
+ const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&Number(name.slice(0,3))<=36).sort();
  await test('all canonical migrations install; review-only rollback scripts are excluded',async()=>{for(const file of files){let sql=fs.readFileSync(path.join(root,file),'utf8');sql=sql.replace('create extension if not exists pgcrypto;','');try{await db.exec(sql);}catch(error){throw Error(file+': '+error.message);}}assert.equal(files.length,36);});
  await test('R8 additive migrations can be reapplied',async()=>{for(const file of files.filter(n=>/^03[456]_/.test(n)))await db.exec(fs.readFileSync(path.join(root,file),'utf8'));});
  await test('single-transaction installer exactly matches canonical R8 and can be reapplied',async()=>{const {output}=require('./build-installer.cjs');await db.exec(output);assert.equal(Number((await db.query('select max(version) as v from jobkix_schema_versions')).rows[0].v),36);});

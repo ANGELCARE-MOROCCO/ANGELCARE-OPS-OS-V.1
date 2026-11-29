@@ -1,11 +1,19 @@
-'use strict';
+"use strict";
 // Execute canonical SQL in PostgreSQL (PGlite), not a mocked query builder.
-const fs=require('fs'),path=require('path'),Module=require('module');
-const original=path.resolve(__dirname,'../jobkix-opportunity-r8/verify-sql.cjs');
-let source=fs.readFileSync(original,'utf8');
-source=source.slice(0,source.indexOf(' for(const n of [1,2,3])'))
- .replace('assert.equal(files.length,36)','assert.equal(files.length,37)').replace('),36);','),37);');
-source+=`
+const fs = require("fs"),
+  path = require("path"),
+  Module = require("module");
+const original = path.resolve(
+  __dirname,
+  "../jobkix-opportunity-r8/verify-sql.cjs",
+);
+let source = fs.readFileSync(original, "utf8");
+source = source
+  .slice(0, source.indexOf(" for(const n of [1,2,3])"))
+  .replace("Number(name.slice(0,3))<=36", "Number(name.slice(0,3))<=37")
+  .replace("assert.equal(files.length,36)", "assert.equal(files.length,37)")
+  .replace("),36);", "),37);");
+source += `
  await test('robot migration can be reapplied without losing data',async()=>{await db.exec(fs.readFileSync(path.join(root,'037_supply_robot_r1.sql'),'utf8'));});
  const actor=id(100),sourceId=id(101),key=id(102);
  const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
@@ -29,6 +37,11 @@ source+=`
  await test('legacy workers cannot claim browser missions',async()=>{const m=await command('mission.launch',{sourceId:src,recipeId:recipe.id,revision:1,test:false,controls:{},variables:{}});assert.equal((await db.query('select * from jobkix_supply_claim($1)',['legacy-worker'])).rows.length,0);});
  await test('automatic publication is rejected at the database boundary',async()=>{const r=await scalar('select jobkix_supply_r4_decide($1,1,$2,$3,$4,true)',[id(999),'published',actor,crypto.randomUUID()]);assert.equal(r.code,'EDITORIAL_APPROVAL_REQUIRED');});
  await test('unprivileged users cannot invoke robot commands',async()=>{assert.equal(await scalar("select has_function_privilege('anon','public.jobkix_robot_command(text,jsonb,uuid,uuid)','execute')"),false);assert.equal(await scalar("select has_table_privilege('authenticated','public.jobkix_robot_profiles','select')"),false);});
+ await test('combined robot installer reapplies as one complete transaction',async()=>{await db.exec(require('../jobkix-supply-robot-r1/build-installer.cjs').output);});
+ await require('../jobkix-supply-robot-r1/sql-cases.cjs')({db,test,actor,src,recipe,command,scalar});
  console.log('ROBOT_SQL_ACCEPTANCE='+checks);
  }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});`;
-const m=new Module(original);m.filename=original;m.paths=Module._nodeModulePaths(path.dirname(original));m._compile(source,original);
+const m = new Module(original);
+m.filename = original;
+m.paths = Module._nodeModulePaths(path.dirname(original));
+m._compile(source, original);

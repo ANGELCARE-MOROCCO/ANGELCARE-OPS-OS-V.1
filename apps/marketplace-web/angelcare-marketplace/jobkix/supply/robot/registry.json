@@ -80,25 +80,9 @@
     "split",
     "join"
   ],
-  "locatorKinds": [
-    "css",
-    "xpath",
-    "role",
-    "text",
-    "attribute"
-  ],
-  "failureActions": [
-    "fail",
-    "skip",
-    "retry",
-    "intervention"
-  ],
-  "loopModes": [
-    "values",
-    "elements",
-    "pagination",
-    "scroll"
-  ],
+  "locatorKinds": ["css", "xpath", "role", "text", "attribute"],
+  "failureActions": ["fail", "skip", "retry", "intervention"],
+  "loopModes": ["values", "elements", "pagination", "scroll"],
   "fields": [
     "title",
     "company",
@@ -148,13 +132,7 @@
       "requiredFields",
       "controls"
     ],
-    "variable": [
-      "name",
-      "type",
-      "required",
-      "default",
-      "allowed"
-    ],
+    "variable": ["name", "type", "required", "default", "allowed"],
     "step": [
       "action",
       "label",
@@ -178,13 +156,7 @@
       "required",
       "dictionary"
     ],
-    "condition": [
-      "op",
-      "left",
-      "right",
-      "conditions",
-      "target"
-    ],
+    "condition": ["op", "left", "right", "conditions", "target"],
     "loop": [
       "mode",
       "label",
@@ -197,12 +169,11 @@
       "timeoutMs",
       "onError",
       "noProgress",
-      "retries"
+      "retries",
+      "assertion",
+      "required"
     ],
-    "block": [
-      "name",
-      "inputs"
-    ],
+    "block": ["name", "inputs"],
     "field": [
       "destination",
       "target",
@@ -216,11 +187,7 @@
       "locale",
       "format"
     ],
-    "label": [
-      "kind",
-      "key",
-      "scope"
-    ],
+    "label": ["kind", "key", "scope"],
     "schedule": [
       "cadence",
       "timezone",

@@ -141,11 +141,12 @@ revoke all on function public.jobkix_supply_r4_decide_before_robot(uuid,integer,
 revoke all on function public.jobkix_supply_r4_decide(uuid,integer,text,text,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.jobkix_supply_r4_decide(uuid,integer,text,text,uuid,boolean) to service_role;
 
-create or replace function public.jobkix_robot_approve_publish(p_id uuid,p_version integer,p_actor uuid,p_key uuid,p_proposal uuid default null)
+drop function if exists public.jobkix_robot_approve_publish(uuid,integer,uuid,uuid,uuid);
+create or replace function public.jobkix_robot_approve_publish(p_id uuid,p_version integer,p_actor uuid,p_key uuid,p_proposal uuid default null,p_proposal_version integer default null)
  returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $$
 declare prior public.jobkix_robot_receipts;v public.jobkix_supply_vacancies;proposal public.jobkix_robot_proposals;result jsonb;h text;failure jsonb;
 begin
- h:=encode(digest(jsonb_build_array(p_id,p_version,p_proposal)::text,'sha256'),'hex');perform pg_advisory_xact_lock(hashtextextended(p_actor::text||':'||p_key::text,0));
+ h:=encode(digest(jsonb_build_array(p_id,p_version,p_proposal,p_proposal_version)::text,'sha256'),'hex');perform pg_advisory_xact_lock(hashtextextended(p_actor::text||':'||p_key::text,0));
  select * into prior from public.jobkix_robot_receipts where actor=p_actor::text and key=p_key;
  if found then if prior.action<>'approve_publish' or prior.payload_hash<>h then return jsonb_build_object('ok',false,'code','IDEMPOTENCY_CONFLICT');end if;return prior.result||'{"replayed":true}'::jsonb;end if;
  select * into v from public.jobkix_supply_vacancies where id=p_id for update;
@@ -155,7 +156,7 @@ begin
   perform set_config('jobkix.robot.editorial','yes',true);
   if p_proposal is not null then
    select * into proposal from public.jobkix_robot_proposals where id=p_proposal and vacancy_id=p_id and state='needs_review' for update;
-   if not found then return jsonb_build_object('ok',false,'code','PROPOSAL_UNAVAILABLE');end if;
+   if not found then return jsonb_build_object('ok',false,'code','PROPOSAL_UNAVAILABLE');end if;if proposal.version is distinct from p_proposal_version then return jsonb_build_object('ok',false,'code','VERSION_CONFLICT');end if;
    update public.jobkix_supply_vacancies set title=proposal.payload->>'title',company=coalesce(proposal.payload->>'company',''),country=proposal.payload->>'country',city=coalesce(proposal.payload->>'city',''),canonical_url=proposal.payload->>'canonical_url',description=coalesce(proposal.payload->>'description',''),salary_text=coalesce(proposal.payload->>'salary_text',''),work_mode=coalesce(proposal.payload->>'work_mode',''),posted_at=proposal.payload->>'posted_at',normalized=proposal.payload->'normalized',raw=proposal.payload->'raw',quality_score=coalesce((proposal.payload->>'quality_score')::integer,0),state='approved',approved_by=p_actor,version=version+1 where id=p_id returning * into v;
   elsif v.state in('new','ready','needs_review') then
    if v.state='new' then update public.jobkix_supply_vacancies set state='needs_review' where id=p_id;end if;
@@ -299,6 +300,15 @@ declare rid uuid;c jsonb;begin
  return query select * from public.jobkix_supply_missions where id=rid;
 end $$;
 
+-- Portable token similarity; suggestions never merge or remove offers automatically.
+create or replace function public.jobkix_robot_similarity(p_left text,p_right text) returns integer language sql immutable security invoker set search_path=pg_catalog,public as $$
+ with a as(select distinct unnest(regexp_split_to_array(lower(trim(coalesce(p_left,''))),'[^[:alnum:]]+')) t),
+ b as(select distinct unnest(regexp_split_to_array(lower(trim(coalesce(p_right,''))),'[^[:alnum:]]+')) t),
+ u as(select t from a where t<>'' union select t from b where t<>''),i as(select t from a where t<>'' intersect select t from b where t<>'')
+ select case when (select count(*) from u)=0 then 0 else ((select count(*) from i)*100/(select count(*) from u))::integer end;
+$$;
+create index if not exists jobkix_robot_duplicate_company_country on public.jobkix_supply_vacancies(lower(company),country) where state not in('rejected','withdrawn');
+
 create or replace function public.jobkix_robot_worker(p_action text,p_body jsonb,p_worker text) returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $$
 declare m public.jobkix_supply_missions;s public.jobkix_supply_sources;v jsonb;existing public.jobkix_supply_vacancies;result jsonb;h text;prior public.jobkix_robot_receipts;c jsonb;
  n_accepted integer:=0;n_duplicate integer:=0;next_state text;eid uuid;
@@ -343,8 +353,8 @@ begin
     eid:=existing.id;update public.jobkix_supply_vacancies set mission_id=m.id,title=v->>'title',company=coalesce(v->>'company',''),country=nullif(v->>'country',''),city=coalesce(v->>'city',''),canonical_url=v->>'canonical_url',description=coalesce(v->>'description',''),salary_text=coalesce(v->>'salary_text',''),work_mode=coalesce(v->>'work_mode',''),posted_at=v->>'posted_at',raw=coalesce(v->'raw','{}'),normalized=public.jobkix_robot_merge(coalesce(v->'normalized','{}'),existing.normalized,existing.review_notes<>'' or existing.state in('approved','published'),v->>'canonical_url'),last_seen=now(),quality_score=(v->>'quality_score')::integer,state=case when state in('published','rejected','withdrawn') then state else 'needs_review' end,version=version+1,updated_at=now() where id=existing.id;
    end if;
    insert into public.jobkix_robot_duplicates(left_id,right_id,score,reason)
-    select least(eid,other.id),greatest(eid,other.id),100,jsonb_build_object('match','same title, employer and country across sources') from public.jobkix_supply_vacancies other
-    where other.id<>eid and other.source_id<>m.source_id and lower(other.title)=lower(v->>'title') and lower(other.company)=lower(v->>'company') and other.country is not distinct from nullif(v->>'country','') on conflict do nothing;
+    select least(eid,other.id),greatest(eid,other.id),public.jobkix_robot_similarity(other.title,v->>'title'),jsonb_build_object('match','similar title, same employer and country across sources','threshold',coalesce((c->>'duplicateThreshold')::integer,92)) from public.jobkix_supply_vacancies other
+    where other.id<>eid and other.source_id<>m.source_id and public.jobkix_robot_similarity(other.title,v->>'title')>=coalesce((c->>'duplicateThreshold')::integer,92) and lower(other.company)=lower(v->>'company') and other.company<>'' and other.country is not distinct from nullif(v->>'country','') and other.state not in('rejected','withdrawn') on conflict do nothing;
   end if;n_accepted:=n_accepted+1;
  end loop;
  update public.jobkix_supply_missions set processed=processed+n_accepted+n_duplicate+coalesce((p_body->>'rejected')::integer,0),accepted=accepted+n_accepted,rejected=rejected+coalesce((p_body->>'rejected')::integer,0),updated_at=now() where id=m.id;
