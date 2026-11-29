@@ -74,8 +74,8 @@ test('products use native localized titles and canonical as SEO Power base',()=>
   const page=read('app/angelcare-marketplace/[locale]/marketplace/item/[itemSlug]/page.tsx');
   assert.match(page,/title:data\.item\.name/);
   assert.match(page,/description:data\.item\.description\|\|undefined/);
-  assert.match(page,/alternates:\{canonical:path\}/);
-  assert.match(page,/seoMetadata\('angelcare',path,base\)/);
+  assert.match(page,/published=await seoMetadata\('angelcare',path,base\)/);
+  assert.match(page,/return data\?\{\.\.\.published,alternates:\{canonical:path,\.\.\.published\.alternates\}\}:published/);
   assert.match(page,/index:false,follow:false/);
 });
 test('crawler metadata is in head without disabling browser streaming',()=>{
