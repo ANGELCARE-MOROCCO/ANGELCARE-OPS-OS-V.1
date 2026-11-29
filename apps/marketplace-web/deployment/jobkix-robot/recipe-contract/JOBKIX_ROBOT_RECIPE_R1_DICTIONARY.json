@@ -1,0 +1,435 @@
+{
+  "schema": "jobkix.robot.recipe/1",
+  "protocol": "jobkix.robot.worker/1",
+  "headers": [
+    "schema_version",
+    "recipe_key",
+    "row_type",
+    "row_id",
+    "parent_id",
+    "position",
+    "payload_json"
+  ],
+  "rowTypes": [
+    "recipe",
+    "variable",
+    "step",
+    "condition",
+    "loop",
+    "block",
+    "field",
+    "label",
+    "schedule"
+  ],
+  "actions": [
+    "open_url",
+    "click",
+    "fill",
+    "select_option",
+    "press_key",
+    "hover",
+    "scroll",
+    "wait",
+    "switch_tab",
+    "switch_frame",
+    "follow_link",
+    "extract_record",
+    "download_evidence",
+    "call_block",
+    "assert",
+    "capture_evidence",
+    "checkpoint"
+  ],
+  "operators": [
+    "exists",
+    "not_exists",
+    "eq",
+    "ne",
+    "contains",
+    "matches",
+    "gt",
+    "gte",
+    "lt",
+    "lte",
+    "is_empty",
+    "and",
+    "or",
+    "not"
+  ],
+  "variableTypes": [
+    "string",
+    "number",
+    "boolean",
+    "url",
+    "date",
+    "string[]",
+    "number[]",
+    "boolean[]",
+    "url[]",
+    "date[]"
+  ],
+  "transforms": [
+    "trim",
+    "whitespace",
+    "text",
+    "sanitize",
+    "date",
+    "number",
+    "url",
+    "dictionary",
+    "split",
+    "join"
+  ],
+  "locatorKinds": [
+    "css",
+    "xpath",
+    "role",
+    "text",
+    "attribute"
+  ],
+  "failureActions": [
+    "fail",
+    "skip",
+    "retry",
+    "intervention"
+  ],
+  "loopModes": [
+    "values",
+    "elements",
+    "pagination",
+    "scroll"
+  ],
+  "fields": [
+    "title",
+    "company",
+    "city",
+    "country",
+    "description",
+    "url",
+    "externalId",
+    "remote",
+    "salary",
+    "postedAt",
+    "settingId",
+    "occupationId",
+    "workSchedule",
+    "contractType",
+    "sponsorship",
+    "relocation",
+    "region",
+    "duties",
+    "requirements",
+    "benefits",
+    "languages",
+    "ageCohorts",
+    "workLocation",
+    "originalLocale",
+    "overseasApplicants",
+    "applyUrl",
+    "expiresAt",
+    "compensationMinimum",
+    "compensationMaximum",
+    "currency",
+    "compensationUnit",
+    "hoursPerWeek",
+    "liveIn"
+  ],
+  "rowKeys": {
+    "recipe": [
+      "name",
+      "description",
+      "startUrls",
+      "allowedDomains",
+      "includeRoutes",
+      "excludeRoutes",
+      "readOnlyPostRoutes",
+      "exampleOnly",
+      "mode",
+      "requiredFields",
+      "controls"
+    ],
+    "variable": [
+      "name",
+      "type",
+      "required",
+      "default",
+      "allowed"
+    ],
+    "step": [
+      "action",
+      "label",
+      "target",
+      "value",
+      "url",
+      "attribute",
+      "when",
+      "assertion",
+      "timeoutMs",
+      "onError",
+      "retries",
+      "block",
+      "inputs",
+      "distance",
+      "direction",
+      "index",
+      "frame",
+      "waitFor",
+      "format",
+      "required",
+      "dictionary"
+    ],
+    "condition": [
+      "op",
+      "left",
+      "right",
+      "conditions",
+      "target"
+    ],
+    "loop": [
+      "mode",
+      "label",
+      "target",
+      "values",
+      "variable",
+      "next",
+      "end",
+      "when",
+      "timeoutMs",
+      "onError",
+      "noProgress",
+      "retries",
+      "assertion",
+      "required"
+    ],
+    "block": [
+      "name",
+      "inputs"
+    ],
+    "field": [
+      "destination",
+      "target",
+      "attribute",
+      "structuredPath",
+      "value",
+      "transforms",
+      "required",
+      "dictionary",
+      "separator",
+      "locale",
+      "format"
+    ],
+    "label": [
+      "kind",
+      "key",
+      "scope"
+    ],
+    "schedule": [
+      "cadence",
+      "timezone",
+      "intervalMinutes",
+      "localTime",
+      "weekdays",
+      "monthDay",
+      "cron",
+      "missedPolicy",
+      "enabled",
+      "retryLimit",
+      "startsAt",
+      "endsAt",
+      "blackouts",
+      "overlap"
+    ]
+  },
+  "settings": {
+    "browserSlots": {
+      "type": "integer",
+      "default": 1,
+      "min": 0,
+      "max": 32,
+      "group": "Capacity",
+      "description": "Concurrent browser tasks within the allocated host resources"
+    },
+    "httpSlots": {
+      "type": "integer",
+      "default": 2,
+      "min": 0,
+      "max": 128,
+      "group": "Capacity",
+      "description": "Concurrent HTTP tasks"
+    },
+    "perDomainSlots": {
+      "type": "integer",
+      "default": 1,
+      "min": 1,
+      "max": 16,
+      "group": "Capacity",
+      "description": "Shared domain concurrency"
+    },
+    "sliceSeconds": {
+      "type": "integer",
+      "default": 180,
+      "min": 15,
+      "max": 3600,
+      "group": "Recovery",
+      "description": "Checkpoint and continue after this execution slice"
+    },
+    "actionTimeoutMs": {
+      "type": "integer",
+      "default": 30000,
+      "min": 1000,
+      "max": 180000,
+      "group": "Browser",
+      "description": "Timeout for one action; not a mission result cap"
+    },
+    "leaseSeconds": {
+      "type": "integer",
+      "default": 90,
+      "min": 30,
+      "max": 900,
+      "group": "Recovery",
+      "description": "Renewable task ownership lifetime"
+    },
+    "heartbeatSeconds": {
+      "type": "integer",
+      "default": 10,
+      "min": 2,
+      "max": 30,
+      "group": "Recovery",
+      "description": "Active worker heartbeat"
+    },
+    "retryLimit": {
+      "type": "integer",
+      "default": 3,
+      "min": 0,
+      "max": 12,
+      "group": "Recovery",
+      "description": "Retries for classified transient errors"
+    },
+    "backoffSeconds": {
+      "type": "integer",
+      "default": 30,
+      "min": 1,
+      "max": 3600,
+      "group": "Recovery",
+      "description": "Base exponential retry delay"
+    },
+    "paceMs": {
+      "type": "integer",
+      "default": 1500,
+      "min": 100,
+      "max": 60000,
+      "group": "Browser",
+      "description": "Minimum source-action spacing"
+    },
+    "viewportWidth": {
+      "type": "integer",
+      "default": 1440,
+      "min": 800,
+      "max": 2560,
+      "group": "Browser",
+      "description": "Viewport width in CSS pixels"
+    },
+    "viewportHeight": {
+      "type": "integer",
+      "default": 900,
+      "min": 600,
+      "max": 1600,
+      "group": "Browser",
+      "description": "Viewport height in CSS pixels"
+    },
+    "frameRate": {
+      "type": "integer",
+      "default": 3,
+      "min": 1,
+      "max": 10,
+      "group": "Browser",
+      "description": "Maximum live-view frame rate; achieved rate is measured"
+    },
+    "sessionIdleMinutes": {
+      "type": "integer",
+      "default": 20,
+      "min": 2,
+      "max": 120,
+      "group": "Browser",
+      "description": "Release an inactive teaching session"
+    },
+    "maxPages": {
+      "type": "nullableInteger",
+      "default": null,
+      "min": 1,
+      "max": 10000000,
+      "group": "Budgets",
+      "description": "Optional cumulative page budget; blank means full traversal"
+    },
+    "maxResults": {
+      "type": "nullableInteger",
+      "default": null,
+      "min": 1,
+      "max": 100000000,
+      "group": "Budgets",
+      "description": "Optional cumulative result budget; blank means no product quota"
+    },
+    "maxMinutes": {
+      "type": "nullableInteger",
+      "default": null,
+      "min": 1,
+      "max": 525600,
+      "group": "Budgets",
+      "description": "Optional mission duration budget"
+    },
+    "evidenceDays": {
+      "type": "integer",
+      "default": 30,
+      "min": 1,
+      "max": 3650,
+      "group": "Storage",
+      "description": "Evidence retention; publication and audit records remain"
+    },
+    "evidenceLimitMB": {
+      "type": "integer",
+      "default": 4096,
+      "min": 64,
+      "max": 1048576,
+      "group": "Storage",
+      "description": "Evidence quota; reaching it creates a visible storage exception"
+    },
+    "duplicateThreshold": {
+      "type": "integer",
+      "default": 92,
+      "min": 50,
+      "max": 100,
+      "group": "Quality",
+      "description": "Candidate matching threshold; never destructive automatic merging"
+    },
+    "globalPause": {
+      "type": "boolean",
+      "default": true,
+      "group": "Operations",
+      "description": "Pause claims and checkpoint active work"
+    },
+    "screenshotOnError": {
+      "type": "boolean",
+      "default": true,
+      "group": "Storage",
+      "description": "Capture redacted failure evidence"
+    },
+    "recordHtml": {
+      "type": "boolean",
+      "default": true,
+      "group": "Storage",
+      "description": "Retain permitted HTML evidence"
+    },
+    "locale": {
+      "type": "string",
+      "default": "en-GB",
+      "group": "Browser",
+      "description": "Browser locale; independent of offer location"
+    },
+    "timezone": {
+      "type": "string",
+      "default": "Africa/Casablanca",
+      "group": "Browser",
+      "description": "Browser timezone"
+    }
+  }
+}

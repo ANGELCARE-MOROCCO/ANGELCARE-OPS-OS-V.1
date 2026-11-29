@@ -1,0 +1,8 @@
+schema_version,recipe_key,row_type,row_id,parent_id,position,payload_json
+jobkix.robot.recipe/1,example.vacancy-collector,recipe,recipe,,0,"{""allowedDomains"":[""jobs.example.com""],""description"":""Illustrative fixture only; replace and verify before activation."",""exampleOnly"":true,""mode"":""browser"",""name"":""Example vacancy collector"",""requiredFields"":[""title"",""url""],""startUrls"":[""https://jobs.example.com/jobs""]}"
+jobkix.robot.recipe/1,example.vacancy-collector,step,open,,0,"{""action"":""open_url"",""label"":""Open listings"",""url"":""{{startUrl}}""}"
+jobkix.robot.recipe/1,example.vacancy-collector,loop,pages,,1,"{""label"":""Every result page"",""mode"":""pagination"",""next"":{""kind"":""css"",""value"":""a.next""},""target"":{""kind"":""css"",""value"":""article.job""}}"
+jobkix.robot.recipe/1,example.vacancy-collector,loop,offers,pages,0,"{""label"":""Every vacancy"",""mode"":""elements"",""target"":{""kind"":""css"",""value"":""article.job""}}"
+jobkix.robot.recipe/1,example.vacancy-collector,step,collect,offers,0,"{""action"":""extract_record"",""label"":""Prepare vacancy""}"
+jobkix.robot.recipe/1,example.vacancy-collector,field,title,collect,0,"{""destination"":""title"",""required"":true,""target"":{""kind"":""css"",""value"":""h2""},""transforms"":[""trim""]}"
+jobkix.robot.recipe/1,example.vacancy-collector,field,url,collect,1,"{""attribute"":""href"",""destination"":""url"",""required"":true,""target"":{""kind"":""css"",""value"":""a""},""transforms"":[""url""]}"

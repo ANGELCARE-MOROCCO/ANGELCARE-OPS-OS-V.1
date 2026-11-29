@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "incremental": false, "plugins": [] },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/jobkix/admin/robot/**/*.tsx",
+    "angelcare-marketplace/jobkix/admin/robot/**/*.ts",
+    "angelcare-marketplace/jobkix/supply/robot/**/*.ts",
+    "app/api/jobkix/supply/robot/**/*.ts",
+    "app/angelcare-marketplace/(protected)/admin/jobkix/strategic-supply/[[...section]]/page.tsx"
+  ],
+  "exclude": ["node_modules", ".next", "scripts", "workers"]
+}

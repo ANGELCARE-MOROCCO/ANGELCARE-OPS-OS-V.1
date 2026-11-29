@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - upgrade/next-angelcare-upgrade
+      - feat/jobkix-supply-robot-r1
+      - integration/marketplace-consolidated-r1-20261129
       - feat/establishments-equipment-r8-approved-showroom-20261116
       - feat/equipment-r9-immersive-commercial-22-journeys-20261116
       - feat/equipment-r10-school-universe-editorial-20261117
@@ -27,16 +29,21 @@ permissions:
 env:
   TARGET_SHA: ${{ inputs.source_sha || github.sha }}
   IMAGE: ghcr.io/angelcare-morocco/angelcare-marketplace
+  ANGELCARE_HOMEPAGE_PAYLOAD_LITE_R1: 'disabled'
+  ANGELCARE_PUBLISHER_DISCOVERY_R2: 'disabled'
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.ref == 'refs/heads/feat/jobkix-supply-robot-r1' || github.ref == 'refs/heads/integration/marketplace-consolidated-r1-20261129') && 'ubuntu-24.04' || 'ubuntu-latest' }}
 
     steps:
       - name: Checkout exact Marketplace source
         uses: actions/checkout@v4
         with:
           ref: ${{ env.TARGET_SHA }}
+      - name: Verify approved Marketplace integration file provenance
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-consolidated-r1.cjs
+
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
 
@@ -72,6 +79,10 @@ jobs:
           set -euo pipefail
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
+          echo "=== HOMEPAGE / PUBLISHER VERIFIED SOURCE GATES ==="
+          node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
+          node scripts/publisher-discovery-r1.test.mjs
+          node scripts/publisher-discovery-modern-r2.test.mjs
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.sanila-world-360.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.dce-completion.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 node scripts/jobkix/check-types.cjs

@@ -1,0 +1,444 @@
+{
+  "title": "AngelCare Marketplace Consolidated R1 - exact blob provenance",
+  "base": "363db9ea797f1b72b93ec5670a517071ab297fd1",
+  "branch": "integration/marketplace-consolidated-r1-20261129",
+  "prs": [
+    {
+      "number": 31,
+      "sha": "2547f1b68cb838ff97136c32034211987a687fa7",
+      "purpose": "homepage payload optimization, default disabled"
+    },
+    {
+      "number": 32,
+      "sha": "15befbb8340c6145c8ba863a5a23272ae6c473f9",
+      "purpose": "JobKix robot, installer and worker image"
+    },
+    {
+      "number": 34,
+      "sha": "53fbfcc68c2d0862dd6733793186be8ed4fcb579",
+      "purpose": "Publisher Discovery R2, default disabled"
+    }
+  ],
+  "overrides": [
+    ".github/workflows/angelcare-homepage-payload-integrity-r1.yml",
+    ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+    ".github/workflows/jobkix-supply-robot-r1.yml"
+  ],
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/angelcare-homepage-payload-integrity-r1.yml",
+      "sha": "b0932c57d4aeaa8fc29b75384545bc0d2d3ac724",
+      "pr": 31
+    },
+    {
+      "path": ".github/workflows/angelcare-publisher-discovery-modern-r2.yml",
+      "sha": "d20e3824cf157dddc06bc93aeed14fde486116bd",
+      "pr": 34
+    },
+    {
+      "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+      "sha": "bcb7ce5603760883b3222ad91e4cfc518ce3c2c7",
+      "pr": 32
+    },
+    {
+      "path": ".github/workflows/jobkix-supply-robot-r1.yml",
+      "sha": "651773b4d311e6952c645074d124e397df30be64",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/public-home-payload.ts",
+      "sha": "373f4b07c12d1dcbf80a5741850afa53733af9b6",
+      "pr": 31
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/api.ts",
+      "sha": "f34df1e6e497c96303671eb3623b286d22a69f9a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/BrowserViewport.tsx",
+      "sha": "9faf161743137c78b66e5171c763969d072756f9",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ControlsPanel.tsx",
+      "sha": "7e4bd84bf95bfd5be9ae2a7f92e8cb4e89eb84b8",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/OperationForms.tsx",
+      "sha": "9c5ffdceb95d3dea83ff7ef4393885788d60fbaa",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RecipeForms.tsx",
+      "sha": "81719297ecd01fe65220c514e640bdfd3157f641",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RecipeImport.tsx",
+      "sha": "518c0ba92744afd653a36c4a7e9de385f07ee00f",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RecipeStudio.tsx",
+      "sha": "33595dcd1217b183753e81edd910e53338f4f760",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ReviewAndRuns.tsx",
+      "sha": "1c8e7187aaa956c0980cf5f2d3f570eae7bdbf5d",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/robot.module.css",
+      "sha": "06e83adeaaf6343ad3c07bc5622f4febc794c918",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotWorkspace.tsx",
+      "sha": "3fbc4a9156e35589fb28262961e60df26cd4f739",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/shared.tsx",
+      "sha": "189c496a7f774f11d7e569e07132d4d96642b25f",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/SourceForm.tsx",
+      "sha": "146ddf82c98c715437627d32a76c44c42f25679f",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/StrategicSupply.tsx",
+      "sha": "b3659736596636989ef458642e76ad25669d5e89",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/037_supply_robot_r1.sql",
+      "sha": "cb15fd8431f46d6dc437251b2ef9164714e02fe1",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/calendar.ts",
+      "sha": "8015f85ff3c0645c209566c18af64b9482904a64",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/contracts.ts",
+      "sha": "60b76f0fe82e886a9425b934927e02d338c5b1f9",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/csv.ts",
+      "sha": "bef7e4c03d213074e336c7d3b18c62a71e4ab3d3",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/recipe.cjs",
+      "sha": "ba2c2515ffc5cd9e8ab7f51b5849cc366cd9b3a2",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/registry.json",
+      "sha": "22d43eca2aab5d05103e8375c565705f7affb1ad",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/schedule.ts",
+      "sha": "dc776a5a7ff2494ec3bcfc1aef416a9eb341475a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/server.ts",
+      "sha": "921b2def66c4f9c44e6ef982fe79d86b93c7f537",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/validate.cjs",
+      "sha": "79462ab24cf4c8d7f0cbbe9cfd23c92d798ee730",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/server.ts",
+      "sha": "d8572ac16049ac3bf2819ad0a7615b402300db42",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/localization-intelligence/publisher/policy.ts",
+      "sha": "81d2c67ad16e6e4f408a7882c03d430db0b8aa83",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/localization-intelligence/publisher/repository.ts",
+      "sha": "3e8294f37df3d0e764154519ace6cb85100dd7be",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx",
+      "sha": "b8a83a5e0acc409698f2eb00b51c1f13f238b3a5",
+      "pr": 31
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(protected)/admin/jobkix/strategic-supply/[[...section]]/page.tsx",
+      "sha": "cc7c6d3ce2fd5155e43727c0e89ffd118f3422ee",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/publisher-sitemap.xml/route.ts",
+      "sha": "12ee0f3b5baeb8a9cdd8f0e5f3c19cfc26ad50fe",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/publisher-sitemaps/[part]/route.ts",
+      "sha": "37926c070f088610d110c5666cf44e91ce346a24",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/app/api/jobkix/supply/robot/browser/[id]/route.ts",
+      "sha": "3e0e529b94d6c7d36645507226350aaaeb3bcf5a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/app/api/jobkix/supply/robot/evidence/[id]/route.ts",
+      "sha": "c04cbb90a2b84acd344c9db0c225b5a04eea6b7a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/app/api/jobkix/supply/robot/route.ts",
+      "sha": "28f24c6d51f89773f3d0383355741edb12102551",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/app/api/jobkix/supply/robot/worker/route.ts",
+      "sha": "48e1870b80735ae7b4dc181f4faf0d42b7eeaa98",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/app/robots.ts",
+      "sha": "a1f6fe66661d40d155cf8d710a6305a32b823678",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/.env.example",
+      "sha": "07efff4fcbfeacddc619278d2d39a695d2606798",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/compose.yml",
+      "sha": "2ede381b5739a6f5789f88b0ca96a18f00c1e688",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/JOBKIX_SUPPLY_ROBOT_R1_INSTALL.sql",
+      "sha": "2985f19242b46b9c23d1dee8e4f49a314a3c6160",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/README.md",
+      "sha": "99b2227c54d13951522c32a717f58887f5bd7faa",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/JOBKIX_ROBOT_RECIPE_R1_DICTIONARY.json",
+      "sha": "6468f1aafd3ac21ca7d11b1c908b5c4a48df1958",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/JOBKIX_ROBOT_RECIPE_R1_EXAMPLE.csv",
+      "sha": "42fa9c6a8dbeb1ef3e68e0d377fbae317c8dc2ed",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/JOBKIX_ROBOT_RECIPE_R1_INSTRUCTIONS.md",
+      "sha": "58c21c82758fcfe0e21a83b65fa549c3e7865e6b",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/JOBKIX_ROBOT_RECIPE_R1_TEMPLATE.csv",
+      "sha": "1f9c45d05a4a98d49f42a8d03bbca476571ced62",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/SHA256.json",
+      "sha": "66a5bf158f1ded427f970272bd8e51115856f2b5",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/docs/ANGELCARE_PAYLOAD_INTEGRITY_360_R1.md",
+      "sha": "ae00c0b63fb6fc33f486a9f3b04ea0c4804d8ddc",
+      "pr": 31
+    },
+    {
+      "path": "apps/marketplace-web/docs/ANGELCARE_PUBLISHER_DISCOVERY_MODERN_R2.md",
+      "sha": "83d7169f221b4752d21265b90b40fd1fce330717",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/docs/jobkix/robot/BUILD_CONTRACT_R1.md",
+      "sha": "0d1bcf12936195ea947a4c8ad23cfaf7f372d55e",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/docs/jobkix/supply-robot-r1/IMPLEMENTATION_STATUS.md",
+      "sha": "85a1c782d7a589ae1449b06120e3580ece004ae7",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs",
+      "sha": "648add5401ab02822e0757d93ab8ae648084cf04",
+      "pr": 31
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-sql.cjs",
+      "sha": "1a6ecf29cad301683e1951d320edbabae6d53573",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/.gitignore",
+      "sha": "be9830e22bff1a9ebc26ab02865fdf98879cbcf3",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/build-installer.cjs",
+      "sha": "e4c145c6dab45064e442a0c3a61c02e862cefdd5",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/build-templates.cjs",
+      "sha": "1329bc730b0ca15b5754d0f4a354b59bdc99a17e",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview-entry.tsx",
+      "sha": "c2b5d173a6e91a90841d95c8cca440f559d0a900",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview.cjs",
+      "sha": "4975b8a137f90eb6f41b368b542ba3c61b3e9832",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/sql-cases.cjs",
+      "sha": "5bd6ad0bfe9f8693e1c0b009b4af8850325475e5",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-browser.cjs",
+      "sha": "3a72c0f46ceb8cf2b6749b91905cbbc7113b452d",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-sql.cjs",
+      "sha": "2ed304e1115fd7bdcae1c299a72e155ec47b64f5",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify.cjs",
+      "sha": "0bf436746b8b9c6593ae417ab55828b8b9706f59",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/scripts/publisher-discovery-modern-r2.test.mjs",
+      "sha": "b575b94dea40aa66cb075ef58dcdd32ca3b49bc9",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/scripts/publisher-discovery-r1.test.mjs",
+      "sha": "aa3a90bd2b7e501b4b1d95b0804ad7d5951c38ef",
+      "pr": 34
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.jobkix-robot.json",
+      "sha": "1e8ed6a1a17eb3472db9ce3c2cd8abfdf1b8efca",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/.gitignore",
+      "sha": "2654e4c8299ba70dc772314839ab7765134a096a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/constraints.txt",
+      "sha": "a40fd9914f8f448bbe5c42b24139b511657d86dd",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/Dockerfile",
+      "sha": "c2c22cfb02e0a47f71c2e87b4f558fdb67d1c871",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/Dockerfile.dockerignore",
+      "sha": "ac5ed04290822351cbccb582234f248f995e8406",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/requirements-test.txt",
+      "sha": "bdf88e04b1292910246d43c878bcb09ed79358cb",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/requirements.txt",
+      "sha": "28e31acd3702b6981f135819bf296b6a90570e51",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/__init__.py",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/browser.py",
+      "sha": "450be89f0ad4520acb40e8d60ddbbca516cec340",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/contracts.py",
+      "sha": "9b6f2ac6fd0e0c1a76247c5cb3bb93c040581bd7",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/evidence.py",
+      "sha": "daa22a8d7880dc24708c4fa532e9ab4b1cd19c67",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/executor.py",
+      "sha": "77f51ba9a9d9de78b6fb08c3562824941656345a",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/http_session.py",
+      "sha": "93796526cfff74496fcd99fd325a5d321a1f30ce",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/security.py",
+      "sha": "a351f3d72c48cb77a95e1a09d58cbf2433f2a813",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/service.py",
+      "sha": "0a70a55363f9aa546abc0814908d4d54b1ad46e7",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/smoke.py",
+      "sha": "335df3b626e8d97fa49a1c4eed9930a606b1054c",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_engine.py",
+      "sha": "bd3943145ad6ac96de675efec90524567e01c9d9",
+      "pr": 32
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_service.py",
+      "sha": "b7cc2fbea356682630017685469c725fce4cc2e0",
+      "pr": 32
+    }
+  ]
+}

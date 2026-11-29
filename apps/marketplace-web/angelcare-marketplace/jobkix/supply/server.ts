@@ -28,6 +28,7 @@ async function publicationAuthority(db:Awaited<ReturnType<typeof createServiceCl
  * Never creates a native employer account, never fabricates applications, and never
  * exposes unlicensed descriptions. A low-quality listing remains in review. */
 async function publishEligible(sourceId:string, actor:string, missionId?:string, limit=100, automatic=false){
+ if(automatic)return {published:0,reason:'HUMAN_APPROVAL_REQUIRED'};
  const db=await createServiceClient();
  const src=await db.from('jobkix_supply_sources').select('id,enabled,approved,archived_at,publication_mode,config').eq('id',sourceId).maybeSingle();
  await mandatory(src);

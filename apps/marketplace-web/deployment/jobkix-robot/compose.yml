@@ -1,0 +1,35 @@
+# Add this single application to the Dell Coolify host's existing private network.
+# No host port or public domain is required for the worker.
+services:
+  jobkix-supply-robot:
+    image: ${JOBKIX_ROBOT_IMAGE:?Use the verified immutable worker digest}
+    restart: unless-stopped
+    init: true
+    environment:
+      JOBKIX_MARKETPLACE_ORIGIN: ${JOBKIX_MARKETPLACE_ORIGIN:?Required Marketplace origin}
+      JOBKIX_SUPPLY_WORKER_KEY: ${JOBKIX_SUPPLY_WORKER_KEY:?Same private worker key as Marketplace}
+      JOBKIX_ROBOT_PROFILE_KEY: ${JOBKIX_ROBOT_PROFILE_KEY:?Base64 encoded random 32 bytes}
+      JOBKIX_ROBOT_ID: dell-jobkix-robot-01
+    expose:
+      - "8765"
+    volumes:
+      - robot-data:/data
+    tmpfs:
+      - /tmp:rw,nosuid,size=1073741824,uid=10001,gid=10001,mode=1777
+    shm_size: 1gb
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 45s
+    networks:
+      coolify:
+        aliases:
+          - jobkix-supply-robot
+volumes:
+  robot-data:
+networks:
+  coolify:
+    external: true
+    name: ${COOLIFY_NETWORK:-coolify}

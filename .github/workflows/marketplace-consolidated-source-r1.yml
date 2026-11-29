@@ -1,0 +1,26 @@
+name: Marketplace Consolidated R1 — Exact Source Authority
+on:
+  push:
+    branches: [integration/marketplace-consolidated-r1-20261129]
+  pull_request:
+    branches: [upgrade/next-angelcare-upgrade]
+    paths:
+      - 'apps/marketplace-web/**'
+      - '.github/workflows/marketplace-consolidated-source-r1.yml'
+permissions:
+  contents: read
+jobs:
+  source-authority:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 30
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Exact 83-file provenance, source boundaries and release flags
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-consolidated-r1.cjs
+      - name: Homepage projected runtime parity
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
