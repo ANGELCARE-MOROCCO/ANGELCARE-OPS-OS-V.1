@@ -28,7 +28,7 @@ jobs:
             .github/workflows
             apps/marketplace-web/angelcare-marketplace/homepage-flagship
             apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/immersive
-            apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx
+            apps/marketplace-web/angelcare-marketplace/studio-universal
             apps/marketplace-web/scripts/angelcare-marketplace
             apps/marketplace-web/docs
       - uses: actions/setup-node@v4
