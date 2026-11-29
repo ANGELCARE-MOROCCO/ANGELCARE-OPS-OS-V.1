@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
   // This includes the 2026 Next.js HTML-limited crawler defaults plus Googlebot;
   // unlike /.*/, it does not delay the initial response for human browsers.
   // Review this list when upgrading Next.js: htmlLimitedBots overrides defaults.
-  htmlLimitedBots: /Googlebot|[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quoralinkpreview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
+  htmlLimitedBots: /Googlebot|[\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quoralinkpreview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight/i,
   async redirects() {
     return [
       { source: '/', destination: '/angelcare-marketplace/fr', permanent: true },
