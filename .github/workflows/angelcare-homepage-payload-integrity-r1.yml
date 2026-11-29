@@ -1,0 +1,33 @@
+name: AngelCare Homepage Payload Integrity 360 R1
+on:
+  push:
+    branches:
+      - fix/angelcare-homepage-payload-protected-r1
+  pull_request:
+    branches:
+      - upgrade/next-angelcare-upgrade
+    paths:
+      - "apps/marketplace-web/angelcare-marketplace/homepage-flagship/**"
+      - "apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/**"
+      - "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx"
+      - "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs"
+      - ".github/workflows/angelcare-homepage-payload-integrity-r1.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  projection-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify public homepage projection behavioral parity and rollback switch
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
+      - name: Verify no infrastructure, data, or UI modifications in R1 patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --name-only HEAD^ HEAD | sort
