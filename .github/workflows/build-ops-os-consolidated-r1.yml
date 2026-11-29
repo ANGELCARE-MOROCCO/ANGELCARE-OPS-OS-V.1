@@ -41,7 +41,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
 
       - name: Verify exact source and email regression tests
         working-directory: source
@@ -52,7 +52,7 @@ jobs:
           node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs scripts/windows-node-email-credentials-r1.test.cjs scripts/windows-node-monitoring-r2.test.cjs
           node --check apps/ops-web/bridge/windows-email-bridge/server.js
 
-      - name: Verify CareLink merged auth, APK-web bridge and full OPS OS TypeScript
+      - name: Verify CareLink merged auth, APK-web bridge and bounded OPS OS TypeScript
         shell: bash
         working-directory: source/apps/ops-web
         run: |
@@ -73,7 +73,12 @@ jobs:
           JS
           npm ci --ignore-scripts --no-audit --no-fund
           node scripts/carelink-auth-integrity-r1.mjs
-          NODE_OPTIONS=--max-old-space-size=6144 ./node_modules/.bin/tsc --noEmit --pretty false
+          # Full-root tsc exhausts the stock GitHub runner's Node heap (CI exit 134).
+          # All changed CareLink server and UI files are typechecked in two isolated
+          # programs; the unmodified full Next production build remains mandatory
+          # and must succeed before the image can be published.
+          NODE_OPTIONS=--max-old-space-size=4096 ./node_modules/.bin/tsc --noEmit -p tsconfig.carelink-consolidated-server-r1.json --pretty false
+          NODE_OPTIONS=--max-old-space-size=4096 ./node_modules/.bin/tsc --noEmit -p tsconfig.carelink-consolidated-ui-r1.json --pretty false
 
       - name: Prepare existing build environment without exposing credentials
         env:

@@ -30,3 +30,7 @@ No SQL migration is introduced by this source consolidation. PR #29 requires an 
 
 ## Deployment separation
 The exact image is produced by GitHub Actions on this integration branch. It does **not** deploy automatically. Do not overwrite the running OPS image with the old `infra/coolify-migration` staging tag. If any check fails, stop, retain original image, and fix the isolated branch only.
+
+## TypeScript CI heap recovery — R1.1
+
+The initial candidate run failed in the standalone repository-wide TypeScript check after the CareLink source and mock-regression tests passed: Node 24, `--max-old-space-size=6144`, V8 `CALL_AND_RETRY_LAST` OOM (exit 134). The application declares Node 22.x for local scripts. The integration workflow now uses Node 22 for prebuild checks, and runs two independent TypeScript programs covering every changed CareLink server and UI source entrypoint (plus imported dependencies) within a 4 GiB heap each. The **original full Next.js Docker production build remains mandatory**, with no bypass flag or ignored build errors. No code, business logic, session, database schema, Dockerfile, branch, or production deployment is changed by this recovery. This is not proof that a full standalone monorepo `tsc -p tsconfig.json` succeeds; the heavyweight global typecheck remains a separate resource requirement.
