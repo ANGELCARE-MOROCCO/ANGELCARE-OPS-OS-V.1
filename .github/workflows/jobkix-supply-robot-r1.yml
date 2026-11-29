@@ -42,11 +42,14 @@ jobs:
           set -euo pipefail
           export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/build-installer.cjs --check
+          node apps/marketplace-web/scripts/jobkix-supply-robot-r1/build-templates.cjs --check
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify.cjs
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-sql.cjs
           node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify.cjs
           node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-sql.cjs
           node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix/strategic-supply-r4.test.mjs
+          export JOBKIX_TEST_TOOLS="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2"
+          node --test apps/marketplace-web/scripts/jobkix/domain.test.cjs apps/marketplace-web/scripts/jobkix/auth-workflow.test.cjs apps/marketplace-web/scripts/jobkix/files.test.cjs apps/marketplace-web/scripts/jobkix/panel-selection.test.cjs apps/marketplace-web/scripts/jobkix/private-export.test.cjs
       - name: Verify native browser workflows, mobile and Arabic
         run: |
           set -euo pipefail

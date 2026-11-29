@@ -27,3 +27,5 @@ For operational rollback, pause the pool, stop the worker and retain its volume,
 **CSV:** download the installed template, worked example, dictionary and author instructions. One file describes one entire recipe. Inspect all errors and the target revision difference before committing a disabled draft. Imports never start a browser or publish an offer.
 
 Challenges, login walls, ambiguous selectors and unknown dictionary values remain visible interventions. Use takeover to inspect and correct the source-specific recipe. This system does not promise universal site access or fabricate missing facts.
+
+The generated `recipe-contract/` folder contains the exact downloadable CSV template, worked example, JSON dictionary and author instructions. `SHA256.json` records their hashes. CI compares each file to the installed schema before building the worker.

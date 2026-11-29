@@ -8,6 +8,9 @@ fs.mkdirSync(out, { recursive: true });
 esbuild.buildSync({
   entryPoints: [path.join(__dirname, "preview-entry.tsx")],
   bundle: true,
+  nodePaths: (process.env.NODE_PATH || process.env.JOBKIX_QA_NODE_MODULES || "")
+    .split(path.delimiter)
+    .filter(Boolean),
   outdir: out,
   jsx: "automatic",
   alias: {
