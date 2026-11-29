@@ -168,3 +168,22 @@ def test_mission_validation_failure_releases_claim(monkeypatch):
     assert mission["id"] not in service.RUNS
     assert results[-1][0] == "finish"
     assert results[-1][1]["state"] == "blocked"
+
+
+def test_checkpoint_size_is_independent_of_collected_record_count():
+    class Page:
+        url = "https://jobs.fixture.test/jobs"
+
+    class Session:
+        page = Page()
+        manual = False
+
+    executor = Executor(Session(), recipe(), {}, DEFAULTS, {"records": 1_000_000})
+    for index in range(10000):
+        executor.remember_page("https://jobs.fixture.test/jobs?page=" + str(index))
+    checkpoint = executor.snapshot()
+    assert checkpoint["records"] == 1_000_000
+    assert checkpoint["pageCount"] == 10000
+    assert len(checkpoint["pageCache"]) <= 128
+    assert len(json.dumps(checkpoint).encode()) < 16000
+    assert "identities" not in checkpoint

@@ -525,6 +525,28 @@ export async function robotCommand(body: Data) {
       verification: undefined,
     };
   }
+  if (["mission.resume", "mission.retry"].includes(action)) {
+    const db = await createServiceClient(),
+      m = (
+        await need(
+          await db
+            .from("jobkix_supply_missions")
+            .select("*")
+            .eq("id", uuid(body.id))
+            .single(),
+        )
+      ).data;
+    await plan({
+      recipeId: m.robot_recipe_id,
+      revision: m.robot_recipe_version,
+      sourceId: m.source_id,
+      profileId: m.robot_profile_id,
+      variables: m.robot_variables,
+      controls: m.robot_controls,
+      priority: m.robot_priority,
+      test: record(m.config_snapshot).test === true,
+    });
+  }
   if (action === "mission.configure")
     payload = {
       id: uuid(body.id),
@@ -923,21 +945,40 @@ async function openSession(user: string, body: Data) {
       throw new RobotError("IDEMPOTENCY_CONFLICT");
     if (prior.state === "active")
       return { id, state: "active", replayed: true };
-    throw new RobotError("SESSION_UNAVAILABLE");
+    if (prior.state === "closed") throw new RobotError("SESSION_UNAVAILABLE");
+    if (record(prior.config).sourceVersion !== s.version)
+      throw new RobotError("SOURCE_REVERIFICATION_REQUIRED");
   }
-  await need(
-    await db.from("jobkix_robot_sessions").insert({
-      id,
-      actor: user,
-      source_id: s.id,
-      profile_id: body.profileId || null,
-      recipe_id: body.recipeId || null,
-      config: { url, controls: effective, sourceVersion: s.version },
-      expires_at: new Date(
-        Date.now() + Number(effective.sessionIdleMinutes) * 60000,
-      ).toISOString(),
-    }),
-  );
+  const executionControls = prior
+    ? settings(record(prior.config).controls)
+    : effective;
+  if (prior)
+    await need(
+      await db
+        .from("jobkix_robot_sessions")
+        .update({
+          state: "opening",
+          error_code: null,
+          expires_at: new Date(
+            Date.now() + Number(executionControls.sessionIdleMinutes) * 60000,
+          ).toISOString(),
+        })
+        .eq("id", id),
+    );
+  else
+    await need(
+      await db.from("jobkix_robot_sessions").insert({
+        id,
+        actor: user,
+        source_id: s.id,
+        profile_id: body.profileId || null,
+        recipe_id: body.recipeId || null,
+        config: { url, controls: effective, sourceVersion: s.version },
+        expires_at: new Date(
+          Date.now() + Number(effective.sessionIdleMinutes) * 60000,
+        ).toISOString(),
+      }),
+    );
   try {
     const r = await privateWorker("/v1/sessions", "POST", {
       id,
@@ -947,7 +988,7 @@ async function openSession(user: string, body: Data) {
       profileId: body.profileId || null,
       allowedDomains: allowed,
       authenticationPostRoutes: record(s.config).authenticationPostRoutes || [],
-      controls: effective,
+      controls: executionControls,
     });
     const result = await r.json();
     await need(
@@ -985,16 +1026,17 @@ async function closeSession(user: string, id: string) {
   if (prior.state === "closed") return { id, state: "closed" };
   try {
     await privateWorker("/v1/sessions/" + id, "DELETE", { actor: user });
-  } finally {
-    const db = await createServiceClient();
-    await need(
-      await db
-        .from("jobkix_robot_sessions")
-        .update({ state: "closed", updated_at: new Date().toISOString() })
-        .eq("id", id)
-        .eq("actor", user),
-    );
+  } catch (error) {
+    if (!(error instanceof RobotError) || error.code !== "SESSION_UNAVAILABLE")
+      throw error;
   }
+  await need(
+    await db
+      .from("jobkix_robot_sessions")
+      .update({ state: "closed", updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .eq("actor", user),
+  );
   return { id, state: "closed" };
 }
 export async function browserControl(id: string, body: Data) {
@@ -1156,12 +1198,48 @@ export async function robotWorker(key: string, body: Data) {
           }),
         );
       } catch (e) {
-        outcomes.push({
-          id: s.id,
-          error: e instanceof RobotError ? e.code : "SCHEDULE_FAILED",
+        const code = e instanceof RobotError ? e.code : "SCHEDULE_FAILED";
+        await rpc("jobkix_robot_schedule_failure", {
+          p_id: s.id,
+          p_due: s.next_due_at,
+          p_code: code,
         });
+        outcomes.push({ id: s.id, error: code });
       }
     return { outcomes };
+  }
+  if (action === "reconcile") {
+    if (!Array.isArray(body.sessionIds)) throw new RobotError("INVALID_INPUT");
+    const present = new Set(body.sessionIds.map(uuid));
+    const rows =
+      (
+        await need(
+          await db
+            .from("jobkix_robot_sessions")
+            .select("id")
+            .is("mission_id", null)
+            .in("state", ["opening", "active", "paused"])
+            .lt("created_at", new Date(Date.now() - 60000).toISOString())
+            .order("created_at")
+            .limit(500),
+        )
+      ).data || [];
+    const absent = rows.filter((r) => !present.has(r.id));
+    for (let start = 0; start < absent.length; start += 50)
+      await need(
+        await db
+          .from("jobkix_robot_sessions")
+          .update({
+            state: "closed",
+            error_code: "WORKER_SESSION_LOST",
+            updated_at: new Date().toISOString(),
+          })
+          .in(
+            "id",
+            absent.slice(start, start + 50).map((r) => r.id),
+          ),
+      );
+    return { closed: absent.length };
   }
   if (action === "claim") {
     const result = await rpc("jobkix_robot_claim", { p_worker: worker }),

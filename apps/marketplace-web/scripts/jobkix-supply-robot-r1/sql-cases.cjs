@@ -202,6 +202,39 @@ module.exports = async ({ db, test, actor, src, recipe, command, scalar }) => {
       count,
     );
   });
+  await test("schedule failures stop at the configured recovery policy with an audit receipt", async () => {
+    const due = "2000-01-01T00:00:00Z";
+    const schedule = await command("schedule.save", {
+      sourceId: src,
+      recipeId: recipe.id,
+      revision: 1,
+      name: "Recovery fixture",
+      enabled: true,
+      spec: { retryLimit: 0 },
+      variables: {},
+      controls: {},
+      priority: 50,
+      nextDueAt: due,
+    });
+    const result = await scalar(
+      "select jobkix_robot_schedule_failure($1,$2,$3)",
+      [schedule.id, due, "SOURCE_UNAUTHORIZED"],
+    );
+    assert.equal(result.blocked, true);
+    assert.equal(
+      await scalar("select enabled from jobkix_robot_schedules where id=$1", [
+        schedule.id,
+      ]),
+      false,
+    );
+    assert.equal(
+      await scalar(
+        "select failure_streak from jobkix_robot_schedules where id=$1",
+        [schedule.id],
+      ),
+      1,
+    );
+  });
   await test("source-version change requires fresh verification before launching", async () => {
     await db.query(
       "update jobkix_supply_sources set version=version+1 where id=$1",
@@ -215,6 +248,54 @@ module.exports = async ({ db, test, actor, src, recipe, command, scalar }) => {
         controls: {},
       }),
       /VERIFICATION_REQUIRED/,
+    );
+  });
+  await test("zero accepted records cannot create a verification receipt", async () => {
+    const definition = {
+        schema: "jobkix.robot.recipe/1",
+        key: "empty.fixture",
+        rows: [
+          {
+            id: "recipe",
+            type: "recipe",
+            parent: null,
+            position: 0,
+            data: { name: "Empty verification" },
+          },
+        ],
+      },
+      r = await command("recipe.save", {
+        name: "Empty verification",
+        definition,
+        hash: "3".repeat(64),
+      }),
+      m = await command("mission.launch", {
+        sourceId: src,
+        recipeId: r.id,
+        revision: 1,
+        test: true,
+        controls: {},
+      }),
+      claim = (
+        await db.query("select * from jobkix_robot_claim($1)", ["zero-verify"])
+      ).rows[0];
+    assert.equal(claim.id, m.id);
+    await scalar("select jobkix_robot_worker('finish',$1,'zero-verify')", [
+      {
+        missionId: m.id,
+        fence: claim.robot_fence,
+        state: "completed",
+        assertionsPassed: true,
+        checkpoint: {},
+        progress: { records: 1 },
+      },
+    ]);
+    assert.equal(
+      await scalar(
+        "select verified_at from jobkix_robot_recipe_versions where recipe_id=$1",
+        [r.id],
+      ),
+      null,
     );
   });
   await test("source revocation blocks active result writes", async () => {

@@ -1733,6 +1733,9 @@ export function RobotWorkspace({
                                   {text(record(r.spec).timezone)}
                                 </strong>
                                 <small>
+                                  {text(r.last_status)
+                                    ? text(r.last_status) + " · "
+                                    : ""}
                                   {text(r.next_due_at) ||
                                     copy(
                                       locale,

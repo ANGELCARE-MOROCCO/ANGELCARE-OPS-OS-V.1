@@ -106,8 +106,13 @@ async def _execute_mission(mission):
         return await callback(action, {**base, **body})
 
     async def emit(items):
-        token = uuid.uuid5(uuid.UUID(id), json.dumps(items, sort_keys=True))
-        await owned("batch", {"items": items, "key": str(token)})
+        token = uuid.uuid5(
+            uuid.UUID(id), str(fence) + ":" + json.dumps(items, sort_keys=True)
+        )
+        result = await owned("batch", {"items": items, "key": str(token)})
+        if result.get("accepted", 0) + result.get("duplicates", 0) < len(items):
+            raise RobotFailure("NORMALIZATION_REJECTED", "intervention_required")
+        return result
 
     async def save(checkpoint, progress):
         await owned("checkpoint", {"checkpoint": checkpoint, "progress": progress})
@@ -150,7 +155,10 @@ async def _execute_mission(mission):
             recipe,
             bound,
             controls,
-            mission.get("robot_checkpoint"),
+            {
+                **(mission.get("robot_checkpoint") or {}),
+                "records": mission.get("accepted", 0),
+            },
             mission.get("dictionaries"),
             emit,
             save,
@@ -253,8 +261,20 @@ async def execute_mission(mission):
 
 
 async def supervise():
+    last_persist = 0.0
     while not SHUTDOWN.is_set():
         try:
+            if time.monotonic() - last_persist > 30:
+                await callback(
+                    "reconcile", {"sessionIds": list(set(SESSIONS) | OPENING)}
+                )
+                for session in list(SESSIONS.values()):
+                    if (
+                        hasattr(session, "persist_profile")
+                        and session.state == "active"
+                    ):
+                        await session.persist_profile()
+                last_persist = time.monotonic()
             await callback("tick")
             mission = await callback("claim")
             if mission and mission["id"] not in RUNS:

@@ -519,6 +519,24 @@ export function MissionPlanner({
               <Field
                 label={copy(
                   locale,
+                  "Schedule recovery attempts",
+                  "Tentatives de reprise de planification",
+                  "محاولات استعادة الجدول",
+                )}
+              >
+                <input
+                  type="number"
+                  min={0}
+                  max={12}
+                  value={Number(spec.retryLimit ?? 2)}
+                  onChange={(e) =>
+                    setSpecValue("retryLimit", Number(e.target.value))
+                  }
+                />
+              </Field>
+              <Field
+                label={copy(
+                  locale,
                   "Missed occurrence",
                   "Exécution manquée",
                   "عند تفويت موعد",

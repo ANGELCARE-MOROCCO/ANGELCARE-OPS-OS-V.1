@@ -29,11 +29,19 @@ class Executor:
         self.emit, self.save, self.evidence = emit, save, evidence
         self.meta, self.by_id = metadata(recipe), {r["id"]: r for r in recipe["rows"]}
         self.record, self.root = {}, None
-        self.samples, self.identities = [], set(self.checkpoint.get("identities", []))
-        self.pages = set(self.checkpoint.get("pages", []))
+        # The database seen ledger is authoritative; only a small acceleration cache lives here.
+        self.samples, self.identities = [], {}
+        self.record_count = int(
+            self.checkpoint.get("records", len(self.checkpoint.get("identities", [])))
+        )
+        old_pages = self.checkpoint.get("pageCache", self.checkpoint.get("pages", []))
+        self.pages = dict.fromkeys(old_pages[-128:])
+        self.page_count = int(self.checkpoint.get("pageCount", len(old_pages)))
         self.loops = self.checkpoint.setdefault("loops", {})
-        self.done_routes = set(self.checkpoint.get("doneRoutes", []))
-        self.progress = {"records": len(self.identities), "pages": len(self.pages)}
+        self.next_route = int(
+            self.checkpoint.get("nextRoute", len(self.checkpoint.get("doneRoutes", [])))
+        )
+        self.progress = {"records": self.record_count, "pages": self.page_count}
         self.start, self.prior_seconds = time.monotonic(), float(
             self.checkpoint.get("elapsedSeconds", 0)
         )
@@ -68,18 +76,32 @@ class Executor:
             return [self.resolve(x) for x in value]
         return value
 
+    def remember_page(self, url):
+        if url not in self.pages:
+            self.page_count += 1
+            self.pages[url] = None
+            if len(self.pages) > 128:
+                self.pages.pop(next(iter(self.pages)))
+
+    def snapshot(self):
+        for legacy in ("identities", "pages", "doneRoutes"):
+            self.checkpoint.pop(legacy, None)
+        self.checkpoint.update(
+            elapsedSeconds=self.prior_seconds + time.monotonic() - self.start,
+            records=self.record_count,
+            pageCount=self.page_count,
+            pageCache=list(self.pages),
+            nextRoute=self.next_route,
+        )
+        return self.checkpoint
+
     async def boundary(self, step=None):
         self.action_count += 1
         elapsed = time.monotonic() - self.start
-        self.checkpoint.update(
-            elapsedSeconds=self.prior_seconds + elapsed,
-            identities=sorted(self.identities),
-            pages=sorted(self.pages),
-            doneRoutes=sorted(self.done_routes),
-        )
+        self.snapshot()
         self.progress.update(
-            records=len(self.identities),
-            pages=len(self.pages),
+            records=self.record_count,
+            pages=self.page_count,
             elapsedSeconds=round(self.prior_seconds + elapsed),
             step=step["id"] if step else "",
             label=step["data"].get("label", "") if step else "",
@@ -102,12 +124,12 @@ class Executor:
             raise RobotFailure("TIME_BUDGET_REACHED", "partial")
         if (
             self.controls.get("maxPages") is not None
-            and len(self.pages) > self.controls["maxPages"]
+            and self.page_count > self.controls["maxPages"]
         ):
             raise RobotFailure("PAGE_BUDGET_REACHED", "partial")
         if (
             self.controls.get("maxResults") is not None
-            and len(self.identities) >= self.controls["maxResults"]
+            and self.record_count >= self.controls["maxResults"]
         ):
             raise RobotFailure("RESULT_BUDGET_REACHED", "partial")
         if elapsed >= self.controls["sliceSeconds"]:
@@ -184,20 +206,20 @@ class Executor:
             routes.extend(value if isinstance(value, list) else [value])
         for index, url in enumerate(routes):
             token = str(index) + ":" + hashlib.sha256(url.encode()).hexdigest()
-            if token in self.done_routes:
+            if index < self.next_route:
                 continue
             self.current_route = token
             self.variables["startUrl"] = url
             await self.session.navigate(url)
-            self.pages.add(url)
+            self.remember_page(url)
             await self.execute(children(self.recipe), f"route:{token}")
-            self.done_routes.add(token)
+            self.next_route = index + 1
             await self.boundary()
         return {
-            "records": len(self.identities),
-            "pages": len(self.pages),
+            "records": self.record_count,
+            "pages": self.page_count,
             "assertions": self.assertions,
-            "assertionsPassed": bool(self.identities) and self.assertions >= 0,
+            "assertionsPassed": self.record_count > 0,
             "samples": self.samples,
         }
 
@@ -276,18 +298,21 @@ class Executor:
             values = self.resolve(d["values"])
             if not isinstance(values, list):
                 raise RobotFailure("LOOP_VALUE_INVALID")
-            for index, value in enumerate(values):
+            cursor = self.loops.setdefault(path, {"index": 0})
+            for index in range(cursor["index"], len(values)):
+                value = values[index]
                 self.variables[d.get("variable", row["id"])] = value
                 await self.execute(body, path + "/" + str(index))
+                cursor["index"] = index + 1
+            self.loops.pop(path, None)
             return
         if d["mode"] == "elements":
             found = await self.session.locator(d["target"], parent_root or self.frame)
             count = await found.count()
             content = [await found.nth(i).inner_text() for i in range(count)]
             marker = hashlib.sha256(json.dumps(content).encode()).hexdigest()
-            cursor = self.loops.setdefault(
-                path + "@" + parent_page.url + "#" + marker, {"index": 0}
-            )
+            cursor_key = path + "@" + parent_page.url + "#" + marker
+            cursor = self.loops.setdefault(cursor_key, {"index": 0})
             for index in range(cursor["index"], count):
                 self.root = found.nth(index)
                 try:
@@ -299,6 +324,7 @@ class Executor:
                         await self.session.page.close()
                         self.session.page = parent_page
                     self.root = parent_root
+            self.loops.pop(cursor_key, None)
             return
         cursor = self.loops.setdefault(path, {"url": parent_page.url, "pages": 0})
         if cursor.get("url") != self.session.page.url:
@@ -307,7 +333,7 @@ class Executor:
         while True:
             await self.boundary(row)
             self.root = parent_root
-            before = len(self.identities)
+            before = self.record_count
             await self.execute(body, path + "/page:" + self.session.page.url)
             cursor.update(url=self.session.page.url, pages=cursor["pages"] + 1)
             if d.get("end") and await self.condition(d["end"]):
@@ -352,7 +378,7 @@ class Executor:
                             "PAGINATION_STALLED", "intervention_required"
                         )
                     await self.nap(0.2)
-                self.pages.add(
+                self.remember_page(
                     self.session.page.url
                     + "#"
                     + await self.result_signature(d["target"])
@@ -362,7 +388,7 @@ class Executor:
                 async with self.session.lock:
                     await self.session.page.mouse.wheel(0, 800)
                 await self.nap(max(0.3, self.controls["paceMs"] / 1000))
-                if len(self.identities) == before:
+                if self.record_count == before:
                     no_progress += 1
                 else:
                     no_progress = 0
@@ -370,6 +396,7 @@ class Executor:
                 if no_progress >= int(d.get("noProgress", 3)):
                     raise RobotFailure("SCROLL_END_UNCONFIRMED", "partial")
         self.root = parent_root
+        self.loops.pop(path, None)
 
     async def result_signature(self, target):
         found = await self.session.locator(target, self.frame)
@@ -436,7 +463,7 @@ class Executor:
             if action == "open_url":
                 await self.session.navigate(self.resolve(d["url"]))
                 self.root, self.frame = None, None
-                self.pages.add(page.url)
+                self.remember_page(page.url)
             elif action == "click":
                 if await target.count() != 1:
                     raise RobotFailure("LOCATOR_AMBIGUOUS", "intervention_required")
@@ -516,7 +543,7 @@ class Executor:
                 detail = await self.session.context.new_page()
                 self.session.page, self.root, self.frame = detail, None, None
                 await self.session.navigate(url)
-                self.pages.add(url)
+                self.remember_page(url)
             else:
                 raise RobotFailure("ACTION_UNSUPPORTED")
 
@@ -693,8 +720,11 @@ class Executor:
         self.record = collected
         if identity in self.identities:
             return
-        if self.emit:
-            await self.emit([collected])
-        self.identities.add(identity)
+        result = await self.emit([collected]) if self.emit else None
+        self.identities[identity] = None
+        if len(self.identities) > 1024:
+            self.identities.pop(next(iter(self.identities)))
+        if result is None or result.get("accepted", 0) > 0:
+            self.record_count += 1
         if len(self.samples) < 10:
             self.samples.append(collected)

@@ -353,12 +353,17 @@ class BrowserSession:
                 self.receipts.pop(next(iter(self.receipts)))
             return result
 
+    async def persist_profile(self):
+        if self.context and self.profiles and self.spec.get("profileId"):
+            async with self.lock:
+                self.profiles.save(
+                    self.spec["profileId"], await self.context.storage_state()
+                )
+
     async def close(self, save=True):
+        if save:
+            await self.persist_profile()
         self.state = "closed"
-        if self.context and self.profiles and self.spec.get("profileId") and save:
-            self.profiles.save(
-                self.spec["profileId"], await self.context.storage_state()
-            )
         try:
             if self.engine:
                 await self.engine.close()

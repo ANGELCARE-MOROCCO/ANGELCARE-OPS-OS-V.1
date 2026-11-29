@@ -11,7 +11,13 @@ import {
   Download,
 } from "lucide-react";
 import type { Locale } from "../../contracts";
-import { record, canonical, type Data } from "../../supply/robot/contracts";
+import {
+  record,
+  canonical,
+  metadata,
+  type Recipe,
+  type Data,
+} from "../../supply/robot/contracts";
 import { supplyPreview } from "../../supply/presentation";
 import { publicHttpsUrl } from "../../supply/native-gate";
 import { VacancyExperience } from "../../components/VacancyExperience";
@@ -236,12 +242,34 @@ export function MissionInspector({
           {pane === "live" ? (
             <>
               {!terminal && m.state !== "queued" ? (
-                <BrowserViewport
-                  locale={locale}
-                  initialSession={id}
-                  missionSession
-                  canEdit={canEdit}
-                />
+                metadata(m.robot_plan as Recipe).mode === "http" ? (
+                  <div className={css.callout}>
+                    <h3>
+                      {copy(
+                        locale,
+                        "HTTP collection lane",
+                        "Collecte HTTP",
+                        "مسار الجمع HTTP",
+                      )}
+                    </h3>
+                    <p>
+                      {copy(
+                        locale,
+                        "Static pages are collected without opening a browser. Progress and checkpoints remain live above.",
+                        "Les pages statiques sont collectées sans navigateur. La progression et les points de reprise restent visibles ci-dessus.",
+                        "تُجمع الصفحات الثابتة دون متصفح. يظهر التقدم ونقاط الحفظ مباشرة أعلاه.",
+                      )}
+                    </p>
+                    <bdi>{text(progress.url)}</bdi>
+                  </div>
+                ) : (
+                  <BrowserViewport
+                    locale={locale}
+                    initialSession={id}
+                    missionSession
+                    canEdit={canEdit}
+                  />
+                )
               ) : (
                 <div className={css.callout}>
                   <h3>
