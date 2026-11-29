@@ -65,6 +65,7 @@ alter table public.jobkix_supply_missions add constraint jobkix_supply_missions_
 alter table public.jobkix_supply_missions add column if not exists robot_recipe_id uuid references public.jobkix_robot_recipes(id);
 alter table public.jobkix_supply_missions add column if not exists robot_recipe_version integer;
 alter table public.jobkix_supply_missions add column if not exists robot_plan jsonb;
+alter table public.jobkix_supply_missions add column if not exists robot_recoveries integer not null default 0;
 alter table public.jobkix_supply_missions add column if not exists robot_controls jsonb not null default '{}';
 alter table public.jobkix_supply_missions add column if not exists robot_variables jsonb not null default '{}';
 alter table public.jobkix_supply_missions add column if not exists robot_checkpoint jsonb not null default '{}';
@@ -215,7 +216,7 @@ begin
   if not found or r.archived then raise exception 'RECIPE_UNAVAILABLE';end if;
   select * into rev from public.jobkix_robot_recipe_versions where recipe_id=r.id and revision=(p_body->>'revision')::integer;
   if not found then raise exception 'NOT_FOUND';end if;
-  if not coalesce((p_body->>'test')::boolean,false) and (rev.verified_at is null or r.active_revision is distinct from rev.revision) then raise exception 'VERIFICATION_REQUIRED';end if;
+  if not coalesce((p_body->>'test')::boolean,false) and (rev.verified_at is null or r.active_revision is distinct from rev.revision or rev.verification->>'sourceId' is distinct from s.id::text or (rev.verification->>'sourceVersion')::integer is distinct from s.version) then raise exception 'VERIFICATION_REQUIRED';end if;
   if exists(select 1 from jsonb_array_elements(rev.definition->'rows') x where x->>'type'='recipe' and coalesce((x->'data'->>'exampleOnly')::boolean,false)) then raise exception 'EXAMPLE_ONLY';end if;
   if p_body->>'profileId' is not null and not exists(select 1 from public.jobkix_robot_profiles where id=(p_body->>'profileId')::uuid and source_id=s.id) then raise exception 'PROFILE_SCOPE_INVALID';end if;
   rid:=gen_random_uuid();insert into public.jobkix_supply_missions(id,source_id,country,config_snapshot,source_version,created_by,robot_recipe_id,robot_recipe_version,robot_plan,robot_controls,robot_variables,robot_priority,robot_due_at,robot_profile_id)
@@ -229,7 +230,7 @@ begin
    update public.jobkix_supply_missions set robot_controls=p_body->'controls',robot_priority=coalesce((p_body->>'priority')::integer,robot_priority),robot_version=robot_version+1,updated_at=now() where id=m.id;
   else
    if p_action='mission.pause' and m.state not in('queued','running') or p_action='mission.resume' and m.state not in('paused','intervention_required','blocked','partial') or p_action='mission.retry' and m.state not in('failed','partial','blocked') or p_action='mission.cancel' and m.state in('completed','cancelled') then raise exception 'INVALID_TRANSITION';end if;
-   update public.jobkix_supply_missions set state=case when p_action='mission.pause' then case when m.state='running' then 'pausing' else 'paused' end when p_action='mission.cancel' then case when m.state='running' then 'cancelling' else 'cancelled' end else 'queued' end,robot_version=robot_version+1,robot_due_at=now(),error_message=null,updated_at=now(),ended_at=null where id=m.id;
+   update public.jobkix_supply_missions set state=case when p_action='mission.pause' then case when m.state='running' then 'pausing' else 'paused' end when p_action='mission.cancel' then case when m.state='running' then 'cancelling' else 'cancelled' end else 'queued' end,robot_version=robot_version+1,robot_due_at=now(),robot_recoveries=0,error_message=null,updated_at=now(),ended_at=null where id=m.id;
   end if;result:=jsonb_build_object('id',m.id,'version',m.robot_version+1);
  elsif p_action='controls.save' then
   select version into expected from public.jobkix_robot_control where id=1 for update;if expected<>(p_body->>'version')::integer then raise exception 'VERSION_CONFLICT';end if;
@@ -248,7 +249,7 @@ begin
   if coalesce((p_body->>'enabled')::boolean,false) and not exists(select 1 from public.jobkix_robot_recipe_versions v join public.jobkix_robot_recipes rr on rr.id=v.recipe_id join public.jobkix_supply_sources ss on ss.id=(p_body->>'sourceId')::uuid where v.recipe_id=(p_body->>'recipeId')::uuid and v.revision=(p_body->>'revision')::integer and v.verified_at is not null and rr.active_revision=v.revision and not rr.archived and ss.approved and ss.enabled and ss.archived_at is null) then raise exception 'VERIFICATION_REQUIRED';end if;
   if p_body->>'id' is null then
    insert into public.jobkix_robot_schedules(source_id,recipe_id,revision,name,enabled,spec,variables,controls,profile_id,priority,next_due_at,created_by) values((p_body->>'sourceId')::uuid,(p_body->>'recipeId')::uuid,(p_body->>'revision')::integer,p_body->>'name',(p_body->>'enabled')::boolean,p_body->'spec',p_body->'variables',p_body->'controls',nullif(p_body->>'profileId','')::uuid,coalesce((p_body->>'priority')::integer,50),(p_body->>'nextDueAt')::timestamptz,p_actor) returning id,version into rid,expected;
-  else update public.jobkix_robot_schedules set name=p_body->>'name',enabled=(p_body->>'enabled')::boolean,spec=p_body->'spec',variables=p_body->'variables',controls=p_body->'controls',priority=(p_body->>'priority')::integer,next_due_at=(p_body->>'nextDueAt')::timestamptz,version=version+1,updated_at=now() where id=(p_body->>'id')::uuid and version=(p_body->>'version')::integer returning id,version into rid,expected;if not found then raise exception 'VERSION_CONFLICT';end if;end if;result:=jsonb_build_object('id',rid,'version',expected);
+  else update public.jobkix_robot_schedules set source_id=(p_body->>'sourceId')::uuid,recipe_id=(p_body->>'recipeId')::uuid,revision=(p_body->>'revision')::integer,profile_id=nullif(p_body->>'profileId','')::uuid,name=p_body->>'name',enabled=(p_body->>'enabled')::boolean,spec=p_body->'spec',variables=p_body->'variables',controls=p_body->'controls',priority=(p_body->>'priority')::integer,next_due_at=(p_body->>'nextDueAt')::timestamptz,version=version+1,updated_at=now() where id=(p_body->>'id')::uuid and version=(p_body->>'version')::integer returning id,version into rid,expected;if not found then raise exception 'VERSION_CONFLICT';end if;end if;result:=jsonb_build_object('id',rid,'version',expected);
  elsif p_action='offer.prepare' then
   if p_body->>'proposalId' is not null then
    select version into expected from public.jobkix_robot_proposals where id=(p_body->>'proposalId')::uuid and vacancy_id=(p_body->>'id')::uuid and state='needs_review' for update;
@@ -272,19 +273,26 @@ begin
  insert into public.jobkix_robot_receipts(actor,key,action,payload_hash,result) values(p_actor::text,p_key,p_action,h,result);return result||'{"ok":true}'::jsonb;
 end $$;
 
+create or replace function public.jobkix_robot_mode(p_plan jsonb) returns text language sql immutable security invoker set search_path=pg_catalog,public as $$
+ select coalesce((select value->'data'->>'mode' from jsonb_array_elements(p_plan->'rows') where value->>'type'='recipe' limit 1),'browser');
+$$;
 create or replace function public.jobkix_robot_claim(p_worker text) returns setof public.jobkix_supply_missions language plpgsql volatile security invoker set search_path=pg_catalog,public as $$
-declare rid uuid;c jsonb;slots integer;active integer;begin
+declare rid uuid;c jsonb;begin
  if p_worker!~'^[A-Za-z0-9_-]{4,128}$' then raise exception 'INVALID_WORKER';end if;
  perform pg_advisory_xact_lock(915202637);select settings into c from public.jobkix_robot_control where id=1;if coalesce((c->>'globalPause')::boolean,true) then return;end if;
  update public.jobkix_robot_sessions set state='closed',updated_at=now() where expires_at<now() and state in('opening','active','paused');
- slots:=coalesce((c->>'browserSlots')::integer,1);select count(*) into active from public.jobkix_supply_missions where robot_recipe_id is not null and state in('running','pausing','cancelling') and lease_until>now();if active>=slots then return;end if;
+ update public.jobkix_supply_missions set state=case when state='pausing' then 'paused' when state='cancelling' then 'cancelled' else 'blocked' end,worker_id=null,lease_until=null,robot_version=robot_version+1,error_message='LEASE_RECOVERY_LIMIT',updated_at=now()
+ where robot_recipe_id is not null and lease_until<now() and (state in('pausing','cancelling') or state='running' and robot_recoveries>=coalesce((c->>'retryLimit')::integer,3));
  select m.id into rid from public.jobkix_supply_missions m join public.jobkix_supply_sources s on s.id=m.source_id
- where m.robot_recipe_id is not null and s.approved and s.enabled and s.archived_at is null and (m.state='queued' or m.state='running' and m.lease_until<now()) and m.robot_due_at<=now()
- and (select count(*) from public.jobkix_supply_missions other where other.id<>m.id and other.robot_recipe_id is not null and other.state in('running','pausing','cancelling') and other.lease_until>now() and other.source_id=m.source_id)<coalesce((c->>'perDomainSlots')::integer,1)
+ where m.robot_recipe_id is not null and s.approved and s.enabled and s.archived_at is null and s.version=m.source_version and (m.state='queued' or m.state='running' and m.lease_until<now()) and m.robot_due_at<=now()
+ and (select count(*) from public.jobkix_supply_missions other where other.id<>m.id and other.robot_recipe_id is not null and other.state in('running','pausing','cancelling') and other.lease_until>now() and public.jobkix_robot_mode(other.robot_plan)=public.jobkix_robot_mode(m.robot_plan))
+   +(case when public.jobkix_robot_mode(m.robot_plan)='browser' then (select count(*) from public.jobkix_robot_sessions bs where bs.mission_id is null and bs.state in('opening','active','paused') and bs.expires_at>now()) else 0 end)
+   <case when public.jobkix_robot_mode(m.robot_plan)='http' then coalesce((c->>'httpSlots')::integer,2) else coalesce((c->>'browserSlots')::integer,1) end
+ and (select count(*) from public.jobkix_supply_missions other join public.jobkix_supply_sources os on os.id=other.source_id where other.id<>m.id and other.robot_recipe_id is not null and other.state in('running','pausing','cancelling') and other.lease_until>now() and lower(split_part(split_part(os.endpoint,'://',2),'/',1))=lower(split_part(split_part(s.endpoint,'://',2),'/',1)))<coalesce((c->>'perDomainSlots')::integer,1)
  and not exists(select 1 from public.jobkix_robot_sessions bs where m.robot_profile_id is not null and bs.profile_id=m.robot_profile_id and bs.state in('opening','active','paused') and bs.expires_at>now())
  order by m.robot_priority+least(100,extract(epoch from(now()-m.created_at))/300) desc,m.created_at for update of m skip locked limit 1;
  if rid is null then return;end if;
- update public.jobkix_supply_missions set state='running',worker_id=p_worker,robot_fence=robot_fence+1,started_at=coalesce(started_at,now()),lease_until=now()+make_interval(secs=>coalesce((c->>'leaseSeconds')::integer,90)),attempts=attempts+1,robot_version=robot_version+1,updated_at=now() where id=rid;
+ update public.jobkix_supply_missions set robot_recoveries=robot_recoveries+case when state='running' then 1 else 0 end,state='running',worker_id=p_worker,robot_fence=robot_fence+1,started_at=coalesce(started_at,now()),lease_until=now()+make_interval(secs=>coalesce((c->>'leaseSeconds')::integer,90)),attempts=attempts+1,robot_version=robot_version+1,updated_at=now() where id=rid;
  insert into public.jobkix_robot_sessions(id,actor,source_id,profile_id,recipe_id,mission_id,expires_at)
   select id,created_by,source_id,robot_profile_id,robot_recipe_id,id,lease_until from public.jobkix_supply_missions where id=rid
   on conflict(id) do update set state='opening',expires_at=excluded.expires_at,updated_at=now();
@@ -301,7 +309,7 @@ begin
  if p_action='heartbeat' then
   update public.jobkix_supply_missions set robot_progress=coalesce(p_body->'progress',robot_progress),lease_until=now()+make_interval(secs=>coalesce((c->>'leaseSeconds')::integer,90)),updated_at=now() where id=m.id;
   update public.jobkix_robot_sessions set expires_at=now()+make_interval(secs=>coalesce((c->>'leaseSeconds')::integer,90)),updated_at=now() where id=m.id;
-  return jsonb_build_object('state',case when not s.approved or not s.enabled or s.archived_at is not null then 'blocked' when coalesce((c->>'globalPause')::boolean,true) then 'pausing' else m.state end);
+  return jsonb_build_object('state',case when not s.approved or not s.enabled or s.archived_at is not null or s.version<>m.source_version then 'blocked' when coalesce((c->>'globalPause')::boolean,true) then 'pausing' else m.state end);
  elsif p_action='checkpoint' then
   update public.jobkix_supply_missions set robot_checkpoint=p_body->'checkpoint',robot_progress=coalesce(p_body->'progress',robot_progress),updated_at=now() where id=m.id;return '{"saved":true}'::jsonb;
  elsif p_action='session.started' then update public.jobkix_robot_sessions set state='active',updated_at=now() where id=m.id;return '{"ok":true}'::jsonb;
@@ -310,7 +318,7 @@ begin
    values((v->>'id')::uuid,m.id,m.id,v->>'stepId',v->>'url',v->>'mime',(v->>'bytes')::bigint,v->>'sha256',v->>'objectKey',true,(v->>'expiresAt')::timestamptz) on conflict do nothing;return jsonb_build_object('id',v->>'id');
  elsif p_action='finish' then
   next_state:=p_body->>'state';if next_state not in('completed','partial','paused','intervention_required','blocked','cancelled','failed','queued') then raise exception 'INVALID_TRANSITION';end if;
-  if m.state='cancelling' then next_state:='cancelled';elsif m.state='pausing' then next_state:='paused';end if;if not s.approved or not s.enabled or s.archived_at is not null then next_state:='blocked';end if;
+  if m.state='cancelling' then next_state:='cancelled';elsif m.state='pausing' then next_state:='paused';end if;if not s.approved or not s.enabled or s.archived_at is not null or s.version<>m.source_version then next_state:='blocked';end if;
   update public.jobkix_supply_missions set state=next_state,robot_checkpoint=coalesce(p_body->'checkpoint',robot_checkpoint),robot_progress=coalesce(p_body->'progress',robot_progress),error_message=left(p_body->>'error',450),lease_until=null,worker_id=null,robot_version=robot_version+1,ended_at=case when next_state='queued' then null else now() end,updated_at=now() where id=m.id;
   update public.jobkix_robot_sessions set state='closed',updated_at=now() where id=m.id;
   if next_state='completed' and coalesce((m.config_snapshot->>'test')::boolean,false) and coalesce((p_body->>'assertionsPassed')::boolean,false) then
@@ -319,7 +327,7 @@ begin
   insert into public.jobkix_supply_events(actor,action,mission_id,source_id,data) values(p_worker,'robot.mission.'||next_state,m.id,m.source_id,p_body-'checkpoint');return jsonb_build_object('state',next_state);
  end if;
  if p_action<>'batch' then raise exception 'ACTION_UNSUPPORTED';end if;
- if not s.approved or not s.enabled or s.archived_at is not null or m.state<>'running' then raise exception 'SOURCE_UNAUTHORIZED';end if;
+ if not s.approved or not s.enabled or s.archived_at is not null or s.version<>m.source_version or coalesce((c->>'globalPause')::boolean,true) or m.state<>'running' then raise exception 'SOURCE_UNAUTHORIZED';end if;
  h:=encode(digest((p_body->'items')::text,'sha256'),'hex');select * into prior from public.jobkix_robot_receipts where actor=p_worker and key=(p_body->>'key')::uuid;
  if found then if prior.payload_hash<>h or prior.action<>'batch:'||m.id::text then raise exception 'IDEMPOTENCY_CONFLICT';end if;return prior.result||'{"replayed":true}'::jsonb;end if;
  if jsonb_typeof(p_body->'items')<>'array' or jsonb_array_length(p_body->'items')>40 then raise exception 'BATCH_INVALID';end if;
