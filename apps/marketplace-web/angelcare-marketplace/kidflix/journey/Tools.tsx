@@ -9,6 +9,8 @@ import { obj, rows, str, time, type Row } from "../detail/model";
 import { local } from "../detail/copy";
 import { Button, ClassroomPresentationContext, action, type PlayerProps } from "../detail/shared";
 import s from "./journey.module.css";
+import { immersivePolicy } from "../detail/workspace/immersive-policy";
+import { useImmersiveStage } from "../detail/workspace/use-immersive-stage";
 export function SessionActions({ m, locale }: { m: Row; locale: Locale }) {
   const p = usePersonal(),
     allowed = capability(m).session,
@@ -110,6 +112,11 @@ export function ResourceSurface({
     [minutes, setMinutes] = useState(10),
     [remaining, setRemaining] = useState(600),
     [deadline, setDeadline] = useState(0);
+  const classroomPolicy = immersivePolicy(props);
+  const classroomImmersive = useImmersiveStage(classroomHost, classroomTrigger, locale);
+  useEffect(() => {
+    if (!classroom && classroomImmersive.active) void classroomImmersive.close();
+  }, [classroom, classroomImmersive.active, classroomImmersive.close]);
   useEffect(() => {
     if (!deadline) return;
     const id = setInterval(() => {
@@ -260,10 +267,29 @@ export function ResourceSurface({
             <>
               <div className={s.classroomTitle}>
                 <strong>{m.title} · {j("classroom", locale)}</strong>
+                {classroomPolicy.allowLandscape && !classroomPolicy.ownsFullscreen ? (
+                  <button
+                    type="button"
+                    className={s.button}
+                    aria-pressed={classroomImmersive.landscape}
+                    onClick={() => { void classroomImmersive.toggle(true); }}
+                    data-kidflix-classroom-landscape
+                  >
+                    {tr(
+                      classroomImmersive.landscape
+                        ? ["Exit landscape", "Quitter paysage", "الخروج من العرض الأفقي"]
+                        : ["Fullscreen landscape", "Plein écran paysage", "ملء الشاشة أفقياً"],
+                      locale,
+                    )}
+                  </button>
+                ) : null}
                 <button type="button" className={s.button} onClick={() => setClassroom(false)}>
                   {tr(["Close classroom", "Quitter le mode Classe", "إغلاق وضع الفصل"], locale)}
                 </button>
               </div>
+              {classroomImmersive.notice ? (
+                <p role="status" className={s.classroomOrientationNotice}>{classroomImmersive.notice}</p>
+              ) : null}
             <div className={s.classroomControlBar}>
               <div className={s.classroomClock}>
                 <span className={s.classroomClockIcon} aria-hidden="true">◷</span>
