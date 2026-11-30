@@ -1,0 +1,64 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const directory = dirname(fileURLToPath(import.meta.url));
+const root = resolve(directory, "..");
+const read = (path) => readFileSync(resolve(root, path), "utf8");
+const workspace = read("angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx");
+const detail = read("angelcare-marketplace/kidflix/detail/Detail.tsx");
+const css = read("angelcare-marketplace/kidflix/detail/workspace/workspace.module.css");
+const related = read("angelcare-marketplace/kidflix/detail/DiscoveryRails.tsx");
+
+test("The native player remains mounted once, independent of contextual tab", () => {
+  assert.equal((workspace.match(/data-native-player-persistent/g) || []).length, 1);
+  assert.match(workspace, /data-workspace-canvas[\s\S]*?\{children\}/);
+  assert.doesNotMatch(workspace, /hidden=\{tab !== "player"\}/);
+  assert.doesNotMatch(workspace, /setTab\("player"\)/);
+  assert.match(detail, /<Player \{\.\.\.props\} \/>/);
+  assert.match(detail, /<UniversalInteractivePlayer/);
+  assert.match(detail, /<ResourceSurface props=\{props\} compact>/);
+});
+
+test("Exactly one accessible contextual bar follows the player workspace", () => {
+  assert.equal((workspace.match(/data-kidflix-horizontal-experience/g) || []).length, 1);
+  assert.equal((workspace.match(/role="tablist"/g) || []).length, 1);
+  assert.deepEqual([...workspace.matchAll(/id: "(objectives|content|advice|activities|info)"/g)].map((m) => m[1]),
+    ["objectives","content","advice","activities","info"]);
+  assert.match(workspace, /aria-controls=\{tabId \+ "-panel-" \+ v\.id\}/);
+  assert.match(workspace, /aria-selected=\{tab === v\.id\}/);
+  assert.match(workspace, /aria-labelledby=\{tabId \+ "-objectives"\}/);
+  assert.ok(workspace.indexOf("{/* KidFlix R6:") > workspace.indexOf("data-native-player-persistent"));
+  assert.ok(workspace.indexOf("{/* KidFlix R6:") > workspace.indexOf("</aside>"));
+});
+
+test("All contextual content is resource-bound, without invented media", () => {
+  assert.match(workspace, /workspaceEntries\(p\)/);
+  assert.match(workspace, /learningObjectives/);
+  assert.match(workspace, /local\(d, "caregiverGuidance", l\)/);
+  assert.match(workspace, /local\(d, "instructions", l\)/);
+  assert.match(workspace, /<CategoryDesk p=\{\{ \.\.\.p, openPlayer \}\} \/>/);
+  assert.match(workspace, /\{dossier\}/);
+  assert.equal((detail.match(/<Dossier \{\.\.\.props\} \/>/g) || []).length, 1);
+  assert.equal((workspace.match(/<img\s+src=\{e\.image\}/g) || []).length, 1);
+});
+
+test("Existing recommendation cards and download/classroom wiring are preserved", () => {
+  assert.equal((detail.match(/<DiscoveryRails m=\{m\}/g) || []).length, 1);
+  assert.match(related, /<ResourceCard/);
+  assert.match(workspace, /className=\{s\.visualMaxClassMode\}/);
+  assert.match(workspace, /data-kidflix-open-class-mode/);
+  assert.match(workspace, /publishedOutputHref\(m, o, l, !!p\.preview\)/);
+  assert.equal((workspace.match(/id="kidflix-related"/g) || []).length, 0);
+});
+
+test("Tab layout supports mobile horizontal scrolling, RTL and reduced motion", () => {
+  assert.match(css, /KIDFLIX_R6_NATIVE_HORIZONTAL_CONTEXT_BEGIN/);
+  assert.match(css, /\.detailNavigation\s*\{[\s\S]*?overflow-x:\s*auto;/);
+  assert.match(css, /@media \(max-width: 610px\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
+  assert.match(workspace, /\(l === "ar" \? -1 : 1\)/);
+  assert.match(workspace, /data-kidflix-navigation="r6"/);
+});
