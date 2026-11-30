@@ -1,5 +1,8 @@
 name: KidFlix R7 — Immersive Native Player Acceptance
 on:
+  push:
+    branches:
+      - feat/kidflix-immersive-r7-preserve-native-20261130
   pull_request:
     branches:
       - fix/kidflix-detail-horizontal-native-tabs-20261130
