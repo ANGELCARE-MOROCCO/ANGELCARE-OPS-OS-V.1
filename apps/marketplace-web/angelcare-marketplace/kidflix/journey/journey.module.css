@@ -593,13 +593,13 @@
 .classroomHostActive .classroomView video { max-height: 73dvh; }
 /* Modern browsers: release isolation and overflow of the existing workspace
  * so the stable player can be overlaid without reparenting via a portal. */
-:global([data-kidflix-navigation="r6"]):has([data-kidflix-classroom-active="true"]) {
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) {
   position: relative;
   isolation: auto;
   z-index: 2147482997;
 }
-:global([data-kidflix-navigation="r6"]):has([data-kidflix-classroom-active="true"]) :global([data-workspace-canvas]),
-:global([data-kidflix-navigation="r6"]):has([data-kidflix-classroom-active="true"]) :global([data-shape]) {
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) :global([data-workspace-canvas]),
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) :global([data-shape]) {
   isolation: auto;
   overflow: visible;
 }
