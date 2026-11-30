@@ -7,7 +7,7 @@ import { j } from "./copy";
 import { path, tr, type Locale } from "../catalogue";
 import { obj, rows, str, time, type Row } from "../detail/model";
 import { local } from "../detail/copy";
-import { Button, Modal, ClassroomPresentationContext, action, type PlayerProps } from "../detail/shared";
+import { Button, ClassroomPresentationContext, action, type PlayerProps } from "../detail/shared";
 import s from "./journey.module.css";
 export function SessionActions({ m, locale }: { m: Row; locale: Locale }) {
   const p = usePersonal(),
@@ -103,6 +103,8 @@ export function ResourceSurface({
           .filter(Boolean)
       : [],
     [classroom, setClassroom] = useState(false),
+    classroomHost = useRef<HTMLDivElement>(null),
+    classroomTrigger = useRef<HTMLButtonElement>(null),
     [toolsOpen, setToolsOpen] = useState(false),
     [ruler, setRuler] = useState(false),
     [minutes, setMinutes] = useState(10),
@@ -117,9 +119,39 @@ export function ResourceSurface({
     }, 250);
     return () => clearInterval(id);
   }, [deadline]);
+  useEffect(() => {
+    if (!classroom) return;
+    const oldOverflow = document.body.style.overflow;
+    const before = classroomTrigger.current;
+    document.body.style.overflow = "hidden";
+    classroomHost.current?.focus({ preventScroll: true });
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setClassroom(false);
+        return;
+      }
+      if (event.key !== "Tab" || !classroomHost.current) return;
+      const buttons = Array.from(classroomHost.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+      )).filter((node) => node.getClientRects().length > 0);
+      if (!buttons.length) { event.preventDefault(); classroomHost.current.focus(); return; }
+      if (event.shiftKey && (document.activeElement === buttons[0] || document.activeElement === classroomHost.current)) {
+        event.preventDefault(); buttons[buttons.length - 1].focus();
+      } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
+        event.preventDefault(); buttons[0].focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = oldOverflow;
+      document.removeEventListener("keydown", onKey);
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [classroom]);
   const view = (
     <div
-      className={`${s.readingSurface} ${ruler ? s.ruler : ""}`}
+      className={`${s.readingSurface} ${ruler ? s.ruler : ""}`} ${ruler ? s.ruler : ""}`}
       data-reading-contrast={personal.data.preferences.readingContrast}
       data-kidflix-reading
       style={
@@ -139,7 +171,10 @@ export function ResourceSurface({
         <div className={s.toolbar}>
           <SessionActions m={m} locale={locale} />
           {c.classroom ? (
-            <button className={s.button} data-kidflix-open-class-mode onClick={() => setClassroom(true)}>
+            <button className={s.button} data-kidflix-open-class-mode ref={classroomTrigger} onClick={() => {
+              window.dispatchEvent(new Event("kidflix:classroom-open"));
+              setClassroom(true);
+            }}>
               {j("classroom", locale)}
             </button>
           ) : null}
@@ -210,14 +245,25 @@ export function ResourceSurface({
           </div>
         ) : null}
       </div>
-      {classroom ? (
-        <Modal
-          title={m.title + " · " + j("classroom", locale)}
-          locale={locale}
-          onClose={() => setClassroom(false)}
-          presentation="classroom"
-        >
-          <div className={s.classroomContent}>
+      <div
+        ref={classroomHost}
+        className={`${s.classroomHost} ${classroom ? s.classroomHostActive : ""}`}
+        tabIndex={classroom ? -1 : undefined}
+        role={classroom ? "dialog" : undefined}
+        aria-modal={classroom || undefined}
+        aria-label={classroom ? m.title + " · " + j("classroom", locale) : undefined}
+        data-kidflix-classroom-active={classroom ? "true" : "false"}
+        dir={locale === "ar" ? "rtl" : "ltr"}
+      >
+        <div className={classroom ? s.classroomContent : undefined}>
+          {classroom ? (
+            <>
+              <div className={s.classroomTitle}>
+                <strong>{m.title} · {j("classroom", locale)}</strong>
+                <button type="button" className={s.button} onClick={() => setClassroom(false)}>
+                  {tr(["Close classroom", "Quitter le mode Classe", "إغلاق وضع الفصل"], locale)}
+                </button>
+              </div>
             <div className={s.classroomControlBar}>
               <div className={s.classroomClock}>
                 <span className={s.classroomClockIcon} aria-hidden="true">◷</span>
@@ -287,19 +333,19 @@ export function ResourceSurface({
                 <p>{local(d, "kidflixFacilitator", locale)}</p>
               ) : null}
             </details>
-            <div
-              className={`${s.classroomView} ${classroomPdf ? s.classroomPdfView : ""}`}
-              data-kidflix-classroom-stage={classroomPdf ? "pdf" : "interactive"}
-            >
-              <ClassroomPresentationContext.Provider value={true}>
-                {view}
-              </ClassroomPresentationContext.Provider>
-            </div>
+
+            </>
+          ) : null}
+          <div
+            className={classroom ? `${s.classroomView} ${classroomPdf ? s.classroomPdfView : ""}` : undefined}
+            data-kidflix-classroom-stage={classroom ? (classroomPdf ? "pdf" : "interactive") : "normal"}
+          >
+            <ClassroomPresentationContext.Provider value={classroom}>
+              {view}
+            </ClassroomPresentationContext.Provider>
           </div>
-        </Modal>
-      ) : (
-        view
-      )}
+        </div>
+      </div>
     </>
   );
 }
