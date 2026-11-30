@@ -44,7 +44,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ env.TARGET_SHA }}
-          fetch-depth: 30
+          # Final release attestation compares exact paired-release ancestry.
+          # A shallow 30-commit checkout omits the required base commit.
+          fetch-depth: 0
       - name: Verify final R6+R7 combined Marketplace lineage and scope
         if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-kidflix-final-r7.cjs
