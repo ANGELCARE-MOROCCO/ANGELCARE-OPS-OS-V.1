@@ -8,6 +8,7 @@ on:
       - integration/marketplace-consolidated-r1-20261129
       - integration/marketplace-final-r2-20261130
       - release/angelcare-jobkix-r2-paired-20261130
+      - feat/kidflix-immersive-r7-preserve-native-20261130
       - feat/establishments-equipment-r8-approved-showroom-20261116
       - feat/equipment-r9-immersive-commercial-22-journeys-20261116
       - feat/equipment-r10-school-universe-editorial-20261117
@@ -44,12 +45,23 @@ jobs:
         with:
           ref: ${{ env.TARGET_SHA }}
           fetch-depth: 30
+      - name: Verify final R6+R7 combined Marketplace lineage and scope
+        if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-kidflix-final-r7.cjs
       - name: Verify approved Marketplace integration file provenance
-        if: ${{ github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
       - name: Verify exact paired-release scope and preserved Marketplace sources
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-jobkix-robot-r2-scope.cjs
+      - name: Verify KidFlix R6+R7 source and original player contracts
+        if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs
+          node --test apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs
+          node --test apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
 
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
