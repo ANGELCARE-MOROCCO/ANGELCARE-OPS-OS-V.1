@@ -3405,6 +3405,11 @@
 /* KIDFLIX_R6_NATIVE_HORIZONTAL_CONTEXT_END */
 
 
+.immersiveFallback {
+  /* Explicit class for browsers that reject native Element.requestFullscreen. */
+  position: fixed;
+  inset: 0;
+}
 /* KIDFLIX_R7_IMMERSIVE_PRESENTATION_BEGIN
  * Decorate the EXISTING stage/children; no cloned video, iframe or quiz.
  * The R6 detail navigation + original DiscoveryRails remain outside the stage.
