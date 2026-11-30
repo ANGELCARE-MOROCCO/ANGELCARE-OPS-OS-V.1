@@ -1,7 +1,7 @@
 name: JobKix Supply Robot R1
 on:
   push:
-    branches: [feat/jobkix-supply-robot-r1, integration/marketplace-consolidated-r1-20261129, integration/marketplace-final-r2-20261130, fix/jobkix-robot-r2-visual-assist-20261130]
+    branches: [feat/jobkix-supply-robot-r1, integration/marketplace-consolidated-r1-20261129, integration/marketplace-final-r2-20261130, fix/jobkix-robot-r2-visual-assist-20261130, release/angelcare-jobkix-r2-paired-20261130]
     paths:
       - "apps/marketplace-web/angelcare-marketplace/jobkix/**"
       - "apps/marketplace-web/app/api/jobkix/supply/robot/**"
@@ -31,10 +31,10 @@ jobs:
         with:
           fetch-depth: 30
       - name: Verify exact consolidated source provenance
-        if: ${{ !startsWith(github.head_ref || github.ref_name, 'fix/jobkix-robot-') }}
+        if: ${{ !startsWith(github.head_ref || github.ref_name, 'fix/jobkix-robot-') && (github.head_ref || github.ref_name) != 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
       - name: Verify isolated JobKix robot release scope
-        if: ${{ startsWith(github.head_ref || github.ref_name, 'fix/jobkix-robot-') }}
+        if: ${{ startsWith(github.head_ref || github.ref_name, 'fix/jobkix-robot-') || (github.head_ref || github.ref_name) == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-jobkix-robot-r2-scope.cjs
       - uses: actions/setup-node@v4
         with:
