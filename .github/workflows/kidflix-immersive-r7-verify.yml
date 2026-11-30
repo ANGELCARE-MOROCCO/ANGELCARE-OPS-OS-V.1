@@ -1,0 +1,38 @@
+name: KidFlix R7 — Immersive Native Player Acceptance
+on:
+  pull_request:
+    branches:
+      - fix/kidflix-detail-horizontal-native-tabs-20261130
+    paths:
+      - ".github/workflows/kidflix-immersive-r7-verify.yml"
+      - "apps/marketplace-web/angelcare-marketplace/kidflix/detail/**"
+      - "apps/marketplace-web/angelcare-marketplace/kidflix/journey/**"
+      - "apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs"
+      - "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs"
+permissions:
+  contents: read
+jobs:
+  native-immersion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/marketplace-web/package-lock.json
+      - name: R7 all-family and all-mode immutable-native contract
+        run: node --test apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs
+      - name: R6 horizontal contextual tabs and original related rails
+        run: node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs
+      - name: Native player skill and secure HTML runtime
+        run: node --test apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
+      - name: Reproducible npm install without lifecycle scripts
+        working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Full Marketplace TypeScript production verification
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: npx tsc --project tsconfig.vercel-production.json --noEmit --pretty false
