@@ -188,7 +188,7 @@ export function DetailWorkspace({
     return () => window.removeEventListener("kidflix:classroom-open", classroomOpened);
   }, [immersive.active, immersive.close]);
   function openPlayer() {
-    requestAnimationFrame(()
+    requestAnimationFrame(() =>
       document
         .getElementById("kidflix-experience-player")
         ?.scrollIntoView({ block: "nearest" }),
