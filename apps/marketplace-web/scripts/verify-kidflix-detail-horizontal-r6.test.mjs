@@ -11,6 +11,7 @@ const workspace = read("angelcare-marketplace/kidflix/detail/workspace/Workspace
 const detail = read("angelcare-marketplace/kidflix/detail/Detail.tsx");
 const css = read("angelcare-marketplace/kidflix/detail/workspace/workspace.module.css");
 const related = read("angelcare-marketplace/kidflix/detail/DiscoveryRails.tsx");
+const icons = read("angelcare-marketplace/kidflix/Icons.tsx");
 
 test("The native player remains mounted once, independent of contextual tab", () => {
   assert.equal((workspace.match(/data-native-player-persistent/g) || []).length, 1);
@@ -52,6 +53,13 @@ test("Existing recommendation cards and download/classroom wiring are preserved"
   assert.match(workspace, /data-kidflix-open-class-mode/);
   assert.match(workspace, /publishedOutputHref\(m, o, l, !!p\.preview\)/);
   assert.equal((workspace.match(/id="kidflix-related"/g) || []).length, 0);
+});
+
+test("Approved tab icons are real, not the default BookOpen fallback", () => {
+  for (const name of ["Target", "List", "Lightbulb", "Puzzle", "Info"]) {
+    assert.match(icons, new RegExp("\\b" + name + "\\b"));
+    assert.ok(workspace.includes('icon: "' + name + '"'), name);
+  }
 });
 
 test("Tab layout supports mobile horizontal scrolling, RTL and reduced motion", () => {
