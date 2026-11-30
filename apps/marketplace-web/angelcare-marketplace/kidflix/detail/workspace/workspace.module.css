@@ -3390,4 +3390,16 @@
 @media print {
   .workspace[data-kidflix-navigation="r6"] .detailNavigator { display: none !important; }
 }
+.workspace[data-kidflix-navigation="r6"] .modeRow {
+  justify-content: flex-end;
+  min-height: 31px;
+}
+.workspace[data-kidflix-navigation="r6"] .detailEmbeddedDossier {
+  border-top: 1px solid #e8ecf3;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.workspace[data-kidflix-navigation="r6"] .detailEmbeddedDossier :is(h2,h3,p) {
+  overflow-wrap: anywhere;
+}
 /* KIDFLIX_R6_NATIVE_HORIZONTAL_CONTEXT_END */
