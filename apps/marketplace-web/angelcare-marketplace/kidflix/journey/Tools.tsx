@@ -151,7 +151,7 @@ export function ResourceSurface({
   }, [classroom]);
   const view = (
     <div
-      className={`${s.readingSurface} ${ruler ? s.ruler : ""}`} ${ruler ? s.ruler : ""}`}
+      className={`${s.readingSurface} ${ruler ? s.ruler : ""}`}
       data-reading-contrast={personal.data.preferences.readingContrast}
       data-kidflix-reading
       style={
