@@ -7,6 +7,7 @@ on:
       - feat/jobkix-supply-robot-r1
       - integration/marketplace-consolidated-r1-20261129
       - integration/marketplace-final-r2-20261130
+      - release/angelcare-jobkix-r2-paired-20261130
       - feat/establishments-equipment-r8-approved-showroom-20261116
       - feat/equipment-r9-immersive-commercial-22-journeys-20261116
       - feat/equipment-r10-school-universe-editorial-20261117
@@ -44,7 +45,11 @@ jobs:
           ref: ${{ env.TARGET_SHA }}
           fetch-depth: 30
       - name: Verify approved Marketplace integration file provenance
+        if: ${{ github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
+      - name: Verify exact paired-release scope and preserved Marketplace sources
+        if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        run: node apps/marketplace-web/scripts/release/verify-jobkix-robot-r2-scope.cjs
 
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
