@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { requireCareLinkOpsActor, carelinkMobileErrorResponse } from '@/lib/carelink/mobile-auth'
+import { inspectCareLinkIdentity } from '@/lib/carelink/mobile-login-session'
+import { POST as manageMobileAccess } from '../mobile-access/route'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -151,20 +154,22 @@ async function loadCommand(supabase: any, caregiverId: number) {
     safeMany(supabase, 'carelink_agent_action_logs', caregiverId),
   ])
 
+  const identityHealth = await inspectCareLinkIdentity(supabase, access)
   const readiness = {
     profile: caregiver ? 20 : 0,
-    mobile: access?.mobile_enabled ? 20 : 0,
+    mobile: identityHealth.ready ? 20 : 0,
     roster: roster ? 15 : 0,
     payment: paymentConfig ? 15 : 0,
     training: trainingPlan ? 15 : 0,
     missions: missionHistory.length ? 15 : 0,
   }
 
-  return { caregiver, access, roster, paymentConfig, paymentValidations, trainingPlan, missionHistory, notifications, actionLogs, readiness: { ...readiness, total: Object.values(readiness).reduce((a, b) => a + b, 0) } }
+  return { caregiver, access, identityHealth, roster, paymentConfig, paymentValidations, trainingPlan, missionHistory, notifications, actionLogs, readiness: { ...readiness, total: Object.values(readiness).reduce((a, b) => a + b, 0) } }
 }
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    await requireCareLinkOpsActor()
     const params = await context.params
     const caregiverId = Number(params.id)
     if (!Number.isFinite(caregiverId) || !caregiverId) return NextResponse.json({ ok: false, error: 'Invalid caregiver id' }, { status: 400 })
@@ -173,12 +178,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const command = await loadCommand(supabase as any, caregiverId)
     return NextResponse.json({ ok: true, caregiverId, command, generatedAt: new Date().toISOString() })
   } catch (error) {
-    return NextResponse.json({ ok: false, error: error instanceof Error ? error.message : 'Unable to load caregiver command' }, { status: 500 })
+    return carelinkMobileErrorResponse(error, 'Unable to load caregiver command')
   }
 }
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
+    await requireCareLinkOpsActor()
     const params = await context.params
     const caregiverId = Number(params.id)
     if (!Number.isFinite(caregiverId) || !caregiverId) return NextResponse.json({ ok: false, error: 'Invalid caregiver id' }, { status: 400 })
@@ -207,11 +213,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
 
     if (action === 'save_access' || action === 'suspend_access' || action === 'restore_access') {
-      const accessStatus = action === 'suspend_access' ? 'temporarily_suspended' : action === 'restore_access' ? 'active' : text(body.access_status, 'active')
-      const mobileEnabled = action === 'suspend_access' ? false : action === 'restore_access' ? true : bool(body.mobile_enabled)
-      const { data, error } = await saveOneByCaregiver(supabase as any, 'carelink_agent_app_access', caregiverId, { email: text(body.email), access_status: accessStatus, access_level: text(body.access_level, 'carelink_mobile_agent'), mobile_enabled: mobileEnabled, can_view_missions: bool(body.can_view_missions), can_accept_missions: bool(body.can_accept_missions), can_submit_reports: bool(body.can_submit_reports), can_view_payments: bool(body.can_view_payments), device_policy: text(body.device_policy), security_notes: text(body.security_notes), session_limit: Number(body.session_limit || 1), geo_fence_required: bool(body.geo_fence_required), pin_reset_required: bool(body.pin_reset_required), emergency_access_allowed: bool(body.emergency_access_allowed), suspension_reason: text(body.suspension_reason), shutdown_until: body.shutdown_until || null, notes: text(body.notes || body.security_notes) })
-      if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
-      result = { access: data }
+      const mapped = action === 'suspend_access' ? 'shutdown' : action === 'restore_access' ? 'restore' : 'save'
+      return manageMobileAccess(new Request(request.url, {method:'POST', headers:request.headers, body:JSON.stringify({...body, action:mapped})}), context)
     }
 
     if (action === 'save_roster') {

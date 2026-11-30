@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "types/**/*.d.ts",
+    "lib/carelink/mobile-login-session.ts",
+    "lib/carelink/mobile-auth.ts",
+    "lib/carelink/realtime.ts",
+    "proxy.ts",
+    "app/api/carelink/login/route.ts",
+    "app/api/carelink/mobile-login/route.ts",
+    "app/api/carelink/ops/agents/[id]/command/route.ts",
+    "app/api/carelink/ops/agents/[id]/mobile-access/route.ts",
+    "app/api/carelink/ops/agents/create/route.ts"
+  ]
+}
