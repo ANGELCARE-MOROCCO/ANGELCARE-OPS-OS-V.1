@@ -19,6 +19,8 @@ const session = read("angelcare-marketplace/kidflix/journey/Tools.tsx");
 const sessionCss = read("angelcare-marketplace/kidflix/journey/journey.module.css");
 const source = read(d + "shared.tsx");
 const related = read(d + "DiscoveryRails.tsx");
+const icons = read("angelcare-marketplace/kidflix/Icons.tsx");
+const authoredActivity = read(d + "Interactive.tsx");
 
 const FAMILIES = [
   "documents", "printables", "stories", "learning", "video", "audio",
@@ -97,6 +99,15 @@ test("Class Mode cannot change PDF source URL and cause a reload", () => {
   assert.match(source, /src=\{\(publicPdf \|\| a\.url\) \+ "#toolbar=1"\}/);
   assert.doesNotMatch(source, /classroomPresentation \? "#page=1/);
   assert.match(source, /referrerPolicy|loading="eager"/);
+});
+test("R7 controls use registered real icon and preserve authored HTML sandbox", () => {
+  assert.match(icons, /RotateCw,/);
+  assert.match(w, /name="RotateCw"/);
+  assert.match(authoredActivity, /sandbox="allow-scripts"/);
+  assert.match(authoredActivity, /srcDoc=\{html\}/);
+  assert.match(universal, /key=\{src\}/);
+  assert.match(universal, /e\.data\?\.channel!==channel/);
+  assert.doesNotMatch(w, /srcDoc=/);
 });
 test("UI contract preserves R6 tabs, discovery cards, mobile, keyboard and RTL", () => {
   assert.equal((w.match(/data-kidflix-horizontal-experience/g)||[]).length,1);
