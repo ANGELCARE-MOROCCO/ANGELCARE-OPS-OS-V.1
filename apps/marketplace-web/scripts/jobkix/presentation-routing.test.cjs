@@ -9,19 +9,20 @@ const loaded=new Map();
 function load(file){if(loaded.has(file))return loaded.get(file).exports;const m=new Module(file,module);m.filename=file;m.paths=module.paths;loaded.set(file,m);m.require=name=>{
  if(name==='@/angelcare-marketplace/customer-commerce/customer-session-proxy'||name==='../customer-commerce/customer-session-proxy')return customer;
  if(name.startsWith('@/angelcare-marketplace/jobkix/'))return load(path.join(owned,name.split('/').at(-1)+'.ts'));
+ if(name==='@/angelcare-marketplace/seo-public-r6/locale')return load(path.join(app,'angelcare-marketplace/seo-public-r6/locale.ts'));
  if(name.startsWith('./'))return load(path.resolve(path.dirname(file),name+'.ts'));
  return require(name);
 };m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
 const {proxy,config}=load(path.join(app,'proxy.ts'));
-const hints={'x-jobkix-path':'/jobkix/ar','x-jobkix-locale':'ar'};
+const hints={'x-jobkix-path':'/jobkix/ar','x-jobkix-locale':'ar','x-angelcare-marketplace-locale':'ar'};
 const native={'x-forwarded-host':'original.example.test','x-vercel-ip-country':'CA','x-tenant-id':'fixture-tenant',origin:'https://original.example.test'};
 function request(route,headers={}){return new NextRequest('https://original.example.test'+route,{headers:{...native,...headers}});}
 function forwarded(response){const names=response.headers.get('x-middleware-override-headers')?.split(',')||[];return new Headers(names.map(name=>[name,response.headers.get('x-middleware-request-'+name)]));}
 test('public requests remove forged hints while preserving native country/host/context/cookies',async()=>{
  for(const route of ['/','/angelcare-marketplace/en','/angelcare-marketplace/ar','/kidflix/en','/unmatched','/unmatched.html','/api/another-world']){
-  const clean=await proxy(request(route));assert.equal(clean.status,200);assert.equal(clean.headers.get('x-middleware-next'),'1');assert.equal(clean.headers.has('x-middleware-override-headers'),false);
+  const locale=/^\/angelcare-marketplace\/(fr|en|ar)(?:\/|$)/.exec(route)?.[1]||null;const clean=await proxy(request(route));assert.equal(clean.status,200);assert.equal(clean.headers.get('x-middleware-next'),'1');if(locale){assert.equal(forwarded(clean).get('x-angelcare-marketplace-locale'),locale);}else{assert.equal(clean.headers.has('x-middleware-override-headers'),false);}
   const source=request(route,{...hints,cookie:'fixture=retained'}),response=await proxy(source),headers=forwarded(response);
-  assert.equal(response.status,200);assert.equal(response.headers.get('x-middleware-next'),'1');assert.equal(headers.has('x-jobkix-path'),false);assert.equal(headers.has('x-jobkix-locale'),false);
+  assert.equal(response.status,200);assert.equal(response.headers.get('x-middleware-next'),'1');assert.equal(headers.has('x-jobkix-path'),false);assert.equal(headers.has('x-jobkix-locale'),false);assert.equal(headers.get('x-angelcare-marketplace-locale'),locale);
   for(const [name,value] of Object.entries({...native,cookie:'fixture=retained'}))assert.equal(headers.get(name),value);
   assert.equal(source.headers.get('x-jobkix-locale'),'ar');
  }
@@ -37,7 +38,7 @@ test('existing Marketplace refresh routes receive sanitized headers and keep the
  for(const route of ['/angelcare-marketplace/en/account','/angelcare-marketplace/fr/auth/callback','/angelcare-marketplace/ar/family/home','/angelcare-marketplace/family/home']){
   const source=request(route,{...hints,cookie:'sb-fixture=retained'}),response=await proxy(source),last=calls.at(-1);
   assert.equal(last.url,source.url);assert.equal(last.headers.has('x-jobkix-path'),false);assert.equal(last.headers.has('x-jobkix-locale'),false);assert.equal(last.headers.get('cookie'),'sb-fixture=retained');assert.equal(response.cookies.get('isolated-refresh').value,'fixture');
-  const clean=request(route);await proxy(clean);assert.equal(calls.at(-1),clean);
+  const clean=request(route);await proxy(clean);if(/^\/angelcare-marketplace\/(fr|en|ar)\//.test(route)){assert.equal(calls.at(-1).url,clean.url);assert.equal(calls.at(-1).method,clean.method);assert.equal(calls.at(-1).headers.get('x-angelcare-marketplace-locale'),route.split('/')[2]);}else{assert.equal(calls.at(-1),clean)};
  }
 });
 test('existing CareLink session prechecks and all redirect destinations remain unchanged',async()=>{

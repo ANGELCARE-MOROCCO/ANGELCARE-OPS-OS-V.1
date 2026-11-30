@@ -1,0 +1,92 @@
+name: AngelCare Homepage Payload Integrity 360 R1
+on:
+  push:
+    branches:
+      - fix/angelcare-homepage-payload-protected-r1
+  pull_request:
+    branches:
+      - upgrade/next-angelcare-upgrade
+    paths:
+      - "apps/marketplace-web/angelcare-marketplace/homepage-flagship/**"
+      - "apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/**"
+      - "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx"
+      - "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs"
+      - ".github/workflows/angelcare-homepage-payload-integrity-r1.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  projection-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 16
+          filter: blob:none
+          sparse-checkout: |
+            .github/workflows
+            apps/marketplace-web/angelcare-marketplace/homepage-flagship
+            apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/immersive
+            apps/marketplace-web/angelcare-marketplace/studio-universal
+            apps/marketplace-web/scripts/angelcare-marketplace
+            apps/marketplace-web/docs
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify public homepage projection behavioral parity and rollback switch
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
+      - name: Verify exact surgical scope — five authorized files only
+        # Combined PR is independently audited by its exact-file authority workflow.
+        if: github.head_ref != 'integration/marketplace-consolidated-r1-20261129' && github.head_ref != 'integration/marketplace-final-r2-20261130'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git cat-file -e 363db9ea797f1b72b93ec5670a517071ab297fd1^{commit}
+          while IFS= read -r changed; do
+            case "$changed" in
+              ".github/workflows/angelcare-homepage-payload-integrity-r1.yml"|\
+              "apps/marketplace-web/angelcare-marketplace/homepage-flagship/public-home-payload.ts"|\
+              "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx"|\
+              "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs"|\
+              "apps/marketplace-web/docs/ANGELCARE_PAYLOAD_INTEGRITY_360_R1.md")
+                echo "ALLOWED: $changed" ;;
+              *)
+                echo "::error::UNAUTHORIZED PATCH SCOPE: $changed"
+                exit 1 ;;
+            esac
+          done < <(git diff --name-only 363db9ea797f1b72b93ec5670a517071ab297fd1 HEAD)
+
+  marketplace-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+      ANGELCARE_HOMEPAGE_PAYLOAD_LITE_R1: "disabled"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            apps/marketplace-web
+            scripts
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify canonical source route constitution
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
+      - name: Install exactly locked Marketplace dependencies (no lifecycle scripts)
+        working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Type-check production Marketplace source
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: "--max-old-space-size=8192"
+        run: ./node_modules/.bin/tsc --noEmit -p tsconfig.vercel-production.json --pretty false
+      - name: Compile production Marketplace (no push, no deploy)
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: "--max-old-space-size=8192"
+        run: npm run build

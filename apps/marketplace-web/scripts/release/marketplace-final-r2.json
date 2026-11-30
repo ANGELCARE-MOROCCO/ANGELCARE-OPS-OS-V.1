@@ -1,0 +1,150 @@
+{
+  "title": "Marketplace final R2: JobKix + payload + publisher + sitemap SEO",
+  "base": "15befbb8340c6145c8ba863a5a23272ae6c473f9",
+  "candidate": "21fea8f4eea070ce6ec4438bda5233152a595807",
+  "branch": "integration/marketplace-final-r2-20261130",
+  "approvedPRs": [
+    31,
+    32,
+    34,
+    35,
+    37
+  ],
+  "supersededPRs": [
+    30
+  ],
+  "overrides": [
+    ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+    ".github/workflows/jobkix-supply-robot-r1.yml",
+    ".github/workflows/angelcare-homepage-payload-integrity-r1.yml",
+    ".github/workflows/marketplace-consolidated-source-r1.yml",
+    ".github/workflows/sitemap-seo-r6-verify.yml"
+  ],
+  "extraFiles": [
+    "apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs",
+    "apps/marketplace-web/scripts/release/marketplace-final-r2.json",
+    "apps/marketplace-web/docs/MARKETPLACE_FINAL_R2_20261130.md"
+  ],
+  "sourceFiles": [
+    {
+      "path": ".github/workflows/angelcare-homepage-payload-integrity-r1.yml",
+      "sha": "28e11d553a974d1dbbe732d351430f53f30136e2"
+    },
+    {
+      "path": ".github/workflows/angelcare-publisher-discovery-modern-r2.yml",
+      "sha": "d20e3824cf157dddc06bc93aeed14fde486116bd"
+    },
+    {
+      "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+      "sha": "a1327ead4f57e9f940fea074dab0db098159b54a"
+    },
+    {
+      "path": ".github/workflows/jobkix-supply-robot-r1.yml",
+      "sha": "bbfcebfa96b2aca80877f5c450e6f64c08c3ba6a"
+    },
+    {
+      "path": ".github/workflows/marketplace-consolidated-source-r1.yml",
+      "sha": "5093723f4fd45c4faae963b85b130fe3cdb590a1"
+    },
+    {
+      "path": ".github/workflows/sitemap-seo-r6-verify.yml",
+      "sha": "417ef495a1d7f9c7f3013a83cea661501598bf7b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/public-home-payload.ts",
+      "sha": "373f4b07c12d1dcbf80a5741850afa53733af9b6"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/localization-intelligence/publisher/policy.ts",
+      "sha": "81d2c67ad16e6e4f408a7882c03d430db0b8aa83"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/localization-intelligence/publisher/repository.ts",
+      "sha": "3e8294f37df3d0e764154519ace6cb85100dd7be"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/public-discovery/CategoryCollection.tsx",
+      "sha": "e104ab6049541ab78a8d14ed91210ca0e51f8b57"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/seo-public-r6/locale.ts",
+      "sha": "08c207307c0575d0b12f6531f7e84631fe47610d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/studio-universal/StudioPublishedRenderer.tsx",
+      "sha": "b8a83a5e0acc409698f2eb00b51c1f13f238b3a5"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/marketplace/category/[categorySlug]/page.tsx",
+      "sha": "307c1bb58b43f5d0bce8008660da02af0f836573"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/marketplace/item/[itemSlug]/page.tsx",
+      "sha": "33df7f75b3391d8ab8384fa8dfad8a8b53983359"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/publisher-sitemap.xml/route.ts",
+      "sha": "12ee0f3b5baeb8a9cdd8f0e5f3c19cfc26ad50fe"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/publisher-sitemaps/[part]/route.ts",
+      "sha": "37926c070f088610d110c5666cf44e91ce346a24"
+    },
+    {
+      "path": "apps/marketplace-web/app/layout.tsx",
+      "sha": "1e3b569573a82e4a58292ea731044f9430899b33"
+    },
+    {
+      "path": "apps/marketplace-web/app/robots.ts",
+      "sha": "a1f6fe66661d40d155cf8d710a6305a32b823678"
+    },
+    {
+      "path": "apps/marketplace-web/docs/ANGELCARE_PAYLOAD_INTEGRITY_360_R1.md",
+      "sha": "ae00c0b63fb6fc33f486a9f3b04ea0c4804d8ddc"
+    },
+    {
+      "path": "apps/marketplace-web/docs/ANGELCARE_PUBLISHER_DISCOVERY_MODERN_R2.md",
+      "sha": "83d7169f221b4752d21265b90b40fd1fce330717"
+    },
+    {
+      "path": "apps/marketplace-web/docs/MARKETPLACE_CONSOLIDATED_R1_20261129.md",
+      "sha": "d92a0855d2e5efe5fac8727f38492e0467ec6f1f"
+    },
+    {
+      "path": "apps/marketplace-web/next.config.ts",
+      "sha": "25b48214a56fd892e667965c5819bf951c0b0590"
+    },
+    {
+      "path": "apps/marketplace-web/proxy.ts",
+      "sha": "78e4c6ec831bd0c8342c5cbcc7f08d79ed31abd8"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/sitemap-seo-r6.test.cjs",
+      "sha": "8ea5728c09a9271a07a80323303dabd066928154"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs",
+      "sha": "648add5401ab02822e0757d93ab8ae648084cf04"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix/presentation-routing.test.cjs",
+      "sha": "64b1c084c1661c7269030c0cb0cb36d63b6ee2c2"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/publisher-discovery-modern-r2.test.mjs",
+      "sha": "b575b94dea40aa66cb075ef58dcdd32ca3b49bc9"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/publisher-discovery-r1.test.mjs",
+      "sha": "aa3a90bd2b7e501b4b1d95b0804ad7d5951c38ef"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/marketplace-consolidated-source-r1.json",
+      "sha": "e93ec7e57cd5b3809e5c75c9e063925e3f54c4fc"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/verify-marketplace-consolidated-r1.cjs",
+      "sha": "65cde3b67d7e1bd40b615e0f366f18b982636323"
+    }
+  ]
+}

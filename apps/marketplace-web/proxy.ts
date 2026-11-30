@@ -2,6 +2,7 @@ import { NextResponse, NextRequest } from 'next/server'
 import { refreshCustomerSession } from '@/angelcare-marketplace/customer-commerce/customer-session-proxy'
 import { refreshJobkixSession } from '@/angelcare-marketplace/jobkix/session-proxy'
 import { withoutJobkixPresentation } from '@/angelcare-marketplace/jobkix/presentation-context'
+import { MARKETPLACE_LOCALE_HEADER, marketplaceLocaleFromPath } from '@/angelcare-marketplace/seo-public-r6/locale'
 
 function hasCookie(request: NextRequest, names: string[]) {
   return names.some((name) => Boolean(request.cookies.get(name)?.value))
@@ -83,11 +84,22 @@ function buildCareLinkMobileLoginRequiredResponse(request: NextRequest) {
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname
-  if (/^\/jobkix(?:\/|$)/.test(pathname) || /^\/api\/jobkix(?:\/|$)/.test(pathname)) return refreshJobkixSession(request)
-  const hasJobkixHints = request.headers.has('x-jobkix-path') || request.headers.has('x-jobkix-locale')
-  const forwardedHeaders = hasJobkixHints ? withoutJobkixPresentation(request.headers) : null
+  const marketplaceLocale = marketplaceLocaleFromPath(pathname)
+  const untrustedLocaleHint = request.headers.has(MARKETPLACE_LOCALE_HEADER)
+  const untrustedJobkixHints = request.headers.has('x-jobkix-path') || request.headers.has('x-jobkix-locale')
+  // Derive the locale strictly from the routed path; remove caller-supplied headers.
+  // Preserve the original request/cookies/body for routes with no SEO header work.
+  const forwardedHeaders = (marketplaceLocale || untrustedLocaleHint || untrustedJobkixHints)
+    ? withoutJobkixPresentation(request.headers)
+    : null
+  if (forwardedHeaders) {
+    forwardedHeaders.delete(MARKETPLACE_LOCALE_HEADER)
+    if (marketplaceLocale) forwardedHeaders.set(MARKETPLACE_LOCALE_HEADER, marketplaceLocale)
+  }
+  const forwardedRequest = forwardedHeaders ? new NextRequest(request, { headers: forwardedHeaders }) : request
+  if (/^\/jobkix(?:\/|$)/.test(pathname) || /^\/api\/jobkix(?:\/|$)/.test(pathname)) return refreshJobkixSession(forwardedRequest)
   const forward = () => forwardedHeaders ? NextResponse.next({ request: { headers: forwardedHeaders } }) : NextResponse.next()
-  if (/^\/angelcare-marketplace\/(fr|en|ar)\/(account|auth|family)(?:\/|$)/.test(pathname) || pathname.startsWith('/angelcare-marketplace/family/')) return refreshCustomerSession(forwardedHeaders ? new NextRequest(request, { headers: forwardedHeaders }) : request)
+  if (/^\/angelcare-marketplace\/(fr|en|ar)\/(account|auth|family)(?:\/|$)/.test(pathname) || pathname.startsWith('/angelcare-marketplace/family/')) return refreshCustomerSession(forwardedRequest)
 
   // Hint sanitation also covers public documents. Legacy session prechecks
   // retain the exact route-prefix perimeter of their original matchers.

@@ -1,0 +1,56 @@
+name: AngelCare Sitemap SEO R6 — Candidate Verification
+on:
+  push:
+    branches:
+      - fix/angelcare-sitemap-seo-r6-20261130
+      - integration/marketplace-final-r2-20261130
+  pull_request:
+    branches:
+      - integration/marketplace-consolidated-r1-20261129
+      - upgrade/next-angelcare-upgrade
+    paths:
+      - apps/marketplace-web/**
+      - .github/workflows/sitemap-seo-r6-verify.yml
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/marketplace-web/package-lock.json
+      - name: Install exact Marketplace dependencies
+        working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify Sitemap R6 locale/canonical/metadata contracts
+        working-directory: apps/marketplace-web
+        run: node --test scripts/angelcare-marketplace/sitemap-seo-r6.test.cjs
+      - name: Verify existing JobKix, commerce and CareLink proxy boundaries
+        working-directory: apps/marketplace-web
+        shell: bash
+        run: |
+          set +e
+          node --test scripts/jobkix/presentation-routing.test.cjs > "$RUNNER_TEMP/angelcare-r6-proxy-test.log" 2>&1
+          code=$?
+          cat "$RUNNER_TEMP/angelcare-r6-proxy-test.log"
+          exit "$code"
+      - name: Preserve isolated proxy test diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelcare-r6-proxy-test-log
+          path: ${{ runner.temp }}/angelcare-r6-proxy-test.log
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Verify TypeScript Marketplace release configuration
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: npx tsc -p tsconfig.vercel-production.json --noEmit --pretty false
+      - name: Verify approved Marketplace source/protected release boundaries
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source

@@ -38,6 +38,7 @@ import {shouldUseNativeAtomicFallback} from './world-visual-authority'
 import { LIVING_MARKETPLACE_WORLD_ID, isLivingMarketplaceComponent, livingMarketplaceComponentInData } from '@/angelcare-marketplace/homepage-living-marketplace/world'
 import { LivingMarketplaceHomepage } from '@/angelcare-marketplace/homepage-living-marketplace/components/LivingMarketplaceHomepage'
 import { getHomepageExperience } from '@/angelcare-marketplace/homepage-flagship/repository'
+import { projectLivingHomepageExperience } from '@/angelcare-marketplace/homepage-flagship/public-home-payload'
 import {ProductCommerceRenderer} from '../product-commerce-experience/ProductCommerceRenderer'
 import { AtomicExperienceFrame, AtomicOfferSection, AtomicOfferGroup } from '../atomic-offer-experience/AtomicExperience'
 import { isAtomicRoot, isAtomicSectionProps, ATOMIC_ROOTS, publicAtomicProjection } from '../atomic-offer-experience/model'
@@ -129,7 +130,10 @@ async function RenderComponent({component,pickers,locale,territoryId,audienceId,
   if(isLivingMarketplaceComponent(component)){
     const experience=await getHomepageExperience({locale,territoryId:territoryId||undefined}).catch(()=>null)
     if(!experience)return <section data-ac-homepage-world={LIVING_MARKETPLACE_WORLD_ID} data-ac-homepage-runtime="canonical-data-unavailable" className={styles.block}><span className={styles.eyebrow}>ANGELCARE MARKETPLACE</span><h2 className={styles.title}>Marketplace temporairement indisponible</h2><p className={styles.lead}>Les données canoniques nécessaires à cette homepage ne sont pas disponibles. Aucun contenu commercial de démonstration n’est affiché.</p></section>
-    return <LivingMarketplaceHomepage experience={experience}/>
+    const clientExperience = process.env.ANGELCARE_HOMEPAGE_PAYLOAD_LITE_R1 === 'enabled'
+      ? projectLivingHomepageExperience(experience)
+      : experience
+    return <LivingMarketplaceHomepage experience={clientExperience}/>
   }
   if(isHomepageProMaxType(type))return <StudioDesignShell blockId={id} style={props.sourceDesign} responsive={props.responsive} importedRules={props.__studioImportedRules} hidden={props.hidden}><HomepageProMaxSectionRuntime type={type} props={{...props,hidden:false} as any} pickers={pickers} mode="published"/></StudioDesignShell>
   if(type.startsWith('ac_')){

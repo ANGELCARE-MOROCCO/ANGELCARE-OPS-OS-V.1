@@ -1,0 +1,63 @@
+name: AngelCare Publisher Discovery Modern R2
+on:
+  push:
+    branches: [fix/angelcare-publisher-discovery-modern-r2]
+  pull_request:
+    branches: [upgrade/next-angelcare-upgrade]
+    paths:
+      - 'apps/marketplace-web/**'
+      - '.github/workflows/angelcare-publisher-discovery-modern-r2.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            apps/marketplace-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Publisher repository policy and live-route safety tests
+        working-directory: apps/marketplace-web
+        run: |
+          node scripts/publisher-discovery-r1.test.mjs
+          node scripts/publisher-discovery-modern-r2.test.mjs
+  production-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      ANGELCARE_PUBLISHER_DISCOVERY_R2: 'disabled'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            apps/marketplace-web
+            scripts
+            tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify canonical Marketplace routes
+        run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
+      - working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Marketplace TypeScript production check
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+        run: ./node_modules/.bin/tsc -p tsconfig.vercel-production.json --noEmit --pretty false
+      - name: Full Marketplace production compilation — no image publication or deployment
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: '--max-old-space-size=8192'
+        run: npm run build

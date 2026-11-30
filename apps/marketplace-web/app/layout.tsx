@@ -8,15 +8,19 @@ import { buildWebPresenceMetadata } from "@/angelcare-marketplace/web-presence/r
 import { headers } from 'next/headers';
 import { jobkixPresentation } from '@/angelcare-marketplace/jobkix/presentation-context';
 import { direction } from '@/angelcare-marketplace/jobkix/i18n';
+import { MARKETPLACE_LOCALE_HEADER, trustedMarketplaceLocale } from '@/angelcare-marketplace/seo-public-r6/locale';
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildWebPresenceMetadata('GLOBAL_DOMAIN')
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const jobkix=jobkixPresentation(await headers());
+  const requestHeaders = await headers();
+  const jobkix=jobkixPresentation(requestHeaders);
+  const marketplaceLocale = trustedMarketplaceLocale(requestHeaders.get(MARKETPLACE_LOCALE_HEADER));
+  const locale = jobkix?.locale || marketplaceLocale || 'en';
   return (
-    <html lang={jobkix?.locale||'en'} {...(jobkix?{dir:direction(jobkix.locale)}:{})}>
+    <html lang={locale} dir={jobkix ? direction(jobkix.locale) : marketplaceLocale === 'ar' ? 'rtl' : 'ltr'}>
       <body className="min-h-full flex flex-col">
         {children}
         <WorldBoundary><GlobalLocalStoragePersistenceBridge /><DesktopRuntimeBridge /></WorldBoundary>
