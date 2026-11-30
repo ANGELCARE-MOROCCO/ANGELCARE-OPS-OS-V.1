@@ -6,9 +6,10 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from scrapling.fetchers import AsyncStealthySession
 from .contracts import RobotFailure, DEFAULTS
 from .security import permitted, public_url, safe_url
+from .request_policy import allowed_http_method, safe_blocked_request
 
 SECRET_SELECTOR = 'input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"],input[name*="token" i],input[name*="secret" i],input[name*="password" i],input[name*="authorization" i]'
-MARK = r"""({x,y})=>{let e=document.elementFromPoint(x,y);if(!e)return null;let t=e.closest('a,button,input,select,textarea,[role=button]')||e;let path='';if(t.id&&document.querySelectorAll('#'+CSS.escape(t.id)).length===1)path='#'+CSS.escape(t.id);else if(t.getAttribute('data-testid'))path='[data-testid='+JSON.stringify(t.getAttribute('data-testid'))+']';else{let n=t;while(n&&n.nodeType===1&&n!==document.body){let s=n.tagName.toLowerCase();let siblings=n.parentElement?[...n.parentElement.children].filter(v=>v.tagName===n.tagName):[];if(siblings.length>1)s+=':nth-of-type('+(siblings.indexOf(n)+1)+')';path=s+(path?' > '+path:'');n=n.parentElement;}}let repeating=[];let a=t;for(let level=0;level<6&&a&&a!==document.body;level++,a=a.parentElement){let classes=[...a.classList].filter(c=>/^[a-zA-Z_][\w-]*$/.test(c));let selector=a.tagName.toLowerCase()+(classes.length?'.'+classes.map(c=>CSS.escape(c)).join('.'):'');let count=document.querySelectorAll(selector).length;if(count>1)repeating.push({target:{kind:'css',value:selector},count,tag:a.tagName.toLowerCase()});}return {options:t.tagName==='SELECT'?Array.from(t.options).map(o=>({value:o.value,label:o.text,selected:o.selected})):[],repeating,tag:t.tagName.toLowerCase(),text:(t.innerText||t.getAttribute('aria-label')||'').slice(0,160),href:t.href||null,secret:t.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"]')||/password|token|secret|authorization|session|cookie/i.test(t.name||''),target:{kind:'css',value:path}}}"""
+MARK = r"""({x,y})=>{let e=document.elementFromPoint(x,y);if(!e)return null;let t=e.closest('a,button,input,select,textarea,[role=button]')||e;let path='';if(t.id&&document.querySelectorAll('#'+CSS.escape(t.id)).length===1)path='#'+CSS.escape(t.id);else if(t.getAttribute('data-testid'))path='[data-testid='+JSON.stringify(t.getAttribute('data-testid'))+']';else{let n=t;while(n&&n.nodeType===1&&n!==document.body){let k=n.tagName.toLowerCase();let sib=n.parentElement?[...n.parentElement.children].filter(v=>v.tagName===n.tagName):[];if(sib.length>1)k+=':nth-of-type('+(sib.indexOf(n)+1)+')';path=k+(path?' > '+path:'');n=n.parentElement;}}let alternatives=[];const add=v=>{if(v&&v!==path&&alternatives.length<5&&!alternatives.some(a=>a.value===v)){try{if(document.querySelectorAll(v).length===1)alternatives.push({kind:'css',value:v})}catch{}}};if(t.getAttribute('data-testid'))add('[data-testid='+JSON.stringify(t.getAttribute('data-testid'))+']');if(t.getAttribute('aria-label'))add('[aria-label='+JSON.stringify(t.getAttribute('aria-label'))+']');if(t.getAttribute('name'))add(t.tagName.toLowerCase()+'[name='+JSON.stringify(t.getAttribute('name'))+']');if(t.getAttribute('href'))add('a[href='+JSON.stringify(t.getAttribute('href'))+']');let repeating=[];let a=t;for(let level=0;level<6&&a&&a!==document.body;level++,a=a.parentElement){let classes=[...a.classList].filter(c=>/^[a-zA-Z_][\\w-]*$/.test(c));let selector=a.tagName.toLowerCase()+(classes.length?'.'+classes.map(c=>CSS.escape(c)).join('.'):''),count=document.querySelectorAll(selector).length;if(count>1)repeating.push({target:{kind:'css',value:selector},count,tag:a.tagName.toLowerCase()});}return {options:t.tagName==='SELECT'?Array.from(t.options).map(o=>({value:o.value,label:o.text,selected:o.selected})):[],repeating,tag:t.tagName.toLowerCase(),text:(t.innerText||t.getAttribute('aria-label')||'').slice(0,160),href:t.href||null,secret:t.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"]')||/password|token|secret|authorization|session|cookie/i.test(t.name||''),target:{kind:'css',value:path,alternatives}}}"""
 
 
 class ProfileStore:
@@ -137,9 +138,10 @@ class BrowserSession:
 
     async def guard(self, route):
         request = route.request
+        navigation = request.is_navigation_request()
         try:
             u = public_url(request.url)
-            if request.is_navigation_request():
+            if navigation:
                 permitted(
                     request.url,
                     self.domains,
@@ -147,8 +149,6 @@ class BrowserSession:
                     self.spec.get("excludeRoutes", []),
                 )
             if request.method not in ("GET", "HEAD", "OPTIONS"):
-                import fnmatch
-
                 permitted(request.url, self.domains)
                 routes = [
                     *self.post_routes,
@@ -158,13 +158,19 @@ class BrowserSession:
                         else []
                     ),
                 ]
-                if request.method != "POST" or not any(
-                    fnmatch.fnmatchcase(u.path, p) for p in routes
-                ):
+                if not allowed_http_method(request.method, u.path, routes):
                     raise RobotFailure("WRITE_REQUEST_BLOCKED", "intervention_required")
             await route.continue_()
-        except RobotFailure as e:
-            self.error = e.code
+        except RobotFailure as error:
+            self.events.append(
+                safe_blocked_request(request.method, request.url, error.code, navigation)
+            )
+            if len(self.events) > 250:
+                del self.events[:-250]
+            # Optional subresources cannot suppress an otherwise valid page.
+            # The extractor still fails if required content is not present.
+            if navigation:
+                self.error = error.code
             await route.abort("blockedbyclient")
 
     async def navigate(self, url):
@@ -258,6 +264,14 @@ class BrowserSession:
                 state=self.state,
             )
 
+    async def scan_page(self):
+        """Operator-readable DOM and geometry snapshot; no autonomous AI decision."""
+        if not self.page or self.state != "active":
+            raise RobotFailure("SESSION_UNAVAILABLE")
+        return await self.page.evaluate(
+            r"""()=>{const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};const safe=e=>{if(e.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"],input[name*="token" i],input[name*="secret" i]'))return false;return !/password|secret|token|authorization|cookie|session/i.test(e.getAttribute('name')||'')};const elements=[...document.querySelectorAll('a,button,input,select,[role=button],[role=link]')].filter(e=>visible(e)&&safe(e)).slice(0,120).map(e=>{let r=e.getBoundingClientRect();return {tag:e.tagName.toLowerCase(),role:e.getAttribute('role')||null,text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,100),x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),href:e.matches('a')?new URL(e.href,location.href).pathname.slice(0,160):null}});let repeats=[...document.querySelectorAll('article,[role=listitem],li')].filter(visible).slice(0,80);return {title:document.title.slice(0,180),headings:[...document.querySelectorAll('h1,h2,h3')].filter(visible).slice(0,24).map(e=>e.innerText.trim().slice(0,120)),elements,repeatingCandidates:repeats.length,viewport:{width:innerWidth,height:innerHeight}}}"""
+        )
+
     async def control(self, body):
         key = body.get("key")
         fingerprint = hashlib.sha256(
@@ -282,7 +296,9 @@ class BrowserSession:
                 raise RobotFailure("STALE_BROWSER_FRAME")
             action = body.get("action")
             event, result = None, {"ok": True}
-            if action in ("mark", "click") and "x" in body:
+            if action == "scan_page":
+                result = await self.scan_page()
+            elif action in ("mark", "click") and "x" in body:
                 viewport = self.page.viewport_size
                 x, y = float(body["x"]), float(body["y"])
                 if not 0 <= x < viewport["width"] or not 0 <= y < viewport["height"]:
