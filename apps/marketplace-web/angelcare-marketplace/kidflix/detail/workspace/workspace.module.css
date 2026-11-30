@@ -3403,3 +3403,146 @@
   overflow-wrap: anywhere;
 }
 /* KIDFLIX_R6_NATIVE_HORIZONTAL_CONTEXT_END */
+
+
+/* KIDFLIX_R7_IMMERSIVE_PRESENTATION_BEGIN
+ * Decorate the EXISTING stage/children; no cloned video, iframe or quiz.
+ * The R6 detail navigation + original DiscoveryRails remain outside the stage.
+ */
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(9px, env(safe-area-inset-left));
+  border: none;
+  border-radius: 0;
+  background: #f8fafc;
+  color: #142a49;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.workspace[data-kidflix-navigation="r6"] .stage:fullscreen {
+  height: 100dvh;
+  width: 100vw;
+  background: #f8fafc;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .visualMaxPlayerBrand {
+  flex: 0 0 auto;
+  min-height: 24px;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .modeRow {
+  position: static;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 38px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .canvas {
+  min-height: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: clamp(4px, 1vw, 12px);
+  background: #f1f5fa;
+  border-radius: 4px;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .canvas::before {
+  display: none;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .position {
+  flex: 0 0 auto;
+  padding: 3px 0;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .focusButton {
+  border: 1px solid #d4deeb;
+  border-radius: 5px;
+  min-width: 39px;
+  min-height: 39px;
+  padding: 8px;
+  background: #fff;
+  color: #163759;
+}
+.workspace[data-kidflix-navigation="r6"] .immersiveNotice {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #815c1f;
+  background: #fff8e8;
+  border: 1px solid #f3dfad;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="reading"][data-kidflix-immersive-active="true"] :is(img,iframe) {
+  max-width: 100%;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="reading"][data-kidflix-immersive-active="true"] img {
+  object-fit: contain;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="cinema"][data-kidflix-immersive-active="true"] video {
+  display: block;
+  width: 100%;
+  max-height: min(78dvh, 900px);
+  object-fit: contain;
+  background: #0b1727;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="visual"][data-kidflix-immersive-active="true"] .canvas img {
+  object-fit: contain;
+  max-height: 72dvh;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="workspace"][data-kidflix-immersive-active="true"] .canvas {
+  background: #fff;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-kind="interactive"][data-kidflix-immersive-active="true"] .canvas {
+  touch-action: pan-x pan-y;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] [data-kidflix-reading] {
+  min-width: 0;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .canvas :is(input,select,textarea) {
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] {
+    padding: max(5px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-right))
+      max(5px, env(safe-area-inset-bottom)) max(5px, env(safe-area-inset-left));
+    gap: 3px;
+  }
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .visualMaxPlayerBrand small {
+    display: none;
+  }
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .canvas {
+    padding: 4px;
+  }
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] .position {
+    min-height: 36px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"],
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] * {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
+@media print {
+  .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active="true"] {
+    position: static;
+    height: auto;
+    overflow: visible;
+  }
+}
+/* KIDFLIX_R7_IMMERSIVE_PRESENTATION_END */
