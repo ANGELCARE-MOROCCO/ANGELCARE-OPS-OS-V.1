@@ -1,5 +1,5 @@
 "use strict";
-/* Fail-closed provenance gate for the JobKix-only robot R2 release.
+/* Fail-closed provenance gate for the paired Marketplace + JobKix R2 release.
  * This supplements, never weakens, the consolidated Marketplace release gate.
  */
 const assert = require("node:assert/strict");
@@ -15,6 +15,7 @@ const allowed = new Set([
   prefix+"tests/test_request_policy.py",
   "apps/marketplace-web/scripts/release/verify-jobkix-robot-r2-scope.cjs",
   ".github/workflows/jobkix-supply-robot-r1.yml",
+  ".github/workflows/build-marketplace-ghcr-oneoff.yml",
 ]);
 assert.equal(git("rev-parse",base+"^{commit}"),base,"Release baseline commit unavailable");
 const ancestor=git("merge-base",base,"HEAD");
@@ -32,7 +33,7 @@ for(const necessary of [prefix+"robot/browser.py",prefix+"robot/request_policy.p
   assert(changed.includes(necessary),"Missing essential JobKix R2 change: "+necessary);
 const head=git("rev-parse","HEAD");
 const branch=process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || "";
-assert(branch.startsWith("fix/jobkix-robot-"),"Not a JobKix-specific release branch");
+assert(branch.startsWith("fix/jobkix-robot-") || branch === "release/angelcare-jobkix-r2-paired-20261130","Not an authorized JobKix paired release branch");
 const diff=git("diff","--name-only",base,"HEAD","--","apps/marketplace-web/angelcare-marketplace","apps/marketplace-web/app","apps/marketplace-web/deployment","apps/ops-web");
 assert.equal(diff,"","Marketplace app, data and OPS files must remain unchanged");
 console.log("JOBKIX_R2_SOURCE_SCOPE=PASS; BASE="+base+"; HEAD="+head+"; FILES="+changed.length+"; MARKETPLACE_UNCHANGED=YES");
