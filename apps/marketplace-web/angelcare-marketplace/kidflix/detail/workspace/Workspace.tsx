@@ -32,6 +32,7 @@ type Props = {
   onSave: () => void;
   children: ReactNode;
   files: ReactNode;
+  dossier?: ReactNode;
   related?: ReactNode;
 };
 export function DetailWorkspace({
@@ -41,6 +42,7 @@ export function DetailWorkspace({
   onSave,
   children,
   files,
+  dossier,
   related,
 }: Props) {
   const { m, d, locale: l } = p,
@@ -1208,6 +1210,7 @@ export function DetailWorkspace({
                 ))}
               </div>
             ) : null}
+            {dossier ? <div className={s.detailEmbeddedDossier}>{dossier}</div> : null}
             <div className={s.detailInfoLinks}>
               <Link href={path(l, "/explore/" + m.family)}>
                 <I name="Layers" size={16} />
@@ -1220,7 +1223,7 @@ export function DetailWorkspace({
             </div>
           </div>
         </section>
-        {related ? <div className={s.vmRelated} id="kidflix-related">{related}</div> : null}
+        {related ? <div className={s.vmRelated}>{related}</div> : null}
       {share ? (
         <Modal
           title={tr(
