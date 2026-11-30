@@ -340,6 +340,7 @@ export function DetailWorkspace({
     <div
       className={s.workspace}
       data-detail-workspace={m.family}
+      data-kidflix-navigation="r6"
       style={
         {
           "--work-accent": profile.accent,
