@@ -24,6 +24,8 @@ const CategoryDesk = dynamic(() =>
 import { profiles, workspaceEntries, workspaceTags, type Entry } from "./model";
 import { Eye, MousePointerClick } from "lucide-react";
 import s from "./workspace.module.css";
+import { immersivePolicy } from "./immersive-policy";
+import { useImmersiveStage } from "./use-immersive-stage";
 
 type Props = {
   p: PlayerProps;
@@ -57,7 +59,6 @@ export function DetailWorkspace({
   const [tab, setTab] = useState("objectives"),
     [query, setQuery] = useState(""),
     [share, setShare] = useState(false),
-    [focus, setFocus] = useState(false),
     [notice, setNotice] = useState(""),
     [visitedTools, setVisitedTools] = useState(false),
     [engagement, setEngagement] = useState<{
@@ -69,6 +70,8 @@ export function DetailWorkspace({
     stage = useRef<HTMLDivElement>(null),
     focusButton = useRef<HTMLButtonElement>(null),
     rail = useRef<HTMLElement>(null);
+  const policy = immersivePolicy(p);
+  const immersive = useImmersiveStage(stage, focusButton, l);
   const current = entries.findIndex((e) => e.current),
     position = Math.max(0, current),
     selectable = entries.some((e) => e.patch),
@@ -179,40 +182,11 @@ export function DetailWorkspace({
       });
   }, [position]);
   useEffect(() => {
-    if (!focus) return;
-    const old = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const node = stage.current;
-    node?.focus();
-    function key(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setFocus(false);
-        focusButton.current?.focus();
-      }
-      if (e.key === "Tab" && node) {
-        const all = [
-          ...node.querySelectorAll<HTMLElement>(
-            'a[href],button:not(:disabled),input,select,textarea,[tabindex="0"]',
-          ),
-        ].filter((n) => n.getClientRects().length);
-        const first = all[0],
-          last = all.at(-1);
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    }
-    document.addEventListener("keydown", key);
-    return () => {
-      document.body.style.overflow = old;
-      document.removeEventListener("keydown", key);
-    };
-  }, [focus]);
+    // Class Mode and personal immersion never compete for the same stage.
+    const classroomOpened = () => { if (immersive.active) void immersive.close(); };
+    window.addEventListener("kidflix:classroom-open", classroomOpened);
+    return () => window.removeEventListener("kidflix:classroom-open", classroomOpened);
+  }, [immersive.active, immersive.close]);
   function openPlayer() {
     requestAnimationFrame(()
       document
@@ -485,13 +459,16 @@ export function DetailWorkspace({
             </aside>
           ) : null}
           <div
-            className={`${s.stage} ${focus ? s.focus : ""}`}
+            className={`${s.stage} ${immersive.active ? s.focus : ""} ${immersive.fallback ? s.immersiveFallback : ""}`}
             ref={stage}
             tabIndex={-1}
-            role={focus ? "dialog" : undefined}
-            aria-modal={focus || undefined}
-            aria-label={focus ? m.title : undefined}
+            role={immersive.active ? "dialog" : undefined}
+            aria-modal={immersive.active || undefined}
+            aria-label={immersive.active ? m.title : undefined}
             data-shape={profile.shape}
+            data-kidflix-immersive-kind={policy.kind}
+            data-kidflix-immersive-landscape={immersive.landscape ? "true" : "false"}
+            data-kidflix-immersive-active={immersive.active ? "true" : "false"}
           >
             <div className={s.visualMaxPlayerBrand}>
               <span><I name="BookOpen" size={16} /> {tr(["Learning space", "Espace de découverte", "مساحة التعلم"], l)}</span>
@@ -502,28 +479,48 @@ export function DetailWorkspace({
               </small>
             </div>
             <div className={s.modeRow}>
-              <button
-                type="button"
-                className={s.focusButton}
-                ref={focusButton}
-                onClick={() => setFocus((v) => !v)}
-                aria-label={tr(
-                  focus
-                    ? [
-                        "Exit focus",
-                        "Quitter le plein écran",
-                        "إغلاق العرض الكامل",
-                      ]
-                    : [
-                        "Focus / fullscreen",
-                        "Concentration / plein écran",
-                        "تركيز / ملء الشاشة",
-                      ],
-                  l,
-                )}
-              >
-                <I name={focus ? "Minimize" : "Maximize"} size={20} />
-              </button>
+              {!policy.ownsFullscreen && policy.allowExpand ? (
+                <>
+                  <button
+                    type="button"
+                    className={s.focusButton}
+                    ref={focusButton}
+                    onClick={() => { void immersive.toggle(false); }}
+                    aria-pressed={immersive.active}
+                    aria-label={tr(
+                      immersive.active
+                        ? ["Exit immersive view", "Quitter l’affichage immersif", "الخروج من العرض الغامر"]
+                        : ["Immersive view", "Vue immersive", "عرض غامر"],
+                      l,
+                    )}
+                    title={tr(["Immersive view", "Vue immersive", "عرض غامر"], l)}
+                    data-kidflix-immersive-toggle
+                  >
+                    <I name={immersive.active ? "Minimize" : "Maximize"} size={20} />
+                  </button>
+                  {policy.allowLandscape ? (
+                    <button
+                      type="button"
+                      className={s.focusButton}
+                      onClick={() => { void (immersive.active ? immersive.close() : immersive.open(true)); }}
+                      aria-pressed={immersive.landscape}
+                      aria-label={tr(
+                        immersive.landscape
+                          ? ["Exit landscape view", "Quitter l’affichage paysage", "الخروج من العرض الأفقي"]
+                          : ["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"],
+                        l,
+                      )}
+                      title={tr(["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"], l)}
+                      data-kidflix-immersive-landscape
+                    >
+                      <I name="RotateCw" size={19} />
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+              {immersive.notice ? (
+                <span className={s.immersiveNotice} role="status">{immersive.notice}</span>
+              ) : null}
             </div>
             <div
               className={s.canvas}
