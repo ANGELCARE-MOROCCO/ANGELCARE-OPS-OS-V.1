@@ -78,3 +78,28 @@
 .frame .card .save{font-size:17px}
 .frame .card .motionToggle{font-size:14px}
 .frame .card .utilities button{font-size:11px}
+
+/* R3 · AngelCare four-segment signature rim. Decorative only. */
+.card{position:relative;--ac-rim-yellow:#f4bd35;--ac-rim-green:#48aa6c;--ac-rim-pink:#e84987;--ac-rim-blue:#36a6e1}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:10px 10px 0 0;z-index:3;pointer-events:none;background:linear-gradient(to right,var(--ac-rim-yellow) 0 25%,var(--ac-rim-green) 25% 50%,var(--ac-rim-pink) 50% 75%,var(--ac-rim-blue) 75% 100%)}
+.opening{padding-top:6px}
+/* Natural fallback avoids R2's large empty flex spacer on sparse cards. */
+:global([data-commercial-dispatch=natural]){align-items:start!important}
+:global([data-commercial-dispatch=natural])>.frame{align-self:start!important;height:auto!important;min-height:0!important}
+:global([data-commercial-dispatch=stacked]){display:grid!important;grid-auto-flow:row!important;grid-template-columns:var(--ac-r3-columns)!important;grid-template-rows:var(--ac-r3-rows)!important;gap:0 8px!important;align-items:start!important}
+:global([data-commercial-dispatch=stacked])>.frame{grid-column:var(--ac-r3-column)!important;grid-row:var(--ac-r3-row)!important;height:var(--ac-r3-height)!important;min-height:0!important;align-self:start!important;max-width:none!important;min-width:0!important;display:flex!important;flex-direction:column!important;width:100%!important}
+:global([data-commercial-dispatch=stacked])>.frame>.card{min-height:0}
+.frame[data-commercial-compact=true] .image{aspect-ratio:auto!important;height:clamp(94px,40cqw,150px)}
+.frame[data-commercial-compact=true] .image>*,.frame[data-commercial-compact=true] .image img{aspect-ratio:auto!important}
+.frame[data-commercial-compact=true] .card[data-card-domain=product] .image img{width:auto!important;max-width:100%!important;height:100%!important;aspect-ratio:1 / 1!important;object-fit:contain!important;margin-inline:auto}
+.frame[data-commercial-compact=true] .intro{padding-top:3px}
+.frame[data-commercial-compact=true] .intro h3{height:auto;min-height:0;font-size:clamp(14px,5cqw,17px);line-height:1.2}
+.frame[data-commercial-compact=true] .highlights{min-height:0;margin-top:2px}
+.frame[data-commercial-compact=true] .facts{grid-auto-rows:minmax(30px,auto)}
+.frame[data-commercial-compact=true] .facts>div{padding-block:2px}
+.frame[data-commercial-compact=true] .metadataBand{min-height:0;padding-block:2px}
+.frame[data-commercial-compact=true] .commercial{padding-block:3px 2px}
+.frame[data-commercial-compact=true] .price{min-height:0;font-size:clamp(18px,6cqw,24px);margin-bottom:3px}
+.frame[data-commercial-compact=true] .cta{min-height:34px;height:34px;font-size:12px}
+.frame[data-commercial-compact=true] .utilities,.frame[data-commercial-compact=true] .utilities button{min-height:30px}
+.frame[data-commercial-compact=true] .save,.frame[data-commercial-compact=true] .motionToggle{min-width:30px;min-height:30px;width:30px;height:30px}
