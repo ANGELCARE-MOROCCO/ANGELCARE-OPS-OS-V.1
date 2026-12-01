@@ -1,20 +1,67 @@
-import homeStyles from '../../angelcare-marketplace/homepage-living-marketplace/immersive/immersive.module.css'
-import storefrontStyles from '../../angelcare-marketplace/storefront-immersive/storefront.module.css'
+import homeGrid from '../../angelcare-marketplace/homepage-living-marketplace/immersive/immersive.module.css'
+import storefrontGrid from '../../angelcare-marketplace/storefront-immersive/storefront.module.css'
+import flagship from '../../angelcare-marketplace/homepage-flagship/homepage.module.css'
+import catalog from '../../angelcare-marketplace/catalog-discovery/catalog-discovery.module.css'
+import family from '../../angelcare-marketplace/families-storefront/components/families-storefront.module.css'
+import services from '../../angelcare-marketplace/home-services-storefront/components/home-services.module.css'
+import specialist from '../../angelcare-marketplace/specialist-worlds/specialist.module.css'
+import category from '../../angelcare-marketplace/category-native-experience/experience.module.css'
+import studio from '../../angelcare-marketplace/studio-universal/components/studio-storefront-semantic-runtime.module.css'
+import canonical from '../../angelcare-marketplace/public-experience-authority/components/canonical-atomic-storefront-world.module.css'
+import hospitality from '../../angelcare-marketplace/business-worlds/hospitality-executive-r3.module.css'
+import business from '../../angelcare-marketplace/business-worlds/commerce.module.css'
+import related from '../../angelcare-marketplace/offer-discovery/discovery.module.css'
+import conseil from '../../angelcare-marketplace/establishments-world/ConseilExperienceR6.module.css'
 import {useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {dispatchCommercialCards} from '../../angelcare-marketplace/approved-cards/CommercialCardDispatcher'
+import {dispatchCommercialCards,commercialDensity,type MeasuredCard} from '../../angelcare-marketplace/approved-cards/CommercialCardDispatcher'
 import {ApprovedOfferCard} from '../../angelcare-marketplace/approved-cards/ApprovedOfferCard'
+import {NativeCommercialCard} from '../../angelcare-marketplace/approved-cards/NativeCommercialCard'
 import type {CardItem} from '../../angelcare-marketplace/approved-cards/model'
 import type {CatalogLocale} from '../../angelcare-marketplace/catalog-discovery/types'
 import fixtures from './fixtures.cjs'
-declare global {interface Window {__cardCalls:string[];__cardFixtures:CardItem[]}}
-window.__cardCalls=[]
-window.__cardFixtures=fixtures
-const planner=dispatchCommercialCards([{natural:610,compact:0,density:'tall'},{natural:420,compact:285,density:'compact'},{natural:415,compact:285,density:'compact'}],3,false)
-if(planner.length!==3||!planner[1].compact||!planner[2].compact||planner[1].column!==planner[2].column||planner[2].top+planner[2].height!==610)throw Error('R3 dispatcher pairing invariant')
-function TestCard({item,locale}:{item:CardItem;locale:CatalogLocale}){const [saved,setSaved]=useState(false),[compared,setCompared]=useState(false);if(new URLSearchParams(location.search).has('unmanaged'))return <ApprovedOfferCard item={item} locale={locale}/>;return <ApprovedOfferCard item={item} locale={locale} saved={saved} compared={compared} onSave={()=>{window.__cardCalls.push('save:'+item.id);setSaved(v=>!v)}} onCompare={()=>{window.__cardCalls.push('compare:'+item.id);setCompared(v=>!v)}}/>}
-const params=new URLSearchParams(location.search),rail=params.get('rail'),locale=(params.get('locale')||'fr') as CatalogLocale,only=params.get('card'),rows=(fixtures as CardItem[]).filter(row=>!only||row.id===only)
+declare global {interface Window {__cardCalls:string[];__cardFixtures:CardItem[];__plannerChecks:number}}
+window.__cardCalls=[];window.__cardFixtures=fixtures
+// Pure packing invariants: both orientations, order, multiple pairs, rejected
+// oversized pairs, insufficient media growth, one-column fallback.
+const tall:MeasuredCard={natural:610,compact:0,density:'tall'}
+const compact:MeasuredCard={natural:420,compact:285,density:'compact',mediaGrowth:80}
+const medium:MeasuredCard={natural:455,compact:295,density:'medium',mediaGrowth:80}
+let checks=0
+function check(ok:boolean,message:string){if(!ok)throw Error(message);checks++}
+for(const rail of [false,true])for(const items of [[tall,compact,compact],[compact,compact,tall],[tall,compact,medium,tall,medium,compact]]){
+ const p=dispatchCommercialCards(items,3,rail)
+ check(p.length===items.length&&p.every((v,i)=>v.index===i),'R3 source order')
+ check(p.filter(v=>v.compact).length>=2,'R3 compatible pair missing')
+ for(const item of p){
+  check(item.height>0&&item.height>=(item.compact?items[item.index].compact:items[item.index].natural),'R3 clipping')
+  for(const other of p)if(item.index!==other.index&&item.column===other.column)check(item.top+item.height<=other.top||other.top+other.height<=item.top,'R3 overlap')
+ }
+}
+check(!dispatchCommercialCards([tall,compact,compact],1,false).some(v=>v.compact),'R3 mobile pairs')
+check(!dispatchCommercialCards([tall,{...compact,compact:400},{...compact,compact:400}],3,false).some(v=>v.compact),'R3 oversized pairs')
+check(!dispatchCommercialCards([compact,compact,medium],3,false).some(v=>v.compact),'R3 no anchor')
+check(!dispatchCommercialCards([tall,{...compact,compact:200,mediaGrowth:0},{...compact,compact:200,mediaGrowth:0}],3,false).some(v=>v.compact),'R3 whitespace')
+check(commercialDensity({facts:0,highlights:0,notes:0,strips:0,critical:true,context:false})==='tall','R3 critical warning')
+window.__plannerChecks=checks
+const hosts:Record<string,string>={home:homeGrid.rail,storefront:storefrontGrid.rail,homeGallery:homeGrid.galleryGrid,storefrontGrid:storefrontGrid.offerGrid,flagship:flagship.itemRail,flagshipGrid:flagship.b2bGrid,catalog:catalog.cardGrid,family:family.commerceRail,services:services.serviceGrid,specialist:specialist.offerGrid,category:category.recommendationGrid,studio:studio.catalogGrid,canonical:canonical.grid,canonicalRail:canonical.horizontal,hospitality:hospitality.showroomGrid,business:business.grid,related:related.rail}
+const params=new URLSearchParams(location.search),rail=params.get('rail'),host=params.get('host'),locale=(params.get('locale')||'fr') as CatalogLocale,only=params.get('card')
 const sparse=(id:string,name:string):CardItem=>({...fixtures[1],id,name,slug:id,metadata:{experience_schema_key:'home-childcare-punctual',card_attributes:{duration:'8h|12h|24h'}},price_mode:'starting_from',price_amount:400})
-const mixed=params.has('mixed')?[fixtures[1],sparse('compact-a','Babysitting avancé'),sparse('compact-b','Babysitting urgence'),fixtures[0]] as CardItem[]:rows
-const cards=mixed.map(item=><TestCard key={item.id} item={{...item,media_url:'/photo-'+(item.id.startsWith('compact-')?'service':item.id)+'.jpg'}} locale={locale}/>)
-createRoot(document.getElementById('root')!).render(<main style={{display:'grid',gridTemplateColumns:only?'1fr':rail?'1fr':'repeat(auto-fit,minmax(280px,1fr))',gap:12,maxWidth:only?'1000px':undefined,margin:'auto',alignItems:'stretch'}}>{rail?<section className={rail==='home'?homeStyles.rail:storefrontStyles.rail}>{cards}</section>:cards}</main>)
+const mixedRows=[fixtures[1],sparse('compact-a','Babysitting avancé'),sparse('compact-b','Babysitting urgence'),fixtures[0],sparse('compact-c','Soutien scolaire à domicile'),sparse('compact-d','Accompagnement personnalisé')] as CardItem[]
+function TestCard({item,rich=false}:{item:CardItem;rich?:boolean}){
+ const [saved,setSaved]=useState(false),[compared,setCompared]=useState(false)
+ const context=rich&&item.id==='service'?<div style={{padding:'4px 0',fontSize:11,lineHeight:1.4}} data-card-critical="true"><strong>{locale==='ar'?'شروط الخدمة':locale==='en'?'Service conditions':'Conditions de service'}</strong><div>1. {locale==='ar'?'تأكيد مقدم الرعاية قبل بدء الخدمة':'Confirmation de l’intervenant avant la prestation.'}</div><div>2. {locale==='ar'?'تحديد الجدول الزمني بالتوافق':'Planning convenu avec la famille.'}</div><div>3. {locale==='ar'?'الشروط حسب المنطقة':'Conditions applicables selon la zone.'}</div></div>:undefined
+ if(params.has('unmanaged'))return <ApprovedOfferCard item={item} locale={locale}/>
+ return <ApprovedOfferCard item={item} locale={locale} context={context} saved={saved} compared={compared} onSave={()=>{window.__cardCalls.push('save:'+item.id);setSaved(v=>!v)}} onCompare={()=>{window.__cardCalls.push('compare:'+item.id);setCompared(v=>!v)}}/>
+}
+function App(){
+ const [filtered,setFiltered]=useState(false),[reverse,setReverse]=useState(false)
+ const mixed=params.has('mixed'),rows=mixed?mixedRows:(fixtures as CardItem[]).filter(row=>!only||row.id===only)
+ const visible=filtered?rows.filter(row=>!row.id.startsWith('compact-')):rows
+ const ordered=reverse?[...visible].reverse():visible
+ const cards=ordered.map(item=><TestCard key={item.id} rich={mixed} item={{...item,media_url:'/photo-'+(item.id.startsWith('compact-')?'service':item.id)+'.jpg'}}/>)
+ if(params.has('native'))return <main dir={locale==='ar'?'rtl':'ltr'}><div className={conseil.formulaGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={conseil.formulaCard}><h3>Formule {n}</h3><p>Conditions contractuelles</p><button onClick={()=>window.__cardCalls.push('native:'+n)}>Sélectionner</button></NativeCommercialCard>)}</div><div className={business.planGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={business.plan}><h3>Plan {n}</h3><button onClick={()=>window.__cardCalls.push('plan:'+n)}>Choisir</button></NativeCommercialCard>)}</div></main>
+ const cls=hosts[host||rail||'']
+ return <><div style={{display:mixed?'flex':'none',gap:8}}><button data-filter onClick={()=>setFiltered(v=>!v)}>Filter</button><button data-sort onClick={()=>setReverse(v=>!v)}>Sort</button></div><main dir={locale==='ar'?'rtl':'ltr'} style={{minWidth:0,display:'grid',gridTemplateColumns:only?'1fr':cls?'minmax(0,1fr)':'repeat(auto-fit,minmax(min(280px,100%),1fr))',gap:8,maxWidth:only?'1000px':undefined,margin:'auto',alignItems:'stretch'}}>{cls?<section data-test-host={host||rail} className={cls}>{cards}</section>:cards}</main></>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
