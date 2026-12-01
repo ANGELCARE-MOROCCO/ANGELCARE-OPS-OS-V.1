@@ -174,7 +174,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
-      "sha256": "90b2a102c2e38eca4636a9f43ef2c3ad54a6cbe98e249c667bed848866e7ea3d"
+      "sha256": "bee249f88d02bd01100f802e7254053dea9bd1b76a14c117e79de26cd9d6b6f1"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
