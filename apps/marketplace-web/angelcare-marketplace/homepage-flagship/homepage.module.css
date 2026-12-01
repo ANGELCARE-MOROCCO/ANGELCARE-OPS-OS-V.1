@@ -50,3 +50,6 @@
 
 .storefront[data-theme-density="compact"] .railSection{padding-block:48px}.storefront[data-theme-density="compact"] .itemRail{gap:10px}.storefront[data-theme-density="cinematic"] .heroTheatre{min-height:780px}.storefront[data-theme-density="cinematic"] .railSection{padding-block:92px}
 .storefront[data-header-variant="compact"] .categoryBar{height:44px}.storefront[data-header-variant="editorial"] .categoryBar{background:var(--warm);border-bottom-color:var(--line)}.storefront[data-header-variant="editorial"] .allCategories{background:var(--ink)}
+
+/* R2: strictly scoped commercial layout contract */
+.itemRail:has(>[data-approved-frame]){grid-auto-columns:clamp(250px,24vw,300px);align-items:stretch;gap:8px;padding:3px 3px 6px}.b2bGrid:has(>[data-approved-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:stretch;}

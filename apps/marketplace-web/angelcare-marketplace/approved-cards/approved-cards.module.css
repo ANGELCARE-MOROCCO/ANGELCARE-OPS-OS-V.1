@@ -67,3 +67,14 @@
 @keyframes elasticFeed{from{transform:translateX(0)}to{transform:translateX(calc(-1 * var(--feed-distance)))}}
 @container(max-width:330px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.utilities button{font-size:10px;gap:2px}}
 @media(prefers-reduced-motion:reduce){.feed{overflow-x:auto;scrollbar-width:none}.feedTrack{animation:none!important}.feedCopy{display:none!important}.motionToggle{display:none!important}}
+
+/* Uniform CTA/footer sizing; retain essential statuses and warnings. */
+.cta{height:44px;min-height:44px;overflow-wrap:anywhere}
+.intro h3{height:2.4em}
+.badges{min-height:25px}
+.feedGroup>.chip,.feedCopy>.chip{font-size:11px;line-height:1.2;white-space:nowrap}
+.feedGroup>.chip>span,.feedCopy>.chip>span{white-space:nowrap;overflow-wrap:normal}
+.price{align-items:baseline;align-content:flex-end}
+.frame .card .save{font-size:17px}
+.frame .card .motionToggle{font-size:14px}
+.frame .card .utilities button{font-size:11px}

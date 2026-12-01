@@ -6,8 +6,6 @@ import {
   ArrowUpRight,
   Check,
   ChevronDown,
-  GitCompareArrows,
-  Heart,
   Layers3,
   ListFilter,
   Search,
@@ -16,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import type { DiscoveryItem } from "../catalog-discovery/types";
-import { Photo } from "../storefront-immersive/ExperienceUI";
 import {
   availabilityLabel,
   priceLabel,
@@ -36,6 +33,8 @@ import {
   uniqueItems,
 } from "./merchandising";
 import c from "./commerce.module.css";
+import {ApprovedOfferCard} from "../approved-cards/ApprovedOfferCard";
+import {ElasticMetadataFeed} from "../approved-cards/ElasticMetadataFeed";
 
 const PLAN_PERIODS = {
   monthly: { fr: "mois", en: "month", ar: "شهر" },
@@ -85,141 +84,27 @@ export function BusinessOfferCard({
   const blocked =
     unavailable(item) ||
     ["hidden", "territory_restricted"].includes(item.availability_status);
-  return (
-    <article
-      className={world === "hospitality" ? c.card + " " + c.hospitalityOffer : c.card}
-      data-business-offer={item.id}
-      data-compact={compact}
-      data-available={!blocked}
-    >
-      <div className={c.cardHeading}>
-        <span>{info?.schemaLabel || item.category_title || t("scope")}</span>
-        {item.featured ? (
-          <span className={c.featured}>
-            <Sparkles size={12} />
-            {t("recommended")}
-          </span>
-        ) : null}
-      </div>
-      <Link
-        className={c.media}
-        href={businessItemHref(item, locale, experience.territoryCode)}
-        onClick={() => selections.remember(item.id)}
-        aria-label={item.name}
-      >
-        <Photo src={item.media_url} alt={item.name} contain />
-      </Link>
-      <div className={c.cardBody}>
-        <div className={c.badges}>
-          <span data-status={item.availability_status}>
-            {availabilityLabel(item, locale)}
-          </span>
-          {info?.lane === "related" ? <span>{t("related")}</span> : null}
-          {info?.sourceLocale === "fr" && locale !== "fr" ? (
-            <span lang="fr">{t("sourceFr")}</span>
-          ) : null}
-        </div>
-        <h3>
-          <Link
-            href={businessItemHref(item, locale, experience.territoryCode)}
-            onClick={() => selections.remember(item.id)}
-          >
-            {item.name}
-          </Link>
-        </h3>
-        {item.short_description ? <p>{item.short_description}</p> : null}
-        {ordered.length ? (
-          <dl className={c.facts}>
-            {ordered.slice(0, compact ? (world === "hospitality" ? 4 : 2) : (world === "hospitality" ? 6 : 4)).map((fact) => (
-              <div key={fact.key}>
-                <dt>{fact.label}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-        {!compact && ordered.length > (world === "hospitality" ? 6 : 4) ? (
-          <details className={c.specifications}>
-            <summary>
-              {t("moreFacts")}
-              <ChevronDown size={14} />
-            </summary>
-            <dl className={c.facts}>
-              {ordered.slice(world === "hospitality" ? 6 : 4).map((fact) => (
-                <div key={fact.key}>
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
-        ) : null}
-        {item.trust_labels.length ? (
-          <div className={c.badges}>
-            {item.trust_labels.slice(0, 2).map((label) => (
-              <span key={label}>{label}</span>
-            ))}
-          </div>
-        ) : null}
-        <div className={c.price}>
-          <strong>{priceLabel(item, locale)}</strong>
-          <Link href={businessItemHref(item, locale, experience.territoryCode)}>
-            {t("details")}
-            <ArrowUpRight size={14} />
-          </Link>
-        </div>
-        <div className={c.cardActions}>
-          <button
-            type="button"
-            aria-label={`${t("saved")}: ${item.name}`}
-            aria-pressed={saved}
-            disabled={selections.pending.includes(`saved:${item.id}`)}
-            onClick={() => void selections.select(item.id, "saved")}
-          >
-            <Heart size={17} fill={saved ? "currentColor" : "none"} />
-          </button>
-          <button
-            type="button"
-            aria-label={`${t("compare")}: ${item.name}`}
-            aria-pressed={compared}
-            disabled={selections.pending.includes(`compare:${item.id}`)}
-            onClick={() => void selections.select(item.id, "compare")}
-          >
-            <GitCompareArrows size={17} />
-          </button>
-          <button
-            type="button"
-            className={c.prepare}
-            aria-pressed={prepared}
-            disabled={!prepared && project.length >= 8}
-            title={
-              !prepared && project.length >= 8
-                ? locale === "fr"
-                  ? "Huit offres maximum par projet. Retirez une offre pour en ajouter une autre."
-                  : locale === "ar"
-                    ? "ثمانية عروض كحد أقصى لكل مشروع."
-                    : "Up to eight offers per brief. Remove an offer to add another."
-                : undefined
-            }
-            onClick={() => toggleProject(item.id)}
-          >
-            {prepared ? <Check size={15} /> : <Layers3 size={15} />}
-            {t(prepared ? "selected" : "prepare")}
-          </button>
-        </div>
-        {!compact && action && !blocked ? (
-          <Link
-            className={c.nativeAction}
-            href={action.href}
-            onClick={() => selections.remember(item.id)}
-          >
-            {action.label}
-            <ArrowUpRight size={16} />
-          </Link>
-        ) : null}
-      </div>
-    </article>
-  );
+  const href=businessItemHref(item,locale,experience.territoryCode);
+  return <ApprovedOfferCard item={item} locale={locale} href={href}
+    ctaLabel={t("details")} onNavigate={()=>selections.remember(item.id)}
+    saved={saved} compared={compared} busy={selections.pending.includes(`saved:${item.id}`)}
+    compareBusy={selections.pending.includes(`compare:${item.id}`)}
+    onSave={()=>void selections.select(item.id,"saved")} onCompare={()=>void selections.select(item.id,"compare")}
+    dataAttributes={{"data-business-offer":item.id,"data-compact":compact,"data-available":!blocked}}
+    context={<div className={c.r2BusinessContext}>
+      <ElasticMetadataFeed locale={locale} label={t("moreFacts")}>
+        {[info?.schemaLabel||item.category_title||t("scope"),item.featured?t("recommended"):null,availabilityLabel(item,locale),info?.lane==="related"?t("related"):null,info?.sourceLocale==="fr"&&locale!=="fr"?t("sourceFr"):null,...item.trust_labels].filter(Boolean).map((value,index)=><span key={index} className={c.r2BusinessTag}>{value}</span>)}
+      </ElasticMetadataFeed>
+      {ordered.length?<ElasticMetadataFeed locale={locale} label={t("moreFacts")}>{ordered.map(fact=><span className={c.r2BusinessTag} key={fact.key}><b>{fact.label}</b> · {fact.value}</span>)}</ElasticMetadataFeed>:null}
+    </div>}
+    commercialExtra={<div className={c.r2BusinessActions}>
+      <button type="button" className={c.r2Prepare} aria-pressed={prepared} disabled={!prepared&&project.length>=8}
+        title={!prepared&&project.length>=8?(locale==="fr"?"Huit offres maximum par projet. Retirez une offre pour en ajouter une autre.":locale==="ar"?"ثمانية عروض كحد أقصى لكل مشروع.":"Up to eight offers per brief. Remove an offer to add another."):undefined}
+        onClick={()=>toggleProject(item.id)}>{prepared?<Check size={15}/>:<Layers3 size={15}/>} {t(prepared?"selected":"prepare")}</button>
+      {!compact&&action&&!blocked?<Link className={c.r2NativeAction} href={action.href} onClick={()=>selections.remember(item.id)}>{action.label}<ArrowUpRight size={15}/></Link>:null}
+    </div>}
+    previewAction={<dl>{ordered.map(f=><div key={f.key}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}/>;
+
 }
 
 export function SelectionFeedback() {

@@ -3595,3 +3595,6 @@
     transform: none !important;
   }
 }
+
+/* R2: strictly scoped commercial layout contract */
+.offerGrid:has(>[data-approved-frame]),.relatedGrid:has(>[data-approved-frame]),.heroShelf:has(>[data-approved-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:stretch;}.rail:has(>[data-approved-frame]){align-items:stretch;gap:8px;}.rail>[data-approved-frame]{flex:0 0 clamp(250px,23vw,300px);min-width:250px;max-width:300px;}

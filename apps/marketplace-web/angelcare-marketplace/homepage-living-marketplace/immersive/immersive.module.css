@@ -5944,3 +5944,6 @@
     transform: none;
   }
 }
+
+/* R2: strictly scoped commercial layout contract */
+.rail:has(>[data-approved-frame]){align-items:stretch;gap:8px;}.rail>[data-approved-frame],.serviceShelf .rail>[data-approved-frame]{flex:0 0 clamp(250px,23vw,300px);min-width:250px;max-width:300px;}.pairGrid:has(>[data-approved-frame]),.galleryGrid:has(>[data-approved-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:stretch;}.pairGrid>[data-approved-frame],.galleryGrid>[data-approved-frame]{min-height:0;grid-column:auto;grid-row:auto;display:flex;flex-direction:column}.galleryGrid>[data-approved-large="true"]{grid-column:auto;grid-row:auto;display:flex;flex-direction:column}

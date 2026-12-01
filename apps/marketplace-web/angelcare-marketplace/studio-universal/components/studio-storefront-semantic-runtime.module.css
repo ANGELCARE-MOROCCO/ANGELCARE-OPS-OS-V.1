@@ -9,3 +9,6 @@
 @media(max-width:800px){.section,.hero,.conversion{width:min(100% - 28px,720px);padding-block:30px}.hero{grid-template-columns:1fr;gap:24px}.hero h1{font-size:clamp(38px,11vw,58px)}.hero img,.heroVisual{min-height:300px}.catalogGrid,.semanticGrid,.facetGroups{grid-template-columns:1fr 1fr}.timeline{grid-template-columns:1fr}.conversion{grid-template-columns:1fr}.conversion>div:last-child{justify-content:flex-start}}
 @media(max-width:520px){.catalogGrid,.semanticGrid,.facetGroups{grid-template-columns:1fr}.hero form{grid-template-columns:auto 1fr}.hero button{grid-column:1/-1;justify-content:center}.semanticCard{padding:18px}.conversion a{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.semanticCard{transition:none}.semanticCard:hover{transform:none}}
+
+/* R2: strictly scoped commercial layout contract */
+.catalogGrid:has(>[data-approved-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:stretch;}
