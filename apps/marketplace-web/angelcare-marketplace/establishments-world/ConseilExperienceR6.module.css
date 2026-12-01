@@ -84,3 +84,6 @@
 .root :global([data-imagery-art]) > img{display:block;width:100%!important;height:100%!important;object-fit:cover}
 .heroMedia > :global([data-imagery-art]),.studioPhoto > :global([data-imagery-art]),.finalPhoto > :global([data-imagery-art]){position:absolute!important;inset:0}
 .heroInset :global([data-imagery-art]){height:135px!important}
+
+/* Commercial formulas only; preserve native selection and comparison. */
+.formulaGrid{gap:8px}.formulaCard{padding:9px;gap:5px}.formulaCard[data-featured=true]{transform:none}.formulaFacts{gap:5px;margin-top:5px}.formulaScope{padding:6px;gap:5px}.formulaActions{gap:5px;margin-top:6px}.formulaActions button{min-height:44px;padding:5px}

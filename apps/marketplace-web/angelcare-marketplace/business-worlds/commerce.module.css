@@ -941,3 +941,6 @@
 
 /* R2: strictly scoped commercial layout contract */
 .previewGrid:has(>[data-approved-frame]),.grid:has(>[data-approved-frame]),.hospitalityExplorer .grid:has(>[data-approved-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:stretch;}.r2BusinessContext{display:grid;min-width:0;gap:3px;padding:2px 0}.r2BusinessTag{background:#e1f1ed;color:#135b56;border-radius:4px;padding:3px 5px;font-size:11px;white-space:nowrap}.r2BusinessActions{display:grid;gap:3px;margin:3px 0}.r2Prepare,.r2NativeAction{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;border:1px solid #b8d4d0;background:#f4fbfa;border-radius:5px;font-size:11px;font-weight:700;text-align:center;padding:4px}.r2Prepare[aria-pressed=true]{background:#d9efe9;color:#075a53}.r2NativeAction{background:#e5f2ef;color:#075a53!important}
+
+/* Native priced Partner OS plans share the signature and compact gutter. */
+.planGrid:has(>[data-commercial-frame]){grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:8px;align-items:start}.plan[data-commercial-frame]{padding:10px;gap:6px}

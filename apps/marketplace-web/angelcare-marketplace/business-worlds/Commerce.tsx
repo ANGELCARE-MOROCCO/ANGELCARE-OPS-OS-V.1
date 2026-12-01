@@ -34,6 +34,7 @@ import {
 } from "./merchandising";
 import c from "./commerce.module.css";
 import {ApprovedOfferCard} from "../approved-cards/ApprovedOfferCard";
+import {NativeCommercialCard} from "../approved-cards/NativeCommercialCard";
 import {ElasticMetadataFeed} from "../approved-cards/ElasticMetadataFeed";
 
 const PLAN_PERIODS = {
@@ -818,7 +819,7 @@ export function PlanSelection() {
               : null;
 
           return (
-            <article
+            <NativeCommercialCard
               className={c.plan}
               data-selected={chosen}
               key={resource.id}
@@ -872,7 +873,7 @@ export function PlanSelection() {
                   <ArrowUpRight size={15} />
                 </Link>
               ) : null}
-            </article>
+            </NativeCommercialCard>
           );
         })}
       </div>
