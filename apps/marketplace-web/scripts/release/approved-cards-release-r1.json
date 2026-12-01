@@ -14,15 +14,15 @@
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
-      "sha256": "5774ed5c842c8b7a62485829700fa5aa257896869bcc4e0c4eb23c8a0d04f782"
+      "sha256": "40abcbb0ea0137fe10483678e76aeebde456b42b5066f0615473e2f3ef5b28f6"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
-      "sha256": "99b9741213127c9098fbdccb91436f9f55152c4c352f7048224692ecd7bb4805"
+      "sha256": "8cb066b80fc70b12b5cf514b1a3f30f66a403bc07ec177a834d9479ae5732c55"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
-      "sha256": "2b834655906a054fe361774026843bf529f7e074ff0ee86ec8fccd32cd266204"
+      "sha256": "e9d1986a0a6cd64226d191d46a94df63905b9e77e90223972265ad946583339b"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/engagement.ts",
@@ -30,7 +30,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/model.ts",
-      "sha256": "6a144daaf4e2eaa126a95ef901c7063341e38e7f5e9358b1e0e2de4f747d49f8"
+      "sha256": "0da8ca925f9f3222b2f10ae767ffa920f7bd6a2e37b416e2ea1df4c19dfac384"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/server.ts",
@@ -102,7 +102,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "a8e7d8838b5e94254e0b2d31503a95b8e2e7872a46fa98da6bf880635f9c1e6a"
+      "sha256": "fe706337d7f15e41a39f847512f6dc51e3af58939a5ddee04e00e51a81281c7c"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
@@ -126,7 +126,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures.cjs",
-      "sha256": "263e89b993853d63903bc340e4272a48c66bd29fac0c4eca5c524c2ce6470934"
+      "sha256": "5948bd211708d1e38dc65d61053b5ca2190ebf80daaae6a4eefc1f6d58908cd8"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/load-ts.cjs",
