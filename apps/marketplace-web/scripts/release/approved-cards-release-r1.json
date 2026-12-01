@@ -182,7 +182,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
-      "sha256": "f9a86589bd4dfd7b9fc79fc9097d96d28bd774e589c3175e626662901785132c"
+      "sha256": "5649a7b468873639e704630ed3bba74b6cabdfd38bd3cc87b6c9fd386268545e"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-academy.jpg",
