@@ -1,0 +1,41 @@
+name: KidFlix Detail R6 — Isolated UI Acceptance
+
+on:
+  pull_request:
+    branches:
+      - release/angelcare-jobkix-r2-paired-20261130
+    paths:
+      - ".github/workflows/kidflix-detail-horizontal-r6-verify.yml"
+      - "apps/marketplace-web/angelcare-marketplace/kidflix/detail/**"
+      - "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  kidflix-detail:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout candidate with exact Marketplace + Robot baseline
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+      - name: Use Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/marketplace-web/package-lock.json
+      - name: Verify KidFlix R6 stable player and horizontal tab contract
+        run: node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs
+      - name: Verify KidFlix native player, security and original related cards
+        run: node --test apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
+      - name: Install Marketplace dependencies without lifecycle scripts
+        working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify complete Marketplace production TypeScript
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: npx tsc -p tsconfig.vercel-production.json --noEmit --pretty false

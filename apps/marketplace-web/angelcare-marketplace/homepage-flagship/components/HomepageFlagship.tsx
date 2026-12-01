@@ -1,4 +1,5 @@
 "use client"
+import {ApprovedOfferCard} from '../../approved-cards/ApprovedOfferCard'
 import { ManagedImage } from "../../marketplace-imagery/ManagedImage";
 import { imageryToken } from "../../marketplace-imagery/pages";
 import {careOrbitLocation} from '@/angelcare-marketplace/navigation-care-orbit/client-controller'
@@ -72,28 +73,7 @@ function track(payload: Record<string, unknown>) {
   void fetch('/api/angelcare-marketplace/homepage/engagement', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }).catch(() => undefined)
 }
 
-function ItemCard({ item, locale, saved, compared, onSave, onCompare, variant = 'service' }: { item: HomepageItem; locale: HomepageLocale; saved: boolean; compared: boolean; onSave: () => void; onCompare: () => void; variant?: 'service' | 'product' | 'academy' | 'programme' | 'saas' }) {
-  const c = homepageCopy(locale)
-  const signals = nativeSignals(item, locale)
-  return <article className={styles.itemCard} data-variant={variant} data-experience-schema={item.experience_schema_key || 'legacy'}>
-    <div className={styles.itemMedia}>
-      {item.media_url ? <img src={item.media_url} alt={item.name} loading="lazy" /> : <div className={styles.mediaFallback}><Sparkles size={28}/></div>}
-      <div className={styles.cardActions}>
-        <button type="button" aria-label={c.save} data-active={saved} onClick={onSave}><Heart size={17} fill={saved ? 'currentColor' : 'none'}/></button>
-        <button type="button" aria-label={c.compare} data-active={compared} onClick={onCompare}><GitCompareArrows size={17}/></button>
-      </div>
-      <div className={styles.itemType}>{item.category_title || item.kind}</div>
-      {item.trust_labels.length ? <div className={styles.verified}><BadgeCheck size={14}/>{item.trust_labels[0]}</div> : null}
-    </div>
-    <div className={styles.itemBody}>
-      <div className={styles.itemMeta}><span>{item.public_reference}</span><span data-availability={item.availability_status}>{availabilityLabel(item, locale)}</span></div>
-      <h3><Link href={itemHref(item, locale)} onClick={() => track({ event_name: 'item.opened', locale, catalog_item_id: item.id, route: itemHref(item, locale) })}>{item.name}</Link></h3>
-      <p>{item.short_description}</p>
-      {signals.length ? <div className={styles.nativeSignals}>{signals.map((signal) => <span key={signal}>{signal}</span>)}</div> : null}
-      <div className={styles.itemFoot}><strong>{priceLabel(item, locale)}</strong><Link href={itemHref(item, locale)} aria-label={`${c.open}: ${item.name}`}><ArrowRight size={17}/></Link></div>
-    </div>
-  </article>
-}
+function ItemCard({item,locale,saved,compared,onSave,onCompare,variant='service'}:{item:HomepageItem;locale:HomepageLocale;saved:boolean;compared:boolean;onSave:()=>void;onCompare:()=>void;variant?:'service'|'product'|'academy'|'programme'|'saas'}){return <ApprovedOfferCard item={item} locale={locale} href={itemHref(item,locale)} saved={saved} compared={compared} onSave={onSave} onCompare={onCompare} onNavigate={()=>track({event_name:'item.opened',locale,catalog_item_id:item.id,route:itemHref(item,locale)})} dataAttributes={{'data-variant':variant,'data-experience-schema':item.experience_schema_key||'legacy'}}/>}
 
 function Rail({ title, subtitle, items, locale, saved, compared, toggle, sectionKey, href, ctaLabel }: { title: string; subtitle?: string | null; items: HomepageItem[]; locale: HomepageLocale; saved: Set<string>; compared: Set<string>; toggle: (type: 'saved' | 'compare', item: HomepageItem) => void; sectionKey: string; href?: string; ctaLabel?: string }) {
   if (!items.length) return null

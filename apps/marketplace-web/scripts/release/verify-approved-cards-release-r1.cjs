@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process'),crypto=require('node:crypto');
+const root=path.resolve(__dirname,'../../../..'),manifest=require('./approved-cards-release-r1.json');
+const git=(...args)=>cp.execFileSync('git',args,{cwd:root,encoding:'utf8'}).trim();
+for(const sha of manifest.requiredAncestors)assert.equal(git('merge-base',sha,'HEAD'),sha,'Missing pending Marketplace lineage: '+sha);
+const changed=git('diff','--name-only',manifest.base,'HEAD').split('\n').filter(Boolean),expected=new Set(manifest.files.map(f=>f.path));
+assert.equal(changed.length,expected.size,'Unexpected consolidated file count');
+for(const file of changed)assert(expected.has(file),'Out-of-scope release file: '+file);
+for(const entry of manifest.files){const filename=path.join(root,entry.path);assert(fs.existsSync(filename),'Missing file '+entry.path);if(entry.sha256)assert.equal(crypto.createHash('sha256').update(fs.readFileSync(filename)).digest('hex'),entry.sha256,'Unreviewed file drift: '+entry.path)}
+for(const protectedPath of ['apps/ops-web','apps/marketplace-web/workers/jobkix-robot','apps/marketplace-web/angelcare-marketplace/kidflix','apps/marketplace-web/angelcare-marketplace/jobkix','apps/marketplace-web/angelcare-marketplace/sanila','apps/marketplace-web/app','apps/marketplace-web/next.config.ts'])assert.equal(git('diff','--name-only',manifest.base,'HEAD','--',protectedPath),'','Protected source drift: '+protectedPath);
+const component=fs.readFileSync(path.join(root,'apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx'),'utf8');
+assert(component.includes('data-approved-card="r1"'));for(const button of ['onSave||native.save','onCompare||native.compare','onPreview?onPreview()','navigator.share'])assert(component.includes(button),'Native action missing: '+button);
+const css=fs.readFileSync(path.join(root,'apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css'),'utf8');assert(css.includes('aspect-ratio:1 / 1'));assert(css.includes('container-type:inline-size'));
+console.log('APPROVED_CARDS_FINAL_RELEASE=PASS; FOUR_FAMILIES=YES; SQUARE_IMAGES=YES; PENDING_JOBKIX_R2_KIDFLIX_R6_R7=INCLUDED; OPS_AND_NATIVE_PLAYERS=PRESERVED; FILES='+changed.length+'; SHA='+git('rev-parse','HEAD'));

@@ -1,3 +1,4 @@
+import {ApprovedOfferCard} from '@/angelcare-marketplace/approved-cards/ApprovedOfferCard'
 import Link from 'next/link'
 import type { AcademyModule, MarketplaceCategory, MarketplaceGateway, MarketplacePack, MarketplaceProduct } from '@/lib/b2b-marketplace/types'
 import { moneyMad } from '@/lib/b2b-marketplace/repository'
@@ -92,103 +93,8 @@ export function CategoryCard({ category }: { category: MarketplaceCategory }) {
   )
 }
 
-export function ProductCard({ product }: { product: MarketplaceProduct }) {
-  return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-[38px] border border-[#dbe6f3] bg-white shadow-sm shadow-slate-200/80 transition duration-500 hover:-translate-y-1.5 hover:border-[#c9daee] hover:shadow-2xl hover:shadow-slate-300/40">
-      <Link href={`/b2b-marketplace/products/${product.reference}`} className="relative block overflow-hidden bg-gradient-to-br from-[#f9fbff] via-[#eef6ff] to-[#fffaf0] p-5">
-        <div className="absolute right-5 top-5 z-10 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#092e63] shadow-sm">{product.reference}</div>
-        <div className="absolute left-5 top-5 z-10 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-black text-emerald-800">B2B quote</div>
-        <div className="relative flex h-52 items-center justify-center overflow-hidden rounded-[30px] border border-white/90 bg-white/80 p-3 shadow-inner">
-          {product.sourceImage ? <img src={product.sourceImage} alt={product.title} className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]" /> : <div className="text-center text-sm font-black text-slate-600">Source catalogue</div>}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-white/95 to-transparent p-4">
-            <div className="line-clamp-1 text-[11px] font-black uppercase tracking-[0.16em] text-slate-500">{product.setName}</div>
-          </div>
-        </div>
-      </Link>
-      <div className="flex grow flex-col p-5">
-        <div className="flex flex-wrap gap-2">
-          <TagPill tone="navy">Produit catalogue</TagPill>
-          {product.personalizable ? <TagPill tone="gold">Personnalisable</TagPill> : null}
-          {product.wholesaleAvailable ? <TagPill tone="green">Prix de gros</TagPill> : null}
-        </div>
-        <Link href={`/b2b-marketplace/products/${product.reference}`} className="mt-4 text-xl font-black leading-tight text-slate-950 transition hover:text-[#092e63]">{product.title}</Link>
-        <p className="mt-3 grow text-sm leading-7 text-slate-600">{product.shortDescription}</p>
-        <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] font-black text-slate-600">
-          {[product.schoolArea, product.eventType].filter(Boolean).map((item, index) => <span key={`${item}-${index}`} className="rounded-2xl bg-[#f6f8fb] px-3 py-2">{item}</span>)}
-        </div>
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#eef3fa] pt-5">
-          <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">Prix indicatif</div>
-            <div className="text-xl font-black text-[#092e63]">{moneyMad(product.startingPriceMad)}</div>
-          </div>
-          <AddToQuoteButton itemType="product" reference={product.reference} title={product.title} estimatedUnitPriceMad={product.startingPriceMad} label="Ajouter" />
-        </div>
-      </div>
-    </div>
-  )
-}
+export function ProductCard({product}:{product:MarketplaceProduct}){const item={id:product.id,slug:product.slug,kind:'product',name:product.title,short_description:product.shortDescription,media_url:product.sourceImage||null,price_amount:product.startingPriceMad,price_mode:'starting_from',currency_label:'MAD',availability_status:'on_request',category_title:'Produit catalogue',metadata:{card_attributes:{format:product.format,leadTime:product.leadTime,minQuantity:product.minQuantity,personalizable:product.personalizable,wholesaleAvailable:product.wholesaleAvailable,schoolArea:product.schoolArea,eventType:product.eventType}}};return <ApprovedOfferCard item={item} locale="fr" href={`/b2b-marketplace/products/${encodeURIComponent(product.reference)}`} previewAction={<AddToQuoteButton itemType="product" reference={product.reference} title={product.title} estimatedUnitPriceMad={product.startingPriceMad}/>}/>}
 
-export function AcademyCard({ module }: { module: AcademyModule }) {
-  return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-[38px] border border-[#dbe6f3] bg-white shadow-sm shadow-slate-200/80 transition duration-500 hover:-translate-y-1.5 hover:border-violet-100 hover:shadow-2xl hover:shadow-slate-300/40">
-      <Link href={`/b2b-marketplace/academy/${module.slug}`} className="relative block overflow-hidden bg-gradient-to-br from-violet-50 via-white to-[#eef5ff] p-5">
-        <div className="absolute right-5 top-5 z-10 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-black text-violet-800 shadow-sm">{module.duration}</div>
-        <div className="relative h-40 overflow-hidden rounded-[30px] border border-white/90 bg-white/80 p-3 shadow-inner">
-          {module.sourceImage ? <img src={module.sourceImage} alt={module.title} className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.03]" /> : null}
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-white/95 to-transparent p-4">
-            <div className="text-[11px] font-black uppercase tracking-[0.16em] text-violet-700">{module.reference}</div>
-          </div>
-        </div>
-      </Link>
-      <div className="flex grow flex-col p-5">
-        <div className="flex flex-wrap gap-2">
-          <TagPill tone="violet">Formation catalogue</TagPill>
-          {module.includesCertificate ? <TagPill tone="green">Certificat</TagPill> : null}
-          {module.includesElearning ? <TagPill tone="navy">E-learning</TagPill> : null}
-        </div>
-        <Link href={`/b2b-marketplace/academy/${module.slug}`} className="mt-4 text-xl font-black leading-tight text-slate-950 transition hover:text-[#092e63]">{module.title}</Link>
-        <p className="mt-3 grow text-sm leading-7 text-slate-600">{module.shortDescription}</p>
-        <div className="mt-4 rounded-2xl bg-[#f8fbff] px-4 py-3 text-[11px] font-black text-slate-600">{module.participants}</div>
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#eef3fa] pt-5">
-          <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">Prix indicatif</div>
-            <div className="text-xl font-black text-[#092e63]">{moneyMad(module.startingPriceMad)}</div>
-          </div>
-          <AddToQuoteButton itemType="training" reference={module.reference} title={module.title} estimatedUnitPriceMad={module.startingPriceMad} label="Ajouter" />
-        </div>
-      </div>
-    </div>
-  )
-}
+export function AcademyCard({module}:{module:AcademyModule}){const item={id:module.id,slug:module.slug,kind:'training',name:module.title,short_description:module.shortDescription,media_url:module.sourceImage||null,price_amount:module.startingPriceMad,price_mode:'starting_from',currency_label:'MAD',availability_status:'on_request',category_title:'Formation catalogue',metadata:{card_attributes:{duration:module.duration,format:module.format,participants:module.participants,includesCertificate:module.includesCertificate,includesElearning:module.includesElearning}}};return <ApprovedOfferCard item={item} locale="fr" href={`/b2b-marketplace/academy/${encodeURIComponent(module.slug)}`} previewAction={<AddToQuoteButton itemType="training" reference={module.reference} title={module.title} estimatedUnitPriceMad={module.startingPriceMad}/>}/>}
 
-export function PackCard({ pack }: { pack: MarketplacePack }) {
-  return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-[38px] border border-[#d7e3f3] bg-white shadow-sm shadow-slate-200/80 transition duration-500 hover:-translate-y-1.5 hover:shadow-2xl hover:shadow-slate-300/40">
-      <div className="relative overflow-hidden bg-gradient-to-br from-[#092e63] via-[#17477f] to-[#d8a84a] p-6 text-white">
-        <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10 blur-xl" />
-        <div className="relative flex items-center justify-between gap-4">
-          <TagPill tone="gold">Pack sur-mesure</TagPill>
-          {pack.customizable ? <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-black">Configurable</span> : null}
-        </div>
-        <h3 className="relative mt-6 text-2xl font-black leading-tight">{pack.title}</h3>
-        <p className="relative mt-3 text-sm leading-7 text-blue-50">{pack.shortDescription}</p>
-      </div>
-      <div className="flex grow flex-col p-5">
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-3xl bg-[#f8fbff] p-4"><div className="text-2xl font-black text-[#092e63]">{pack.includedProductRefs.length}</div><div className="text-[11px] font-black text-slate-500">Produits</div></div>
-          <div className="rounded-3xl bg-[#f8fbff] p-4"><div className="text-2xl font-black text-violet-700">{pack.includedTrainingSlugs.length}</div><div className="text-[11px] font-black text-slate-500">Formations</div></div>
-        </div>
-        <div className="mt-4 flex grow flex-wrap content-start gap-2">
-          {pack.bestFor.slice(0, 4).map((item, index) => <TagPill key={`${item}-${index}`}>{item}</TagPill>)}
-        </div>
-        <div className="mt-5 flex items-center justify-between gap-3 border-t border-[#eef3fa] pt-5">
-          <div>
-            <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">À partir de</div>
-            <div className="text-xl font-black text-[#092e63]">{moneyMad(pack.startingPriceMad)}</div>
-          </div>
-          <Link href={`/b2b-marketplace/packs/${pack.slug}`} className="rounded-full bg-[#092e63] px-5 py-2.5 text-sm font-black text-white shadow-lg shadow-blue-950/15 transition hover:-translate-y-0.5">Configurer</Link>
-        </div>
-      </div>
-    </div>
-  )
-}
+export function PackCard({pack}:{pack:MarketplacePack}){const item={id:pack.id,slug:pack.slug,kind:'audit',name:pack.title,short_description:pack.shortDescription,media_url:null,price_amount:pack.startingPriceMad,price_mode:'starting_from',currency_label:'MAD',availability_status:'on_request',category_title:'Pack sur mesure',metadata:{card_attributes:{includedProductCount:pack.includedProductRefs.length,includedTrainingCount:pack.includedTrainingSlugs.length,customizable:pack.customizable}}};return <ApprovedOfferCard item={item} locale="fr" href={`/b2b-marketplace/packs/${encodeURIComponent(pack.slug)}`} ctaLabel="Configurer"/>}

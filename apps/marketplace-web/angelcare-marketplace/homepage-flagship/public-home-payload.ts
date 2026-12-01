@@ -11,6 +11,7 @@ import type { HomepageExperience, HomepageItem } from './types'
  * No public data is invented and the full source object is never mutated.
  */
 const METADATA_KEYS = [
+  'card_attributes',
   'audience',
   'experience_schema_key',
   'family_storefront_assignment',

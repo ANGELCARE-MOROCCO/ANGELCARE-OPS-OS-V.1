@@ -1,7 +1,6 @@
 "use client";
 import {
   createContext,
-  useContext,
   useEffect,
   useId,
   useRef,
@@ -143,7 +142,6 @@ export function Source({
   pdf?: boolean;
   locale?: Locale;
 }) {
-  const classroomPresentation = useContext(ClassroomPresentationContext);
   const a = asset(m, id),
     [failed, setFailed] = useState(false),
     [pdfRevision, setPdfRevision] = useState(0);
@@ -182,7 +180,7 @@ export function Source({
       <p role="status">{locale === "fr" ? "Le lecteur de votre navigateur gère les pages du PDF. Si l’aperçu est vide, ouvrez le fichier dans un nouvel onglet." : locale === "ar" ? "يتولى قارئ المتصفح عرض صفحات PDF. إذا كانت المعاينة فارغة، افتح الملف في تبويب جديد." : "Your browser’s PDF reader handles the pages. If the preview is blank, open the file in a new tab."}</p>
       <iframe key={a.url + ":" + pdfRevision}
         className={s.pdf}
-        src={(publicPdf || a.url) + (classroomPresentation ? "#page=1&view=Fit&toolbar=1" : "#toolbar=1")}
+        src={(publicPdf || a.url) + "#toolbar=1"}
         title={alt || "PDF"}
         loading="eager"
       />

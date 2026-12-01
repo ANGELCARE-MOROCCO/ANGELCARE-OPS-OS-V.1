@@ -24,6 +24,8 @@ const CategoryDesk = dynamic(() =>
 import { profiles, workspaceEntries, workspaceTags, type Entry } from "./model";
 import { Eye, MousePointerClick } from "lucide-react";
 import s from "./workspace.module.css";
+import { immersivePolicy } from "./immersive-policy";
+import { useImmersiveStage } from "./use-immersive-stage";
 
 type Props = {
   p: PlayerProps;
@@ -32,6 +34,7 @@ type Props = {
   onSave: () => void;
   children: ReactNode;
   files: ReactNode;
+  dossier?: ReactNode;
   related?: ReactNode;
 };
 export function DetailWorkspace({
@@ -41,6 +44,7 @@ export function DetailWorkspace({
   onSave,
   children,
   files,
+  dossier,
   related,
 }: Props) {
   const { m, d, locale: l } = p,
@@ -52,10 +56,9 @@ export function DetailWorkspace({
     facts = capabilityFacts(m, l),
     extent = readingExtent(m),
     tags = workspaceTags(d);
-  const [tab, setTab] = useState("player"),
+  const [tab, setTab] = useState("objectives"),
     [query, setQuery] = useState(""),
     [share, setShare] = useState(false),
-    [focus, setFocus] = useState(false),
     [notice, setNotice] = useState(""),
     [visitedTools, setVisitedTools] = useState(false),
     [engagement, setEngagement] = useState<{
@@ -67,6 +70,8 @@ export function DetailWorkspace({
     stage = useRef<HTMLDivElement>(null),
     focusButton = useRef<HTMLButtonElement>(null),
     rail = useRef<HTMLElement>(null);
+  const policy = immersivePolicy(p);
+  const immersive = useImmersiveStage(stage, focusButton, l);
   const current = entries.findIndex((e) => e.current),
     position = Math.max(0, current),
     selectable = entries.some((e) => e.patch),
@@ -108,12 +113,17 @@ export function DetailWorkspace({
     }).filter(Boolean).slice(0, 4),
     objectiveLabels = learningObjectives.length ? learningObjectives : (str(d.subject) ? [str(d.subject)] : []);
   const tabs = [
-    { id: "player", icon: profile.icon, label: primary },
-    ...(entries.length
-      ? [{ id: "index", icon: "LayoutGrid", label: indexLabel }]
-      : []),
-    { id: "tools", icon: "SlidersHorizontal", label: toolsLabel },
+    { id: "objectives", icon: "Target", label: tr(["Objectives", "Objectifs", "الأهداف"], l) },
+    { id: "content", icon: "List", label: tr(["Contents", "Contenu", "المحتوى"], l) },
+    { id: "advice", icon: "Lightbulb", label: tr(["Guidance", "Conseils", "نصائح"], l) },
+    { id: "activities", icon: "Puzzle", label: tr(["Activities", "Activités", "الأنشطة"], l) },
+    { id: "info", icon: "Info", label: tr(["Details", "Infos", "معلومات"], l) },
   ];
+  const guidanceItems = [
+    { title: tr(["Instructions", "Consignes", "التعليمات"], l), value: local(d, "instructions", l) },
+    { title: tr(["For caregivers", "Pour les accompagnants", "للمرافقين"], l), value: local(d, "caregiverGuidance", l) },
+    { title: tr(["Materials", "Matériel", "المواد"], l), value: local(d, "materials", l) },
+  ].filter((item) => Boolean(item.value));
   // KIDFLIX_ENGAGEMENT_BADGES_R1: read only, no personal tracking or timers.
   useEffect(() => {
     if (!m.releaseId || p.preview) {
@@ -172,42 +182,12 @@ export function DetailWorkspace({
       });
   }, [position]);
   useEffect(() => {
-    if (!focus) return;
-    const old = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const node = stage.current;
-    node?.focus();
-    function key(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        setFocus(false);
-        focusButton.current?.focus();
-      }
-      if (e.key === "Tab" && node) {
-        const all = [
-          ...node.querySelectorAll<HTMLElement>(
-            'a[href],button:not(:disabled),input,select,textarea,[tabindex="0"]',
-          ),
-        ].filter((n) => n.getClientRects().length);
-        const first = all[0],
-          last = all.at(-1);
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last?.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first?.focus();
-        }
-      }
-    }
-    document.addEventListener("keydown", key);
-    return () => {
-      document.body.style.overflow = old;
-      document.removeEventListener("keydown", key);
-    };
-  }, [focus]);
+    // Class Mode and personal immersion never compete for the same stage.
+    const classroomOpened = () => { if (immersive.active) void immersive.close(); };
+    window.addEventListener("kidflix:classroom-open", classroomOpened);
+    return () => window.removeEventListener("kidflix:classroom-open", classroomOpened);
+  }, [immersive.active, immersive.close]);
   function openPlayer() {
-    setTab("player");
     requestAnimationFrame(() =>
       document
         .getElementById("kidflix-experience-player")
@@ -215,13 +195,12 @@ export function DetailWorkspace({
     );
   }
   function changeTab(next: string) {
-    if (next === "tools") setVisitedTools(true);
+    if (next === "activities") setVisitedTools(true);
     setTab(next);
   }
   function select(e: Entry) {
     if (e.locked) return;
     if (e.patch) p.update(e.patch);
-    setTab("player");
     if (e.anchor)
       requestAnimationFrame(() => {
         const target = document.getElementById(e.anchor!),
@@ -337,6 +316,7 @@ export function DetailWorkspace({
     <div
       className={s.workspace}
       data-detail-workspace={m.family}
+      data-kidflix-navigation="r6"
       style={
         {
           "--work-accent": profile.accent,
@@ -466,23 +446,6 @@ export function DetailWorkspace({
             </div>
           </div>
         </header>
-        <nav className={s.visualMaxJumpBar} aria-label={tr(["Resource shortcuts", "Accès rapides", "اختصارات المورد"], l)}>
-          <button type="button" aria-current={tab === "player" ? "page" : undefined} onClick={() => changeTab("player")}>
-            <I name={profile.icon} size={17} /> {primary}
-          </button>
-          {entries.length ? <button type="button" aria-current={tab === "index" ? "page" : undefined} onClick={() => changeTab("index")}>
-            <I name="LayoutGrid" size={17} /> {indexLabel}
-          </button> : null}
-          <button type="button" aria-current={tab === "tools" ? "page" : undefined} onClick={() => changeTab("tools")}>
-            <I name="Sparkles" size={17} /> {toolsLabel}
-          </button>
-          <Link href={path(l, "/explore/" + m.family)}>
-            <I name="Layers" size={17} /> {tr(["Explore similar resources", "Ressources associées", "موارد مرتبطة"], l)}
-          </Link>
-          <Link href={path(l, "/my")}>
-            <I name="Bookmark" size={17} /> {tr(["My library", "Ma bibliothèque", "مكتبتي"], l)}
-          </Link>
-        </nav>
         <div
           className={`${s.viewerRow} ${entries.length > 1 ? s.withRail : ""}`}
         >
@@ -496,13 +459,16 @@ export function DetailWorkspace({
             </aside>
           ) : null}
           <div
-            className={`${s.stage} ${focus ? s.focus : ""}`}
+            className={`${s.stage} ${immersive.active ? s.focus : ""} ${immersive.fallback ? s.immersiveFallback : ""}`}
             ref={stage}
             tabIndex={-1}
-            role={focus ? "dialog" : undefined}
-            aria-modal={focus || undefined}
-            aria-label={focus ? m.title : undefined}
+            role={immersive.active ? "dialog" : undefined}
+            aria-modal={immersive.active || undefined}
+            aria-label={immersive.active ? m.title : undefined}
             data-shape={profile.shape}
+            data-kidflix-immersive-kind={policy.kind}
+            data-kidflix-immersive-landscape={immersive.landscape ? "true" : "false"}
+            data-kidflix-immersive-active={immersive.active ? "true" : "false"}
           >
             <div className={s.visualMaxPlayerBrand}>
               <span><I name="BookOpen" size={16} /> {tr(["Learning space", "Espace de découverte", "مساحة التعلم"], l)}</span>
@@ -513,113 +479,55 @@ export function DetailWorkspace({
               </small>
             </div>
             <div className={s.modeRow}>
-              <div
-                className={s.tabs}
-                role="tablist"
-                aria-label={tr(
-                  ["Resource views", "Vues de la ressource", "طرق عرض المورد"],
-                  l,
-                )}
-              >
-                {tabs.map((v, i) => (
+              {!policy.ownsFullscreen && policy.allowExpand ? (
+                <>
                   <button
                     type="button"
-                    key={v.id}
-                    role="tab"
-                    id={tabId + "-" + v.id}
-                    aria-controls={tabId + "-panel-" + v.id}
-                    aria-selected={tab === v.id}
-                    tabIndex={tab === v.id ? 0 : -1}
-                    onClick={() => changeTab(v.id)}
-                    onKeyDown={(e) => keys(e, i)}
-                  >
-                    <I name={v.icon} size={17} />
-                    <span>{v.label}</span>
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                className={s.focusButton}
-                ref={focusButton}
-                onClick={() => setFocus((v) => !v)}
-                aria-label={tr(
-                  focus
-                    ? [
-                        "Exit focus",
-                        "Quitter le plein écran",
-                        "إغلاق العرض الكامل",
-                      ]
-                    : [
-                        "Focus / fullscreen",
-                        "Concentration / plein écran",
-                        "تركيز / ملء الشاشة",
-                      ],
-                  l,
-                )}
-              >
-                <I name={focus ? "Minimize" : "Maximize"} size={20} />
-              </button>
-            </div>
-            <div
-              id={tabId + "-panel-player"}
-              role="tabpanel"
-              aria-labelledby={tabId + "-player"}
-              hidden={tab !== "player"}
-              className={s.canvas}
-              data-workspace-canvas
-            >
-              {children}
-            </div>
-            {entries.length ? (
-              <div
-                id={tabId + "-panel-index"}
-                role="tabpanel"
-                aria-labelledby={tabId + "-index"}
-                hidden={tab !== "index"}
-                className={s.indexPanel}
-              >
-                <div className={s.indexHeading}>
-                  <h2>{indexLabel}</h2>
-                  <label className={s.search}>
-                    <I name="Search" size={17} />
-                    <input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t("search", l)}
-                      aria-label={t("search", l)}
-                    />
-                  </label>
-                </div>
-                <p className={s.indexCount} role="status">
-                  {matching.length} / {entries.length} {tr(profile.noun, l)}
-                </p>
-                <div className={s.indexGrid}>
-                  {matching.map((e, i) => tile(e, i, true))}
-                </div>
-                {!matching.length ? (
-                  <p role="status">
-                    {tr(
-                      [
-                        "No matching content. Try another search.",
-                        "Aucun contenu correspondant. Essayez une autre recherche.",
-                        "لا يوجد محتوى مطابق. جرّب بحثاً آخر.",
-                      ],
+                    className={s.focusButton}
+                    ref={focusButton}
+                    onClick={() => { void immersive.toggle(false); }}
+                    aria-pressed={immersive.active}
+                    aria-label={tr(
+                      immersive.active
+                        ? ["Exit immersive view", "Quitter l’affichage immersif", "الخروج من العرض الغامر"]
+                        : ["Immersive view", "Vue immersive", "عرض غامر"],
                       l,
                     )}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
+                    title={tr(["Immersive view", "Vue immersive", "عرض غامر"], l)}
+                    data-kidflix-immersive-toggle
+                  >
+                    <I name={immersive.active ? "Minimize" : "Maximize"} size={20} />
+                  </button>
+                  {policy.allowLandscape ? (
+                    <button
+                      type="button"
+                      className={s.focusButton}
+                      onClick={() => { void (immersive.active ? immersive.close() : immersive.open(true)); }}
+                      aria-pressed={immersive.landscape}
+                      aria-label={tr(
+                        immersive.landscape
+                          ? ["Exit landscape view", "Quitter l’affichage paysage", "الخروج من العرض الأفقي"]
+                          : ["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"],
+                        l,
+                      )}
+                      title={tr(["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"], l)}
+                      data-kidflix-immersive-landscape
+                    >
+                      <I name="RotateCw" size={19} />
+                    </button>
+                  ) : null}
+                </>
+              ) : null}
+              {immersive.notice ? (
+                <span className={s.immersiveNotice} role="status">{immersive.notice}</span>
+              ) : null}
+            </div>
             <div
-              id={tabId + "-panel-tools"}
-              role="tabpanel"
-              aria-labelledby={tabId + "-tools"}
-              hidden={tab !== "tools"}
-              className={s.toolsPanel}
+              className={s.canvas}
+              data-workspace-canvas
+              data-native-player-persistent
             >
-              <h2>{toolsLabel}</h2>
-              {visitedTools ? <CategoryDesk p={{ ...p, openPlayer }} /> : null}
+              {children}
             </div>
             {selectable && entries.length > 1 ? (
               <div className={s.position} data-workspace-position>
@@ -673,6 +581,7 @@ export function DetailWorkspace({
             ) : null}
           </div>
         </div>
+
         {(str(d.subject) || visibleTags.length > 0) ? (
           <section className={s.visualMaxLearningStrip}>
             <h2>
@@ -697,7 +606,6 @@ export function DetailWorkspace({
             </div>
           </section>
         ) : null}
-        {related ? <div className={s.vmRelated} id="kidflix-related">{related}</div> : null}
       </div>
       <aside
         className={s.sideColumn}
@@ -797,7 +705,7 @@ export function DetailWorkspace({
             <a
               href="#kidflix-experience-player"
               className={s.openResource}
-              onClick={() => setTab("player")}
+              onClick={() => openPlayer()}
             >
               <I name={profile.icon} size={22} />
               {primary}
@@ -828,7 +736,6 @@ export function DetailWorkspace({
               onClick={() => {
                 // Launch the existing native classroom reader. Never create a
                 // second modal, timer, download path, or parallel experience.
-                setTab("player");
                 const classroom = stage.current?.querySelector<HTMLButtonElement>(
                   "[data-kidflix-open-class-mode]"
                 );
@@ -1117,8 +1024,8 @@ export function DetailWorkspace({
           type="button"
           className={s.visualMaxGuide}
           onClick={() => {
-            changeTab("tools");
-            requestAnimationFrame(() => stage.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+            changeTab("activities");
+            requestAnimationFrame(() => document.getElementById(tabId + "-activities")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
           }}
         >
           <I name="Sparkles" size={25} />
@@ -1129,6 +1036,191 @@ export function DetailWorkspace({
           <I name={l === "ar" ? "ChevronLeft" : "ChevronRight"} size={20} />
         </button>
       </aside>
+        {/* KidFlix R6: exactly one horizontal navigation below the stable native player. */}
+        <section className={s.detailNavigator} data-kidflix-horizontal-experience>
+          <div
+            className={s.detailNavigation}
+            role="tablist"
+            aria-label={tr(["Resource information", "Informations sur la ressource", "معلومات المورد"], l)}
+          >
+            {tabs.map((v, i) => (
+              <button
+                type="button"
+                key={v.id}
+                className={s.detailTabButton}
+                role="tab"
+                id={tabId + "-" + v.id}
+                aria-controls={tabId + "-panel-" + v.id}
+                aria-selected={tab === v.id}
+                tabIndex={tab === v.id ? 0 : -1}
+                onClick={() => changeTab(v.id)}
+                onKeyDown={(e) => keys(e, i)}
+              >
+                <I name={v.icon} size={17} />
+                <span>{v.label}</span>
+              </button>
+            ))}
+          </div>
+          <div
+            className={s.detailPane}
+            id={tabId + "-panel-objectives"}
+            role="tabpanel"
+            aria-labelledby={tabId + "-objectives"}
+            hidden={tab !== "objectives"}
+          >
+            <h2 className={s.detailPaneTitle}>
+              <I name="Target" size={20} />
+              {tr(["Learning objectives", "Objectifs d’apprentissage", "الأهداف التعليمية"], l)}
+            </h2>
+            {objectiveLabels.length ? (
+              <ul className={s.detailObjectiveList}>
+                {objectiveLabels.map((objective, i) => (
+                  <li key={i}><I name="Check" size={16} /><span>{objective}</span></li>
+                ))}
+              </ul>
+            ) : (
+              <p className={s.detailEmpty}>{tr([
+                "No learning objectives have been provided for this resource.",
+                "Aucun objectif d’apprentissage n’a été renseigné pour cette ressource.",
+                "لم تُدرج أهداف تعليمية لهذا المورد.",
+              ], l)}</p>
+            )}
+          </div>
+          <div
+            className={s.detailPane}
+            id={tabId + "-panel-content"}
+            role="tabpanel"
+            aria-labelledby={tabId + "-content"}
+            hidden={tab !== "content"}
+          >
+            <div className={s.detailPaneHeading}>
+              <h2 className={s.detailPaneTitle}><I name="List" size={20} />{indexLabel}</h2>
+              {entries.length ? (
+                <label className={s.search}>
+                  <I name="Search" size={17} />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder={t("search", l)}
+                    aria-label={t("search", l)}
+                  />
+                </label>
+              ) : null}
+            </div>
+            {entries.length ? (
+              <>
+                <p className={s.indexCount} role="status">
+                  {matching.length} / {entries.length} {tr(profile.noun, l)}
+                </p>
+                <div className={s.indexGrid}>
+                  {matching.map((e, i) => tile(e, i, true))}
+                </div>
+                {!matching.length ? (
+                  <p className={s.detailEmpty} role="status">{tr([
+                    "No matching content. Try another search.",
+                    "Aucun contenu correspondant. Essayez une autre recherche.",
+                    "لا يوجد محتوى مطابق. جرّب بحثاً آخر.",
+                  ], l)}</p>
+                ) : null}
+              </>
+            ) : outputs.length ? (
+              <ul className={s.detailFileList}>
+                {outputs.map((o) => (
+                  <li key={o.id}>
+                    <I name={o.mime === "application/pdf" ? "FileText" : "Image"} size={17} />
+                    <span>{local(o, "label", l) || o.label}</span>
+                    <small>{o.mime === "application/pdf" ? "PDF" : "PNG"}</small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={s.detailEmpty}>{tr([
+                "No separate contents index is published for this resource.",
+                "Aucun sommaire distinct n’est publié pour cette ressource.",
+                "لا يتوفر فهرس منفصل منشور لهذا المورد.",
+              ], l)}</p>
+            )}
+          </div>
+          <div
+            className={s.detailPane}
+            id={tabId + "-panel-advice"}
+            role="tabpanel"
+            aria-labelledby={tabId + "-advice"}
+            hidden={tab !== "advice"}
+          >
+            <h2 className={s.detailPaneTitle}>
+              <I name="Lightbulb" size={20} />
+              {tr(["Guidance for use", "Conseils d’utilisation", "إرشادات الاستخدام"], l)}
+            </h2>
+            {guidanceItems.length ? (
+              <div className={s.detailGuidanceGrid}>
+                {guidanceItems.map((item) => (
+                  <section key={item.title} className={s.detailGuidanceItem}>
+                    <h3>{item.title}</h3>
+                    <p>{item.value}</p>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <p className={s.detailEmpty}>{tr([
+                "No additional guidance has been published for this resource.",
+                "Aucun conseil supplémentaire n’a été publié pour cette ressource.",
+                "لم تُنشر إرشادات إضافية لهذا المورد.",
+              ], l)}</p>
+            )}
+          </div>
+          <div
+            className={s.detailPane}
+            id={tabId + "-panel-activities"}
+            role="tabpanel"
+            aria-labelledby={tabId + "-activities"}
+            hidden={tab !== "activities"}
+          >
+            <h2 className={s.detailPaneTitle}><I name="Puzzle" size={20} />{toolsLabel}</h2>
+            {visitedTools ? <CategoryDesk p={{ ...p, openPlayer }} /> : null}
+          </div>
+          <div
+            className={s.detailPane}
+            id={tabId + "-panel-info"}
+            role="tabpanel"
+            aria-labelledby={tabId + "-info"}
+            hidden={tab !== "info"}
+          >
+            <h2 className={s.detailPaneTitle}>
+              <I name="Info" size={20} />
+              {tr(["Resource details", "Détails de la ressource", "تفاصيل المورد"], l)}
+            </h2>
+            {fieldRows.length ? (
+              <dl className={s.detailInfoGrid}>
+                {fieldRows.map((row) => (
+                  <div key={row.label}>
+                    <dt><I name={row.icon} size={16} />{row.label}</dt>
+                    <dd>{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+            {keywordLinks.length ? (
+              <div className={s.detailKeywords}>
+                {keywordLinks.map((tag) => (
+                  <Link key={tag} href={path(l, "/explore?q=" + encodeURIComponent(tag))}>{tag}</Link>
+                ))}
+              </div>
+            ) : null}
+            {dossier ? <div className={s.detailEmbeddedDossier}>{dossier}</div> : null}
+            <div className={s.detailInfoLinks}>
+              <Link href={path(l, "/explore/" + m.family)}>
+                <I name="Layers" size={16} />
+                {tr(["Explore similar resources", "Ressources associées", "موارد مرتبطة"], l)}
+              </Link>
+              <Link href={path(l, "/my")}>
+                <I name="Bookmark" size={16} />
+                {tr(["My library", "Ma bibliothèque", "مكتبتي"], l)}
+              </Link>
+            </div>
+          </div>
+        </section>
+        {related ? <div className={s.vmRelated}>{related}</div> : null}
       {share ? (
         <Modal
           title={tr(

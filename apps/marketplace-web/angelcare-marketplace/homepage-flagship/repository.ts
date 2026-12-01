@@ -1,3 +1,4 @@
+import {projectCardAttributes} from '../approved-cards/model'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { CmsMenuItem } from '../experience-builder/types'
@@ -73,7 +74,7 @@ function mapItem(row: DbRow, locale: HomepageLocale, mediaUrl: string | null, ca
     price_amount: nullableNumber(row.price_amount), featured: Boolean(row.featured), availability_status: text(row.availability_status),
     category_key: category?.category_key || null, category_keys: categoryKeys, category_title: category?.title || null, media_url: mediaUrl,
     trust_labels: trustLabels,
-    metadata: { ...recordValue(row.commercial_metadata), ...recordValue(row.attributes) },
+    metadata: { ...recordValue(row.commercial_metadata), ...recordValue(row.attributes), card_attributes: projectCardAttributes({...recordValue(row.experience_configuration),...recordValue(row.attributes)}) },
     experience_schema_key: nullableText(row.experience_schema_key) || nullableText(recordValue(row.commercial_metadata).experience_schema_key),
     experience_schema_version: Number(row.experience_schema_version || 1),
     experience_configuration: recordValue(row.experience_configuration),

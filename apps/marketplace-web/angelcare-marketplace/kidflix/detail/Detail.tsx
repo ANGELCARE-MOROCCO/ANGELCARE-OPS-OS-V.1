@@ -177,7 +177,7 @@ function DetailReady({
         <DetailWorkspace p={props} titleId={titleId} saved={saved} onSave={() => {
           guest.toggle(m.key);
           if (!saved) emitVisitor(m.key, locale, m.releaseId, "bookmark");
-        }} files={<Files {...props} />} related={<DiscoveryRails m={m} locale={locale} context={{score: progress.state.score ?? progress.state.assessment?.score, complete: progress.state.complete === true}} />}>
+        }} files={<Files {...props} />} dossier={<Dossier {...props} />} related={<DiscoveryRails m={m} locale={locale} context={{score: progress.state.score ?? progress.state.assessment?.score, complete: progress.state.complete === true}} />}>
           <section
             id="kidflix-experience-player"
             className={s.playerSurface}
@@ -204,7 +204,6 @@ function DetailReady({
           </section>
         </DetailWorkspace>
         <AdSlot m={m} locale={locale} zone="after_intro" />
-        <Dossier {...props} />
         <PrivateTools {...props} />
         <MissedPractice {...props} />
         <OutputStudio m={m} locale={locale} update={progress.update} />

@@ -507,3 +507,131 @@
 @media (prefers-reduced-motion: reduce) {
   .classroomContent *, .classroomContent *::before, .classroomContent *::after { transition: none !important; animation: none !important; }
 }
+
+
+/* KIDFLIX_R7_CLASS_MODE_STABLE_TREE_BEGIN
+ * Class Mode is a presentation layer around the SAME mounted child component.
+ * No conditional player portal and no iframe URL rewrite when entering class.
+ */
+.classroomHost { min-width: 0; width: 100%; }
+.classroomHostActive {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  width: 100vw;
+  height: 100dvh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-right))
+    max(7px, env(safe-area-inset-bottom)) max(7px, env(safe-area-inset-left));
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 31, 51, .72);
+}
+.classroomHostActive > .classroomContent {
+  box-sizing: border-box;
+  width: min(98vw, 1440px);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid #d9e3f0;
+  border-radius: 9px;
+  background: #fff;
+  padding: clamp(7px, 1vw, 14px);
+  box-shadow: 0 12px 40px rgba(17,33,55,.15);
+  color: #172c45;
+}
+.classroomHostActive .classroomTitle {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  font-size: clamp(13px, 1.4vw, 18px);
+}
+.classroomHostActive .classroomTitle strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.classroomHostActive .classroomTitle button {
+  flex: 0 0 auto;
+  border-radius: 5px;
+  font-weight: 800;
+}
+.classroomHostActive .classroomControlBar {
+  flex: 0 0 auto;
+  padding: 7px 10px;
+  border: 1px solid #e0e8f2;
+  border-radius: 7px;
+  background: #f8fafc;
+  gap: 6px;
+}
+.classroomHostActive .classroomClockIcon { background: #edf2f7; color: #1c4164; }
+.classroomHostActive .classroomTime { color: #143c60; }
+.classroomHostActive .classroomView {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: 5px;
+  background: #fff;
+}
+.classroomHostActive .classroomView .readingSurface { min-height: 0; width: 100%; }
+.classroomHostActive .classroomPdfView .readingSurface {
+  display: flex; flex-direction: column; min-height: 0; height: 100%;
+}
+.classroomHostActive .classroomPdfView [data-kidflix-reading] iframe {
+  width: 100%; max-width: 100%; min-height: min(60dvh, 720px);
+}
+.classroomHostActive .classroomView :is(img, video) {
+  object-fit: contain; max-width: 100%;
+}
+.classroomHostActive .classroomView video { max-height: 73dvh; }
+/* Modern browsers: release isolation and overflow of the existing workspace
+ * so the stable player can be overlaid without reparenting via a portal. */
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) {
+  position: relative;
+  isolation: auto;
+  z-index: 2147482997;
+}
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) :global([data-workspace-canvas]),
+:global([data-kidflix-navigation="r6"]):has(.classroomHostActive) :global([data-shape]) {
+  isolation: auto;
+  overflow: visible;
+}
+@media (max-width: 700px) {
+  .classroomHostActive > .classroomContent {
+    width: 100%;
+    border-radius: 4px;
+    padding: 5px;
+    gap: 4px;
+  }
+  .classroomHostActive .classroomTitle { min-height: 32px; }
+  .classroomHostActive .classroomTitle button { padding: 5px 8px; min-height: 32px; font-size: 11px; }
+  .classroomHostActive .classroomControlBar { padding: 6px; gap: 5px; }
+  .classroomHostActive .classroomView { padding: 3px; }
+  .classroomHostActive .classroomPdfView [data-kidflix-reading] iframe { min-height: 60dvh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .classroomHostActive *, .classroomHostActive *::before, .classroomHostActive *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  .classroomHostActive { position: static; width: auto; height: auto; overflow: visible; }
+}
+.classroomHostActive:fullscreen {
+  width: 100vw; height: 100dvh;
+  background: #f8fafc;
+}
+.classroomHostActive .classroomOrientationNotice {
+  flex: 0 0 auto; margin: 0; padding: 6px 9px;
+  background: #fff7e5; border: 1px solid #edd8a6;
+  color: #725220; font-size: 12px; border-radius: 5px;
+}
+/* KIDFLIX_R7_CLASS_MODE_STABLE_TREE_END */
