@@ -14,11 +14,11 @@
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
-      "sha256": "5774ed5c842c8b7a62485829700fa5aa257896869bcc4e0c4eb23c8a0d04f782"
+      "sha256": "40abcbb0ea0137fe10483678e76aeebde456b42b5066f0615473e2f3ef5b28f6"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
-      "sha256": "40092a061a2693b4fd9284e5f409268310c486867064311d2a22eeefd146f5c7"
+      "sha256": "8cb066b80fc70b12b5cf514b1a3f30f66a403bc07ec177a834d9479ae5732c55"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
@@ -102,7 +102,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "380ce0c4b9c245f1a2bd505cadb8bc29fdc42b51578079b4678240a72ce96575"
+      "sha256": "fe706337d7f15e41a39f847512f6dc51e3af58939a5ddee04e00e51a81281c7c"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",

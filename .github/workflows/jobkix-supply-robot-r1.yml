@@ -10,6 +10,7 @@ on:
       - "apps/marketplace-web/scripts/jobkix-supply-robot-r1/**"
       - "apps/marketplace-web/deployment/jobkix-robot/**"
       - "apps/marketplace-web/tsconfig.jobkix-robot.json"
+      - "apps/marketplace-web/scripts/release/approved-cards-release-r1.json"
       - ".github/workflows/jobkix-supply-robot-r1.yml"
   pull_request:
     paths:
