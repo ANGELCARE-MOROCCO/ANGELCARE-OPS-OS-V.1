@@ -1022,7 +1022,7 @@
   display: none;
 }
 
-.rail > .offerCard {
+.rail > :is(.offerCard,[data-approved-frame]) {
   flex: 0 0 calc((100% - 50px) / 6);
   min-width: 180px;
   scroll-snap-align: start;
@@ -1541,7 +1541,7 @@
   color: #56757c;
 }
 
-.serviceShelf .rail > .offerCard {
+.serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
   flex-basis: calc((100% - 30px) / 4);
   min-width: 180px;
 }
@@ -1890,7 +1890,7 @@
   align-items: stretch;
 }
 
-.galleryGrid .largeCard {
+.galleryGrid :is(.largeCard,[data-approved-large="true"]) {
   align-self: stretch;
   grid-column: span 2;
   grid-row: span 2;
@@ -2078,7 +2078,7 @@
   max-width: 320px;
 }
 
-.pairGrid > .offerCard {
+.pairGrid > :is(.offerCard,[data-approved-frame]) {
   min-height: 450px;
   min-width: 0;
   max-width: none;
@@ -3459,7 +3459,7 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 
-  .galleryGrid .largeCard {
+  .galleryGrid :is(.largeCard,[data-approved-large="true"]) {
     grid-column: span 1;
     grid-row: span 1;
   }
@@ -3566,12 +3566,12 @@
     gap: 9px;
   }
 
-  .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 40px) / 5);
     min-width: 175px;
   }
 
-  .serviceShelf .rail > .offerCard {
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 20px) / 3);
   }
 
@@ -3897,7 +3897,7 @@
     padding: 18px;
   }
 
-  .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 30px) / 4);
     min-width: 170px;
   }
@@ -3925,7 +3925,7 @@
     align-items: flex-start;
   }
 
-  .serviceShelf .rail > .offerCard {
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 30px) / 4);
   }
 
@@ -4214,7 +4214,7 @@
     gap: 8px;
   }
 
-  .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: 245px;
   }
 
@@ -4317,7 +4317,7 @@
     font-size: 27px;
   }
 
-  .serviceShelf .rail > .offerCard {
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: 245px;
   }
 
@@ -4544,7 +4544,7 @@
     padding: 8px 7px 0;
   }
 
-  .pairGrid > .offerCard {
+  .pairGrid > :is(.offerCard,[data-approved-frame]) {
     min-height: 0;
   }
 
@@ -4919,8 +4919,8 @@
     min-height: 42px;
   }
 
-  .rail > .offerCard,
-  .serviceShelf .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]),
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 8px) / 2);
     min-width: 145px;
   }
@@ -5005,7 +5005,7 @@
     gap: 6px;
   }
 
-  .galleryGrid .largeCard {
+  .galleryGrid :is(.largeCard,[data-approved-large="true"]) {
     grid-column: span 2;
     grid-row: auto;
     display: grid;
@@ -5236,8 +5236,8 @@
     padding: 11px;
   }
 
-  .rail > .offerCard,
-  .serviceShelf .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]),
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     min-width: 134px;
   }
 
@@ -5549,8 +5549,8 @@
     gap: 8px;
   }
 
-  .rail > .offerCard,
-  .serviceShelf .rail > .offerCard {
+  .rail > :is(.offerCard,[data-approved-frame]),
+  .serviceShelf .rail > :is(.offerCard,[data-approved-frame]) {
     flex-basis: calc((100% - 8px) / 2);
     min-width: 145px;
   }
@@ -5729,7 +5729,7 @@
     gap: 8px;
   }
 
-  .galleryGrid .largeCard {
+  .galleryGrid :is(.largeCard,[data-approved-large="true"]) {
     grid-column: span 2;
     grid-row: auto;
     display: grid;

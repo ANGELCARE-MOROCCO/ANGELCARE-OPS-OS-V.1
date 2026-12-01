@@ -1,4 +1,5 @@
 "use client";
+import {ApprovedOfferCard} from '../../approved-cards/ApprovedOfferCard'
 import { ManagedImage } from "../../marketplace-imagery/ManagedImage";
 import { ImageryContext } from "../../marketplace-imagery/Runtime";
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink';
@@ -169,97 +170,11 @@ export function availability(item: HomepageItem, locale: HomepageLocale) {
     locale,
   );
 }
-export function OfferCard({
-  item,
-  locale,
-  commerce,
-  large = false,
-}: {
-  item: HomepageItem;
-  locale: HomepageLocale;
-  commerce: CommerceState;
-  large?: boolean;
-}) {
-  const t = (value: Words) => translate(value, locale),
-    saved = commerce.saved.includes(item.id),
-    compared = commerce.compared.includes(item.id);
-  const pending = commerce.pending.includes(`saved:${item.id}`),
-    detail = detailHref(locale, item);
-  return (
-    <article
-      className={`${styles.offerCard} ${large ? styles.largeCard : ""}`}
-      data-home-offer={item.id}
-      data-kind={item.kind}
-      data-home-card="full-artwork-commerce"
-    >
-      <div className={styles.cardTop}>
-        <span>{t(C[item.kind])}</span>
-        <button
-          type="button"
-          aria-label={`${t(saved ? C.unsave : C.save)} · ${item.name}`}
-          aria-pressed={saved}
-          disabled={pending}
-          onClick={() => void commerce.select(item.id, "saved")}
-        >
-          <Heart
-            size={19}
-            fill={saved ? "currentColor" : "none"}
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-      <Link
-        className={styles.offerImage}
-        href={detail}
-        onClick={() => commerce.remember(item.id)}
-        aria-label={item.name}
-      >
-        <Photo src={item.media_url} alt={item.name} contain />
-      </Link>
-      <div className={styles.cardBody}>
-        <span className={styles.categoryLine}>
-          {item.category_title || t(C[item.kind])}
-        </span>
-        <h3>
-          <Link href={detail} onClick={() => commerce.remember(item.id)}>
-            {item.name}
-          </Link>
-        </h3>
-        {item.short_description ? <p>{item.short_description}</p> : null}
-        <span
-          className={styles.availability}
-          data-available={canPurchase(item)}
-        >
-          {availability(item, locale)}
-        </span>
-        <div className={styles.priceLine}>
-          <strong>{price(item, locale)}</strong>
-          <button
-            type="button"
-            aria-label={`${t(compared ? C.uncompare : C.compare)} · ${item.name}`}
-            aria-pressed={compared}
-            disabled={commerce.pending.some((key) =>
-              key.startsWith("compare:"),
-            )}
-            onClick={() => void commerce.select(item.id, "compare")}
-          >
-            <GitCompareArrows size={17} aria-hidden="true" />
-          </button>
-        </div>
-        <Link
-          className={styles.cardAction}
-          href={canPurchase(item) ? journeyPath(locale, item) : detail}
-          onClick={() => commerce.remember(item.id)}
-        >
-          {canPurchase(item)
-            ? journeyLabel(journeyForItem(item), locale)
-            : t(C.view)}
-          <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
-      </div>
-    </article>
-  );
+export function OfferCard({item,locale,commerce,large=false}:{item:HomepageItem;locale:HomepageLocale;commerce:CommerceState;large?:boolean}){
+ const detail=detailHref(locale,item)
+ return <ApprovedOfferCard item={item} locale={locale} href={detail} ctaHref={canPurchase(item)?journeyPath(locale,item):detail} saved={commerce.saved.includes(item.id)} compared={commerce.compared.includes(item.id)} busy={commerce.pending.includes(`saved:${item.id}`)} compareBusy={commerce.pending.some(key=>key.startsWith('compare:'))} onSave={()=>void commerce.select(item.id,'saved')} onCompare={()=>void commerce.select(item.id,'compare')} onNavigate={()=>commerce.remember(item.id)} image={<Photo src={item.media_url} alt={item.name} contain/>} dataAttributes={{'data-home-offer':item.id,'data-kind':item.kind,'data-home-card':'approved-four-families','data-large':large}}/>
 }
+
 export function Rail({
   id,
   locale,

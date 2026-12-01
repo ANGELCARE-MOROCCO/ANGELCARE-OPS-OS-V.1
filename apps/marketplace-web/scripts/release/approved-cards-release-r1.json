@@ -1,0 +1,175 @@
+{
+  "base": "9f60a6220d41e4fb4113d93a7952ffee5406dbb3",
+  "requiredAncestors": [
+    "38adf88348643de73ac2a2072e6fce0d902ee387",
+    "7d0017884ddc87e24d9cef2c179da718be7172ff",
+    "3553e30490fc8d28f5051b41538e7a52aa51d117",
+    "167f7879afaeb626b4321495f41d0ca84d8b36cf",
+    "9f60a6220d41e4fb4113d93a7952ffee5406dbb3"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+      "sha256": "9ca8837b655f8356461e18e4a4013ab16aa11b33085b8268fcad108f536b407c"
+    },
+    {
+      "path": ".github/workflows/jobkix-supply-robot-r1.yml",
+      "sha256": "5774ed5c842c8b7a62485829700fa5aa257896869bcc4e0c4eb23c8a0d04f782"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
+      "sha256": "99b9741213127c9098fbdccb91436f9f55152c4c352f7048224692ecd7bb4805"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
+      "sha256": "2b834655906a054fe361774026843bf529f7e074ff0ee86ec8fccd32cd266204"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/engagement.ts",
+      "sha256": "21511d8706abb8d0093130195f5c04262b54df683a70db09eca9b8c5a4c0394f"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/model.ts",
+      "sha256": "6a144daaf4e2eaa126a95ef901c7063341e38e7f5e9358b1e0e2de4f747d49f8"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/server.ts",
+      "sha256": "6e4098d4327740c4a569cea13aa235d0be6d530a754aa19d807b0174b8a7e072"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/components/CatalogCard.tsx",
+      "sha256": "4ce7fe6f1aa3b47d90a52c8f22a435840627b838dcef3057a6832e139067eca2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/repository.ts",
+      "sha256": "40c827e6ac20dd314d132cb528ea600ac7c7e81fc7dac4ef20eca798e4a47243"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/components/CategoryNativeCard.tsx",
+      "sha256": "4d1e423d95ab9c14085233ff34835f72af8116f5f0cb8ed2d670c51c5662a3ac"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/families-storefront/components/FamilyOfferCard.tsx",
+      "sha256": "8d9f669bf23cd15e56a25e80d89956fe274a19923bbe8125ccb1adbed17fbac2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/home-services-storefront/components/ServiceCard.tsx",
+      "sha256": "1cbc3b02994b30e4f5bc44dd1ba1ae488a67542aab4da8c4f8bef24679921690"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/components/HomepageFlagship.tsx",
+      "sha256": "aef586d0149891c5908a78cd99fb51a70514cdd9d3afd6e18c16f97a73c28d1b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/public-home-payload.ts",
+      "sha256": "4ffc775d2a7ebc232ece2e5a8b27efce7d3396f9d741db1f6a432335d96aecb0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/repository.ts",
+      "sha256": "e35880e70a2c3ce1ad52f6b95abf67418f56ed53f91c6b222f272b93546eb6d5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/immersive/ExperienceUI.tsx",
+      "sha256": "68409826b1bccd50d0508117cbf175f0f664a8fb10e489a86035f7762124340e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/immersive/immersive.module.css",
+      "sha256": "258a0a8bab6038a9f2e8ff104b802b3b49a45740269a358573aec10cb55f150a"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/OfferCard.tsx",
+      "sha256": "483acca6f4924b51a03b81dd80d04cc7756b8c2e491e1090fb7b081d3716b856"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/model.ts",
+      "sha256": "ad053343041260fe27305a15c4fe27f775e140747cb62b5c6dd21f8648e07845"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/ExperienceUI.tsx",
+      "sha256": "acbf05c99ee3c5398c63ed140a0fb17354bbf29c226c2897484de0864db21454"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/storefront.module.css",
+      "sha256": "8b12fb7815503f92353ba89ac9997e2f9c4e851f77137fdbad435f43c18356d5"
+    },
+    {
+      "path": "apps/marketplace-web/components/b2b-marketplace/MarketplaceCards.tsx",
+      "sha256": "9ce887ea9e2170d50f9e88b08cf2fa86b5fd0bb85bab60059f4985f1e51155eb"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
+      "sha256": "4cae5bb10ec31c2eda1c567fc087679da27509d188558fe529cdb2c4b95884cc"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
+      "sha256": "a8e7d8838b5e94254e0b2d31503a95b8e2e7872a46fa98da6bf880635f9c1e6a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
+      "sha256": "f9a86589bd4dfd7b9fc79fc9097d96d28bd774e589c3175e626662901785132c"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-academy.jpg",
+      "sha256": "6667b27cf9fb132d0a2bd39acda3e1aa810e4ec390478ad2ba3aeb979f1fd22c"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-b2b.jpg",
+      "sha256": "88125368c835511d3c20ffec8993720fe65198962cf153d074404297ad9816f9"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-product.jpg",
+      "sha256": "afbd903ccbee7cc84fb7b1987a564facf69513db0ac8414bd2e1f89b261e4d4b"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-service.jpg",
+      "sha256": "0b0804b3cd56c1c6998dc57dd7136e8d5ad62ebd6ddf2a754850a704dcf89b55"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures.cjs",
+      "sha256": "263e89b993853d63903bc340e4272a48c66bd29fac0c4eca5c524c2ce6470934"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/load-ts.cjs",
+      "sha256": "7e5e820521eae8acb19ca45c85a302d620be6aabff75fa599f7edb78e232d7a6"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/model.test.cjs",
+      "sha256": "e43109261c2bce52a7825fec5be5f591665253cba271cd1d750ddd5d04fe8220"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/test-link.tsx",
+      "sha256": "3ad220539f17db3e21ee981901e3aed343281752351d2efcc2e05d257db9319a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/approved-cards-release-r1.json"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
+      "sha256": "0b773b1af38493a709e5136ea2672488b9b32cfcd460a08335f4e9701bf3d55a"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/ACCEPTANCE.md",
+      "sha256": "5fb247ce5905bfebb4b241969a059716fd16c234933dbb30cef59da3b27ea7ef"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/reference-academy.webp",
+      "sha256": "62aca563807f8703ca1f71ca53caa450068b90b8a647d9d55bd26a9104b7ce48"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/reference-b2b.webp",
+      "sha256": "397dc2db73c30695dbe03c47241c964a7a0c7311d8974d0d4e5712b82f79b8cf"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/reference-product.webp",
+      "sha256": "e4a50b8b00ea49159720885a26a3bdb6fe4c93ab851177a417016cee1d1cd350"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/reference-service.webp",
+      "sha256": "eb8e77d9de3dcfa20ff58c08842fd3c535d16cb88378eaa30543938b9234e09d"
+    },
+    {
+      "path": "docs/releases/approved-cards-r1/references.json",
+      "sha256": "d1a439865add5075890d3e94727d32e8a4a10712e60275346f33d43286bf3cf3"
+    }
+  ]
+}

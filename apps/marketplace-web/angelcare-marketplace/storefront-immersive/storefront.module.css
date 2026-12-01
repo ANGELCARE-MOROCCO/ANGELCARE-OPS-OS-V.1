@@ -573,7 +573,7 @@
   scrollbar-color: #97bde0 transparent;
   align-items: stretch;
 }
-.rail > .offer {
+.rail > :is(.offer,[data-approved-frame]) {
   flex: 0 0 clamp(212px, 17vw, 254px);
   scroll-snap-align: start;
 }
@@ -3005,7 +3005,7 @@
     padding: 16px;
     border-radius: 17px;
   }
-  .rail > .offer {
+  .rail > :is(.offer,[data-approved-frame]) {
     flex-basis: 215px;
   }
   .railTools button {

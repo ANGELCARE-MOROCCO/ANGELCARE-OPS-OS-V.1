@@ -1,0 +1,30 @@
+[
+  {
+    "family": "product",
+    "uploaded_original_sha256": "d12bd5a8ff91748df9c3572b7ce1b5dba5ecd4593b9039c474ed72872bcb33d0",
+    "reference": "docs/releases/approved-cards-r1/reference-product.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "family": "service",
+    "uploaded_original_sha256": "27dc6a7453e9fd1a179e3a0894e1c580a9f7b5f203feb13d6ee3395075ab25ab",
+    "reference": "docs/releases/approved-cards-r1/reference-service.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "family": "academy",
+    "uploaded_original_sha256": "2491187f20d7bed3fb1cfa8fea0204cb676ef13b5b7d4c219f55cb9d3e56a7da",
+    "reference": "docs/releases/approved-cards-r1/reference-academy.webp",
+    "width": 1024,
+    "height": 1536
+  },
+  {
+    "family": "b2b",
+    "uploaded_original_sha256": "a47db782f7e363557cacc9187a122adf9e3f20e14ac8c28ffd11f64bf5f930a4",
+    "reference": "docs/releases/approved-cards-r1/reference-b2b.webp",
+    "width": 1024,
+    "height": 1536
+  }
+]

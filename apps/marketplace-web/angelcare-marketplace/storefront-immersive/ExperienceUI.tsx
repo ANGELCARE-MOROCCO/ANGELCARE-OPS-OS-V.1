@@ -1,4 +1,5 @@
 "use client";
+import {ApprovedOfferCard} from '../approved-cards/ApprovedOfferCard'
 import { ManagedImage } from "../marketplace-imagery/ManagedImage";
 import { ImageryContext } from "../marketplace-imagery/Runtime";
 import Link from "next/link";
@@ -122,100 +123,11 @@ export function Empty({ children }: { children: ReactNode }) {
     </div>
   );
 }
-export function OfferCard({
-  item,
-  locale,
-  selections,
-  large = false,
-}: {
-  item: DiscoveryItem;
-  locale: CatalogLocale;
-  selections: Selections;
-  large?: boolean;
-}) {
-  const href = itemHref(item, locale),
-    saved = selections.saved.includes(item.id),
-    compared = selections.compared.includes(item.id);
-  return (
-    <article
-      className={s.offer}
-      data-offer-id={item.id}
-      data-kind={item.kind}
-      data-large={large}
-      data-unavailable={unavailable(item)}
-    >
-      <div className={s.offerTop}>
-        <span className={s.kind}>{tr(C[item.kind], locale)}</span>
-        {item.featured ? (
-          <span className={s.featured}>
-            <Sparkles size={11} />
-            {tr(C.featured, locale)}
-          </span>
-        ) : null}
-      </div>
-      <Link
-        className={s.offerImageLink}
-        href={href}
-        onClick={() => selections.remember(item.id)}
-        aria-label={item.name}
-      >
-        <Photo
-          src={item.media_url}
-          alt={item.media_url ? item.name : tr(C.noMedia, locale)}
-          contain
-        />
-      </Link>
-      <div className={s.offerBody}>
-        <div className={s.offerTags}>
-          <span data-status={item.availability_status}>
-            {availabilityLabel(item, locale)}
-          </span>
-          {item.category_title ? <span>{item.category_title}</span> : null}
-        </div>
-        <h3>
-          <Link href={href} onClick={() => selections.remember(item.id)}>
-            {item.name}
-          </Link>
-        </h3>
-        <p>{item.short_description}</p>
-        {item.trust_labels.length ? (
-          <div className={s.trustTags}>
-            {item.trust_labels.slice(0, 2).map((label) => (
-              <span key={label}>{label}</span>
-            ))}
-          </div>
-        ) : null}
-        <strong className={s.price}>{priceLabel(item, locale)}</strong>
-        <div className={s.offerButtons}>
-          <button
-            type="button"
-            aria-label={`${tr(saved ? C.saved : C.save, locale)}: ${item.name}`}
-            aria-pressed={saved}
-            disabled={selections.pending.includes(`saved:${item.id}`)}
-            onClick={() => void selections.select(item.id, "saved")}
-          >
-            <Heart size={16} fill={saved ? "currentColor" : "none"} />
-          </button>
-          <button
-            type="button"
-            aria-label={`${tr(C.compare, locale)}: ${item.name}`}
-            aria-pressed={compared}
-            disabled={selections.pending.includes(`compare:${item.id}`)}
-            onClick={() => void selections.select(item.id, "compare")}
-          >
-            <GitCompareArrows size={16} />
-          </button>
-          <Link href={href} onClick={() => selections.remember(item.id)}>
-            {unavailable(item)
-              ? tr(C.discover, locale)
-              : journeyLabel(journeyForItem(item), locale)}
-            <ArrowUpRight size={15} />
-          </Link>
-        </div>
-      </div>
-    </article>
-  );
+export function OfferCard({item,locale,selections,large=false}:{item:DiscoveryItem;locale:CatalogLocale;selections:Selections;large?:boolean}){
+ const href=itemHref(item,locale)
+ return <ApprovedOfferCard item={item} locale={locale} href={href} saved={selections.saved.includes(item.id)} compared={selections.compared.includes(item.id)} busy={selections.pending.includes(`saved:${item.id}`)} compareBusy={selections.pending.some(key=>key.startsWith('compare:'))} onSave={()=>void selections.select(item.id,'saved')} onCompare={()=>void selections.select(item.id,'compare')} onNavigate={()=>selections.remember(item.id)} image={<Photo src={item.media_url} alt={item.name} contain/>} dataAttributes={{'data-offer-id':item.id,'data-kind':item.kind,'data-large':large,'data-unavailable':unavailable(item)}}/>
 }
+
 export function Rail({
   id,
   locale,
