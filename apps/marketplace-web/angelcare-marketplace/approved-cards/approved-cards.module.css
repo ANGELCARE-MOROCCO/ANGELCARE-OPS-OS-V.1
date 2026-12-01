@@ -15,3 +15,6 @@
 @media(prefers-reduced-motion:reduce){.card *{scroll-behavior:auto;transition:none}}
 
 .notice{display:flex;align-items:center;gap:.65em;margin-block:clamp(7px,1.4cqw,14px);padding:.55em .7em;border:1px solid #efd3a1;border-radius:.7em;background:#fff6e6;font-size:clamp(11px,2.15cqw,21.5px);line-height:1.35}.notice svg{color:#ce8500;flex:none}.card[data-card-domain=product] .facts>div>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:.2em}.card[data-card-domain=product] .facts dt:after{content:" ·"}
+
+.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:.14em}.priceLead,.priceUnit{font-size:.58em;font-weight:600;letter-spacing:-.01em;color:#14253e}.notes [data-note=intended_audience]{flex-basis:100%;padding:.3em .45em;background:#f4f7fa;border-radius:.5em}.notes [data-note=enrollment_open_at],.notes [data-note=enrollment_close_at]{padding:.3em .45em;background:#fff7ef;border-radius:.5em}
+@container(min-width:650px){.card[data-card-domain=service] .badges .kind,.card[data-card-domain=service] .badges .status{font-size:2.2cqw}.card[data-card-domain=service] .highlights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8cqw}.card[data-card-domain=service] .highlights .chip{font-size:1.8cqw;white-space:nowrap;padding:.4em .35em;background:#e3f2fc;color:#17324f}}
