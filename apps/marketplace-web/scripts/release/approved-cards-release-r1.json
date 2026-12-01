@@ -5,7 +5,8 @@
     "7d0017884ddc87e24d9cef2c179da718be7172ff",
     "3553e30490fc8d28f5051b41538e7a52aa51d117",
     "167f7879afaeb626b4321495f41d0ca84d8b36cf",
-    "9f60a6220d41e4fb4113d93a7952ffee5406dbb3"
+    "9f60a6220d41e4fb4113d93a7952ffee5406dbb3",
+    "da7834009c23784f9acbc5bf81ea7befb946c212"
   ],
   "files": [
     {
@@ -17,12 +18,16 @@
       "sha256": "40abcbb0ea0137fe10483678e76aeebde456b42b5066f0615473e2f3ef5b28f6"
     },
     {
-      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
-      "sha256": "8cb066b80fc70b12b5cf514b1a3f30f66a403bc07ec177a834d9479ae5732c55"
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
+      "sha256": "629bbd38e51b548003442dc523756572c25756b6d38087560629460b019cc96e"
     },
     {
-      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
-      "sha256": "e9d1986a0a6cd64226d191d46a94df63905b9e77e90223972265ad946583339b"
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
+      "sha256": "4474813d6aec79f4e99a79cc21d305bdd31e97a4123a950307a0c7e91391a0c5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ElasticMetadataFeed.tsx",
+      "sha256": "be993ddc3df4d89171017dcbca008adb3ff89d7ba1b75e49642234c169a1f842"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/engagement.ts",
@@ -77,12 +82,12 @@
       "sha256": "258a0a8bab6038a9f2e8ff104b802b3b49a45740269a358573aec10cb55f150a"
     },
     {
-      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/OfferCard.tsx",
-      "sha256": "483acca6f4924b51a03b81dd80d04cc7756b8c2e491e1090fb7b081d3716b856"
-    },
-    {
       "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/model.ts",
       "sha256": "ad053343041260fe27305a15c4fe27f775e140747cb62b5c6dd21f8648e07845"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/OfferCard.tsx",
+      "sha256": "483acca6f4924b51a03b81dd80d04cc7756b8c2e491e1090fb7b081d3716b856"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/ExperienceUI.tsx",
@@ -102,7 +107,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "fe706337d7f15e41a39f847512f6dc51e3af58939a5ddee04e00e51a81281c7c"
+      "sha256": "3f93f50235b41f9a3338e141e2141c6f1e038cef28b722c2e680fbec92f309be"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
