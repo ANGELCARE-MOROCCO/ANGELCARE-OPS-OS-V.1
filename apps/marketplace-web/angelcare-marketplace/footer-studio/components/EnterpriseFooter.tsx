@@ -1,12 +1,11 @@
-import { headers } from 'next/headers'
-import { resolvePublicFooter } from '../repository'
 import type { FooterLocale } from '../types'
-import { FooterExperience } from './FooterExperience'
+import { getPublicStorefrontNavigation } from '../../public-experience-authority/storefront-navigation'
+import { CorporatePublicFooter } from './CorporatePublicFooter'
+import { utcCopyrightYear } from '../corporate-footer'
 
+// Public authority is deliberately code-owned. The legacy Footer Studio
+// retains its records and preview renderer, but cannot override this footer.
 export async function EnterpriseFooter({locale,marketplace=true}:{locale:FooterLocale;marketplace?:boolean}){
-  const headerStore=await headers()
-  const pathname=headerStore.get('x-pathname')||headerStore.get('next-url')||headerStore.get('x-invoke-path')||`/angelcare-marketplace/${locale}`
-  const previewProfileId=headerStore.get('x-angelcare-footer-preview')||undefined
-  const experience=await resolvePublicFooter(locale,{pathname,previewProfileId})
-  return <FooterExperience experience={experience} marketplace={marketplace}/>
+  void marketplace
+  return <CorporatePublicFooter locale={locale} worlds={getPublicStorefrontNavigation(locale)} initialYear={utcCopyrightYear()}/>
 }

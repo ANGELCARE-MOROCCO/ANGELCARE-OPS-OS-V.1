@@ -1,3 +1,6 @@
+import {CorporatePublicFooter} from '../../angelcare-marketplace/footer-studio/components/CorporatePublicFooter'
+import {getPublicStorefrontNavigation} from '../../angelcare-marketplace/public-experience-authority/storefront-navigation'
+import {utcCopyrightYear} from '../../angelcare-marketplace/footer-studio/corporate-footer'
 import homeGrid from '../../angelcare-marketplace/homepage-living-marketplace/immersive/immersive.module.css'
 import storefrontGrid from '../../angelcare-marketplace/storefront-immersive/storefront.module.css'
 import flagship from '../../angelcare-marketplace/homepage-flagship/homepage.module.css'
@@ -60,6 +63,7 @@ function App(){
  const visible=filtered?rows.filter(row=>!row.id.startsWith('compact-')):rows
  const ordered=reverse?[...visible].reverse():visible
  const cards=ordered.map(item=><TestCard key={item.id} rich={mixed} item={{...item,media_url:'/photo-'+(item.id.startsWith('compact-')?'service':item.id)+'.jpg'}}/>)
+ if(params.has('footer'))return <CorporatePublicFooter locale={locale} worlds={getPublicStorefrontNavigation(locale)} initialYear={utcCopyrightYear()}/>
  if(params.has('native'))return <main dir={locale==='ar'?'rtl':'ltr'}><div className={conseil.formulaGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={conseil.formulaCard}><h3>Formule {n}</h3><p>Conditions contractuelles</p><button onClick={()=>window.__cardCalls.push('native:'+n)}>Sélectionner</button></NativeCommercialCard>)}</div><div className={business.planGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={business.plan}><h3>Plan {n}</h3><button onClick={()=>window.__cardCalls.push('plan:'+n)}>Choisir</button></NativeCommercialCard>)}</div></main>
  const cls=hosts[host||rail||'']
  return <><div style={{display:mixed?'flex':'none',gap:8}}><button data-filter onClick={()=>setFiltered(v=>!v)}>Filter</button><button data-sort onClick={()=>setReverse(v=>!v)}>Sort</button></div><main dir={locale==='ar'?'rtl':'ltr'} style={{minWidth:0,display:'grid',gridTemplateColumns:only?'1fr':cls?'minmax(0,1fr)':'repeat(auto-fit,minmax(min(280px,100%),1fr))',gap:8,maxWidth:only?'1000px':undefined,margin:'auto',alignItems:'stretch'}}>{cls?<section data-test-host={host||rail} className={cls}>{cards}</section>:cards}</main></>
