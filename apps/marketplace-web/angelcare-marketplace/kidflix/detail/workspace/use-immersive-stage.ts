@@ -154,7 +154,7 @@ export function useImmersiveStage(
       if (event.key !== "Tab") return;
       // Native/fallback focus confinement without remounting any player.
       const nodes = Array.from(el.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
+        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),iframe,[tabindex="0"]',
       )).filter((node) => node.getClientRects().length > 0);
       if (!nodes.length) {
         event.preventDefault();

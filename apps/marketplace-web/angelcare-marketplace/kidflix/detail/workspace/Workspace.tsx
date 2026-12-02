@@ -450,17 +450,8 @@ export function DetailWorkspace({
           </div>
         </header>
         <div
-          className={`${s.viewerRow} ${entries.length > 1 ? s.withRail : ""}`}
+          className={`${s.viewerRow} ${entries.length > 1 ? s.withRail : ""}`} data-kf-player-shell-r4
         >
-          {entries.length > 1 ? (
-            <aside
-              className={s.thumbnailRail}
-              ref={rail}
-              aria-label={indexLabel}
-            >
-              {entries.map((e, i) => tile(e, i))}
-            </aside>
-          ) : null}
           <div
             className={`${s.stage} ${immersive.active ? s.focus : ""} ${immersive.fallback ? s.immersiveFallback : ""}`}
             ref={stage}
@@ -469,12 +460,13 @@ export function DetailWorkspace({
             aria-modal={immersive.active || undefined}
             aria-label={immersive.active ? m.title : undefined}
             data-shape={profile.shape}
+            data-kf-html={policy.ownsFullscreen ? "true" : "false"}
             data-kidflix-immersive-kind={policy.kind}
             data-kidflix-immersive-landscape={immersive.landscape ? "true" : "false"}
             data-kidflix-immersive-active={immersive.active ? "true" : "false"}
           >
             <div className={s.visualMaxPlayerBrand}>
-              <span><I name="BookOpen" size={16} /> {tr(["Learning space", "Espace de découverte", "مساحة التعلم"], l)}</span>
+              <span><I name={profile.icon} size={17} /> KidFlix Experience Player</span>
               <small>
                 {entries.length > 1
                   ? `${position + 1} / ${entries.length} · ${tr(["sections", "étapes", "خطوات"], l)}`
@@ -532,6 +524,15 @@ export function DetailWorkspace({
             >
               {children}
             </div>
+            {entries.length > 1 ? (
+            <aside
+              className={s.thumbnailRail}
+              ref={rail}
+              aria-label={indexLabel}
+            >
+              {entries.map((e, i) => tile(e, i))}
+            </aside>
+          ) : null}
             {selectable && entries.length > 1 ? (
               <div className={s.position} data-workspace-position>
                 <button
@@ -582,6 +583,7 @@ export function DetailWorkspace({
                 </button>
               </div>
             ) : null}
+            {!policy.ownsFullscreen ? <div className={s.r4PlayerFooter}><span><I name="BookOpen" size={14}/>{tr(["Adaptive display","Affichage adaptatif","عرض متكيف"],l)}</span><span>{tr(w.title,l)} · {l.toUpperCase()}</span></div> : null}
           </div>
         </div>
 

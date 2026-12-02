@@ -32,30 +32,54 @@ test("the identical published interactive iframe and bridge remain intact",()=>{
  assert.ok(!player.includes("contentDocument"),"Never inspect untrusted iframe");
 });
 
-test("zoom, fit and viewport geometry are host-owned, bounded and reversible",()=>{
- assert.match(player,/const \[zoom,setZoom\]=useState\(1\)/);
- assert.match(player,/Math\.max\(\.75/);
- assert.match(player,/Math\.min\(2,/);
- assert.match(player,/setZoom\(1\);viewport\.current\?\.scrollTo/);
+test("R4 host fit math, validated geometry and persistent sandbox",async()=>{
+ const ts=(await import("typescript")).default;
+ const src=read(dir+"player-fit-r4.ts");
+ const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const {fitScale,scaledSize,stageHeight,validGeometry,baseViewport}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
+ const size={width:800,height:600},space={width:600,height:450};
+ assert.equal(fitScale("entire",size,space,1),.75);
+ assert.equal(fitScale("width",size,space,1),.75);
+ assert.equal(fitScale("height",size,space,1),.75);
+ assert.equal(fitScale("actual",size,space,1),1);
+ assert.deepEqual(scaledSize(size,.75),{width:600,height:450});
+ assert.equal(stageHeight(scaledSize(size,.5),space),300);
+ assert.equal(stageHeight(scaledSize(size,2),space),450);
+ assert.equal(fitScale("manual",size,space,9),3);
+ assert.equal(fitScale("manual",size,space,0),.25);
+ assert.equal(fitScale("smart",{width:600,height:3000},space,1),1);
+ assert.equal(fitScale("smart",{width:800,height:600},{width:400,height:250},1),250/600);
+ assert.equal(baseViewport({width:280,height:400}).width,320);
+ assert.equal(validGeometry({width:Infinity,height:1,viewportWidth:1,viewportHeight:1}),null);
+ assert.equal(validGeometry({width:13000,height:1,viewportWidth:1,viewportHeight:1}),null);
+ assert.equal(validGeometry({width:"800",height:600,viewportWidth:800,viewportHeight:600}),null);
+ assert.deepEqual(validGeometry({width:800,height:600,viewportWidth:800,viewportHeight:600}),{width:800,height:600,viewportWidth:800,viewportHeight:600});
  assert.match(player,/new ResizeObserver\(measure\)/);
+ assert.match(player,/case 'host.geometry'/);
+ assert.match(player,/stageHeight\(rendered,space\)/);
  assert.match(player,/transformOrigin:'top left'/);
- assert.match(player,/height:Math\.ceil\(size\.height\*zoom\)/);
- assert.match(player,/width:Math\.ceil\(size\.width\*zoom\)/);
- assert.ok(controls.includes("overflow:auto"),"Zoom content must be reachable by scrolling");
- assert.ok(!/iframe\s*\{/.test(controls),"Do not globally style other iframe players");
- assert.ok(!/setReload\(/.test(player.match(/const toggleFullscreen=[\s\S]*?const src=/)?.[0]||""),"Changing mode must never reload resource");
+ assert.ok(controls.includes("overflow:auto"));
+ assert.ok(controls.includes("margin-inline:auto"));
+ const health=read("angelcare-marketplace/kidflix/interactive/runtime-health-script.ts");
+ assert.ok(health.includes("send('host.geometry',data)"));
+ assert.ok(health.includes("MutationObserver"));
+ assert.match(player,/last\.width!==g\.viewportWidth/);
 });
-
-test("mobile landscape tries native fullscreen and orientation, degrades safely and exits",()=>{
- for(const token of ["requestFullscreen()","document.exitFullscreen()","orientation.lock('landscape')","screen.orientation.unlock","fullscreenchange","setLandscape(false)","fallbackLandscape","document.body.style.overflow='hidden'"])assert.ok(player.includes(token),token);
- assert.match(controls,/@media\(max-width:900px\).*\.landscape/);
- assert.match(controls, /@media\(max-width:900px\) and \(orientation:portrait\)/);
- assert.match(controls, /\.rotated\{/);
- assert.match(controls, /:fullscreen/);
- assert.match(controls, /prefers-reduced-motion/);
+test("R4 immersive controls use existing lifecycle and preserve localization",()=>{
+ const hook=read(dir+"workspace/use-immersive-stage.ts");
+ assert.match(player,/useImmersiveStage\(shell,fullButton,p.locale\)/);
+ for(const token of ["requestFullscreen","document.exitFullscreen","orientation.lock","fullscreenchange","savedScroll","Escape","document.body.style.overflow"])assert.ok(hook.includes(token),token);
+ assert.match(controls,/:fullscreen/);
+ assert.match(controls,/prefers-reduced-motion/);
  for(const label of ["'Zoom in','Agrandir','تكبير'","'Zoom out','Réduire','تصغير'","'Landscape','Paysage','أفقي'"])assert.ok(player.includes(label),label);
+ const w=read(dir+"workspace/Workspace.tsx");
+ assert.equal((w.match(/data-native-player-persistent/g)||[]).length,1);
+ assert.match(w,/data-kf-player-shell-r4/);
+ assert.match(w,/data-kf-html/);
+ assert.match(w,/workspaceEntries\(p\)/);
+ assert.match(read(dir+"VisualCards.tsx"),/data-kf-r4-visual/);
+ assert.match(read(dir+"detail.module.css"),/zoom:var\(--card-zoom,1\)/);
 });
-
 test("R9 replaces detail shelves while retaining the reusable skill card and native actions",()=>{
  assert.match(rails, /return <DiscoveryExperience m=\{m\} locale=\{locale\} context=\{context\}\/>/);
  assert.equal((discovery.match(/<ShelfLoader key=/g)||[]).length,2);

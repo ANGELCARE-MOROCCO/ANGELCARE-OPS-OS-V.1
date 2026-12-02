@@ -3269,3 +3269,9 @@
 @media(max-width:850px){.reference .shelf_skill .rail .skillCard{flex-basis:min(69vw,256px);min-width:195px}.reference .shelf_skill .skillCard .resourceImage{height:146px;min-height:146px}}
 @media(max-width:540px){.reference .shelf_skill .rail .skillCard{flex-basis:min(73vw,236px);min-width:190px}.reference .shelf_skill .skillCard .resourceImage{height:135px;min-height:135px}}
 @media(prefers-reduced-motion:reduce){.reference .shelf_skill .skillCard{transition:none}.reference .shelf_skill .skillCard:hover{transform:none}}
+
+/* R4 native visual card: layout-aware zoom, centered artwork, no transform spacer. */
+.reference .studyCard[data-kf-r4-visual]{box-sizing:border-box;min-height:0!important;max-width:100%;padding:5px 7px!important;overflow:auto;overscroll-behavior:contain}
+.reference .studyCard[data-kf-r4-visual]>div{display:flex!important;flex-direction:column;align-items:center;box-sizing:border-box;width:min(100%,400px);max-width:none;min-height:0!important;margin-inline:auto;padding:8px!important;transform:none!important;zoom:var(--card-zoom,1);border:2px solid #1683db;border-radius:13px;background:#fff;box-shadow:0 4px 10px #145b7420}
+.reference .studyCard[data-kf-r4-visual]>div>img{width:100%;height:auto!important;max-height:48dvh!important;object-fit:contain;padding:0!important;border:0;box-shadow:none;border-radius:8px}
+.reference .studyCard[data-kf-r4-visual]>div>h2,.reference .studyCard[data-kf-r4-visual]>div>p{margin:3px 0!important;padding:0!important;text-align:center;background:transparent;overflow-wrap:anywhere}.reference .studyCard[data-kf-r4-visual]>div>h2{font-size:clamp(16px,2vw,25px)}.reference .studyCard[data-kf-r4-visual]>div>p:empty{display:none}

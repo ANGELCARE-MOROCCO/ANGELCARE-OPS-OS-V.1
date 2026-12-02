@@ -91,7 +91,7 @@ export function VisualCards({
       (asset(m, card.backAssetId, "image/") || str(card.back)),
     content = (
       <div
-        className={s.studyCard}
+        className={s.studyCard} data-kf-r4-visual
         style={{ "--card-zoom": zoom } as React.CSSProperties}
       >
         <div>
@@ -229,19 +229,21 @@ export function VisualCards({
             {d.allowZoom !== false ? (
               <>
                 <Button
-                  disabled={zoom <= 1}
-                  onClick={() => setZoom((v) => Math.max(1, v - 0.25))}
+                  disabled={zoom <= 0.25}
+                  onClick={() => setZoom((v) => Math.max(0.25, v - 0.25))}
                   aria-label={t("zoomOut", locale)}
                 >
                   −
                 </Button>
                 <Button
-                  disabled={zoom >= 2}
-                  onClick={() => setZoom((v) => Math.min(2, v + 0.25))}
+                  disabled={zoom >= 3}
+                  onClick={() => setZoom((v) => Math.min(3, v + 0.25))}
                   aria-label={t("zoomIn", locale)}
                 >
                   +
                 </Button>
+                <output aria-label={locale==="fr"?"Niveau de zoom":locale==="ar"?"مستوى التكبير":"Zoom level"}>{Math.round(zoom*100)}%</output>
+                <Button icon="Maximize" onClick={()=>setZoom(1)}>{locale==="fr"?"Ajuster":locale==="ar"?"ملاءمة":"Fit"}</Button>
                 <Button onClick={() => setFocus(true)}>
                   {t("focus", locale)}
                 </Button>

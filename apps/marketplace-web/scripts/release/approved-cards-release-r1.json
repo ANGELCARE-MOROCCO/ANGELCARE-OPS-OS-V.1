@@ -24,7 +24,8 @@
     "d2570b993e617449e5ce4860719e07ad1c6f46fc",
     "cc2b05e120167e2822d4ce4fc70d13d2e756220a",
     "599f17664aab9121c422532c3fda36d35dc26ab4",
-    "a68e0988606cbe8185de44c82ce994fd8278c9e5"
+    "a68e0988606cbe8185de44c82ce994fd8278c9e5",
+    "270caf6eb5ee54faa1ca26eb4f6c34e033f93c58"
   ],
   "files": [
     {
@@ -224,6 +225,10 @@
       "gitBlob": "acd3c8611b5865149c05554011efd0f7912b8b4e"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/detail.module.css",
+      "gitBlob": "76fee5aae68673df5779e3380a816874443b8e40"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Detail.tsx",
       "gitBlob": "79452fc31e2f3192f127b83fa01ebf0890f52fca"
     },
@@ -268,6 +273,14 @@
       "gitBlob": "5e930d2c72de3157466b062b796295725b039ff6"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/interactive-player-controls.module.css",
+      "gitBlob": "cb78fcc6c0b793ff0d6f152c4246b47fb77620e8"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/player-fit-r4.ts",
+      "gitBlob": "83e208e76d4d3cee2678648a907dbca5612e7dd0"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/published-file-download.ts",
       "gitBlob": "1e441b32c7acb4cc99ac622f66ceef060a8bb17d"
     },
@@ -280,6 +293,14 @@
       "gitBlob": "2b509ca248a8c153e101ff249ef43f7c93f608a2"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/UniversalInteractivePlayer.tsx",
+      "gitBlob": "c5b24cd392e0fd7fb6c2bca66bbad57b9d6809c5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/VisualCards.tsx",
+      "gitBlob": "30b635c62a1aa829bd0d8fea4b4ecd325b3e6b97"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/resource-sidebar-model.ts",
       "gitBlob": "fd08a4af25f9acea247a7cb144fe2cdae51435a6"
     },
@@ -288,8 +309,16 @@
       "gitBlob": "87bd752570536e28be6d02a65f9ef5cecc093b0d"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/use-immersive-stage.ts",
+      "gitBlob": "f2a8ec6c6029fda02468307539ab3e3e4c8c1805"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/workspace.module.css",
+      "gitBlob": "8aaeec4e255a5d840cb170dd5d602f4642c800d6"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
-      "gitBlob": "8a4c42f49c6f320db441b608d14d3bd2b11dc963"
+      "gitBlob": "b7ebb16db4befa533d1b8702db47363d34526ad4"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/documents.module.css",
@@ -306,6 +335,10 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/home-reference/Homepage.tsx",
       "gitBlob": "78b7ceb4a57502ced93e8e05a747d3f90a75cf99"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/interactive/runtime-health-script.ts",
+      "gitBlob": "8625db7cd79d5cc426f0d061f86e936dc914e3d9"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/personal/library.module.css",
@@ -572,7 +605,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs",
-      "gitBlob": "c0e54c8acf46e4b4951abdf1ba5ce43788201af8"
+      "gitBlob": "498baa9ccbb18ad6fd797c621b66230039fbc364"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",
