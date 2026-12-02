@@ -54,3 +54,23 @@ test('SANILA Studio remains independent from protected demo runtime',()=>{
  assert.ok(read('angelcare-marketplace/sanila-world/contract.ts').includes("'themes'"))
  assert.ok(read('app/angelcare-marketplace/(protected)/admin/sanila/preview/page.tsx').includes('requireMarketplacePageContext'))
 })
+
+test('enterprise R1 activates ten native commercial compositions without changing publication authority',()=>{
+ const registry=read('angelcare-marketplace/sanila-public/pageRegistry.tsx')
+ const design=read('angelcare-marketplace/sanila-public/enterprise/design.ts')
+ const enterprise=read('angelcare-marketplace/sanila-public/enterprise/Enterprise.tsx')
+ const shell=read('angelcare-marketplace/sanila-public/components/SanilaShell.tsx')
+ for(const [route,symbol] of Object.entries({accueil:'Home',produit:'Product',fonctionnalites:'Features',direction:'Direction',administration:'Administration',admissions:'Admissions',presences:'Attendance',pedagogie:'Pedagogy',finance:'Finance',paie:'Payroll'})){
+  assert.ok(registry.includes(route+': Enterprise'+symbol))
+  assert.ok(enterprise.includes('export function Enterprise'+symbol+'()'))
+  assert.ok(design.includes(route+':['))
+ }
+ for(const protectedRoute of ['demonstration: DemoPage','contact: ContactPage',"'creer-mon-etablissement': OnboardingPage",'connexion: AccessPage'])assert.ok(registry.includes(protectedRoute))
+ assert.ok(shell.includes('EnterpriseHeader as SanilaHeader'))
+ assert.ok(shell.includes('EnterpriseFooter as SanilaFooter'))
+ assert.ok(publicPage.includes('published?<SanilaPublishedPage'))
+ assert.ok(publicPage.includes('shell.header?<SanilaHeader'))
+ assert.ok(publicPage.includes('shell.footer?<SanilaFooter'))
+ for(const old of ['/sanila/gateway/','/sanila/parent-login/','/sanila/staff-login/','/sanila/teacher-login/','/sanila/student-login/','SanilaPublic.module.css','SanilaExperience','SanilaVisualSystems'])assert.ok(!enterprise.includes(old),'Legacy visual reference: '+old)
+ assert.ok(enterprise.includes('Exemple fictif'))
+})

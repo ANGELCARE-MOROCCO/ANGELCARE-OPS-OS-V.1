@@ -83,3 +83,5 @@
 .solutions>a{grid-template-columns:1fr;padding:5px}.solutions img{height:65px;min-height:0;object-fit:cover;object-position:center}
 @media(max-width:900px){.phone{display:none}.page[data-sanila-enterprise-page=accueil] .hero,.page[data-sanila-enterprise-page=produit] .hero{padding-right:15px}}
 @media(max-width:550px){.solutions>a{grid-template-columns:35% 1fr}.solutions img{height:100%;min-height:70px}.roleVisual{min-height:70px}}
+
+.phone{pointer-events:none}.page[data-sanila-enterprise-page=accueil] .device,.page[data-sanila-enterprise-page=produit] .device,.page[data-sanila-enterprise-page=fonctionnalites] .device{margin-right:40px}.phone{right:-45px}@media(max-width:900px){.page[data-sanila-enterprise-page=accueil] .device,.page[data-sanila-enterprise-page=produit] .device,.page[data-sanila-enterprise-page=fonctionnalites] .device{margin-right:0}}

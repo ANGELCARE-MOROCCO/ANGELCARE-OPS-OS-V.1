@@ -1,3 +1,4 @@
+import {EnterpriseHeader,EnterpriseFooter,EnterpriseHome,EnterpriseProduct,EnterpriseFeatures,EnterpriseDirection,EnterpriseAdministration,EnterpriseAdmissions,EnterpriseAttendance,EnterprisePedagogy,EnterpriseFinance,EnterprisePayroll} from '../../angelcare-marketplace/sanila-public/enterprise/Enterprise'
 import {CorporatePublicFooter} from '../../angelcare-marketplace/footer-studio/components/CorporatePublicFooter'
 import {getPublicStorefrontNavigation} from '../../angelcare-marketplace/public-experience-authority/storefront-navigation'
 import {utcCopyrightYear} from '../../angelcare-marketplace/footer-studio/corporate-footer'
@@ -63,6 +64,9 @@ function App(){
  const visible=filtered?rows.filter(row=>!row.id.startsWith('compact-')):rows
  const ordered=reverse?[...visible].reverse():visible
  const cards=ordered.map(item=><TestCard key={item.id} rich={mixed} item={{...item,media_url:'/photo-'+(item.id.startsWith('compact-')?'service':item.id)+'.jpg'}}/>)
+ const sanila=params.get('sanila')
+ const newPages:Record<string,typeof EnterpriseHome>={accueil:EnterpriseHome,produit:EnterpriseProduct,fonctionnalites:EnterpriseFeatures,direction:EnterpriseDirection,administration:EnterpriseAdministration,admissions:EnterpriseAdmissions,presences:EnterpriseAttendance,pedagogie:EnterprisePedagogy,finance:EnterpriseFinance,paie:EnterprisePayroll}
+ if(sanila&&newPages[sanila]){const Page=newPages[sanila];return <div lang="fr" dir="ltr"><EnterpriseHeader extraLinks={[{slug:'ressources',label:'Documentation'}]}/><main><Page/></main><EnterpriseFooter/></div>}
  if(params.has('footer'))return <CorporatePublicFooter locale={locale} worlds={getPublicStorefrontNavigation(locale)} initialYear={utcCopyrightYear()}/>
  if(params.has('native'))return <main dir={locale==='ar'?'rtl':'ltr'}><div className={conseil.formulaGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={conseil.formulaCard}><h3>Formule {n}</h3><p>Conditions contractuelles</p><button onClick={()=>window.__cardCalls.push('native:'+n)}>Sélectionner</button></NativeCommercialCard>)}</div><div className={business.planGrid}>{[1,2,3].map(n=><NativeCommercialCard key={n} className={business.plan}><h3>Plan {n}</h3><button onClick={()=>window.__cardCalls.push('plan:'+n)}>Choisir</button></NativeCommercialCard>)}</div></main>
  const cls=hosts[host||rail||'']
