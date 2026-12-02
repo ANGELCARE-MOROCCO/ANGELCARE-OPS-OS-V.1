@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useMemo, useState } from 'react'
-import styles from './SanilaPublic.module.css'
+import styles from './enterprise/batch3-forms.module.css'
 
 const priorities = ['Admissions', 'Présences', 'Pédagogie', 'Finance', 'Paie', 'Transport', 'Communication familles', 'Rapports & direction']
 const stepNames = ['Institution', 'Réalité actuelle', 'Priorités', 'Échelle', 'Calendrier', 'Contact']
@@ -61,7 +61,7 @@ export function SanilaDemoForm() {
       <div className={step===1?styles.formStep:styles.formStepHidden} aria-hidden={step!==1}><div className={styles.formGrid}>
         <label><span>Établissement *</span><input name="organization" required={step===1} placeholder="Nom de l’établissement" /></label>
         <label><span>Type d’établissement *</span><select name="schoolType" required={step===1} defaultValue=""><option value="" disabled>Sélectionner</option><option>Crèche & maternelle</option><option>École privée</option><option>Groupe scolaire / multi-sites</option><option>Autre structure éducative</option></select></label>
-        <label><span>Ville *</span><input name="city" required={step===1} placeholder="Casablanca, Rabat, Kénitra…" /></label>
+        <label><span>Ville *</span><input name="city" required={step===1} placeholder="Ville de votre établissement" /></label>
         <label><span>Votre rôle *</span><select name="role" required={step===1} defaultValue=""><option value="" disabled>Sélectionner</option><option>Propriétaire / fondateur</option><option>Direction générale</option><option>Direction administrative</option><option>Direction financière</option><option>Direction pédagogique</option><option>Responsable IT / transformation</option><option>Autre</option></select></label>
       </div></div>
 
@@ -79,7 +79,7 @@ export function SanilaDemoForm() {
       <div className={step===6?styles.formStep:styles.formStepHidden} aria-hidden={step!==6}><div className={styles.formGrid}>
         <label><span>Nom complet *</span><input name="fullName" required={step===6} autoComplete="name" /></label>
         <label><span>E-mail professionnel *</span><input name="email" type="email" required={step===6} autoComplete="email" /></label>
-        <label><span>Téléphone *</span><input name="phone" required={step===6} autoComplete="tel" placeholder="+212 ..." /></label>
+        <label><span>Téléphone *</span><input name="phone" required={step===6} autoComplete="tel" placeholder="Indicatif et numéro" /></label>
       </div><label className={styles.consentRow}><input type="checkbox" name="consent" required={step===6}/><span>J’accepte qu’AngelCare utilise ces informations pour traiter ma demande SANILA et me recontacter à ce sujet.</span></label></div>
 
       <input className={styles.honeypot} name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />

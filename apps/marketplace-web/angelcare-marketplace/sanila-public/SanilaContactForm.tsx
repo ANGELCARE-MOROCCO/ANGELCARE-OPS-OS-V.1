@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import styles from './SanilaPublic.module.css'
+import styles from './enterprise/batch3-forms.module.css'
 
 const intents = ['Question commerciale','Démonstration','Tarification','Mise en service','Partenariat','Avant-vente','Question générale']
 

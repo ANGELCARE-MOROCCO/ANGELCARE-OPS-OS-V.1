@@ -87,3 +87,22 @@ test('enterprise batch 2 replaces exactly the next ten native storefronts',()=>{
  for(const x of ['data-sanila-b2-metrics','data-sanila-b2-workflow','data-sanila-example','data-sanila-b2-capabilities','Exemple fictif'])assert.ok(batch.includes(x))
  for(const old of ['/sanila/gateway/','/sanila/parent-login/','/sanila/staff-login/','/sanila/teacher-login/','/sanila/student-login/'])assert.ok(!batch.includes(old))
 })
+
+test('final nine native bodies use new enterprise compositions while preserving locked forms and portal destinations',()=>{
+ const batch=read('angelcare-marketplace/sanila-public/enterprise/Batch3.tsx')
+ for(const n of ["Security","Implementation","Pricing","Resources","FAQ","Demo","Contact","Onboarding","Access"]){
+  assert.ok(read('angelcare-marketplace/sanila-public/pages/'+n+'Page.tsx').includes('Enterprise'+n+' as '+n+'Page'))
+  assert.ok(batch.includes('export function Enterprise'+n+'()'))
+ }
+ for(const n of ['Demo','Contact','Onboarding']){
+  const f=read('angelcare-marketplace/sanila-public/Sanila'+n+'Form.tsx')
+  assert.ok(f.includes('/api/angelcare-marketplace/public/inquiries'))
+  assert.ok(f.includes('batch3-forms.module.css'))
+  assert.ok(batch.includes('<Sanila'+n+'Form/>'))
+ }
+ assert.ok(batch.includes('href={r.href}'))
+ assert.ok(batch.includes('CUSTOMER_ACCESS.map'))
+ assert.ok(batch.includes('Sur proposition'))
+ assert.ok(publicPage.includes('published?<SanilaPublishedPage'))
+ assert.ok(publicPage.includes('SANILA_LOCKED_ROUTES'))
+})

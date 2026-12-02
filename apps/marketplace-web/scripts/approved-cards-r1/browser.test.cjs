@@ -76,6 +76,40 @@ const {chromium}=require('playwright'),out=process.env.CARD_QA_DIR||'/tmp/angelc
   const footer=page.locator('[data-sanila-enterprise-footer=r1]');for(const role of ['access','portal','teacher','staff','parent','student'])assert.equal(await footer.locator('a[href="/angelcare-360-'+role+'/login"]').count(),1);
  }
  console.log('SANILA_GLOBAL_ENTERPRISE_R1_R2_BROWSER=PASS; PAGES=20; WIDTHS=3; MEGA_MENU=13; ORIGINAL_BRAND=PASS; NEW_ARTWORK=PASS; INTERACTIVE_SCREENS=PASS; GATEWAYS=6');
+
+ // Final batch: exercise actual native forms with a mock transport, never real customer submissions.
+ const lastRoutes=["securite","mise-en-service","tarifs","ressources","faq","demonstration","contact","creer-mon-etablissement","connexion"];
+ for(const route of lastRoutes)for(const width of [1440,768,390]){
+  await page.setViewportSize({width,height:1000});await page.goto(origin+'/?sanila='+route);
+  const body=page.locator('[data-sanila-final-batch="'+route+'"]');await body.waitFor();
+  assert.equal(await body.locator('h1').count(),1);
+  assert.equal(await page.locator('[data-sanila-enterprise-header=r1]').count(),1);
+  assert.equal(await page.locator('[data-sanila-enterprise-footer=r1]').count(),1);
+  assert(await body.locator('[data-sanila-screen]').first().innerText().then(x=>x.includes('Exemple fictif')));
+  assert(await page.locator('img').evaluateAll(async imgs=>{await Promise.all(imgs.map(i=>i.decode()));return imgs.every(i=>i.naturalWidth>0)}),'Final batch image '+route);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Final batch overflow '+route+' '+width);
+  if(route==='faq'){await body.getByRole('searchbox').fill('permissions');assert(await body.locator('[data-sanila-faq-results] details').count()>0);await body.locator('details summary').first().click();assert.equal(await body.locator('details[open]').count(),1)}
+  if(route==='ressources'){await body.getByRole('searchbox').fill('gouvernance');assert.equal(await body.locator('[data-sanila-resource-results] a').count(),1);await body.getByRole('searchbox').fill('zzzinexistant');assert.equal(await body.locator('[data-sanila-resource-results] a').count(),0)}
+  if(route==='tarifs'){const f=body.locator('[data-sanila-qualifier]');await f.locator('select').nth(0).selectOption({label:'École privée'});await f.locator('select').nth(1).selectOption({label:'100–300'});await f.locator('select').nth(2).selectOption({label:'2'});await f.locator('button[type=submit]').click();assert((await f.getByRole('status').innerText()).includes('École privée'))}
+  if(route==='connexion'){assert.equal(await body.locator('[data-sanila-role]').count(),6);for(const role of ['access','portal','teacher','staff','parent','student'])assert.equal(await body.locator('[data-sanila-role][href="/angelcare-360-'+role+'/login"]').count(),1)}
+  if(['contact','demonstration','creer-mon-etablissement'].includes(route))assert.equal(await body.locator('[data-sanila-native-form] form').count(),1);
+  if(width===1440)await page.screenshot({path:path.join(out,'sanila-'+route+'-desktop.png'),fullPage:true});
+ }
+ let received=[];
+ await page.route('**/api/angelcare-marketplace/public/inquiries',async r=>{received.push(r.request().postDataJSON());await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({data:{publicReference:'QA-SANILA'}})})});
+ for(const route of ['demonstration','contact','creer-mon-etablissement']){
+  await page.goto(origin+'/?sanila='+route);const form=page.locator('[data-sanila-native-form] form');await form.waitFor();
+  await form.locator('[name=organization]').fill('Établissement QA');await form.locator('[name=city]').fill('Ville QA');
+  if(route==='contact'){await form.locator('[name=intent-choice][value="Partenariat"]').check();await form.locator('[name=message]').fill('Question de test');}
+  else{await form.locator('[name=schoolType]').selectOption({index:1});if(route==='demonstration')await form.locator('[name=role]').selectOption({index:1});for(let step=1;step<6;step++)await form.getByRole('button',{name:'Continuer',exact:true}).click();}
+  await form.locator('[name=fullName]').fill('Test QA');await form.locator('[name=email]').fill('qa@example.test');await form.locator('[name=phone]').fill('+000123456789');await form.locator('[name=consent]').check();
+  await form.locator('button[type=submit]').click();await form.getByText(/QA-SANILA/).waitFor();
+  const payload=received.at(-1);assert.equal(payload.sourceRoute,rootSanila+'/'+route);assert.equal(payload.organization,'Établissement QA');assert.equal(payload.consent,true);assert.equal(payload.email,'qa@example.test');
+  if(route==='creer-mon-etablissement')assert(payload.message.includes('AUCUNE CRÉATION AUTOMATIQUE'));
+  if(route==='contact')assert(payload.message.includes('Partenariat'));
+ }
+ assert.equal(received.length,3);await page.unroute('**/api/angelcare-marketplace/public/inquiries');
+ console.log('SANILA_FINAL_BATCH=PASS; PAGES=9; WIDTHS=3; FORMS_MOCK_TRANSPORT=3; GATEWAYS=6; SEARCH_FILTERS=PASS; QUALIFICATION=PASS; TOTAL_PAGES=29');
  await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{await browser.close();await new Promise(r=>server.close(r))}

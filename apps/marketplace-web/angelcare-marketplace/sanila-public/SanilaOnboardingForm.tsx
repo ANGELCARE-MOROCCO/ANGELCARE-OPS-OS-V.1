@@ -1,7 +1,7 @@
 'use client'
 
 import { FormEvent, useState } from 'react'
-import styles from './SanilaPublic.module.css'
+import styles from './enterprise/batch3-forms.module.css'
 
 const areas=['Direction','Administration','Admissions','Présences','Pédagogie','Finance','Paie','Transport','Communication','Bibliothèque','Inventaire','Réclamations','Rapports']
 const steps=['Organisation','Sites','Volume','Priorités','Calendrier','Responsable']
