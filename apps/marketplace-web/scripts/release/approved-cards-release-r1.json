@@ -10,7 +10,8 @@
     "5b0fc1cedeb3bdaf304b738701e0cd832a05eb6d",
     "b86e1dbe2056e6b85b6ae18403fe8037416dbcdf",
     "fcc2fb75b398d1ce5764135a6fa113bfb8f6a746",
-    "41a2e3ac8fbb1117e6a116e8b3cee460d3743733"
+    "41a2e3ac8fbb1117e6a116e8b3cee460d3743733",
+    "734cef94bd702d1d33d402bbbf741fe8a3c99daf"
   ],
   "files": [
     {
@@ -103,11 +104,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/corporate-public-footer.module.css",
-      "sha256": "acdd75e2943e48d8cec8c65d3b763af47853b54c8040c78be3a646978d0c92b9"
+      "sha256": "36f3691d4f4217f972f5ce4335e0b34214fdcc2be19c10fb17f7594afa9c0569"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx",
-      "sha256": "6d4a39021b71c029e3a2a9a25915f385c3bfb95a176c681db339bb8fa18e9d08"
+      "sha256": "941367e1119ab1429c43d59ca1651aa769e3d6615d7e3ab088381d10b93f44f8"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/EnterpriseFooter.tsx",
@@ -119,7 +120,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/corporate-footer.ts",
-      "sha256": "2cb74585619bf2276264b46fefea18679b7588a6c599c6f7d3b305b62a1b5da7"
+      "sha256": "ba135adeab81001f6be0fdc7f3d4148ba156d8290c539ffcc84bfbac13871ac9"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/home-services-storefront/components/home-services.module.css",
@@ -199,11 +200,11 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "f7f6e257937d59c555b82a04039acfeffb109bcd783aceed693d04773a14acc6"
+      "sha256": "01dd82707462def1cf5de520c9e44223bea1802fc4ea9321274c9297f5d0df47"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
-      "sha256": "27998c05d89afacf620cc173b55573c7500c59e040f53de9059f2b87d81c6649"
+      "sha256": "e37665c9891802322619d2f9d28e9bb2ae345c2ba1dcebf7ee66fd9184ff59fe"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-academy.jpg",

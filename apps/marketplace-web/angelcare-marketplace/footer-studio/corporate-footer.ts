@@ -1,7 +1,7 @@
 import type { FooterLocale } from './types'
 type Tri=readonly [string,string,string]
 export const CORPORATE_SIGNATURE='ONE WORLD. EVERY CHILD. EVERY POSSIBILITY.'
-export const FOOTER_BRAND_ASSETS={angelcare:'/brand/angelcare-pearl-rim-colour-r1.png',kidflix:'/kidflix/kidflix-official-optimized.webp',jobkix:'/jobkix/brand/jobkix-logo-color.png'} as const
+export const FOOTER_BRAND_ASSETS={angelcare:'/brand/angelcare-pearl-rim-colour-r1.png',kidflix:'/kidflix/kidflix-official-optimized.webp',jobkix:'/jobkix/brand/jobkix-logo-color.png',sanila:'/sanila/sanila-operating-system-logo.png'} as const
 export const FOOTER_SOCIALS=[
  {key:'youtube',label:'YouTube',href:'https://youtube.com/@angelcareofficial6086?si=KiQk0-GcS2eeGZCv'},
  {key:'instagram',label:'Instagram',href:'https://www.instagram.com/angelcarel.morocco?hvrq=dXd0YzlhdHlveGwy'},
@@ -81,9 +81,12 @@ export const FOOTER_LEGAL=[
  link('contact','contact',['Contact','Contact','اتصل بنا'],'mail'),
 ] as const
 export const FOOTER_PLATFORMS=[
- {key:'kidflix',name:'KidFlix',description:['Ressources éducatives et ludiques.','Educational and play resources.','موارد تعليمية وترفيهية.'] as Tri,logo:FOOTER_BRAND_ASSETS.kidflix},
- {key:'jobkix',name:'JobKix',description:['Emploi, talents et carrières.','Jobs, talent and careers.','الوظائف والمواهب والمسارات المهنية.'] as Tri,logo:FOOTER_BRAND_ASSETS.jobkix},
+ {key:'kidflix',name:'KidFlix',description:['Ressources éducatives et ludiques.','Educational and play resources.','موارد تعليمية وترفيهية.'] as Tri,logo:FOOTER_BRAND_ASSETS.kidflix,width:1349,height:518},
+ {key:'jobkix',name:'JobKix',description:['Emploi, talents et carrières.','Jobs, talent and careers.','الوظائف والمواهب والمسارات المهنية.'] as Tri,logo:FOOTER_BRAND_ASSETS.jobkix,width:1349,height:518},
+ {key:'sanila',name:'Sanila Operating System',description:['Gestion des établissements.','School operating system.','نظام إدارة المؤسسات التعليمية.'] as Tri,logo:FOOTER_BRAND_ASSETS.sanila,width:188,height:66},
 ] as const
+// Sanila's native public shell owns a French canonical root; never invent /sanila/{locale} routes.
+export function footerPlatformHref(key:typeof FOOTER_PLATFORMS[number]['key'],locale:FooterLocale){return key==='sanila'?'/angelcare-marketplace/fr/sanila':'/'+key+'/'+locale}
 export const FOOTER_COPY={
  fr:{ecosystem:'Notre écosystème',directories:'Navigation complémentaire',contacts:'Contacts professionnels',legal:'Informations légales',socials:'Réseaux sociaux',language:'Langue',rights:'Tous droits réservés.',home:'Accueil ANGELCARE',back:'Retour en haut'},
  en:{ecosystem:'Our ecosystem',directories:'Additional navigation',contacts:'Professional contacts',legal:'Legal information',socials:'Social media',language:'Language',rights:'All rights reserved.',home:'ANGELCARE home',back:'Back to top'},
