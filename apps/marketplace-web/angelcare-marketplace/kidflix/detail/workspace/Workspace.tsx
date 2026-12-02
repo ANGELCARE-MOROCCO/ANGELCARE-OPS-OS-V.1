@@ -22,8 +22,9 @@ const CategoryDesk = dynamic(() =>
   import("./CategoryDesk").then((m) => m.CategoryDesk),
 );
 import { profiles, workspaceEntries, workspaceTags, type Entry } from "./model";
-import { Eye, MousePointerClick } from "lucide-react";
+import { Eye, MousePointerClick, BarChart3, Tag } from "lucide-react";
 import s from "./workspace.module.css";
+import r8 from "./resource-sidebar.module.css";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
 
@@ -608,7 +609,7 @@ export function DetailWorkspace({
         ) : null}
       </div>
       <aside
-        className={s.sideColumn}
+        className={`${s.sideColumn} ${r8.sidebar}`} data-kidflix-resource-sidebar="r8" dir={l === "ar" ? "rtl" : "ltr"}
         aria-label={tr(
           [
             "Resource actions and details",
@@ -618,49 +619,41 @@ export function DetailWorkspace({
           l,
         )}
       >
-        <section className={s.acquisition} id="r5-published-files" data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
-          <header>
-            <h2>
-              {tr(
-                ["Get this resource", "Votre ressource", "احصل على المورد"],
-                l,
-              )}
-            </h2>
-            {outputs.length ? (
-              <span className={s.available}>
-                <I name="CircleCheck" size={14} />
-                {tr(["Files ready", "Fichiers disponibles", "ملفات جاهزة"], l)}
-              </span>
-            ) : null}
+        <section className={r8.acquisition} id="r5-published-files" data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
+          <header className={r8.resourceHeader}>
+            <span className={r8.headerIcon}><I name="FileText" size={25} /></span>
+            <div className={r8.headerCopy}>
+              <h2>{tr(["Your resource", "Votre ressource", "موردك"], l)}</h2>
+              <p>{tr(["Files, tools and actions for this resource", "Fichiers, outils et actions pour cette ressource", "ملفات وأدوات وإجراءات هذا المورد"], l)}</p>
+            </div>
+            <svg className={r8.headerArt} viewBox="0 0 90 68" aria-hidden="true" focusable="false">
+              <path d="M9 52 59 43 82 52 33 63Z" fill="#ffcb45" stroke="#e6a52a" strokeWidth="2"/>
+              <path d="M11 48 61 39 80 48 32 58Z" fill="#fff4d4"/>
+              <path d="M14 39 61 30 81 40 34 50Z" fill="#1688db" stroke="#0966b6" strokeWidth="2"/>
+              <path d="M17 35 62 26 78 35 34 45Z" fill="#e5f4ff"/>
+              <path d="M47 30C47 18 47 13 51 7" fill="none" stroke="#438f30" strokeWidth="2.5"/>
+              <path d="M49 19C34 19 30 9 29 3 43 2 49 8 49 19Z" fill="#79b83c"/>
+              <path d="M50 14C51 3 61 1 71 2 70 13 61 18 50 14Z" fill="#3c9b40"/>
+            </svg>
           </header>
-          <p>
-            {tr(
-              outputs.length
-                ? [
-                    "Use the published files at home or in your educational setting.",
-                    "Utilisez les fichiers publiés à la maison ou dans votre cadre éducatif.",
-                    "استخدم الملفات المنشورة في المنزل أو في بيئتك التعليمية.",
-                  ]
-                : [
-                    "Explore the published experience and keep it in your personal library.",
-                    "Explorez l’expérience publiée et retrouvez-la dans votre bibliothèque.",
-                    "استكشف التجربة المنشورة واحتفظ بها في مكتبتك.",
-                  ],
-              l,
-            )}
-          </p>
+          {outputs.length > 0 ? (
+            <div className={r8.fileStatus}>
+              <span className={r8.available}><I name="CircleCheck" size={17} />{tr(["Files ready", "Fichiers disponibles", "ملفات جاهزة"], l)}</span>
+              <span className={r8.fileCount}><I name="Layers" size={14} />{new Intl.NumberFormat(l).format(outputs.length)} {tr(outputs.length === 1 ? ["file", "fichier", "ملف"] : ["files", "fichiers", "ملفات"], l)}</span>
+            </div>
+          ) : null}
           {outputs.length ? (
             <div
-              className={`${s.formats} ${outputs.length === 1 ? s.singleFormat : ""}`}
+              className={`${r8.formats} ${outputs.length === 1 ? r8.singleFormat : ""}`}
             >
               {outputs.slice(0, 2).map((o) => (
                 <article
                   key={o.id}
                   className={
-                    o.mime === "application/pdf" ? s.pdf : s.imageFormat
+                    o.mime === "application/pdf" ? r8.pdf : r8.imageFormat
                   }
                 >
-                  <span className={s.formatIcon}>
+                  <span className={r8.formatIcon}>
                     <I
                       name={o.mime === "application/pdf" ? "FileText" : "Image"}
                       size={34}
@@ -669,6 +662,7 @@ export function DetailWorkspace({
                       {o.mime === "application/pdf" ? "PDF" : "PNG"}
                     </small>
                   </span>
+                  <div className={r8.fileInfo}>
                   <h3>{local(o, "label", l) || o.label}</h3>
                   <p>
                     {[
@@ -685,6 +679,7 @@ export function DetailWorkspace({
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
+                  </div>
                   <a
                     href={publishedOutputHref(m, o, l, !!p.preview)}
                     download
@@ -695,8 +690,7 @@ export function DetailWorkspace({
                     }
                   >
                     <I name="Download" size={17} />
-                    {t("download", l)}{" "}
-                    {o.mime === "application/pdf" ? "PDF" : "PNG"}
+                    <span>{t("download", l)}</span>
                   </a>
                 </article>
               ))}
@@ -704,7 +698,7 @@ export function DetailWorkspace({
           ) : (
             <a
               href="#kidflix-experience-player"
-              className={s.openResource}
+              className={r8.openResource}
               onClick={() => openPlayer()}
             >
               <I name={profile.icon} size={22} />
@@ -713,7 +707,7 @@ export function DetailWorkspace({
             </a>
           )}
           {outputs.length > 2 ? (
-            <details className={s.moreFiles}>
+            <details className={r8.moreFiles}>
               <summary>
                 {tr(
                   [
@@ -731,7 +725,7 @@ export function DetailWorkspace({
           {classroomEnabled ? (
             <button
               type="button"
-              className={s.visualMaxClassMode}
+              className={r8.visualMaxClassMode}
               data-kidflix-class-mode-launcher
               onClick={() => {
                 // Launch the existing native classroom reader. Never create a
@@ -771,15 +765,15 @@ export function DetailWorkspace({
                 );
               }}
             >
-              <span className={s.classModeIcon} aria-hidden="true">
+              <span className={r8.classModeIcon} aria-hidden="true">
                 <I name="Presentation" size={24} />
               </span>
-              <span className={s.classModeCopy}>
-                <span className={s.classModeHeading}>
+              <span className={r8.classModeCopy}>
+                <span className={r8.classModeHeading}>
                   <strong>{tr(["Class Mode", "Mode Classe", "وضع الفصل"], l)}</strong>
                   {Number(d.estimatedMinutes) > 0 ? (
                     <span
-                      className={s.classModeDuration}
+                      className={r8.classModeDuration}
                       title={tr(["Estimated activity time", "Durée indicative de l’activité", "المدة التقديرية للنشاط"], l)}
                     >
                       <I name="Clock" size={12} />
@@ -793,19 +787,20 @@ export function DetailWorkspace({
                   "اعرض هذا المورد في وضع الفصل",
                 ], l)}</small>
               </span>
-              <span className={s.classModeArrow} aria-hidden="true">
+              <span className={r8.classModeArrow} aria-hidden="true">
                 <I name="ArrowRight" size={19} />
               </span>
             </button>
           ) : null}
           {/* KIDFLIX_ACTION_TRIO_POLISH_R1 */}
-          <div className={s.quickActions}>
-            <div className={s.quickLoveSlot}>
+          <div className={r8.quickActions} data-printable={printable ? "true" : "false"}>
+            <div className={r8.quickLoveSlot}>
               <LoveButton locale={l} />
             </div>
             {printable ? (
               pdf ? (
                 <a
+                  className={r8.printAction}
                   href={pdf.asset.url}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -819,10 +814,11 @@ export function DetailWorkspace({
                   )}
                 >
                   <I name="Printer" size={20} />
-                  {tr(["Print PDF", "Imprimer le PDF", "طباعة PDF"], l)}
+                  <span>{tr(["Print PDF", "Imprimer le PDF", "طباعة PDF"], l)}</span>
                 </a>
               ) : (
                 <a
+                  className={r8.printAction}
                   href={printImage}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -836,24 +832,21 @@ export function DetailWorkspace({
                   )}
                 >
                   <I name="Printer" size={20} />
-                  {tr(
-                    ["Print preview", "Imprimer l’aperçu", "طباعة المعاينة"],
-                    l,
-                  )}
+                  <span>{tr(["Print preview", "Imprimer l’aperçu", "طباعة المعاينة"], l)}</span>
                 </a>
               )
             ) : null}
             <button
               type="button"
-              className={s.quickShare}
+              className={r8.quickShare}
               onClick={() => setShare(true)}
               aria-haspopup="dialog"
               aria-label={tr(["Share this discovery", "Partager cette découverte", "شارك هذا الاكتشاف"], l)}
             >
-              <span className={s.quickActionIcon} aria-hidden="true">
+              <span className={r8.quickActionIcon} aria-hidden="true">
                 <I name="Share2" size={22} />
               </span>
-              <span className={s.quickActionCopy}>
+              <span className={r8.quickActionCopy}>
                 <strong>{tr(["Share", "Partager", "مشاركة"], l)}</strong>
                 <small>{tr(["Send this resource", "Envoyer cette ressource", "أرسل هذا المورد"], l)}</small>
               </span>
@@ -861,7 +854,7 @@ export function DetailWorkspace({
             </button>
             <button
               type="button"
-              className={s.quickSave}
+              className={r8.quickSave}
               onClick={() => {
                 onSave();
                 setNotice(
@@ -885,10 +878,10 @@ export function DetailWorkspace({
                 l,
               )}
             >
-              <span className={s.quickActionIcon} aria-hidden="true">
+              <span className={r8.quickActionIcon} aria-hidden="true">
                 <I name={saved ? "BookmarkCheck" : "Bookmark"} size={22} />
               </span>
-              <span className={s.quickActionCopy}>
+              <span className={r8.quickActionCopy}>
                 <strong>{tr(
                   saved ? ["Saved", "Enregistré", "تم الحفظ"] : ["Save", "Enregistrer", "حفظ"],
                   l,
@@ -903,36 +896,37 @@ export function DetailWorkspace({
               <I name={l === "ar" ? "ChevronLeft" : "ChevronRight"} size={16} />
             </button>
           </div>
-          <p className={s.actionStatus} role="status">
+          <p className={r8.actionStatus} role="status">
             {notice}
           </p>
         </section>
-        <section className={s.visualMaxProgress} aria-label={tr(["Reading progress", "Progression", "التقدم"], l)}>
-          <div
-            className={s.visualMaxProgressRing}
-            style={{ "--visual-progress": `${continuityAvailable && isComplete ? 100 : 0}%` } as CSSProperties}
-          >
-            <span>{continuityAvailable ? (isComplete ? "100%" : "0%") : "—"}</span>
-          </div>
-          <div className={s.visualMaxProgressBody}>
+        <section className={r8.visualMaxProgress} aria-label={tr(["Reading progress", "Progression", "التقدم"], l)}>
+          <svg className={r8.progressArt} viewBox="0 0 110 75" aria-hidden="true" focusable="false">
+            <path d="M0 75Q50 28 110 50V75Z" fill="#d4edb5"/>
+            <path d="M37 75Q76 38 110 45V75Z" fill="#b8df8e"/>
+            <path d="M79 51Q82 25 94 10" fill="none" stroke="#549a39" strokeWidth="2.5"/>
+            <path d="M84 33Q63 33 62 14 82 14 84 33Z" fill="#83bb43"/>
+            <path d="M87 25Q88 4 106 3 107 23 87 25Z" fill="#4b9c3e"/>
+          </svg>
+          <div className={r8.progressHeader}>
+            <span className={r8.progressIcon}><BarChart3 size={21} aria-hidden="true" /></span>
             <h2>{tr(["Your progress", "Votre progression", "تقدمك"], l)}</h2>
-            <p>
-              {!continuityAvailable
-                ? tr(["Progress is not saved for this resource.", "La progression n’est pas enregistrée pour cette ressource.", "لا يتم حفظ التقدم في هذا المورد."], l)
-                : isComplete
-                  ? tr(["You've completed this experience.", "Vous avez terminé cette découverte.", "لقد أكملت هذه التجربة."], l)
-                  : tr(["Continue this learning experience at your pace.", "Poursuivez votre découverte à votre rythme.", "تابع تجربتك التعليمية وفق وتيرتك."], l)}
-            </p>
-            <progress value={continuityAvailable && isComplete ? 100 : 0} max={100} aria-label={tr(["Progress", "Progression", "التقدم"], l)} />
+            <strong>{continuityAvailable ? (isComplete ? "100%" : "0%") : "—"}</strong>
           </div>
+          {continuityAvailable ? <progress value={isComplete ? 100 : 0} max={100} aria-label={tr(["Progress", "Progression", "التقدم"], l)} /> : null}
+          <p><I name="Target" size={15} /> <span>{
+            !continuityAvailable
+              ? tr(["Progress is not saved for this resource.", "La progression n’est pas enregistrée pour cette ressource.", "لا يتم حفظ التقدم في هذا المورد."], l)
+              : isComplete
+                ? tr(["You've completed this experience.", "Vous avez terminé cette découverte.", "لقد أكملت هذه التجربة."], l)
+                : tr(["Continue this learning experience at your pace.", "Poursuivez votre découverte à votre rythme.", "تابع تجربتك التعليمية وفق وتيرتك."], l)
+          }</span></p>
         </section>
-        <section className={s.metadata}>
-          <h2>
-            {tr(
-              ["Resource details", "Détails de la ressource", "تفاصيل المورد"],
-              l,
-            )}
-          </h2>
+        <section className={r8.metadata}>
+          <h2><I name="Info" size={22} />{tr(["Information", "Informations", "المعلومات"], l)}</h2>
+          {m.family === "visual-cards" && entries.find((e) => e.image && !e.locked)?.image ? (
+            <img className={r8.metadataArt} src={entries.find((e) => e.image && !e.locked)?.image} alt="" loading="lazy" />
+          ) : null}
           <dl>
             {fieldRows.map((r) => (
               <div key={r.label}>
@@ -946,18 +940,18 @@ export function DetailWorkspace({
           </dl>
         </section>
         {keywordLinks.length > 0 ? (
-          <section className={s.visualMaxKeywords}>
+          <section className={r8.visualMaxKeywords}>
             <h2>
-              <I name="Layers" size={21} />
-              {tr(["Keywords (tags)", "Mots-clés (tags)", "الكلمات المفتاحية"], l)}
+              <Tag size={21} aria-hidden="true" />
+              {tr(["Keywords", "Mots-clés", "الكلمات المفتاحية"], l)}
             </h2>
-            <div className={s.visualMaxKeywordList}>
+            <div className={r8.visualMaxKeywordList}>
               {keywordLinks.map((tag) => (
                 <Link
                   key={tag}
                   href={path(l, "/explore?q=" + encodeURIComponent(tag))}
                 >
-                  {tag}
+                  <Tag size={13} aria-hidden="true" />{tag}
                 </Link>
               ))}
             </div>
