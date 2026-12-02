@@ -40,3 +40,9 @@ for(const family of contract.CARD_FAMILIES)for(const locale of ["en","fr","ar"])
 const p=contract.projectCard({family:"visual-cards",ageMin:1,ageMax:6,duration:null,difficulty:"",subject:"Animals",skills:["Animals"],formats:["PNG","MP3"],audience:"family",discoveryFacts:[{icon:"Layers",label:"24 cartes"}],loveCount:0}, "fr");assert.deepEqual(p.formats,["PNG"]);assert.equal(p.primary.filter(f=>f.label==="Animals").length,1);assert.equal(p.details.filter(f=>f.label==="Animals").length,0);assert.equal(p.likes,0);
 for(const file of ["home-reference/Homepage.tsx","ReferenceCards.tsx","storefront-reference/ReferenceStorefront.tsx","documents/DocumentsStorefront.tsx","detail/DiscoveryExperience.tsx","personal/PersonalLibrary.tsx","storefronts/elements.tsx","detail/DiscoveryRails.tsx"])assert.match(fs.readFileSync(path.resolve(root,"..",file),"utf8"),/<KidFlixExperienceCard360/);
 console.log("KIDFLIX_CARD_360_CONTRACT=PASS; FAMILIES=16; LOCALES=3; ADAPTERS=8");
+
+// R2: all native families have a distinct accessible CTA color.
+const ctaColors=contract.CARD_FAMILIES.map(f=>contract.exploreColor(f));
+assert.equal(ctaColors.length,16);assert.equal(new Set(ctaColors).size,16);
+for(const color of ctaColors){const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;assert(1.05/(lum+.05)>=4.5,color+' insufficient contrast')}
+console.log('KIDFLIX_CARD_R2_CTA_CONTRAST=PASS');

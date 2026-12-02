@@ -1,6 +1,26 @@
 import {WORLDS,tr,type Locale,type Resource,type Tri} from "../catalogue";
 export const CATEGORY_ATLAS="/kidflix/home-reference-r2/icons.png";
 export const CARD_FAMILIES=WORLDS.map(w=>w.key);
+// Accessible category-specific CTA tones; native category tints remain unchanged.
+export const EXPLORE_COLORS: Readonly<Record<string,string>> = {
+  "documents": "#1749b5",
+  "printables": "#c51e65",
+  "stories": "#7038ba",
+  "learning": "#08766f",
+  "video": "#b9500c",
+  "audio": "#a62a83",
+  "visual-cards": "#126bbb",
+  "presentations": "#5147c6",
+  "assessments": "#936208",
+  "activities": "#bc4027",
+  "tools": "#007f68",
+  "planners": "#ad3464",
+  "forms": "#47679a",
+  "community": "#91428e",
+  "commerce": "#9e5812",
+  "bundles": "#347332"
+};
+export function exploreColor(family:string){return EXPLORE_COLORS[family]||"#5147c6"}
 export const safeCount=(n:unknown):n is number=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0;
 const finite=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
 const record=(v:unknown):Record<string,unknown>=>v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
