@@ -18,12 +18,13 @@
     "72e4c16120fe1452bd3f44f2eb86f5c2a0b2cb64",
     "703f9f780bd2eda25d8c0a3dd01abc5c754834ac",
     "5c6c10f0b519c1ca989eabcb103156587f117f52",
-    "f8e4f183c1fadcd30dd5fc6abec7a05c490a3451"
+    "f8e4f183c1fadcd30dd5fc6abec7a05c490a3451",
+    "90eee9847f961b2705466a036998d85c1ddb78c3"
   ],
   "files": [
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "a7b76c33cc6a383478feec17f210cda56b854436"
+      "gitBlob": "c69a967fd1e0ac2512f5830b01decf64674ce4eb"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
@@ -395,7 +396,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "3c63a88e4facd3c6424009a290bdeab3525118e29ee22d1b6cd4e61e4cfb55e6"
+      "gitBlob": "01563d4383f5b37164310b39756ad49a5016f96b"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",

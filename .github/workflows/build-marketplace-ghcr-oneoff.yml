@@ -24,6 +24,10 @@ on:
         required: false
         type: string
 
+concurrency:
+  group: marketplace-image-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   packages: write
@@ -111,6 +115,7 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=8192 node scripts/jobkix/check-types.cjs
 
       - name: Verify four approved card families and real browser actions
+        timeout-minutes: 22
         working-directory: apps/marketplace-web
         shell: bash
         run: |
@@ -121,7 +126,7 @@ jobs:
           export CARD_QA_DIR="$RUNNER_TEMP/approved-card-browser"
           export CARD_CHROME="$(command -v google-chrome || true)"
           node scripts/approved-cards-r1/build-browser.cjs
-          node scripts/approved-cards-r1/browser.test.cjs
+          timeout --signal=TERM --kill-after=15s 20m node scripts/approved-cards-r1/browser.test.cjs
       - name: Retain approved card visual acceptance
         uses: actions/upload-artifact@v4
         with:
