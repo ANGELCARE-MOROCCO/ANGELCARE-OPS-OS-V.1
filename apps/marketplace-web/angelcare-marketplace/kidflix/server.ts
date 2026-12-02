@@ -1,6 +1,7 @@
 import "server-only";
 import { safeMediaUrl } from "./media-url";
 import { publishedCoverHref } from "./detail/published-media";
+import { discoveryFacts } from "./detail/discovery-facts";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
   defaultHome,
@@ -85,6 +86,7 @@ export function filters(input: Record<string, unknown>) {
 export function card(
   row: Record<string, any>,
   locale: Locale,
+  rich = false,
 ): Resource | null {
   const family = world(str(row.family));
   if (!family || !str(row.title) || !str(row.key)) return null;
@@ -97,6 +99,7 @@ export function card(
       ? Number(v)
       : null;
   return {
+    ...(rich ? { discoveryFacts: discoveryFacts(row, locale) } : {}),
     loveCount:
       typeof row.love_total === "number"
         ? Math.max(0, row.love_total)
@@ -194,7 +197,7 @@ export async function getCatalogue(
   return {
     ...emptyCatalogue,
     rows: (Array.isArray(d.rows) ? d.rows : [])
-      .map((r: any) => card(r, locale))
+      .map((r: any) => card(r, locale, input.discoveryFacts === true))
       .filter((r: Resource | null): r is Resource => !!r),
     total: Number(d.total) || 0,
     page,

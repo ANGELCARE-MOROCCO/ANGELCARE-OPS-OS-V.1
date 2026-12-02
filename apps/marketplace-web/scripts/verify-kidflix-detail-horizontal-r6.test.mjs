@@ -48,7 +48,7 @@ test("All contextual content is resource-bound, without invented media", () => {
 
 test("Existing recommendation cards and download/classroom wiring are preserved", () => {
   assert.equal((detail.match(/<DiscoveryRails m=\{m\}/g) || []).length, 1);
-  assert.match(related, /<ResourceCard/);
+  assert.match(related, /<DiscoveryExperience/); // R9 preserves the native discovery mount; rich cards are tested by R9.
   assert.match(workspace, /className=\{s\.visualMaxClassMode\}/);
   assert.match(workspace, /data-kidflix-open-class-mode/);
   assert.match(workspace, /publishedOutputHref\(m, o, l, !!p\.preview\)/);

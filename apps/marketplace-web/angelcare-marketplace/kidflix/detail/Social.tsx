@@ -392,10 +392,12 @@ export function CardShare({
   resourceKey,
   title,
   locale,
+  inline = false,
 }: {
   resourceKey: string;
   title: string;
   locale: Locale;
+  inline?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -406,7 +408,7 @@ export function CardShare({
         onClick={() => setOpen(true)}
         aria-label={sw("share", locale) + " · " + title}
       >
-        <I name="ExternalLink" size={16} />
+        <I name={inline ? "Share2" : "ExternalLink"} size={16} />
       </button>
       {open
         ? createPortal(

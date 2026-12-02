@@ -1,0 +1,33 @@
+import type { Locale, Tri } from "../../catalogue";
+const words = {
+  easy:["Easy QR","Easy QR","رمز QR بسهولة"],
+  badge:["NEW FREE","NOUVEAU · GRATUIT","جديد · مجاناً"],
+  hint:["Scan, share or print","Scanner, partager ou imprimer","امسح أو شارك أو اطبع"],
+  scan:["Experience QR code","QR code de l’expérience","رمز QR للتجربة"],
+  scanHint:["Display for 20 seconds","Afficher pendant 20 secondes","عرض لمدة 20 ثانية"],
+  share:["Share QR","Partager le QR","مشاركة رمز QR"],
+  shareHint:["Send the branded QR image","Envoyer l’image QR personnalisée","أرسل صورة الرمز بالعلامة الأصلية"],
+  cards:["Classroom QR cards","Cartes QR pour la classe","بطاقات QR للفصل"],
+  sheet:["1 A4 sheet · ready to cut","1 feuille A4 · prête à découper","ورقة A4 واحدة · جاهزة للقص"],
+  scanMe:["Scan me","Scannez-moi","امسح الرمز"],
+  language:["Language","Langue","اللغة"],
+  closes:["Closes automatically in","Fermeture automatique dans","إغلاق تلقائي خلال"],
+  seconds:["s","s","ث"],
+  loading:["Preparing your QR…","Préparation de votre QR…","جارٍ إعداد رمز QR…"],
+  generating:["Generating classroom PDF…","Génération du PDF pour la classe…","جارٍ إنشاء ملف PDF للفصل…"],
+  complete:["PDF ready · download requested","PDF prêt · téléchargement lancé","ملف PDF جاهز · تم طلب التنزيل"],
+  download:["Download QR image","Télécharger le QR","تنزيل صورة QR"],
+  downloadAgain:["Download PDF again","Retélécharger le PDF","تنزيل PDF مرة أخرى"],
+  copy:["Copy experience link","Copier le lien de l’expérience","نسخ رابط التجربة"],
+  copied:["Link copied","Lien copié","تم نسخ الرابط"],
+  fallback:["Image sharing is not available in this browser. Download the QR image or copy the experience link.","Le partage d’image n’est pas disponible dans ce navigateur. Téléchargez le QR ou copiez le lien de l’expérience.","مشاركة الصور غير متاحة في هذا المتصفح. نزّل صورة QR أو انسخ رابط التجربة."],
+  linkShared:["Experience link sent to the system share sheet","Lien transmis au menu de partage du système","تم إرسال رابط التجربة إلى قائمة مشاركة النظام"],
+  shared:["QR sent to the system share sheet","QR transmis au menu de partage du système","تم إرسال رمز QR إلى قائمة مشاركة النظام"],
+  failed:["Could not prepare the QR. Please try again.","Impossible de préparer le QR. Veuillez réessayer.","تعذر إعداد رمز QR. يرجى المحاولة مجدداً."],
+  pdfFailed:["PDF generation failed. Please try again.","La génération du PDF a échoué. Veuillez réessayer.","تعذر إنشاء ملف PDF. يرجى المحاولة مجدداً."],
+  retry:["Try again","Réessayer","حاول مجدداً"],
+  close:["Close","Fermer","إغلاق"],
+  free:["Free · no account required","Gratuit · sans compte","مجاني · دون حساب"],
+} satisfies Record<string,Tri>;
+export type Word = keyof typeof words;
+export const qrText=(word:Word,locale:Locale)=>words[word][locale==="fr"?1:locale==="ar"?2:0];

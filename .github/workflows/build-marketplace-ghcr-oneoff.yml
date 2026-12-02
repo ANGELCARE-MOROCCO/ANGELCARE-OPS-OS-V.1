@@ -100,6 +100,8 @@ jobs:
           set -euo pipefail
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
+          echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
+          node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
           echo "=== HOMEPAGE / PUBLISHER VERIFIED SOURCE GATES ==="
           node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
           node scripts/publisher-discovery-r1.test.mjs
