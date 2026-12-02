@@ -1,6 +1,6 @@
 'use client'
 
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import styles from './enterprise/batch3-forms.module.css'
 
 const priorities = ['Admissions', 'Présences', 'Pédagogie', 'Finance', 'Paie', 'Transport', 'Communication familles', 'Rapports & direction']
@@ -11,6 +11,16 @@ export function SanilaDemoForm() {
   const [state, setState] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
   const [reference, setReference] = useState('')
   const [error, setError] = useState('')
+  const [schoolType,setSchoolType]=useState('')
+  const [size,setSize]=useState('')
+  const [campuses,setCampuses]=useState('')
+  useEffect(()=>{
+    const params=new URLSearchParams(window.location.search)
+    const type=params.get('schoolType')||'',size=params.get('size')||'',sites=params.get('campuses')||''
+    if(['Crèche & maternelle','École privée','Groupe scolaire / multi-sites','Autre structure éducative'].includes(type))setSchoolType(type)
+    if(['Moins de 100 élèves','100–300 élèves','301–700 élèves','701–1 500 élèves','Plus de 1 500 élèves'].includes(size))setSize(size)
+    if(['1','2','3–5','6 et plus'].includes(sites))setCampuses(sites)
+  },[])
   const progress = useMemo(() => `${Math.round((step / stepNames.length) * 100)}%`, [step])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -60,7 +70,7 @@ export function SanilaDemoForm() {
 
       <div className={step===1?styles.formStep:styles.formStepHidden} aria-hidden={step!==1}><div className={styles.formGrid}>
         <label><span>Établissement *</span><input name="organization" required={step===1} placeholder="Nom de l’établissement" /></label>
-        <label><span>Type d’établissement *</span><select name="schoolType" required={step===1} defaultValue=""><option value="" disabled>Sélectionner</option><option>Crèche & maternelle</option><option>École privée</option><option>Groupe scolaire / multi-sites</option><option>Autre structure éducative</option></select></label>
+        <label><span>Type d’établissement *</span><select name="schoolType" required={step===1} value={schoolType} onChange={e=>setSchoolType(e.target.value)}><option value="" disabled>Sélectionner</option><option>Crèche & maternelle</option><option>École privée</option><option>Groupe scolaire / multi-sites</option><option>Autre structure éducative</option></select></label>
         <label><span>Ville *</span><input name="city" required={step===1} placeholder="Ville de votre établissement" /></label>
         <label><span>Votre rôle *</span><select name="role" required={step===1} defaultValue=""><option value="" disabled>Sélectionner</option><option>Propriétaire / fondateur</option><option>Direction générale</option><option>Direction administrative</option><option>Direction financière</option><option>Direction pédagogique</option><option>Responsable IT / transformation</option><option>Autre</option></select></label>
       </div></div>
@@ -70,8 +80,8 @@ export function SanilaDemoForm() {
       <div className={step===3?styles.formStep:styles.formStepHidden} aria-hidden={step!==3}><fieldset className={styles.checkFieldset}><legend>Vos priorités principales</legend><div className={styles.checkGrid}>{priorities.map((priority)=><label key={priority}><input type="checkbox" name="priorities" value={priority}/><span>{priority}</span></label>)}</div></fieldset></div>
 
       <div className={step===4?styles.formStep:styles.formStepHidden} aria-hidden={step!==4}><div className={styles.formGrid}>
-        <label><span>Effectif approximatif</span><select name="size" defaultValue=""><option value="">Non précisé</option><option>Moins de 100 élèves</option><option>100–300 élèves</option><option>301–700 élèves</option><option>701–1 500 élèves</option><option>Plus de 1 500 élèves</option></select></label>
-        <label><span>Nombre de sites</span><select name="campuses" defaultValue=""><option value="">Non précisé</option><option>1</option><option>2</option><option>3–5</option><option>6 et plus</option></select></label>
+        <label><span>Effectif approximatif</span><select name="size" value={size} onChange={e=>setSize(e.target.value)}><option value="">Non précisé</option><option>Moins de 100 élèves</option><option>100–300 élèves</option><option>301–700 élèves</option><option>701–1 500 élèves</option><option>Plus de 1 500 élèves</option></select></label>
+        <label><span>Nombre de sites</span><select name="campuses" value={campuses} onChange={e=>setCampuses(e.target.value)}><option value="">Non précisé</option><option>1</option><option>2</option><option>3–5</option><option>6 et plus</option></select></label>
       </div></div>
 
       <div className={step===5?styles.formStep:styles.formStepHidden} aria-hidden={step!==5}><div className={styles.formGrid}><label><span>Calendrier souhaité</span><select name="timing" defaultValue=""><option value="">À définir</option><option>Dès que possible</option><option>Dans 1–3 mois</option><option>Avant la prochaine rentrée</option><option>Dans 3–6 mois</option><option>Projet exploratoire</option></select></label><div className={styles.pagePatternPanel}><span>PRÉPARATION</span><h3>La démonstration suivra votre priorité.</h3><p>Nous utilisons les étapes précédentes pour concentrer l’échange sur le contexte le plus utile.</p></div></div></div>
