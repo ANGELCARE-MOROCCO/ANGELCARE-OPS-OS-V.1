@@ -21,3 +21,14 @@ test('R2 date parsing and locale overlap preserve source identity and native met
  assert.ok(verification.trim().endsWith('rollback;'));
  assert.ok(verification.includes('KIDFLIX_IMPACT_R2_MULTILINGUAL_ROLLBACK_TEST=PASS'));
 });
+
+test('R3 historical source reference enforced by backend and audited atomically',()=>{
+ const sql=read('angelcare-marketplace/digital-customer-experience/database/31_KIDFLIX_IMPACT_VERIFICATION_GATE_R3.sql');
+ const ui=read('angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx');
+ assert.match(sql,/KI_VERIFICATION_REFERENCE_REQUIRED/);
+ assert.match(sql,/source_attestation/);
+ assert.match(sql,/nativeReconciliation','pending'/);
+ assert.match(ui,/verificationRef:verificationRef.trim/);
+ assert.match(ui,/Référence de vérification/);
+ assert.doesNotMatch(sql,/create or replace function public\.ac_kidflix_(love\(|public_engagement_v1\()/i);
+});
