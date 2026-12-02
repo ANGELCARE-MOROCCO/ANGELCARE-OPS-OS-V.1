@@ -2881,3 +2881,6 @@
   display: block;
   margin-top: 10px;
 }
+
+.resourceGrid:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-items:stretch}
+.listView:has(> [data-kidflix-card-360]){grid-template-columns:1fr}

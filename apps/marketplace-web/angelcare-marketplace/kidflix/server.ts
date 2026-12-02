@@ -86,7 +86,7 @@ export function filters(input: Record<string, unknown>) {
 export function card(
   row: Record<string, any>,
   locale: Locale,
-  rich = false,
+  rich = true,
 ): Resource | null {
   const family = world(str(row.family));
   if (!family || !str(row.title) || !str(row.key)) return null;
@@ -197,7 +197,7 @@ export async function getCatalogue(
   return {
     ...emptyCatalogue,
     rows: (Array.isArray(d.rows) ? d.rows : [])
-      .map((r: any) => card(r, locale, input.discoveryFacts === true))
+      .map((r: any) => card(r, locale, true))
       .filter((r: Resource | null): r is Resource => !!r),
     total: Number(d.total) || 0,
     page,

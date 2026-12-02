@@ -1,88 +1,19 @@
 "use client";
+import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
 import { I } from "../Icons";
-import { path, tr, world, type Locale, type Resource, type Tri } from "../catalogue";
-import { useGuest } from "../continuity";
+import { path, tr, type Locale, type Resource } from "../catalogue";
 import { usePersonal } from "../journey/store";
 import { emitVisitor } from "../journey/events";
-import { CardShare } from "./Social";
 import { ErrorNote } from "./shared";
 import { obj, str, type Row } from "./model";
 import { RAIL_LIMIT, RAIL_SPEED, railX, railMayMove, wrap } from "./discovery-motion";
 import s from "./discovery-r9.module.css";
 
 type Shelf = "recommended"|"weekly";
-const labels:Record<string,readonly [Tri,Tri,string]> = {
-  documents:[["Reading","Lecture","قراءة"],["Read","Lire","اقرأ"],"BookOpen"],
-  printables:[["Printable","À imprimer","للطباعة"],["Discover","Découvrir","اكتشف"],"Printer"],
-  stories:[["Story","Histoire","حكاية"],["Read","Lire","اقرأ"],"BookOpen"],
-  learning:[["Course","Cours","دورة"],["Discover","Découvrir","اكتشف"],"GraduationCap"],
-  video:[["Video","Vidéo","فيديو"],["Watch","Regarder","شاهد"],"Play"],
-  audio:[["Audio","Audio","صوت"],["Listen","Écouter","استمع"],"Headphones"],
-  "visual-cards":[["Flashcards","Flashcards","بطاقات"],["Discover","Découvrir","اكتشف"],"Layers"],
-  presentations:[["Presentation","Présentation","عرض"],["Explore","Explorer","استكشف"],"Presentation"],
-  assessments:[["Quiz","Quiz","اختبار"],["Start","Commencer","ابدأ"],"ClipboardCheck"],
-  activities:[["Activity","Activité","نشاط"],["Start","Commencer","ابدأ"],"Puzzle"],
-  tools:[["Tool","Outil","أداة"],["Explore","Explorer","استكشف"],"Calculator"],
-  planners:[["Planner","Planning","مخطط"],["Discover","Découvrir","اكتشف"],"CalendarDays"],
-  forms:[["Questionnaire","Questionnaire","استبيان"],["Open","Ouvrir","افتح"],"ListChecks"],
-  community:[["Archive","Archives","أرشيف"],["Explore","Explorer","استكشف"],"Users"],
-  commerce:[["Resource","Ressource","مورد"],["Discover","Découvrir","اكتشف"],"Package"],
-  bundles:[["Pathway","Parcours","مسار"],["Start","Commencer","ابدأ"],"Route"],
-};
-const finite=(n:unknown):n is number=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
-const safeCount=(n:unknown):n is number=>finite(n)&&Number.isSafeInteger(n);
-function RichCard({item,locale,shelf}:{item:Resource;locale:Locale;shelf:Shelf}) {
-  const guest=useGuest(), saved=guest.saved.includes(item.key), w=world(item.family)!;
-  const [category,cta,icon]:readonly [Tri,Tri,string]=labels[item.family]||[w.title,w.short,w.icon];
-  const href=path(locale,"/experience/"+item.key), fmt=new Intl.NumberFormat(locale);
-  const age=finite(item.ageMin)&&finite(item.ageMax)&&item.ageMax>=item.ageMin?fmt.format(item.ageMin)+"–"+fmt.format(item.ageMax)+" "+tr(["yrs","ans","سنوات"],locale):"";
-  const duration=finite(item.duration)&&item.duration>0?fmt.format(item.duration)+" "+tr(["min","min","د"],locale):"";
-  const facts=(Array.isArray(item.discoveryFacts)?item.discoveryFacts:[]).filter(x=>x&&typeof x.label==="string"&&x.label.trim()&&typeof x.icon==="string");
-  const formats=[...new Set(item.formats.map(f=>f.toUpperCase()).filter(f=>["PDF","PNG","JPEG","WEBP","MP3","MP4","HTML"].includes(f)))];
-  const primary=facts[0];
-  const difficulty:Record<string,Tri>={introductory:["Introductory","Initiation","تمهيدي"],developing:["Developing","En développement","قيد التطور"],confident:["Confident","Autonome","متمكن"],advanced:["Advanced","Avancé","متقدم"]};
-  const level=Object.hasOwn(difficulty,item.difficulty)?tr(difficulty[item.difficulty],locale):"";
-  return <article className={s.card} data-r9-card={item.key} dir={locale==="ar"?"rtl":"ltr"}>
-    <div className={s.cover}>
-      <Link href={href} tabIndex={-1} aria-hidden="true" draggable={false}>
-        {item.image?<img src={item.image} alt="" loading="lazy" decoding="async" draggable={false}/>:<I name={w.icon} size={54}/>}
-      </Link>
-      <span className={s.category}><I name={w.icon} size={14}/>{tr(category,locale)}</span>
-      {age?<span className={s.age}>{age}</span>:null}
-      {primary||duration?<span className={s.coverFact}><I name={primary?.icon||"Clock"} size={13}/>{primary?.label||duration}</span>:null}
-    </div>
-    <div className={s.copy}>
-      <div className={s.titleRow}>
-        <Link href={href} className={s.title} title={item.title}>{item.title}</Link>
-        <div className={s.actions}>
-          <button type="button" aria-pressed={saved} aria-label={tr(saved?["Saved","Enregistré","محفوظ"]:["Save","Enregistrer","حفظ"],locale)+" · "+item.title} onClick={()=>guest.toggle(item.key)}><I name={saved?"BookmarkCheck":"Bookmark"} size={17}/></button>
-          <CardShare inline resourceKey={item.key} title={item.title} locale={locale}/>
-        </div>
-      </div>
-      {item.summary?<p className={s.summary} title={item.summary}>{item.summary}</p>:<div className={s.summary} aria-hidden="true"/>}
-      <div className={s.metadata}>
-        <div className={s.factLine}>
-          {age?<span><I name="Users" size={13}/>{age}</span>:null}
-          {duration?<span><I name="Clock" size={13}/>{duration}</span>:null}
-          {level?<span title={level}><I name="Target" size={13}/>{level}</span>:null}
-        </div>
-        {facts.length?<div className={s.factLine}>{facts.map((f,i)=><span key={i} title={f.label}><I name={f.icon} size={13}/>{f.label}</span>)}</div>:null}
-        {item.subject?<div className={s.subject} title={item.subject}><I name="Target" size={12}/>{item.subject}</div>:null}
-        <div className={s.bottomFacts}>
-          <div className={s.formats}>{formats.map(f=><span key={f} data-format={f}>{f}</span>)}</div>
-          <div className={s.metrics}>
-            {safeCount(item.loveCount)?<span className={s.likes} title={tr(["Recorded hearts","J’aime enregistrés","إعجابات مسجلة"],locale)}><I name="Heart" size={14}/>{fmt.format(item.loveCount)}</span>:null}
-            {shelf==="weekly"&&safeCount(item.recentStarts)&&item.recentStarts>=5?<span className={s.starts} title={tr(["Qualified starts in 7 days","Démarrages sur 7 jours","بدايات خلال ٧ أيام"],locale)}><TrendingUp size={14}/>{fmt.format(item.recentStarts)}</span>:null}
-          </div>
-        </div>
-      </div>
-      <Link href={href} className={s.cta}><I name={icon} size={16}/>{tr(cta,locale)}</Link>
-    </div>
-  </article>;
-}
+function RichCard({item,locale,shelf}:{item:Resource;locale:Locale;shelf:Shelf}){return <KidFlixExperienceCard360 item={item} locale={locale} rail weekly={shelf==="weekly"} className={s.card}/>}
 function MotionRail({items,locale,title,shelf,m}:{items:Resource[];locale:Locale;title:string;shelf:Shelf;m:Row}) {
   const track=useRef<HTMLDivElement>(null), offset=useRef(0), layout=useRef({step:0,cycle:0,loop:false}), last=useRef(0), paused=useRef(false), active=useRef(false), keyboardFocus=useRef(false);
   const pointer=useRef({id:-1,x:0,y:0,offset:0,moved:false});

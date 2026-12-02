@@ -1,4 +1,5 @@
 "use client";
+import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import {Artwork,HeroPlacement} from "../imagery/Runtime";
 import Link from "next/link";
 import { useEffect, type ReactNode } from "react";
@@ -103,87 +104,7 @@ function Topic({ tile, locale, slot }: { tile: Tile; locale: Locale; slot:string
     </Link>
   );
 }
-function ResourceCard({ r, locale }: { r: Resource; locale: Locale }) {
-  const guest = useGuest(),
-    saved = guest.saved.includes(r.key);
-  return (
-    <article className={s.resource} data-resource-key={r.key}>
-      <Link
-        className={s.resourceCover}
-        href={path(locale, "/experience/" + r.key)}
-      >
-        {r.image ? (
-          <img data-imagery-owner="resource-owned" data-imagery-record={r.id}
-            src={r.image}
-            width={420}
-            height={420}
-            loading="lazy"
-            decoding="async"
-            alt={r.imageAlt || r.title}
-          />
-        ) : (
-          <span className={s.missingCover}>
-            <I name={world(r.family)?.icon || "FileText"} size={48} />
-            {tr(
-              [
-                "Preview not published",
-                "Aperçu non publié",
-                "لم تُنشر المعاينة",
-              ],
-              locale,
-            )}
-          </span>
-        )}
-      </Link>
-      <button
-        type="button"
-        className={s.save}
-        aria-pressed={saved}
-        aria-label={
-          tr(
-            saved
-              ? [
-                  "Remove from favorites",
-                  "Retirer des favoris",
-                  "إزالة من المفضلة",
-                ]
-              : ["Save resource", "Garder cette ressource", "حفظ المورد"],
-            locale,
-          ) +
-          " · " +
-          r.title
-        }
-        onClick={() => guest.toggle(r.key)}
-      >
-        <I name="Heart" size={15} />
-      </button>
-      <Link
-        className={s.resourceTitle}
-        href={path(locale, "/experience/" + r.key)}
-      >
-        {r.title}
-      </Link>
-      <div className={s.resourceMeta}>
-        {r.formats.length ? (
-          <span>
-            <I name="FileText" size={12} />
-            {r.formats.join(" · ")}
-          </span>
-        ) : (
-          <span>
-            {tr(["Free resource", "Ressource gratuite", "مورد مجاني"], locale)}
-          </span>
-        )}
-        {typeof r.loveCount === "number" && r.loveCount > 0 ? (
-          <span>
-            <I name="Heart" size={12} />
-            {r.loveCount.toLocaleString(locale)}
-          </span>
-        ) : null}
-      </div>
-    </article>
-  );
-}
+function ResourceCard({r,locale}:{r:Resource;locale:Locale}){return <KidFlixExperienceCard360 item={r} locale={locale}/>}
 function Shelf({
   rows,
   tiles,

@@ -1,4 +1,5 @@
 "use client";
+import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import {Artwork,HeroPlacement} from "../imagery/Runtime";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -115,117 +116,7 @@ function Stars({ rating }: { rating: number }) {
     </span>
   );
 }
-function DocumentCard({
-  resource,
-  locale,
-  onDownload,
-}: {
-  resource: DocumentItem;
-  locale: Locale;
-  onDownload: (r: DocumentItem) => void;
-}) {
-  const guest = useGuest(),
-    [coverFailed, setCoverFailed] = useState(false),
-    href = documentDetailHref(resource),
-    topic = resource.documentUses[0]
-      ? named(USES, resource.documentUses[0], locale)
-      : resource.subject || named(SUBTYPES, resource.subtype, locale),
-    grade = resource.grades.length
-      ? resource.grades
-          .slice(0, 2)
-          .map((k) => named(GRADES, k, locale))
-          .join(" · ")
-      : resource.ageMin !== null && resource.ageMax !== null
-        ? `${resource.ageMin}–${resource.ageMax} ${tr(["years", "ans", "سنوات"], locale)}`
-        : tr(
-            ["See resource details", "Voir les détails", "راجع تفاصيل المورد"],
-            locale,
-          );
-  return (
-    <article className={s.resourceCard} data-document-key={resource.key}>
-      <Link
-        className={s.previewImage}
-        href={href}
-        onClick={() => guest.visit(resource.key)}
-      >
-        {resource.image && !coverFailed ? (
-          <img onError={() => setCoverFailed(true)} data-imagery-owner="resource-owned" data-imagery-record={resource.id}
-            src={resource.image}
-            alt={resource.imageAlt || resource.title}
-            loading="lazy"
-            width={360}
-            height={360}
-          />
-        ) : (
-          <span className={s.noCover}>
-            <ArtIcon index={0} size={55} />
-            <small>
-              {tr(
-                [
-                  "Preview not published",
-                  "Aperçu non publié",
-                  "المعاينة غير منشورة",
-                ],
-                locale,
-              )}
-            </small>
-          </span>
-        )}
-      </Link>
-      <div className={s.cardBody}>
-        <Link
-          className={s.cardTitle}
-          href={href}
-          onClick={() => guest.visit(resource.key)}
-        >
-          {resource.title}
-        </Link>
-        <div className={s.cardTags}>
-          {topic ? <span>{topic}</span> : null}
-          <span>{grade}</span>
-        </div>
-        <div className={s.cardBottom}>
-          {resource.rating !== null && resource.ratingCount > 0 ? (
-            <span className={s.rating}>
-              <b>★</b>
-              <strong>{resource.rating.toFixed(1)}</strong>
-              <small>({count(resource.ratingCount, locale)})</small>
-            </span>
-          ) : (
-            <span className={s.noRating}>
-              <b>★</b>
-              {t("noRatings", locale)}
-            </span>
-          )}
-          {resource.outputs.length ? (
-            <button
-              className={s.download}
-              onClick={() => onDownload(resource)}
-              aria-label={t("download", locale) + " · " + resource.title}
-            >
-              <I name="Download" size={21} />
-            </button>
-          ) : (
-            <Link
-              className={s.download}
-              href={href}
-              aria-label={
-                tr(
-                  ["Read resource", "Lire la ressource", "اقرأ المورد"],
-                  locale,
-                ) +
-                " · " +
-                resource.title
-              }
-            >
-              <I name="BookOpen" size={20} />
-            </Link>
-          )}
-        </div>
-      </div>
-    </article>
-  );
-}
+function DocumentCard({resource,locale,onDownload}:{resource:DocumentItem;locale:Locale;onDownload:(r:DocumentItem)=>void}){return <KidFlixExperienceCard360 item={{...resource,skills:[...resource.skills,...resource.grades.map(k=>named(GRADES,k,locale)),...resource.documentUses.map(k=>named(USES,k,locale))]}} locale={locale} href={documentDetailHref(resource)} documentCard onDownload={resource.outputs.length?()=>onDownload(resource):undefined}/>}
 export function DocumentsStorefront({
   locale,
   initial,
