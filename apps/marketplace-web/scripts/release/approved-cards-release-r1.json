@@ -16,12 +16,13 @@
     "8838716c3e64fa5a6b6e00545cd39f1c70e7d348",
     "ea884be8735b1296d5c7fc7be2e3d061ef8c5095",
     "72e4c16120fe1452bd3f44f2eb86f5c2a0b2cb64",
-    "703f9f780bd2eda25d8c0a3dd01abc5c754834ac"
+    "703f9f780bd2eda25d8c0a3dd01abc5c754834ac",
+    "5c6c10f0b519c1ca989eabcb103156587f117f52"
   ],
   "files": [
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "1ee98be831d6d6d82a9cd25b330d6647106d6baf"
+      "gitBlob": "a7b76c33cc6a383478feec17f210cda56b854436"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
@@ -440,7 +441,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs",
-      "gitBlob": "66fd726bf5f49e17e51f6274b6446df8fdfb5d77"
+      "gitBlob": "946c0c9d026a75f637a09b12589f4ad1fa14252e"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
@@ -457,6 +458,10 @@
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs",
       "gitBlob": "6ff761c1fe80cc984dcc44b4d0d8c7743e6e6c58"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs",
+      "gitBlob": "1c8f993e34bc0c9e7d94ad6d248e3a6b69751532"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",

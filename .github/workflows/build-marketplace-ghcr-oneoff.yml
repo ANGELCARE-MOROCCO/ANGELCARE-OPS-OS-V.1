@@ -61,9 +61,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs
-          node --test apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs
-          node --test apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
+          node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
 
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source

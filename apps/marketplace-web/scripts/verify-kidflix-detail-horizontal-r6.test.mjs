@@ -12,6 +12,8 @@ const detail = read("angelcare-marketplace/kidflix/detail/Detail.tsx");
 const css = read("angelcare-marketplace/kidflix/detail/workspace/workspace.module.css");
 const related = read("angelcare-marketplace/kidflix/detail/DiscoveryRails.tsx");
 const icons = read("angelcare-marketplace/kidflix/Icons.tsx");
+const sidebar = read("angelcare-marketplace/kidflix/detail/workspace/resource-sidebar.module.css");
+const download = read("angelcare-marketplace/kidflix/detail/published-file-download.ts");
 
 test("The native player remains mounted once, independent of contextual tab", () => {
   assert.equal((workspace.match(/data-native-player-persistent/g) || []).length, 1);
@@ -49,9 +51,19 @@ test("All contextual content is resource-bound, without invented media", () => {
 test("Existing recommendation cards and download/classroom wiring are preserved", () => {
   assert.equal((detail.match(/<DiscoveryRails m=\{m\}/g) || []).length, 1);
   assert.match(related, /<DiscoveryExperience/); // R9 preserves the native discovery mount; rich cards are tested by R9.
-  assert.match(workspace, /className=\{s\.visualMaxClassMode\}/);
+  assert.match(workspace, /import r8 from "\.\/resource-sidebar\.module\.css"/);
+  assert.match(workspace, /className=\{r8\.visualMaxClassMode\}\s+data-kidflix-class-mode-launcher/);
+  assert.match(sidebar, /\.sidebar \.visualMaxClassMode\{/);
+  assert.equal((workspace.match(/data-kidflix-class-mode-launcher/g)||[]).length,1);
+  assert.match(workspace, /if \(classroom && !classroom\.disabled\) \{[\s\S]*?classroom\.click\(\);[\s\S]*?return;/);
   assert.match(workspace, /data-kidflix-open-class-mode/);
   assert.match(workspace, /publishedOutputHref\(m, o, l, !!p\.preview\)/);
+  assert.match(workspace, /usePublishedFileDownload\(p, setNotice\)/);
+  assert.match(workspace, /onClick=\{\(event\) => downloadFile\(event, o\)\}/);
+  assert.match(detail, /usePublishedFileDownload\(p,/);
+  assert.match(download, /isNativeMediaUrl\(nativeUrl\)/);
+  assert.match(download, /PUBLISHED_FILE_SIGNATURE_MISMATCH/);
+  assert.match(download, /link\.download = base/);
   assert.equal((workspace.match(/id="kidflix-related"/g) || []).length, 0);
 });
 

@@ -12,6 +12,10 @@ const api=read("app/api/kidflix/experience/[key]/engagement/route.ts");
 const love=read(dir+"love-server.ts");
 const catalogue=read("angelcare-marketplace/kidflix/catalogue.ts");
 const source=read("angelcare-marketplace/kidflix/server.ts");
+const discovery=read(dir+"DiscoveryExperience.tsx");
+const discoveryCSS=read(dir+"discovery-r9.module.css");
+const service=read(dir+"service.ts");
+const motion=read(dir+"discovery-motion.ts");
 
 test("the identical published interactive iframe and bridge remain intact",()=>{
  for(const sourcePart of [
@@ -50,8 +54,16 @@ test("mobile landscape tries native fullscreen and orientation, degrades safely 
  for(const label of ["'Zoom in','Agrandir','تكبير'","'Zoom out','Réduire','تصغير'","'Landscape','Paysage','أفقي'"])assert.ok(player.includes(label),label);
 });
 
-test("only 'Practise this skill differently' receives richer cards and lazy engagement",()=>{
- assert.ok(rails.includes('skillVariant={shelf==="skill"}'));
+test("R9 replaces detail shelves while retaining the reusable skill card and native actions",()=>{
+ assert.match(rails, /return <DiscoveryExperience m=\{m\} locale=\{locale\} context=\{context\}\/>/);
+ assert.equal((discovery.match(/<ShelfLoader key=/g)||[]).length,2);
+ assert.match(discovery,/shelf="recommended"/);
+ assert.match(discovery,/shelf="weekly"/);
+ assert.doesNotMatch(discovery,/shelf="skill"/);
+ assert.match(discoveryCSS,/aspect-ratio:1\/1/);
+ assert.match(discovery,/slice\(0,RAIL_LIMIT\)/);
+ assert.match(motion,/RAIL_LIMIT = 10/);
+ assert.match(motion,/RAIL_IDLE_MS = 3000/);
  assert.ok(rails.includes("className={`${s.resourceCard} ${skillVariant?s.skillCard:\"\"}`}"));
  assert.ok(rails.includes("skillVariant?<SkillCardMetrics item={item} locale={locale}/>:null"));
  assert.match(rails,/new IntersectionObserver\(entries/);
@@ -63,7 +75,12 @@ test("only 'Practise this skill differently' receives richer cards and lazy enga
  assert.match(cards,/\.reference \.shelf_skill \.skillMetrics/);
  assert.ok(!cards.includes(".shelf_family .skillCard"));
  assert.ok(!cards.includes(".shelf_topic .skillCard"));
- assert.ok(rails.includes('emitVisitor(m.key, locale, m.releaseId, "recommendation_open")'));
+ assert.ok(discovery.includes('emitVisitor(m.key,locale,m.releaseId,"recommendation_open")'));
+ assert.match(discovery,/guest\.toggle\(item\.key\)/);
+ assert.match(discovery,/CardShare inline/);
+ assert.match(discovery,/className=\{s\.cta\}/);
+ assert.match(discovery,/new IntersectionObserver/);
+ assert.match(discovery,/new AbortController\(\)/);
  assert.ok(rails.includes('guest.toggle(item.key)'),"Existing bookmark semantics must not change");
 });
 
@@ -78,6 +95,19 @@ test("displayed likes and views are real, release-gated, privacy-safe and never 
  assert.ok(rails.includes('views===null?"<5"'));
  assert.ok(rails.includes("setViews(undefined)"));
  assert.ok(!rails.includes("Math.random()"));
+ assert.ok(!discovery.includes("Math.random()"));
+ assert.match(discovery,/safeCount\(item\.loveCount\)/);
+ assert.match(discovery,/shelf==="weekly"&&safeCount\(item\.recentStarts\)&&item\.recentStarts>=5/);
+ assert.match(source,/typeof row\.recent_starts === "number"/);
+ assert.match(service,/const value = await getExperience\(host, locale, key\)/);
+ assert.match(service,/detail\.releaseId === value\.releaseId/);
+ assert.match(service,/r\.key !== key && \(!m\.audience \|\| r\.audience === m\.audience\) && !candidates\.has\(r\.key\)/);
+ assert.match(service,/Number\.isSafeInteger\(r\.recentStarts\) && \(r\.recentStarts \?\? 0\) >= 5/);
+ assert.match(service,/sort\(\(a,b\)=>\(b\.recentStarts \?\? 0\)-\(a\.recentStarts \?\? 0\)\)/);
+ const weekly=service.split('if (shelf === "weekly") {')[1]?.split("} else {")[0];
+ assert.ok(weekly,"Weekly authority is present");
+ assert.match(weekly,/sort: "popular"/);
+ assert.doesNotMatch(weekly,/loveCount|viewCount|sort: "newest"/);
 });
 
 test("no non-target KidFlix files or editorial URLs are altered by this upgrade",()=>{
