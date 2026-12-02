@@ -75,6 +75,10 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Verify KidFlix Customer Impact source contracts
+        if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs
+
       - name: Verify canonical AngelCare imagery media contract
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-imagery-native-url-contract.test.mjs
 

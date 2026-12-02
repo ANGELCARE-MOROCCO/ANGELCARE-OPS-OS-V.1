@@ -20,12 +20,13 @@
     "5c6c10f0b519c1ca989eabcb103156587f117f52",
     "f8e4f183c1fadcd30dd5fc6abec7a05c490a3451",
     "90eee9847f961b2705466a036998d85c1ddb78c3",
-    "63fc3df4327f14b532987e6b8e3affad2f119437"
+    "63fc3df4327f14b532987e6b8e3affad2f119437",
+    "d2570b993e617449e5ce4860719e07ad1c6f46fc"
   ],
   "files": [
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "c69a967fd1e0ac2512f5830b01decf64674ce4eb"
+      "gitBlob": "4724dc1a200901145a4630cd8c0c7ba04d119385"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
@@ -94,6 +95,30 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/experience.module.css",
       "sha256": "b6c3bc3480f4fc65e6510c52941e4b8f1fabc00dcdda63f3f85759767cce720e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx",
+      "gitBlob": "44d4e497f162ff5bfc1cbb82365c61c7550aea65"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/impact.module.css",
+      "gitBlob": "49243d53024c3d6c62498d82db72d07033da05c9"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/Workspace.tsx",
+      "gitBlob": "98878645df8f017bfaf03f46e520784ec9085c38"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/28_KIDFLIX_CUSTOMER_IMPACT_360_R1.sql",
+      "gitBlob": "f8ee7b82f29c5b63054b5a29daec465c40b0196b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/impact/import.ts",
+      "gitBlob": "3837b243f7a28b9dd7dbe1474941970e6bdfbb55"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/registry.ts",
+      "gitBlob": "aa34b210a56a990610f213f66910bfeb3f610257"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/establishments-world/ConseilExperienceR6.module.css",
@@ -424,6 +449,10 @@
       "sha256": "af8fbac40cf0c070841b7dc3b7ad5614146def06bbfb233d9e2ab7fec11d4fb1"
     },
     {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
+      "gitBlob": "e4d07e22165c9e396d399fcc76d71f4ae84ce712"
+    },
+    {
       "path": "apps/marketplace-web/components/b2b-marketplace/MarketplaceCards.tsx",
       "sha256": "9ce887ea9e2170d50f9e88b08cf2fa86b5fd0bb85bab60059f4985f1e51155eb"
     },
@@ -496,7 +525,11 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
-      "gitBlob": "17305356f29e148dd77552bd217b7ab717a4a764"
+      "gitBlob": "9221a3d5f5337ee251c08f02c3d94a859e05d73d"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",
+      "gitBlob": "1e44618a994dc62031aad61b5629c1323dc2f38a"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs",

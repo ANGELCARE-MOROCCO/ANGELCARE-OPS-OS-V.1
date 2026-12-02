@@ -71,6 +71,7 @@ const ImageryStudio = lazy(() =>
     default: m.ImageryStudio,
   })),
 );
+const CustomerImpact = lazy(() => import("./CustomerImpact").then(m=>({default:m.CustomerImpactWorkspace})));
 const InventoryMap = lazy(() =>
   import("../inventory/InventoryMap").then((m) => ({
     default: m.InventoryMap,
@@ -326,6 +327,7 @@ export function Workspace({
     body = <AnalyticsWorkspace audience={module === "audience"} />;
   else if (["reports", "revenue"].includes(module))
     body = <Insights section={module} />;
+  else if (module === "customer-impact") body = <CustomerImpact />;
   else if (module === "inventory-map") body = <InventoryMap />;
   else if (module === "imports")
     body = (
