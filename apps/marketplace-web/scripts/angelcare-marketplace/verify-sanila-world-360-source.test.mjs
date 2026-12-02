@@ -74,3 +74,16 @@ test('enterprise R1 activates ten native commercial compositions without changin
  for(const old of ['/sanila/gateway/','/sanila/parent-login/','/sanila/staff-login/','/sanila/teacher-login/','/sanila/student-login/','SanilaPublic.module.css','SanilaExperience','SanilaVisualSystems'])assert.ok(!enterprise.includes(old),'Legacy visual reference: '+old)
  assert.ok(enterprise.includes('Exemple fictif'))
 })
+
+test('enterprise batch 2 replaces exactly the next ten native storefronts',()=>{
+ const registry=read('angelcare-marketplace/sanila-public/pageRegistry.tsx')
+ const batch=read('angelcare-marketplace/sanila-public/enterprise/Batch2.tsx')
+ const data=read('angelcare-marketplace/sanila-public/enterprise/batch2-data.ts')
+ for(const [route,symbol] of Object.entries({"transport":"Transport","communication":"Communication","bibliotheque":"Library","inventaire":"Inventory","reclamations":"Claims","rapports":"Reports","solutions":"Solutions","solutions/creches-maternelles":"Nursery","solutions/ecoles-privees":"PrivateSchool","solutions/groupes-scolaires":"SchoolGroup"})){
+  assert.ok(registry.includes((route.includes('/')?"'"+route+"'":route)+': Enterprise'+symbol))
+  assert.ok(batch.includes('export function Enterprise'+symbol+'()'))
+  assert.ok(data.includes('"'+route+'"'))
+ }
+ for(const x of ['data-sanila-b2-metrics','data-sanila-b2-workflow','data-sanila-example','data-sanila-b2-capabilities','Exemple fictif'])assert.ok(batch.includes(x))
+ for(const old of ['/sanila/gateway/','/sanila/parent-login/','/sanila/staff-login/','/sanila/teacher-login/','/sanila/student-login/'])assert.ok(!batch.includes(old))
+})

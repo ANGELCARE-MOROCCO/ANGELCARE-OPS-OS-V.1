@@ -12,7 +12,8 @@
     "fcc2fb75b398d1ce5764135a6fa113bfb8f6a746",
     "41a2e3ac8fbb1117e6a116e8b3cee460d3743733",
     "734cef94bd702d1d33d402bbbf741fe8a3c99daf",
-    "5da93604393efc6243acb8da0c9e13ef565aa301"
+    "5da93604393efc6243acb8da0c9e13ef565aa301",
+    "8838716c3e64fa5a6b6e00545cd39f1c70e7d348"
   ],
   "files": [
     {
@@ -176,8 +177,20 @@
       "sha256": "03ace3a2e3196422303157056c976e93395efabe95b6315a2dda2eac533876f2"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/batch2-data.ts",
+      "sha256": "8db1e62dde392bc16097815754fd85c475f2eaae8672df4a27b2cca67e841301"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/batch2.module.css",
+      "sha256": "15dadc35100f23423071609aebf27ffcfb93b436afeb5e6e67e0e94bdd466298"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/Batch2.tsx",
+      "sha256": "d05c5cfcde67b484d3c45b418d1a11e439942f6a94496330349fb83b9a9e7762"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/design.ts",
-      "sha256": "ba4695660d2f1190a6752c0625ea845c980332e11fd219d4bbf4f8d5a7e55f15"
+      "sha256": "603a3d3429f349e2c753acda0273f110314718afa4bfbd1d43ffbec07947c98d"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/enterprise.module.css",
@@ -185,11 +198,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/Enterprise.tsx",
-      "sha256": "725884a0c0c2b720c49f73cadc1765b9d1293e17df53b537806973825e5f7aef"
+      "sha256": "311abb6d23113cc7a087ab4fab2d0ac411cadc5eced909be2483b5482bbc8de2"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/pageRegistry.tsx",
-      "sha256": "4a78e55674140cebf7e53c76721928cb73bfc3d96c4466aa28e01a2d5aae57fb"
+      "sha256": "6a762faf1a499ed723f46b7ddff8ee90fe2337b113c64c8afd6b50693429f730"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/specialist-worlds/OfferCatalogue.tsx",
@@ -233,15 +246,15 @@
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-world-360-source.test.mjs",
-      "sha256": "bad562ecc685a0f47c2989cf8108ec60278084f4c448a50dba831005dfc2e80a"
+      "sha256": "060f96d3e700959ee4a56678a0d10c8bc696e81fba567fd4db82f3b82bcfdf05"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
-      "sha256": "832423f964049c9bfe2ed6dc41419d72b26fd8eb3c9d37e0cf052735c3542d82"
+      "sha256": "77bead0d88e0a3bb1739d3261a6055794ef718d3c2b6f882dd3a9c1d5dd79a06"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "sha256": "60305881dfd687cb42e4298b9606392d78f9b4eaae186bf322a482cbe7a26e8b"
+      "sha256": "422f6362fcb0c87a8021766ce8291c73d9fa68bcaf9451ac581ac383d6c59763"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
