@@ -2027,3 +2027,5 @@
 .resourceCard:hover .resourceImage img {
   transform: none;
 }
+
+.sixGrid:has(> [data-kidflix-card-360]),.fourGrid:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-items:stretch}

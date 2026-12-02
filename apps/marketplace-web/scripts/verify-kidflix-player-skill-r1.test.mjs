@@ -16,6 +16,8 @@ const discovery=read(dir+"DiscoveryExperience.tsx");
 const discoveryCSS=read(dir+"discovery-r9.module.css");
 const service=read(dir+"service.ts");
 const motion=read(dir+"discovery-motion.ts");
+const card=read("angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx");
+const contract=read("angelcare-marketplace/kidflix/card360/contract.ts");
 
 test("the identical published interactive iframe and bridge remain intact",()=>{
  for(const sourcePart of [
@@ -64,24 +66,18 @@ test("R9 replaces detail shelves while retaining the reusable skill card and nat
  assert.match(discovery,/slice\(0,RAIL_LIMIT\)/);
  assert.match(motion,/RAIL_LIMIT = 10/);
  assert.match(motion,/RAIL_IDLE_MS = 3000/);
- assert.ok(rails.includes("className={`${s.resourceCard} ${skillVariant?s.skillCard:\"\"}`}"));
- assert.ok(rails.includes("skillVariant?<SkillCardMetrics item={item} locale={locale}/>:null"));
- assert.match(rails,/new IntersectionObserver\(entries/);
- assert.match(rails,/new AbortController\(\)/);
- assert.match(rails,/\/engagement\?locale=/);
- assert.ok(rails.includes("item.loveCount"));
- assert.ok(rails.includes("item.releaseId"));
- assert.match(cards,/\.reference \.shelf_skill \.rail \.skillCard/);
- assert.match(cards,/\.reference \.shelf_skill \.skillMetrics/);
- assert.ok(!cards.includes(".shelf_family .skillCard"));
- assert.ok(!cards.includes(".shelf_topic .skillCard"));
+ assert.match(rails,/<KidFlixExperienceCard360/);
+ assert.match(card,/new IntersectionObserver/);
+ assert.match(card,/new AbortController/);
+ assert.match(card,/\/engagement\?locale=/);
+ assert.ok(card.includes("item.releaseId"));
  assert.ok(discovery.includes('emitVisitor(m.key,locale,m.releaseId,"recommendation_open")'));
- assert.match(discovery,/guest\.toggle\(item\.key\)/);
- assert.match(discovery,/CardShare inline/);
- assert.match(discovery,/className=\{s\.cta\}/);
+ assert.match(card,/guest\.toggle\(item\.key\)/);
+ assert.match(card,/<ShareControls/);assert.match(card,/<CardLoveButton/);
+ assert.match(card,/className=\{s\.explore\}/);
  assert.match(discovery,/new IntersectionObserver/);
  assert.match(discovery,/new AbortController\(\)/);
- assert.ok(rails.includes('guest.toggle(item.key)'),"Existing bookmark semantics must not change");
+ assert.ok(card.includes('guest.toggle(item.key)'),"Existing bookmark semantics must not change");
 });
 
 test("displayed likes and views are real, release-gated, privacy-safe and never invented",()=>{
@@ -91,13 +87,13 @@ test("displayed likes and views are real, release-gated, privacy-safe and never 
  assert.match(api,/ac_kidflix_public_engagement_v1/);
  assert.match(api,/getExperience\(host, locale, key\)/);
  assert.match(api,/threshold: 5/);
- assert.ok(rails.includes("v.available!==true||v.threshold!==5"));
- assert.ok(rails.includes('views===null?"<5"'));
- assert.ok(rails.includes("setViews(undefined)"));
+ assert.ok(card.includes("d.available===true&&d.threshold===5"));
+ assert.ok(card.includes('views!==null'));
+ assert.ok(card.includes("setViews(null)"));
  assert.ok(!rails.includes("Math.random()"));
  assert.ok(!discovery.includes("Math.random()"));
- assert.match(discovery,/safeCount\(item\.loveCount\)/);
- assert.match(discovery,/shelf==="weekly"&&safeCount\(item\.recentStarts\)&&item\.recentStarts>=5/);
+ assert.match(contract,/safeCount\(item\.loveCount\)/);
+ assert.match(discovery,/weekly=\{shelf==="weekly"\}/);assert.match(contract,/safeCount\(item\.recentStarts\)&&item\.recentStarts>=5/);
  assert.match(source,/typeof row\.recent_starts === "number"/);
  assert.match(service,/const value = await getExperience\(host, locale, key\)/);
  assert.match(service,/detail\.releaseId === value\.releaseId/);
@@ -113,6 +109,6 @@ test("displayed likes and views are real, release-gated, privacy-safe and never 
 test("no non-target KidFlix files or editorial URLs are altered by this upgrade",()=>{
  assert.match(entry,/<DiscoveryRails m=\{m\} locale=\{locale\}/);
  assert.ok(!player.includes("window.location.href="));
- assert.match(rails,/className=\{s\.cardCTA\}/);
+ assert.match(rails,/<KidFlixExperienceCard360/);
  assert.ok(controls.includes(".shell"));
 });

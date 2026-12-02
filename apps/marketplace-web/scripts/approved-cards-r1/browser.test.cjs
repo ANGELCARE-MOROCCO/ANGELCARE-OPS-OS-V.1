@@ -127,6 +127,31 @@ async function decodeImages(locator,{allowFailure=false}={}){
  }
  assert.equal(received.length,3);await page.unroute('**/api/angelcare-marketplace/public/inquiries');
  console.log('SANILA_FINAL_BATCH=PASS; PAGES=9; WIDTHS=3; FORMS_MOCK_TRANSPORT=3; GATEWAYS=6; SEARCH_FILTERS=PASS; QUALIFICATION=PASS; TOTAL_PAGES=29');
+
+ // Universal experience cards: all sixteen real native category keys, isolated QA fixtures.
+ mark('KidFlix 360 geometry and actions');
+ const loveState=new Map();
+ await page.route('**/api/kidflix/experience/*/love*',async r=>{const key=new URL(r.request().url()).pathname.split('/').at(-2);let liked=loveState.get(key)||false;if(r.request().method()==='PUT'){liked=r.request().postDataJSON().liked===true;loveState.set(key,liked)}await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({liked,count:liked?9:8})})});
+ await page.route('**/api/kidflix/experience/*/engagement*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,threshold:5,views:12})}));
+ await page.route('**/api/kidflix/preview?*',r=>r.fulfill({status:404,contentType:'application/json',body:'{}'}));
+ for(const locale of ['fr','en','ar'])for(const width of [1440,768,390]){
+  mark('KidFlix 360 '+locale+' '+width);await page.setViewportSize({width,height:1050});await page.goto(origin+'/?kidflix360=1&locale='+locale);
+  const cards=page.locator('[data-kidflix-card-360]');await cards.first().waitFor();assert.equal(await cards.count(),16);
+  const shapes=await cards.evaluateAll(nodes=>nodes.map(n=>{const b=n.querySelector('[data-card360-cover]').getBoundingClientRect();return{w:b.width,h:b.height,dir:n.dir,overflow:n.scrollWidth>n.clientWidth+2,category:!!n.querySelector('[data-card360-category]'),href:n.querySelector('[data-card360-explore]').getAttribute('href')}}));
+  assert(shapes.every(x=>Math.abs(x.w-x.h)<2&&x.dir===(locale==='ar'?'rtl':'ltr')&&!x.overflow&&x.category&&x.href.startsWith('/kidflix/'+locale+'/experience/')),'KidFlix 360 card geometry');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'KidFlix 360 viewport overflow');
+  if(locale==='fr'&&width===1440){
+   const card=cards.first(),heart=card.locator('button[aria-busy]').first(),bookmark=card.locator('[data-card360-bookmark]');
+   await heart.waitFor();await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] button[aria-busy]')?.disabled===false);
+   await heart.click();await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] button[aria-busy]')?.getAttribute('aria-pressed')==='true');
+   assert.equal(await bookmark.getAttribute('aria-pressed'),'false');await bookmark.click();assert.equal(await bookmark.getAttribute('aria-pressed'),'true');
+   await card.getByRole('button',{name:/Aperçu/}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+   await card.getByRole('button',{name:/Partager/}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
+   await decodeImages(cards.locator('img'));await page.screenshot({path:path.join(out,'kidflix-card360-fr-desktop.png'),fullPage:true,timeout:30000,animations:'disabled'});
+  }
+ }
+ await page.unroute('**/api/kidflix/experience/*/love*');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.unroute('**/api/kidflix/preview?*');
+ console.log('KIDFLIX_CARD_360_BROWSER=PASS; FAMILIES=16; LOCALES=3; WIDTHS=3; LOVE_BOOKMARK_INDEPENDENT=PASS; PREVIEW_SHARE=PASS');
  mark('UTC copyright rollover');await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{try{await bounded(browser.close(),'browser shutdown',15000)}finally{server.closeAllConnections();await bounded(new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())),'HTTP server shutdown',10000)}}

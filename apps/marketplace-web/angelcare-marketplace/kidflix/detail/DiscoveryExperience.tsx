@@ -4,7 +4,7 @@ import Link from "next/link";
 import { TrendingUp } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type KeyboardEvent } from "react";
 import { I } from "../Icons";
-import { path, tr, type Locale, type Resource } from "../catalogue";
+import { path, tr, world, type Locale, type Resource } from "../catalogue";
 import { usePersonal } from "../journey/store";
 import { emitVisitor } from "../journey/events";
 import { ErrorNote } from "./shared";

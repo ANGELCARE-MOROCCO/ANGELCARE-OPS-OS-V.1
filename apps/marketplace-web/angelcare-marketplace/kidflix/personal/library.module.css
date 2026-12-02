@@ -1689,3 +1689,6 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* Only grids containing actual shared experience cards. Other library layouts remain native. */
+:where(div,section):has(> [data-kidflix-card-360]){min-width:0}

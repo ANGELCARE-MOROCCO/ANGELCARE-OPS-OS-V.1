@@ -28,7 +28,15 @@ assert.deepEqual(discoveryFacts({family:"commerce",definition:{offers:[{privateR
 assert.equal((ui.match(/<ShelfLoader key=/g)||[]).length,2);
 assert.match(ui,/slice\(0,RAIL_LIMIT\)/);
 assert.match(ui,/onPointerDown=\{down\}/);assert.match(ui,/onPointerMove=\{move\}/);
-assert.match(ui,/CardShare inline/);assert.match(ui,/guest.toggle\(item.key\)/);
+const card=fs.readFileSync(path.resolve(root,"../card360/KidFlixExperienceCard360.tsx"),"utf8");
+assert.match(ui,/<KidFlixExperienceCard360/);assert.match(card,/<ShareControls/);assert.match(card,/guest.toggle\(item.key\)/);assert.match(card,/<CardLoveButton/);
 assert.match(ui,/prefers-reduced-motion: reduce/);assert.match(css,/aspect-ratio:1\/1/);
 assert.doesNotMatch(ui,/>KIDFLIX</i);
 console.log("KIDFLIX_R9_MOTION_AND_STRUCTURE=PASS");
+
+const contract=require(path.resolve(root,"../card360/contract.ts"));
+assert.equal(contract.CARD_FAMILIES.length,16);assert.equal(new Set(contract.CARD_FAMILIES).size,16);
+for(const family of contract.CARD_FAMILIES)for(const locale of ["en","fr","ar"]){const item={family,key:"fixture",title:"Fixture",ageMin:null,ageMax:null,duration:null,difficulty:"",subject:"",skills:[],formats:[],audience:"",loveCount:undefined};const p=contract.projectCard(item,locale);assert.ok(p.category);assert.equal(p.primary.length,0);assert.equal(p.likes,null);assert.equal(p.rating,null);assert.ok(contract.categoryPosition(family));}
+const p=contract.projectCard({family:"visual-cards",ageMin:1,ageMax:6,duration:null,difficulty:"",subject:"Animals",skills:["Animals"],formats:["PNG","MP3"],audience:"family",discoveryFacts:[{icon:"Layers",label:"24 cartes"}],loveCount:0}, "fr");assert.deepEqual(p.formats,["PNG"]);assert.equal(p.primary.filter(f=>f.label==="Animals").length,1);assert.equal(p.details.filter(f=>f.label==="Animals").length,0);assert.equal(p.likes,0);
+for(const file of ["home-reference/Homepage.tsx","ReferenceCards.tsx","storefront-reference/ReferenceStorefront.tsx","documents/DocumentsStorefront.tsx","detail/DiscoveryExperience.tsx","personal/PersonalLibrary.tsx","storefronts/elements.tsx","detail/DiscoveryRails.tsx"])assert.match(fs.readFileSync(path.resolve(root,"..",file),"utf8"),/<KidFlixExperienceCard360/);
+console.log("KIDFLIX_CARD_360_CONTRACT=PASS; FAMILIES=16; LOCALES=3; ADAPTERS=8");
