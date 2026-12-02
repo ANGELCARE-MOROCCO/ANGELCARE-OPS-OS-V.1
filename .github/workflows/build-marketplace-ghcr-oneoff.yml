@@ -60,6 +60,11 @@ jobs:
       - name: Verify final approved-card consolidated release scope
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs
+      - name: Set up Node 24 for Imagery native-media regression gate
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
       - name: Verify KidFlix R6+R7 source and original player contracts
         if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         shell: bash
@@ -69,11 +74,6 @@ jobs:
 
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
-
-      - name: Set up Node 24 for Imagery native-media regression gate
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
 
       - name: Verify KidFlix Customer Impact source contracts
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}

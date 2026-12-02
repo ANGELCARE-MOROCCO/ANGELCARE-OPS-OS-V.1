@@ -33,9 +33,9 @@ test("the identical published interactive iframe and bridge remain intact",()=>{
 });
 
 test("R4 host fit math, validated geometry and persistent sandbox",async()=>{
- const ts=(await import("typescript")).default;
+ const {stripTypeScriptTypes}=await import("node:module");
  const src=read(dir+"player-fit-r4.ts");
- const js=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText;
+ const js=stripTypeScriptTypes(src,{mode:"strip"});
  const {fitScale,scaledSize,stageHeight,validGeometry,baseViewport}=await import("data:text/javascript;base64,"+Buffer.from(js).toString("base64"));
  const size={width:800,height:600},space={width:600,height:450};
  assert.equal(fitScale("entire",size,space,1),.75);

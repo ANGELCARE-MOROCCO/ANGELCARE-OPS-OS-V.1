@@ -25,12 +25,13 @@
     "cc2b05e120167e2822d4ce4fc70d13d2e756220a",
     "599f17664aab9121c422532c3fda36d35dc26ab4",
     "a68e0988606cbe8185de44c82ce994fd8278c9e5",
-    "270caf6eb5ee54faa1ca26eb4f6c34e033f93c58"
+    "270caf6eb5ee54faa1ca26eb4f6c34e033f93c58",
+    "d7bb72b406fc83cc170c27185f77574dbf4a3ec9"
   ],
   "files": [
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "4724dc1a200901145a4630cd8c0c7ba04d119385"
+      "gitBlob": "6a2fa94ee154c41ecdda2ebe84407fd1803203ec"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
@@ -605,7 +606,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs",
-      "gitBlob": "498baa9ccbb18ad6fd797c621b66230039fbc364"
+      "gitBlob": "100dcec7687dd01d0e570a0e793927a020cc8591"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",
