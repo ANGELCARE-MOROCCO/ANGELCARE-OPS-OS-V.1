@@ -19,7 +19,8 @@
     "703f9f780bd2eda25d8c0a3dd01abc5c754834ac",
     "5c6c10f0b519c1ca989eabcb103156587f117f52",
     "f8e4f183c1fadcd30dd5fc6abec7a05c490a3451",
-    "90eee9847f961b2705466a036998d85c1ddb78c3"
+    "90eee9847f961b2705466a036998d85c1ddb78c3",
+    "63fc3df4327f14b532987e6b8e3affad2f119437"
   ],
   "files": [
     {
@@ -163,6 +164,18 @@
       "sha256": "10d7a1f62f0a3ecd13c8ca2956843d87520f2675882c04ac88d2c64a43de8320"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/card360.module.css",
+      "gitBlob": "826c65c6308ac77f633981feacff2671b0aa7115"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/contract.ts",
+      "gitBlob": "0edb7968b06f1a83c4405cdc38a7e6b997612ab7"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx",
+      "gitBlob": "588eb456b8afb10e2ac4fd77f95fd51bd4c3b718"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/catalogue.ts",
       "gitBlob": "acd3c8611b5865149c05554011efd0f7912b8b4e"
     },
@@ -180,15 +193,15 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/discovery-r9.module.css",
-      "gitBlob": "78311dd3bde2c035b8842d854006a105ebf3751d"
+      "gitBlob": "de69b3649e5d7aa87b4656e09797a940f59993f6"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/DiscoveryExperience.tsx",
-      "gitBlob": "1f71e20ce82a6672f518311fbca4ab414487b7b6"
+      "gitBlob": "431ceda98b76ddb199760564e6cdc06c5ebdcdbf"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/DiscoveryRails.tsx",
-      "gitBlob": "9d918c7daafbf34445ae95fa1b0149c820419b1a"
+      "gitBlob": "6dd35421940da988f1f10e71061eb1aef1121ee4"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/easy-qr/contract.ts",
@@ -220,7 +233,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Social.tsx",
-      "gitBlob": "7c7d669684618c7e4d5033aaafc67f34d9f1a5e6"
+      "gitBlob": "26d7bfbfb9d5ad3bb295492d355eb2229debc061"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/resource-sidebar-model.ts",
@@ -235,8 +248,52 @@
       "gitBlob": "8a4c42f49c6f320db441b608d14d3bd2b11dc963"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/documents.module.css",
+      "gitBlob": "c56d94b6bd45596faeb4d93f1e4c0b0eba866a7a"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx",
+      "gitBlob": "1b37098b3558934d3b255f6dd1edfce9f6f57b90"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/home-reference/home.module.css",
+      "gitBlob": "264e37160b8ceaf5de65221c01db12feadf8b1b0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/home-reference/Homepage.tsx",
+      "gitBlob": "78b7ceb4a57502ced93e8e05a747d3f90a75cf99"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/personal/library.module.css",
+      "gitBlob": "86c8ab68501a0e4862603bf5f6a6bb44f69f93b9"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/personal/PersonalLibrary.tsx",
+      "gitBlob": "4a273bebecc911e9bb79363f88f1be4607d0e193"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/reference.module.css",
+      "gitBlob": "1f5c4e51cbbeae8e310d4c49eb04e999a30f6806"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/ReferenceCards.tsx",
+      "gitBlob": "8cf3a8f80ca6a4bb9076c10a158c1f4c710e9432"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/server.ts",
-      "gitBlob": "791c8abe819f0d9aab101e594195da6c555bf16f"
+      "gitBlob": "873da9fe71659ddfd49d545a67ac6af6c2f6b64b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/reference.module.css",
+      "gitBlob": "a7332d984ce63ea8b8588d3af11459ff9356a5cf"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/ReferenceStorefront.tsx",
+      "gitBlob": "8d253fc98dd20b1f9494a071b1c055dde942b46d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefronts/elements.tsx",
+      "gitBlob": "df56e7e6161391686ffb9d0a27cf7a71ea6feca7"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/discovery.module.css",
@@ -392,15 +449,15 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
-      "sha256": "682fe16c10fe4eada4b7f82ff1b0c875fc190948fe751370318d59e8dcedf32c"
+      "gitBlob": "555f4ecb7b1b2b27043111311aca981662691d9a"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "01563d4383f5b37164310b39756ad49a5016f96b"
+      "gitBlob": "aec0993efaac175c3096a26216f8a30f6c4f506c"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
-      "sha256": "a2a81518218303c954607a5ac92ad680852f2afa262a4e63a4263ab3cc279024"
+      "gitBlob": "c53e55b0fef329c252d02eab6221ea34de0ce0dd"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-academy.jpg",
@@ -447,7 +504,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
-      "gitBlob": "7ba382c6dfd7b1f5bf0f78e9210dbe6219087fb8"
+      "gitBlob": "6eb90668d0d93eb2ccf14c61d6bef691117fa023"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-easy-qr-r10.browser.mjs",
@@ -463,7 +520,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs",
-      "gitBlob": "1c8f993e34bc0c9e7d94ad6d248e3a6b69751532"
+      "gitBlob": "c0e54c8acf46e4b4951abdf1ba5ce43788201af8"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",
