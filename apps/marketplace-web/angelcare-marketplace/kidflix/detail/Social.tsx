@@ -87,14 +87,17 @@ export function LoveProvider({
     const focus = () => void refresh();
     window.addEventListener("focus", focus);
     window.addEventListener("storage", sync);
+    const localSync=(event:Event)=>{if((event as CustomEvent).detail?.key===resourceKey)void refresh()};
+    window.addEventListener("kidflix:love:changed",localSync);
     return () => {
       mounted.current = false;
       readController.current?.abort();
       writeController.current?.abort();
       window.removeEventListener("focus", focus);
       window.removeEventListener("storage", sync);
+      window.removeEventListener("kidflix:love:changed",localSync);
     };
-  }, [refresh]);
+  }, [refresh,resourceKey]);
   async function toggle() {
     if (!value || flight.current) return;
     flight.current = true;
@@ -125,6 +128,7 @@ export function LoveProvider({
       if (mounted.current) {
         notifyJourney(resourceKey, result.liked ? "love" : "unlove");
         setValue(result);
+        window.dispatchEvent(new CustomEvent("kidflix:love:changed",{detail:{key:resourceKey}}));
         try {
           localStorage.setItem(
             "kidflix.love.changed",
@@ -205,6 +209,12 @@ export function LoveButton({ locale }: { locale: Locale }) {
       <strong aria-live="polite">{short}</strong>
     </button>
   );
+}
+/** Compact native love action for every public experience card. Never bookmarks. */
+export function CardLoveButton({locale,className,initialCount}:{locale:Locale;className:string;initialCount?:number}){
+ const {value,busy,error,toggle,refresh}=useContext(Love),count=value?.count??initialCount;
+ const label=sw(value?.liked?"loved":"love",locale);
+ return <button type="button" className={className} aria-pressed={value?.liked===true} aria-busy={busy} disabled={busy||(!value&&!error)} onClick={value?toggle:refresh} title={error?sw("unavailable",locale):label} aria-label={label+(count===undefined?"":" · "+count.toLocaleString(locale))}><I name="Heart" size={17}/>{count!==undefined&&count>0?<span>{new Intl.NumberFormat(locale,{notation:"compact",maximumFractionDigits:1}).format(count)}</span>:null}</button>
 }
 function Brand({ name }: { name: "whatsapp" | "facebook" }) {
   return (
