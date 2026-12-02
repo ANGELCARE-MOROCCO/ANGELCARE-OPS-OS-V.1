@@ -394,6 +394,7 @@ export const INTENTS = [
   ["organise", "CalendarCheck", ["Organise", "Organiser", "نظّم"]],
 ] as const;
 export interface Resource {
+  discoveryFacts?: { icon: string; label: string }[];
   loveCount?: number;
   recentStarts?: number;
   id: string;

@@ -249,6 +249,7 @@ export async function related(
   page: number,
   context: Row = {},
 ) {
+  if (shelf === "recommended" || shelf === "weekly") return discoveryRail(host, locale, key, shelf, context);
   const value = await (shelf === "curated"
     ? getDetail(host, locale, key)
     : getExperience(host, locale, key));
@@ -332,6 +333,53 @@ export async function related(
     page: p,
     hasMore: p * 24 < catalogue.total,
   };
+}
+/** Two public discovery rails. The original six shelf endpoints remain compatible. */
+async function discoveryRail(host: string, locale: Locale, key: string, shelf: "recommended" | "weekly", context: Row) {
+  const value = await getExperience(host, locale, key);
+  if (!value) throw Error("NOT_FOUND");
+  const m = value.manifest, d = obj(m.definition);
+  const base = { ...(m.audience ? { audience: m.audience } : {}), discoveryFacts: true };
+  const candidates = new Map<string, Awaited<ReturnType<typeof getCatalogue>>["rows"][number]>();
+  const append = (list: Awaited<ReturnType<typeof getCatalogue>>["rows"]) => {
+    for (const r of list) if (r.key !== key && (!m.audience || r.audience === m.audience) && !candidates.has(r.key)) candidates.set(r.key, r);
+  };
+  if (shelf === "weekly") {
+    const result = await getCatalogue(host, locale, { ...base, sort: "popular" });
+    // No fallback to likes, views or newest when weekly activity is unavailable.
+    append(result.rows.filter(r => Number.isSafeInteger(r.recentStarts) && (r.recentStarts ?? 0) >= 5).sort((a,b)=>(b.recentStarts ?? 0)-(a.recentStarts ?? 0)));
+  } else {
+    // Prioritize explicitly published editorial recommendations, then related topics,
+    // shared skills and the current family. Do not use personal profiling.
+    if (rows(d.recommendations).length) {
+      const detail = await getDetail(host, locale, key);
+      if (detail && detail.releaseId === value.releaseId) {
+        const full = detail.manifest;
+        const score = typeof context.score === "number" && Number.isFinite(context.score) && context.score >= 0 && context.score <= 100 ? context.score : undefined;
+        const keys = [...new Set(contextualRecommendations(obj(full.definition), score, context.complete === true)
+          .map(r=>str(obj(obj(obj(full.bindings).records)[str(r.experienceId)]).key)).filter(Boolean))].slice(0,100);
+        if (keys.length) {
+          const found = await getCatalogue(host, locale, { ...base, keys: keys.join(",") });
+          const byKey = new Map(found.rows.map(r=>[r.key,r]));
+          append(keys.flatMap(k=>{const r=byKey.get(k);return r?[r]:[]}));
+        }
+      }
+    }
+    const skill = str(d.skillTags).split(/\r?\n/).filter(Boolean)[0];
+    const queries: Record<string, unknown>[] = [
+      ...(str(d.subject) ? [{subject:d.subject}] : []),
+      ...(skill ? [{skill}] : []),
+      {family:m.family},
+    ];
+    for (const query of queries) {
+      if (candidates.size >= 24) break;
+      const result = await getCatalogue(host, locale, { ...base, ...query });
+      append(result.rows);
+    }
+  }
+  // Allow the existing local completion filter to select ten from a bounded pool.
+  const result = [...candidates.values()].slice(0,24);
+  return {rows:result,total:result.length,page:1,pageSize:24,hasMore:false};
 }
 export const gradeActivity = gradeTaskActivity;
 export async function publicAction(

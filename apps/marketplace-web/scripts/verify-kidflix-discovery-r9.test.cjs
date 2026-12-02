@@ -1,0 +1,34 @@
+"use strict";
+const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path"),ts=require("typescript");
+for(const ext of [".ts",".tsx"])require.extensions[ext]=(mod,file)=>{
+  const result=ts.transpileModule(fs.readFileSync(file,"utf8"),{fileName:file,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}});
+  assert.equal((result.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file);
+  mod._compile(result.outputText,file);
+};
+const root=path.resolve(__dirname,"../angelcare-marketplace/kidflix/detail");
+const {RAIL_LIMIT,RAIL_IDLE_MS,RAIL_SPEED,wrap,railX,railMayMove}=require(root+"/discovery-motion.ts");
+assert.equal(RAIL_LIMIT,10);assert.equal(RAIL_IDLE_MS,3000);assert.equal(RAIL_SPEED,22);
+assert.equal(wrap(-1,100),99);assert.equal(wrap(100,100),0);
+for(const count of [2,3,7,10])for(const step of [150,220,300])for(let x=-2*count*step;x<2*count*step;x+=17){
+  const coords=Array.from({length:count},(_,i)=>railX(i,step,count,x,true)).sort((a,b)=>a-b);
+  assert.ok(coords[0]>=-step&&coords.at(-1)<count*step-step);
+  for(let i=1;i<count;i++)assert.ok(Math.abs(coords[i]-coords[i-1]-step)<0.001);
+  assert.deepEqual(coords,Array.from({length:count},(_,i)=>railX(i,step,count,x+count*step,true)).sort((a,b)=>a-b));
+}
+assert.equal(railX(2,200,3,900,false),400);
+assert.equal(railMayMove(true,false,false,false,2999,0),false);
+assert.equal(railMayMove(true,false,false,false,3000,0),true);
+for(const [visible,reduced,interacting,paused] of [[false,false,false,false],[true,true,false,false],[true,false,true,false],[true,false,false,true]])assert.equal(railMayMove(visible,reduced,interacting,paused,10000,0),false);
+const ui=fs.readFileSync(root+"/DiscoveryExperience.tsx","utf8"),css=fs.readFileSync(root+"/discovery-r9.module.css","utf8");
+const {discoveryFacts}=require(root+"/discovery-facts.ts");
+const cardFacts=discoveryFacts({family:"visual-cards",definition:{cards:[{id:"a"},{id:"b"}],privateReceiverId:"SECRET"}}, "fr");
+assert.deepEqual(cardFacts,[{icon:"Layers",label:"2 cartes"}]);
+assert.deepEqual(discoveryFacts({family:"forms",definition:{fields:[{type:"email"},{type:"file"},{type:"text"}]}}, "en"),[{icon:"ListChecks",label:"1 fields"}]);
+assert.deepEqual(discoveryFacts({family:"commerce",definition:{offers:[{privateReceiverId:"SECRET"}]}}, "en"),[]);
+assert.equal((ui.match(/<ShelfLoader key=/g)||[]).length,2);
+assert.match(ui,/slice\(0,RAIL_LIMIT\)/);
+assert.match(ui,/onPointerDown=\{down\}/);assert.match(ui,/onPointerMove=\{move\}/);
+assert.match(ui,/CardShare inline/);assert.match(ui,/guest.toggle\(item.key\)/);
+assert.match(ui,/prefers-reduced-motion: reduce/);assert.match(css,/aspect-ratio:1\/1/);
+assert.doesNotMatch(ui,/>KIDFLIX</i);
+console.log("KIDFLIX_R9_MOTION_AND_STRUCTURE=PASS");

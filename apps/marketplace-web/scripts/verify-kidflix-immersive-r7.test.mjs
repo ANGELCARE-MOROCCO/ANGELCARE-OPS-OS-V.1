@@ -113,7 +113,7 @@ test("UI contract preserves R6 tabs, discovery cards, mobile, keyboard and RTL",
   assert.equal((w.match(/data-kidflix-horizontal-experience/g)||[]).length,1);
   assert.match(w, /role="tablist"/);
   assert.equal((detail.match(/<DiscoveryRails m=\{m\}/g)||[]).length,1);
-  assert.match(related, /<ResourceCard/);
+  assert.match(related, /<DiscoveryExperience/); // R9 preserves the native discovery mount; rich cards are tested by R9.
   assert.match(w, /l === "ar" \? -1 : 1/);
   assert.match(css, /KIDFLIX_R7_IMMERSIVE_PRESENTATION_BEGIN/);
   assert.match(css, /env\(safe-area-inset-bottom\)/);
