@@ -1,12 +1,12 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {ArrowRight,ArrowUp,ArrowUpRight,Baby,BedDouble,BookOpen,BriefcaseBusiness,Building2,CalendarClock,ClipboardCheck,Globe2,GraduationCap,Grid2X2,Headset,Heart,House,Layers3,LockKeyhole,Mail,Network,Package,Search,ShieldCheck,ShoppingCart,Sparkles,UserRound,Users,GalleryHorizontalEnd} from 'lucide-react'
+import {ArrowRight,ArrowUp,Baby,BedDouble,BookOpen,BriefcaseBusiness,Building2,CalendarClock,ClipboardCheck,Globe2,GraduationCap,Grid2X2,Headset,Heart,House,Layers3,LockKeyhole,Mail,Network,Package,Search,ShieldCheck,ShoppingCart,Sparkles,UserRound,Users} from 'lucide-react'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import type { FooterLocale } from '../types'
 import type {PublicStorefrontNavigationItem} from '../../public-experience-authority/storefront-navigation'
 import {CORPORATE_SIGNATURE,FOOTER_BRAND_ASSETS,FOOTER_SOCIALS,FOOTER_CONTACTS,FOOTER_GROUPS,FOOTER_LEGAL,FOOTER_PLATFORMS,FOOTER_COPY,text,footerHref,utcCopyrightYear} from '../corporate-footer'
 import s from './corporate-public-footer.module.css'
-const icons={grid:Grid2X2,cart:ShoppingCart,search:Search,package:Package,heart:Heart,user:UserRound,users:Users,home:House,baby:Baby,clock:CalendarClock,clipboard:ClipboardCheck,building:Building2,bed:BedDouble,briefcase:BriefcaseBusiness,network:Network,shield:ShieldCheck,graduation:GraduationCap,book:BookOpen,sparkles:Sparkles,layers:Layers3,cards:GalleryHorizontalEnd,headset:Headset,mail:Mail,lock:LockKeyhole}
+const icons={grid:Grid2X2,cart:ShoppingCart,search:Search,package:Package,heart:Heart,user:UserRound,users:Users,home:House,baby:Baby,clock:CalendarClock,clipboard:ClipboardCheck,building:Building2,bed:BedDouble,briefcase:BriefcaseBusiness,network:Network,shield:ShieldCheck,graduation:GraduationCap,book:BookOpen,sparkles:Sparkles,layers:Layers3,cards:Layers3,headset:Headset,mail:Mail,lock:LockKeyhole}
 function Icon({name,size=15}:{name:string;size?:number}){const Component=icons[name as keyof typeof icons]||Grid2X2;return <Component size={size} strokeWidth={1.8} aria-hidden="true"/>}
 const worldIcons:Record<string,string>={families:'users','home-services':'home',development:'sparkles',kits:'package',academy:'graduation',establishments:'building',hospitality:'bed','health-partners':'heart',corporates:'briefcase','partner-os':'network','quality-check':'shield',professionals:'user'}
 function SocialIcon({name}:{name:string}){

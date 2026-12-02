@@ -40,7 +40,9 @@ export const FOOTER_GROUPS=[
  link('family','families',['Univers familles','Family services','خدمات العائلات'],'users'),
  link('home','home-services',['Services à domicile','Home services','الخدمات المنزلية'],'home'),
  link('childcare','marketplace/search?q='+encodeURIComponent('garde'),['Garde d’enfants','Childcare','رعاية الأطفال'],'baby'),
+ link('recurring','marketplace/search?q=garde%20récurrente',['Garde récurrente','Recurring childcare','رعاية الأطفال المنتظمة'],'clock'),
  link('babysitting','marketplace/search?q=babysitting',['Babysitting','Babysitting','مجالسة الأطفال'],'clock'),
+ link('school-support','marketplace/search?q=soutien%20scolaire',['Soutien scolaire','School support','الدعم المدرسي'],'book'),
  link('mother-baby','health-partners/mother-baby-care',['Mère & bébé','Mother & baby care','رعاية الأم والطفل'],'heart'),
  link('diagnostic','family/diagnostic',['Diagnostic famille','Family assessment','تقييم احتياجات الأسرة'],'clipboard'),
  ]},
@@ -70,7 +72,7 @@ export const FOOTER_GROUPS=[
  ]},
 ] as const
 // Localize search terms; never send French-only terms in Arabic or English.
-const searchTerms:Record<string,Tri>={childcare:['garde','childcare','رعاية الأطفال'],babysitting:['babysitting','babysitting','مجالسة الأطفال'],montessori:['Montessori','Montessori','مونتيسوري'],flashcards:['flashcards','flashcards','بطاقات تعليمية']}
+const searchTerms:Record<string,Tri>={recurring:['garde récurrente','recurring childcare','رعاية الأطفال المنتظمة'],'school-support':['soutien scolaire','school support','الدعم المدرسي'],childcare:['garde','childcare','رعاية الأطفال'],babysitting:['babysitting','babysitting','مجالسة الأطفال'],montessori:['Montessori','Montessori','مونتيسوري'],flashcards:['flashcards','flashcards','بطاقات تعليمية']}
 export function footerHref(entry:Entry,locale:FooterLocale){const query=searchTerms[entry.key];return '/angelcare-marketplace/'+locale+'/'+(query?'marketplace/search?q='+encodeURIComponent(text(query,locale)):entry.route)}
 export const FOOTER_LEGAL=[
  link('privacy','legal/privacy',['Confidentialité','Privacy','الخصوصية'],'lock'),

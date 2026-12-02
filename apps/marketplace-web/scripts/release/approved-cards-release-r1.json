@@ -107,7 +107,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx",
-      "sha256": "9e0eaf122be0c9a2e32d49a726e1a21abd309dfa4916c33f9d57b1dffae28b43"
+      "sha256": "6d4a39021b71c029e3a2a9a25915f385c3bfb95a176c681db339bb8fa18e9d08"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/EnterpriseFooter.tsx",
@@ -119,7 +119,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/corporate-footer.ts",
-      "sha256": "1b3e85e3b45bc1c35cde4762a717f97b6fe16bfbaff6585aab3fab8b401cf6e6"
+      "sha256": "2cb74585619bf2276264b46fefea18679b7588a6c599c6f7d3b305b62a1b5da7"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/home-services-storefront/components/home-services.module.css",
