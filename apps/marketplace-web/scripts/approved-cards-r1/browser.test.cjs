@@ -137,6 +137,11 @@ async function decodeImages(locator,{allowFailure=false}={}){
  for(const locale of ['fr','en','ar'])for(const width of [1440,768,390]){
   mark('KidFlix 360 '+locale+' '+width);await page.setViewportSize({width,height:1050});await page.goto(origin+'/?kidflix360=1&locale='+locale);
   const cards=page.locator('[data-kidflix-card-360]');await cards.first().waitFor();assert.equal(await cards.count(),16);
+  assert.equal(await cards.locator('[data-card360-live]').count(),16);
+  await cards.first().locator('[data-card360-live][data-live=true]').waitFor();
+  const expectedNumber=n=>new Intl.NumberFormat(locale,{notation:'compact',maximumFractionDigits:1}).format(n);
+  assert.equal(await cards.first().locator('[data-card360-views] b').textContent(),expectedNumber(12));
+  assert.equal(await cards.first().locator('[data-card360-likes] b').textContent(),expectedNumber(loveState.get('qa-documents')?9:8));
   const shapes=await cards.evaluateAll(nodes=>nodes.map(n=>{const b=n.querySelector('[data-card360-cover]').getBoundingClientRect();return{w:b.width,h:b.height,dir:n.dir,overflow:n.scrollWidth>n.clientWidth+2,category:!!n.querySelector('[data-card360-category]'),href:n.querySelector('[data-card360-explore]').getAttribute('href')}}));
   assert(shapes.every(x=>Math.abs(x.w-x.h)<2&&x.dir===(locale==='ar'?'rtl':'ltr')&&!x.overflow&&x.category&&x.href.startsWith('/kidflix/'+locale+'/experience/')),'KidFlix 360 card geometry');
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'KidFlix 360 viewport overflow');
@@ -149,7 +154,7 @@ async function decodeImages(locator,{allowFailure=false}={}){
    const card=cards.first(),heart=card.locator('button[aria-busy]').first(),bookmark=card.locator('[data-card360-bookmark]');
    await heart.waitFor();await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] button[aria-busy]')?.disabled===false);
    await heart.click();await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] button[aria-busy]')?.getAttribute('aria-pressed')==='true');
-   assert.equal(await bookmark.getAttribute('aria-pressed'),'false');await bookmark.click();assert.equal(await bookmark.getAttribute('aria-pressed'),'true');
+   assert.equal(await card.locator('[data-card360-likes] b').textContent(),expectedNumber(9));assert.equal(await bookmark.getAttribute('aria-pressed'),'false');await bookmark.click();assert.equal(await bookmark.getAttribute('aria-pressed'),'true');
    await card.getByRole('button',{name:/Aperçu/}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
    await card.getByRole('button',{name:/Partager/}).click();await page.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog').waitFor({state:'hidden'});
    await decodeImages(cards.locator('img'));await page.screenshot({path:path.join(out,'kidflix-card360-fr-desktop.png'),fullPage:true,timeout:30000,animations:'disabled'});

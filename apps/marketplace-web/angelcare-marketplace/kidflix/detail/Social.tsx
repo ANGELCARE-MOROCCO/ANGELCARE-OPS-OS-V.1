@@ -26,10 +26,12 @@ export function LoveProvider({
   resourceKey,
   locale,
   children,
+  enabled = true,
 }: {
   resourceKey: string;
   locale: Locale;
   children: ReactNode;
+  enabled?: boolean;
 }) {
   const [value, setValue] = useState<{ count: number; liked: boolean } | null>(
       null,
@@ -80,6 +82,7 @@ export function LoveProvider({
   }, [endpoint, locale]);
   useEffect(() => {
     mounted.current = true;
+    if (!enabled) return;
     void refresh();
     const sync = (e: StorageEvent) => {
       if (e.key === "kidflix.love.changed") void refresh();
@@ -97,7 +100,7 @@ export function LoveProvider({
       window.removeEventListener("storage", sync);
       window.removeEventListener("kidflix:love:changed",localSync);
     };
-  }, [refresh,resourceKey]);
+  }, [refresh,resourceKey,enabled]);
   async function toggle() {
     if (!value || flight.current) return;
     flight.current = true;
@@ -210,11 +213,13 @@ export function LoveButton({ locale }: { locale: Locale }) {
     </button>
   );
 }
+/** Read-only metric from the same authoritative provider as the heart action. */
+export function useCardLoveMetric(){const {value,error,refresh}=useContext(Love);return {count:value?.count??null,available:!!value&&!error,refresh};}
 /** Compact native love action for every public experience card. Never bookmarks. */
-export function CardLoveButton({locale,className,initialCount}:{locale:Locale;className:string;initialCount?:number}){
+export function CardLoveButton({locale,className,initialCount,showCount=true}:{locale:Locale;className:string;initialCount?:number;showCount?:boolean}){
  const {value,busy,error,toggle,refresh}=useContext(Love),count=value?.count??initialCount;
  const label=sw(value?.liked?"loved":"love",locale);
- return <button type="button" className={className} aria-pressed={value?.liked===true} aria-busy={busy} disabled={busy||(!value&&!error)} onClick={value?toggle:refresh} title={error?sw("unavailable",locale):label} aria-label={label+(count===undefined?"":" · "+count.toLocaleString(locale))}><I name="Heart" size={17}/>{count!==undefined&&count>0?<span>{new Intl.NumberFormat(locale,{notation:"compact",maximumFractionDigits:1}).format(count)}</span>:null}</button>
+ return <button type="button" className={className} aria-pressed={value?.liked===true} aria-busy={busy} disabled={busy||(!value&&!error)} onClick={value?toggle:refresh} title={error?sw("unavailable",locale):label} aria-label={label+(count===undefined?"":" · "+count.toLocaleString(locale))}><I name="Heart" size={17}/>{showCount&&count!==undefined&&count>0?<span>{new Intl.NumberFormat(locale,{notation:"compact",maximumFractionDigits:1}).format(count)}</span>:null}</button>
 }
 function Brand({ name }: { name: "whatsapp" | "facebook" }) {
   return (
