@@ -15,7 +15,6 @@ import { asset, capabilityFacts, readingExtent, publishedOutputHref, readyOutput
 import { local, t } from "../copy";
 import { Modal, type PlayerProps } from "../shared";
 import { LoveButton, SocialToolbar } from "../Social";
-import { emitVisitor } from "../../journey/events";
 import { capability } from "../../journey/contract";
 import { j } from "../../journey/copy";
 const CategoryDesk = dynamic(() =>
@@ -25,6 +24,8 @@ import { profiles, workspaceEntries, workspaceTags, type Entry } from "./model";
 import { Eye, MousePointerClick, BarChart3, Tag } from "lucide-react";
 import s from "./workspace.module.css";
 import r8 from "./resource-sidebar.module.css";
+import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "./resource-sidebar-model";
+import { usePublishedFileDownload } from "../published-file-download";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
 
@@ -100,8 +101,6 @@ export function DetailWorkspace({
     ),
     privateResource = ["forms", "tools", "planners"].includes(m.family),
     classroomEnabled = capability(m).classroom === true,
-    isComplete = p.state.complete === true,
-    continuityAvailable = d.continuityPolicy !== "none",
     visibleTags = tags.slice(0, 9),
     keywordLinks = tags.slice(0, 14),
     sourceObjectives = [d.learningObjectives, d.objectives, d.goals, d.outcomes]
@@ -287,6 +286,8 @@ export function DetailWorkspace({
       value: str(d.edition),
     },
   ].filter((r) => r.value);
+  const resourceRows = sidebarRows(p), resourceProgress = sidebarProgress(p), resourceKeywords = sidebarKeywords(p);
+  const downloadFile = usePublishedFileDownload(p, setNotice);
   const tile = (e: Entry, i: number, grid = false) => (
     <button
       type="button"
@@ -609,7 +610,7 @@ export function DetailWorkspace({
         ) : null}
       </div>
       <aside
-        className={`${s.sideColumn} ${r8.sidebar}`} data-kidflix-resource-sidebar="r8" dir={l === "ar" ? "rtl" : "ltr"}
+        className={`${s.sideColumn} ${r8.sidebar}`} data-kidflix-resource-sidebar="r8" data-kidflix-resource-intelligence="r81" dir={l === "ar" ? "rtl" : "ltr"}
         aria-label={tr(
           [
             "Resource actions and details",
@@ -621,7 +622,7 @@ export function DetailWorkspace({
       >
         <section className={r8.acquisition} id="r5-published-files" data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
           <header className={r8.resourceHeader}>
-            <span className={r8.headerIcon}><I name="FileText" size={25} /></span>
+            <span className={r8.headerIcon}><I name={profile.icon} size={25} /></span>
             <div className={r8.headerCopy}>
               <h2>{tr(["Your resource", "Votre ressource", "موردك"], l)}</h2>
               <p>{tr(["Files, tools and actions for this resource", "Fichiers, outils et actions pour cette ressource", "ملفات وأدوات وإجراءات هذا المورد"], l)}</p>
@@ -675,19 +676,18 @@ export function DetailWorkspace({
                         l,
                       ),
                       o.paper,
+                      sidebarFileSize(o, l),
                     ]
                       .filter(Boolean)
                       .join(" · ")}
                   </p>
                   </div>
                   <a
-                    href={publishedOutputHref(m, o, l, !!p.preview)}
+                    href={o.asset?.url || publishedOutputHref(m, o, l, !!p.preview)}
                     download
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() =>
-                      !p.preview && emitVisitor(m.key, l, m.releaseId, "download_intent")
-                    }
+                    onClick={(event) => downloadFile(event, o)}
                   >
                     <I name="Download" size={17} />
                     <span>{t("download", l)}</span>
@@ -777,7 +777,7 @@ export function DetailWorkspace({
                       title={tr(["Estimated activity time", "Durée indicative de l’activité", "المدة التقديرية للنشاط"], l)}
                     >
                       <I name="Clock" size={12} />
-                      {Number(d.estimatedMinutes)} min
+                      {new Intl.NumberFormat(l).format(Number(d.estimatedMinutes))} {l === "ar" ? "د" : "min"}
                     </span>
                   ) : null}
                 </span>
@@ -911,16 +911,10 @@ export function DetailWorkspace({
           <div className={r8.progressHeader}>
             <span className={r8.progressIcon}><BarChart3 size={21} aria-hidden="true" /></span>
             <h2>{tr(["Your progress", "Votre progression", "تقدمك"], l)}</h2>
-            <strong>{continuityAvailable ? (isComplete ? "100%" : "0%") : "—"}</strong>
+            <strong>{resourceProgress.percent === null ? "—" : new Intl.NumberFormat(l, {style:"percent"}).format(resourceProgress.percent / 100)}</strong>
           </div>
-          {continuityAvailable ? <progress value={isComplete ? 100 : 0} max={100} aria-label={tr(["Progress", "Progression", "التقدم"], l)} /> : null}
-          <p><I name="Target" size={15} /> <span>{
-            !continuityAvailable
-              ? tr(["Progress is not saved for this resource.", "La progression n’est pas enregistrée pour cette ressource.", "لا يتم حفظ التقدم في هذا المورد."], l)
-              : isComplete
-                ? tr(["You've completed this experience.", "Vous avez terminé cette découverte.", "لقد أكملت هذه التجربة."], l)
-                : tr(["Continue this learning experience at your pace.", "Poursuivez votre découverte à votre rythme.", "تابع تجربتك التعليمية وفق وتيرتك."], l)
-          }</span></p>
+          {resourceProgress.percent !== null ? <progress value={resourceProgress.percent} max={100} aria-label={tr(["Progress", "Progression", "التقدم"], l)} /> : null}
+          <p><I name="Target" size={15} /> <span>{resourceProgress.detail}</span></p>
         </section>
         <section className={r8.metadata}>
           <h2><I name="Info" size={22} />{tr(["Information", "Informations", "المعلومات"], l)}</h2>
@@ -928,8 +922,8 @@ export function DetailWorkspace({
             <img className={r8.metadataArt} src={entries.find((e) => e.image && !e.locked)?.image} alt="" loading="lazy" />
           ) : null}
           <dl>
-            {fieldRows.map((r) => (
-              <div key={r.label}>
+            {resourceRows.map((r) => (
+              <div key={r.key} data-resource-field={r.key}>
                 <dt>
                   <I name={r.icon} size={16} />
                   {r.label}
@@ -939,14 +933,14 @@ export function DetailWorkspace({
             ))}
           </dl>
         </section>
-        {keywordLinks.length > 0 ? (
+        {resourceKeywords.length > 0 ? (
           <section className={r8.visualMaxKeywords}>
             <h2>
               <Tag size={21} aria-hidden="true" />
               {tr(["Keywords", "Mots-clés", "الكلمات المفتاحية"], l)}
             </h2>
             <div className={r8.visualMaxKeywordList}>
-              {keywordLinks.map((tag) => (
+              {resourceKeywords.map((tag) => (
                 <Link
                   key={tag}
                   href={path(l, "/explore?q=" + encodeURIComponent(tag))}

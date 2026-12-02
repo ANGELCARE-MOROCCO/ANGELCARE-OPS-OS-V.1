@@ -110,3 +110,10 @@
 }
 @media(prefers-reduced-motion:reduce){.sidebar :is(button,a),.sidebar svg{transition:none!important;animation:none!important;transform:none}.sidebar[dir="rtl"] .classModeArrow svg{transform:rotate(180deg)}}
 @media print{.sidebar[data-kidflix-resource-sidebar="r8"]{display:none!important}}
+
+/* R8.1: long native metadata remains compact, readable and RTL-safe. */
+.metadata dt svg{flex:none}
+.metadata dd{border-radius:7px;white-space:normal;word-break:normal;overflow-wrap:anywhere}
+.metadata dl > div{align-items:start}
+.metadata dt{padding-block:3px}
+.visualMaxKeywordList a svg{flex:none}
