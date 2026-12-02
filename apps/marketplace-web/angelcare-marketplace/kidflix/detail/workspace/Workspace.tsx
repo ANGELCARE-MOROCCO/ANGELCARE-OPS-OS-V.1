@@ -26,6 +26,7 @@ import s from "./workspace.module.css";
 import r8 from "./resource-sidebar.module.css";
 import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "./resource-sidebar-model";
 import { usePublishedFileDownload } from "../published-file-download";
+import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
 
@@ -896,6 +897,7 @@ export function DetailWorkspace({
               <I name={l === "ar" ? "ChevronLeft" : "ChevronRight"} size={16} />
             </button>
           </div>
+          {!p.preview && m.releaseId && str(m.key) && str(m.title) ? <EasyQR key={m.key + ":" + l + ":" + m.releaseId} resourceKey={m.key} title={m.title} locale={l} /> : null}
           <p className={r8.actionStatus} role="status">
             {notice}
           </p>
