@@ -6,3 +6,18 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('CSV, TSV, quoting, mapping and formula-safe export',()=>{const rows=matrixToRows(parseDelimited('key;views;source\r\n"demo-key";981;"source;one"'));const m=inferMapping(Object.keys(rows[0]),AUDIENCE_FIELDS);const result=mappedRows(rows,m,{metric:'views'});assert.equal(result[0].experience_key,'demo-key');assert.equal(result[0].count,'981');assert.equal(result[0].source,'source;one');assert.equal(result[0].metric,'views');assert.match(csvText([{key:'=1+1'}],['key']),/'=1\+1/);assert.throws(()=>matrixToRows([['a','a'],['1','2']]));});
 test('scope, transaction, immutable mapping and no native writes',()=>{const sql=read('angelcare-marketplace/digital-customer-experience/database/28_KIDFLIX_CUSTOMER_IMPACT_360_R1.sql');assert.match(sql,/begin;/);assert.match(sql,/commit;/);assert.match(sql,/tenant_id is not distinct from p_tenant/);assert.match(sql,/pg_advisory_xact_lock/);assert.match(sql,/KI_DUPLICATE_OR_OVERLAP/);assert.match(sql,/KI_TARGET_STALE/);assert.match(sql,/KI_STALE_DOSSIER/);assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_dce_activity_v2/i);assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_kidflix_love_totals/i);assert.match(sql,/revoke all on function/);});
 test('registered workspace, protected direct API and labeled simulation',()=>{assert.match(read('angelcare-marketplace/digital-customer-experience/registry.ts'),/key:"customer-impact"/);assert.match(read('angelcare-marketplace/digital-customer-experience/components/Workspace.tsx'),/body = <CustomerImpact/);const api=read('app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts');assert.match(api,/assertAdminLoginSameOrigin/);assert.match(api,/marketplace.digital_experience.manage/);assert.match(api,/p_tenant:c.tenantId/);const ui=read('angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx');assert.match(ui,/Exécuter directement/);assert.match(ui,/DONNÉES FICTIVES/);assert.match(ui,/Retirer \/ inverser/);});
+
+
+test('R2 date parsing and locale overlap preserve source identity and native metrics',()=>{
+ const sql=read('angelcare-marketplace/digital-customer-experience/database/29_KIDFLIX_CUSTOMER_IMPACT_360_R2.sql');
+ assert.equal(sql.split('^[0-9]{4}-[0-9]{2}-[0-9]{2}').length-1,2);
+ assert.ok(sql.includes("h.language=lang or h.language='all' or lang='all'"));
+ assert.ok(sql.includes("x->>'language'=lang or x->>'language'='all' or lang='all'"));
+ assert.ok(sql.includes("h.language=row_data->>'language' or h.language='all' or row_data->>'language'='all'"));
+ for(const marker of ['h.source_id=sid',"x->>'source_id'=sid","h.source_id=row_data->>'source_id'",'KI_SOURCE_ATTESTATION_REQUIRED','KI_TARGET_STALE','KI_STALE_DOSSIER','pg_advisory_xact_lock','KI_PERIOD_INVALID_ROW_','KI_DUPLICATE_OR_OVERLAP'])assert.ok(sql.includes(marker),marker);
+ assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_dce_activity_v2/i);
+ assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_kidflix_love_totals/i);
+ const verification=read('angelcare-marketplace/digital-customer-experience/database/30_VERIFY_KIDFLIX_CUSTOMER_IMPACT_360_R2.sql');
+ assert.ok(verification.trim().endsWith('rollback;'));
+ assert.ok(verification.includes('KIDFLIX_IMPACT_R2_MULTILINGUAL_ROLLBACK_TEST=PASS'));
+});
