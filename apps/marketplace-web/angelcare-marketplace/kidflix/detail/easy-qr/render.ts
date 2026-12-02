@@ -46,10 +46,11 @@ export async function prepareQR(url:string):Promise<PreparedQR> {
   // reserved alignment/timing/finder pattern. No unbranded fallback.
   for(let version=initial.version;version<=17;version++){
     const matrix=QRCode.create(url,{errorCorrectionLevel:"H",version}).modules;
-    const bits=matrix as typeof matrix & {isReserved:(r:number,c:number)=>boolean};
-    if(typeof bits.isReserved!=="function")throw Error("QR_MATRIX_UNSUPPORTED");
-    const region=logoRegion(matrix.size,(r,c)=>bits.isReserved(r,c));
-    if(!region||!logoDamageSafe(version,matrix.size,(r,c)=>bits.isReserved(r,c),region))continue;
+    if(typeof matrix.isReserved!=="function")throw Error("QR_MATRIX_UNSUPPORTED");
+    // qrcode exposes numeric module flags; the safety contract takes booleans.
+    const reserved=(r:number,c:number):boolean=>Boolean(matrix.isReserved(r,c));
+    const region=logoRegion(matrix.size,reserved);
+    if(!region||!logoDamageSafe(version,matrix.size,reserved,region))continue;
     const unit=16,quiet=4,dimension=(matrix.size+quiet*2)*unit;
     const {c,ctx}=canvas(dimension,dimension);
     ctx.fillStyle="#111827";

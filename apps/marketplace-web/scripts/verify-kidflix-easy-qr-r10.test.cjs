@@ -25,7 +25,12 @@ for(const locale of ["en","fr","ar"]){
     let safe=false;
     for(let version=initial.version;version<=17;version++){
       const m=QRCode.create(url,{version,errorCorrectionLevel:"H"}).modules;
-      const reserved=(r,c)=>m.isReserved(r,c),region=logoRegion(m.size,reserved);
+      const reserved=(r,c)=>Boolean(m.isReserved(r,c)),region=logoRegion(m.size,reserved);
+      // Test the same normalization as the renderer against the real matrix.
+      for(let r=0;r<m.size;r++)for(let c=0;c<m.size;c++){
+        assert.equal(typeof reserved(r,c),"boolean");
+        assert.equal(reserved(r,c),!!m.isReserved(r,c));
+      }
       if(!region||!logoDamageSafe(version,m.size,reserved,region))continue;
       assert.equal(region.start*2+region.side,m.size);
       assert.ok(region.side<=m.size*.15);
@@ -43,6 +48,10 @@ const ui=fs.readFileSync(root+"/EasyQR.tsx","utf8"),render=fs.readFileSync(root+
 assert.match(ui,/navigator\.share\(data\)/);assert.match(ui,/navigator\.canShare\(data\)/);
 assert.match(ui,/classroomPDF\(prepared/);assert.match(ui,/onLoad=\{\(\)=>setScanLoaded\(true\)\}/);
 assert.match(render,/errorCorrectionLevel:"H"/);assert.match(render,/quiet=4/);assert.match(render,/logoDamageSafe/);
+assert.match(render,/const reserved=\(r:number,c:number\):boolean=>Boolean\(matrix\.isReserved\(r,c\)\)/);
+assert.match(render,/logoRegion\(matrix\.size,reserved\)/);
+assert.match(render,/logoDamageSafe\(version,matrix\.size,reserved,region\)/);
+assert.doesNotMatch(render,/as typeof matrix/);
 assert.match(render,/doc\.addPage\(\[A4_MM\.width\*PT_PER_MM,A4_MM\.height\*PT_PER_MM\]\)/);
 assert.match(render,/progress\(100\)/);
 console.log("KIDFLIX_EASY_QR_R10_GRID_TIMER_URL_AND_MATRIX="+cases+"; PASS");
