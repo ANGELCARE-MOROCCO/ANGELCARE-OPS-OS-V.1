@@ -32,7 +32,8 @@
     "a6b438500f731d9fb5d65f55691724dadb4012d3",
     "53b0085164d86b09cde4c00f28727bd3d9d41925",
     "ed4b6896e1e51b7372fde87996af866571da12d8",
-    "6b260cc1caa46f3a286a90ff77c273be32e3efce"
+    "6b260cc1caa46f3a286a90ff77c273be32e3efce",
+    "e21003d36d1163f873fa308e35baa48ee39319c6"
   ],
   "files": [
     {
@@ -353,7 +354,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx",
-      "gitBlob": "1b37098b3558934d3b255f6dd1edfce9f6f57b90"
+      "gitBlob": "6545a04ddb8a7fdfed5ea8919d00e5e9bf0f6c32"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/engagement-estimates.ts",
@@ -396,12 +397,20 @@
       "gitBlob": "873da9fe71659ddfd49d545a67ac6af6c2f6b64b"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/discovery-rail.module.css",
+      "gitBlob": "5aa00fc417b4316d03bab7d2c40c1cbee399926b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/DiscoveryRail.tsx",
+      "gitBlob": "4977a5bf3be26fd0fb3afac036ec1c66e2e1620a"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/reference.module.css",
       "gitBlob": "8197b0757c96f54a08e64eba7cc444c1f030a526"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefront-reference/ReferenceStorefront.tsx",
-      "gitBlob": "8d253fc98dd20b1f9494a071b1c055dde942b46d"
+      "gitBlob": "7740f0c7f4bbe68c7a1179ab193b47a796bd5c20"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/storefronts/elements.tsx",
@@ -585,11 +594,11 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
-      "gitBlob": "e1362daaedfadc5cbd7925517678644342784332"
+      "gitBlob": "8234942b4ede81cd71f219dc017195b893c3ca37"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "da8b395faacfc65e01d0249bcf91b4b305c6766b"
+      "gitBlob": "5647ca53910601a2d907fe4c8552e2bfe90c1139"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",

@@ -197,6 +197,32 @@ async function decodeImages(locator,{allowFailure=false}={}){
   if(locale==='en'&&width===1440)await page.screenshot({path:path.join(out,'kidflix-header-r2-desktop.png'),fullPage:false,animations:'disabled'});
  }
  console.log('KIDFLIX_HEADER_R2_BROWSER=PASS; 16_NATIVE_CATEGORIES; 3_LOCALES; 5_WIDTHS; DRAG; RESUME; REDUCED_MOTION');
+ mark('KidFlix sharp discovery rails');
+ for(const locale of ['en','fr','ar'])for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale='+locale);
+  const focus=page.locator('[data-kf-discovery-rail=focus]'),needs=page.locator('[data-kf-discovery-rail=needs]');
+  const track=focus.locator('[data-kf-discovery-track]'),needsTrack=needs.locator('[data-kf-discovery-track]');
+  await track.waitFor();
+  assert.equal(await track.locator(':scope > button').count(),12);assert.equal(await needsTrack.locator(':scope > button').count(),6);
+  const slots=await page.locator('[data-kf-discovery-track] [data-imagery-slot]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-imagery-slot')));
+  assert.equal(slots.length,18);assert.equal(new Set(slots).size,18,'No duplicated Imagery Studio slots');
+  assert(await track.locator(':scope > button').evaluateAll(ns=>ns.every(n=>Math.abs(n.getBoundingClientRect().top-ns[0].getBoundingClientRect().top)<1&&n.getBoundingClientRect().width<=133&&parseFloat(getComputedStyle(n).borderRadius)<=2)));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Discovery rail page overflow');
+  if(width===1440){await needs.locator('[data-overflow=false]').count();assert.equal(await needs.getAttribute('data-overflow'),'false');assert(await needsTrack.evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.lastElementChild.getBoundingClientRect(),r=el.getBoundingClientRect();return Math.abs((a.left+b.right)/2-(r.left+r.right)/2)<2}),'Needs must be centered');}
+  if(locale==='en'&&width===390){
+   await page.waitForFunction(()=>document.querySelector('[data-kf-discovery-rail=focus] [data-kf-discovery-track]').scrollLeft>4,null,{timeout:7000});
+   const box=await track.boundingBox();assert(box);
+   await page.mouse.move(box.x+85,box.y+30);await page.mouse.down();const before=await track.evaluate(n=>n.scrollLeft);
+   await page.mouse.move(box.x+22,box.y+30,{steps:8});await page.mouse.up();assert(await track.evaluate(n=>n.scrollLeft)>before+15,'Mouse drag must move rail');
+   await page.mouse.move(5,800);const stopped=await track.evaluate(n=>n.scrollLeft);await page.waitForTimeout(650);assert(Math.abs(await track.evaluate(n=>n.scrollLeft)-stopped)<2,'Three-second idle hold');
+   await page.waitForFunction(p=>document.querySelector('[data-kf-discovery-rail=focus] [data-kf-discovery-track]').scrollLeft>p+2,stopped,{timeout:6000});
+   await page.emulateMedia({reducedMotion:'reduce'});await page.waitForTimeout(120);const stable=await track.evaluate(n=>n.scrollLeft);await page.waitForTimeout(400);assert(Math.abs(await track.evaluate(n=>n.scrollLeft)-stable)<2);
+   await track.evaluate(n=>n.scrollLeft=0);await track.locator(':scope > button').first().click();assert(await page.evaluate(()=>window.__cardCalls.some(x=>x.startsWith('focus:'))));
+   await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+  if(locale==='en'&&width===1440)await page.screenshot({path:path.join(out,'kidflix-discovery-rails-desktop.png'),animations:'disabled'});
+ }
+ console.log('KIDFLIX_DISCOVERY_RAILS=PASS; 12+6; SINGLE_ROW; UNIQUE_IMAGERY_SLOTS; NEEDS_CENTERED; MOTION; DRAG; REDUCED_MOTION; LOCALES=3; WIDTHS=3');
  mark('UTC copyright rollover');await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{try{await bounded(browser.close(),'browser shutdown',15000)}finally{server.closeAllConnections();await bounded(new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())),'HTTP server shutdown',10000)}}

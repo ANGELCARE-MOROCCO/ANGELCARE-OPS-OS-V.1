@@ -26,6 +26,8 @@ import {
   type DocumentItem,
   type Choice,
 } from "./model";
+import { DiscoveryRail } from "../storefront-reference/DiscoveryRail";
+import railStyles from "../storefront-reference/discovery-rail.module.css";
 import s from "./documents.module.css";
 const words = {
   search: ["Search Documents", "Rechercher des documents", "ابحث عن الوثائق"],
@@ -810,7 +812,7 @@ export function DocumentsStorefront({
           {notice}
         </p>
       ) : null}
-      <section className={s.section} data-documents-section="categories">
+      <section className={`${s.section} ${railStyles.section}`} data-kf-discovery-section="focus" data-documents-section="categories">
         <Heading slot="categories"
           icon={0}
           title={tr(
@@ -852,7 +854,7 @@ export function DocumentsStorefront({
             </button>
           ))}
         </div>
-        <div className={s.useGrid}>
+        <DiscoveryRail kind="focus" className={s.useGrid} locale={locale} label={tr(["Browse Document Categories","Explorer les catégories de documents","تصفح فئات الوثائق"], locale)}>
           {USES.map((x, i) => (
             <button
               key={x.key}
@@ -864,7 +866,7 @@ export function DocumentsStorefront({
               <strong>{tr(x.title, locale)}</strong>
             </button>
           ))}
-        </div>
+        </DiscoveryRail>
       </section>
       <section
         className={s.section}
@@ -988,7 +990,7 @@ export function DocumentsStorefront({
           </nav>
         ) : null}
       </section>
-      <section className={s.section} data-documents-section="needs">
+      <section className={`${s.section} ${railStyles.section}`} data-kf-discovery-section="needs" data-documents-section="needs">
         <Heading slot="needs"
           icon={30}
           title={tr(
@@ -1010,7 +1012,7 @@ export function DocumentsStorefront({
             locale,
           )}
         </Heading>
-        <div className={s.needGrid}>
+        <DiscoveryRail kind="needs" className={s.needGrid} locale={locale} label={tr(["Browse by Need","Explorer selon vos besoins","تصفح حسب الحاجة"], locale)}>
           {NEEDS.map((x, i) => (
             <button
               key={x.key}
@@ -1023,7 +1025,7 @@ export function DocumentsStorefront({
               <p>{tr(x.body!, locale)}</p>
             </button>
           ))}
-        </div>
+        </DiscoveryRail>
       </section>
       <section className={s.packs} data-documents-section="packs">
         <Heading slot="packs"

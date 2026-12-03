@@ -42,6 +42,8 @@ import {
   text,
   type ReferenceItem,
 } from "./model";
+import { DiscoveryRail } from "./DiscoveryRail";
+import railStyles from "./discovery-rail.module.css";
 import s from "./reference.module.css";
 import {focusArtByFamily,nativeArt} from "../imagery/category-art";
 const stageChoices = STAGES.map((s) => ({ key: s.key, label: s.title }));
@@ -516,7 +518,7 @@ export function ReferenceStorefront({
     <>
       <div className={s.discoveryOpening}>
         {filters}
-        <section className={s.section} id="subcategories">
+        <section className={`${s.section} ${railStyles.section}`} data-kf-discovery-section="categories" id="subcategories">
           <Heading slot="categories"
             icon={5}
             title={text("categories", locale)}
@@ -530,7 +532,7 @@ export function ReferenceStorefront({
               </button>
             }
           />
-          <div className={s.sixTiles}>
+          <DiscoveryRail kind="categories" className={s.sixTiles} locale={locale} label={text("categories", locale)}>
             {native.map((c, i) => (
               <button
                 className={s.tile}
@@ -544,9 +546,9 @@ export function ReferenceStorefront({
                 <strong>{tr(c.label, locale)}</strong>
               </button>
             ))}
-          </div>
+          </DiscoveryRail>
         </section>
-        <section className={s.section}>
+        <section className={`${s.section} ${railStyles.section}`} data-kf-discovery-section="focus">
           <Heading slot="focus"
             icon={5}
             title={text("focusTitle", locale)}
@@ -560,7 +562,7 @@ export function ReferenceStorefront({
               </button>
             }
           />
-          <div className={s.sixTiles}>
+          <DiscoveryRail kind="focus" className={s.sixTiles} locale={locale} label={text("focusTitle", locale)}>
             {choices.map((c, i) => (
               <button
                 className={s.tile}
@@ -574,7 +576,7 @@ export function ReferenceStorefront({
                 <strong>{tr(c.title, locale)}</strong>
               </button>
             ))}
-          </div>
+          </DiscoveryRail>
         </section>
       </div>
       <section
@@ -668,7 +670,7 @@ export function ReferenceStorefront({
           </nav>
         ) : null}
       </section>
-      <section className={s.section}>
+      <section className={`${s.section} ${railStyles.section}`} data-kf-discovery-section="needs">
         <Heading slot="needs"
           icon={5}
           title={text("needTitle", locale)}
@@ -679,7 +681,7 @@ export function ReferenceStorefront({
             </button>
           }
         />
-        <div className={s.sixTiles}>
+        <DiscoveryRail kind="needs" className={s.sixTiles} locale={locale} label={text("needTitle", locale)}>
           {NEEDS.map((c, i) => (
             <button
               className={`${s.tile} ${s.needTile}`}
@@ -699,7 +701,7 @@ export function ReferenceStorefront({
               <strong>{tr(c.title, locale)}</strong>
             </button>
           ))}
-        </div>
+        </DiscoveryRail>
       </section>
       <section className={`${s.section} ${s.workflow}`} id="category-workspace">
         <Heading slot="workspace"
