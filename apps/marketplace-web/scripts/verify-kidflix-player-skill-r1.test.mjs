@@ -17,6 +17,8 @@ const discoveryCSS=read(dir+"discovery-r9.module.css");
 const service=read(dir+"service.ts");
 const motion=read(dir+"discovery-motion.ts");
 const card=read("angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx");
+const projection=read("angelcare-marketplace/kidflix/engagement-projection.ts");
+const estimateMath=read("angelcare-marketplace/kidflix/engagement-estimates.ts");
 const contract=read("angelcare-marketplace/kidflix/card360/contract.ts");
 
 test("the identical published interactive iframe and bridge remain intact",()=>{
@@ -93,7 +95,10 @@ test("R9 replaces detail shelves while retaining the reusable skill card and nat
  assert.match(rails,/<KidFlixExperienceCard360/);
  assert.match(card,/new IntersectionObserver/);
  assert.match(card,/new AbortController/);
- assert.match(card,/\/engagement\?locale=/);
+ assert.match(projection,/\/engagement\?locale=/);
+ assert.match(projection,/new AbortController/);
+ assert.match(projection,/cache:"no-store"/);
+ assert.match(projection,/releaseId/);
  assert.ok(card.includes("item.releaseId"));
  assert.ok(discovery.includes('emitVisitor(m.key,locale,m.releaseId,"recommendation_open")'));
  assert.match(card,/guest\.toggle\(item\.key\)/);
@@ -104,16 +109,22 @@ test("R9 replaces detail shelves while retaining the reusable skill card and nat
  assert.ok(card.includes('guest.toggle(item.key)'),"Existing bookmark semantics must not change");
 });
 
-test("displayed likes and views are real, release-gated, privacy-safe and never invented",()=>{
+test("native measured engagement is preserved and allocated estimates are explicitly disclosed",()=>{
  assert.match(catalogue,/loveCount\?: number/);
  assert.match(source,/typeof row\.love_total === "number"/);
  assert.match(love,/ac_kidflix_love/);
  assert.match(api,/ac_kidflix_public_engagement_v1/);
  assert.match(api,/getExperience\(host, locale, key\)/);
  assert.match(api,/threshold: 5/);
- assert.ok(card.includes("d.available===true&&d.threshold===5"));
- assert.ok(card.includes('views!==null'));
- assert.ok(card.includes("setViews(null)"));
+ assert.ok(estimateMath.includes("d.available!==true||d.threshold!==5"));
+ assert.match(estimateMath,/nonnegative\(v\)&&v>=5/);
+ assert.match(estimateMath,/allocated_estimates_not_measured/);
+ assert.match(projection,/\.catch\(\(\)=>null\)/);
+ assert.match(card,/composeEstimatedTotal/);
+ assert.match(card,/data-kidflix-estimate/);
+ assert.match(card,/const live=!estimated/);
+ assert.doesNotMatch(card,/Math\.random\(/);
+ assert.match(api,/ac_kidflix_public_estimates_v1/);
  assert.ok(!rails.includes("Math.random()"));
  assert.ok(!discovery.includes("Math.random()"));
  assert.match(contract,/safeCount\(item\.loveCount\)/);

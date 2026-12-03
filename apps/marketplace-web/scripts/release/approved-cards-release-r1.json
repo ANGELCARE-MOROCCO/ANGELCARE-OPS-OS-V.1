@@ -29,7 +29,8 @@
     "d7bb72b406fc83cc170c27185f77574dbf4a3ec9",
     "4e2f4c816eb6de38fd365e94fb4d349b1594df6b",
     "95305f8733fb9fd64de327aa858e124130763534",
-    "a6b438500f731d9fb5d65f55691724dadb4012d3"
+    "a6b438500f731d9fb5d65f55691724dadb4012d3",
+    "53b0085164d86b09cde4c00f28727bd3d9d41925"
   ],
   "files": [
     {
@@ -641,7 +642,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs",
-      "gitBlob": "100dcec7687dd01d0e570a0e793927a020cc8591"
+      "gitBlob": "fb02608aac43cdfd1813bd42f0b3ba3a9bcffb3f"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",
