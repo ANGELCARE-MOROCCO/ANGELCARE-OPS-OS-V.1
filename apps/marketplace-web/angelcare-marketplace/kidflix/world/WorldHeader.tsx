@@ -9,8 +9,13 @@ import {
   useState,
   type FormEvent,
   type MouseEvent,
+  type CSSProperties,
+  type PointerEvent,
+  type KeyboardEvent,
 } from "react";
-import { Heart, Globe, Search, LayoutGrid, ChevronDown, X } from "lucide-react";
+import { Search, LayoutGrid, X } from "lucide-react";
+import { I } from "../Icons";
+import { railX, wrap, railMayMove } from "../detail/discovery-motion";
 import { WORLDS, path, tr, type Locale } from "../catalogue";
 import { PersonalNavigation } from "../personal/PersonalNavigation";
 import { interpretSearch } from "../journey/contract";
@@ -18,15 +23,107 @@ import { navigateKidFlix } from "../navigation-events";
 import { discoveryHref, localizedHref, routeFamily } from "./model";
 import s from "./shell.module.css";
 export function CategoryMark({ index }: { index: number }) {
-  return (
-    <Artwork kind="sprite" slot={`shared.header.category.${WORLDS[index].key}`} section="Shared category navigation" label={WORLDS[index].title[0]}
-      className={s.categoryMark}
-      aria-hidden="true"
-      style={{
-        backgroundPosition: `${((index % 4) * 100) / 3}% ${(Math.floor(index / 4) * 100) / 3}%`,
-      }}
-    />
-  );
+  const w=WORLDS[index];
+  return <Artwork kind="sprite" slot={`shared.header.category.${w.key}`} section="Shared category navigation" label={w.title[0]} className={s.categoryMark} aria-hidden="true" style={{color:w.color}}>
+    <I name={w.icon} size={28} strokeWidth={2.5}/>
+  </Artwork>;
+}
+function CategoryTitle({title}:{title:string}){
+  const box=useRef<HTMLSpanElement>(null),text=useRef<HTMLSpanElement>(null);
+  useEffect(()=>{
+    const b=box.current,t=text.current;if(!b||!t)return;
+    const measure=()=>{
+      const n=Math.max(0,t.scrollWidth-b.clientWidth);
+      b.dataset.overflow=n>1?"true":"false";
+      b.style.setProperty("--title-shift",(-n)+"px");
+      b.style.setProperty("--title-time",Math.max(3,n/15+2)+"s");
+    };
+    measure();const ro=new ResizeObserver(measure);ro.observe(b);ro.observe(t);
+    document.fonts?.ready.then(()=>{if(b.isConnected)measure()});
+    return()=>ro.disconnect();
+  },[title]);
+  return <span ref={box} className={s.categoryTitle}><span ref={text} dir="auto">{title}</span></span>;
+}
+// One real link per category. Physical motion stays right-to-left in all languages.
+export function HeaderCategoryRail({locale,family,paused,blocked}:{locale:Locale;family?:string;paused:boolean;blocked:boolean}){
+  const rail=useRef<HTMLElement>(null),offset=useRef(0),step=useRef(0),loop=useRef(false),last=useRef(0),held=useRef(false),focused=useRef(false),hovered=useRef(false);
+  const pointer=useRef({id:-1,x:0,y:0,start:0,dragged:false}),suppress=useRef(false);
+  const mark=()=>{last.current=performance.now();if(rail.current)rail.current.dataset.hold="true"};
+  const paint=()=>{
+    const el=rail.current;if(!el)return;
+    const cycle=step.current*WORLDS.length;
+    offset.current=wrap(offset.current,cycle);
+    Array.from(el.children).forEach((child,i)=>{
+      (child as HTMLElement).style.transform=loop.current?"translate3d("+railX(i,step.current,WORLDS.length,offset.current,true)+"px,0,0)":"";
+    });
+  };
+  useEffect(()=>{
+    const el=rail.current;if(!el)return;
+    const small=matchMedia("(max-width:1000px)"),motion=matchMedia("(prefers-reduced-motion: reduce)");
+    let frame=0,previous=0,visible=true;
+    const resize=()=>{
+      const first=el.firstElementChild as HTMLElement|null;
+      if(!first)return;
+      const next=small.matches;
+      el.dataset.loop=String(next);
+      step.current=first.offsetWidth;
+      loop.current=next&&step.current*WORLDS.length>el.clientWidth;
+      el.dataset.loop=String(loop.current);
+      if(!loop.current)offset.current=0;
+      paint();mark();
+    };
+    function tick(now:number){
+      frame=0;if(!small.matches||!visible||document.hidden)return;
+      const dt=previous?Math.min(50,now-previous):0;previous=now;
+      const reduced=motion.matches||document.documentElement.dataset.kidflixMotion==="no";
+      const may=loop.current&&railMayMove(visible,reduced,held.current||focused.current||hovered.current||blocked,paused,now,last.current);
+      el!.dataset.hold=String(!may);
+      if(may){offset.current+=14*dt/1000;paint()}
+      frame=requestAnimationFrame(tick);
+    }
+    const sync=()=>{if(frame)cancelAnimationFrame(frame);frame=0;previous=0;mark();if(small.matches&&visible&&!document.hidden)frame=requestAnimationFrame(tick)};
+    const ro=new ResizeObserver(resize);ro.observe(el);
+    const io=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync()});io.observe(el);
+    const release=(e:globalThis.PointerEvent)=>{if(pointer.current.id===e.pointerId){held.current=false;pointer.current.id=-1;mark()}};
+    const wheel=(e:WheelEvent)=>{if(!loop.current||(!e.shiftKey&&Math.abs(e.deltaX)<=Math.abs(e.deltaY)))return;const delta=e.shiftKey?e.deltaY||e.deltaX:e.deltaX;if(!delta)return;e.preventDefault();mark();offset.current+=delta*(e.deltaMode===1?16:e.deltaMode===2?el.clientWidth:1);paint()};
+    resize();sync();
+    small.addEventListener("change",resize);small.addEventListener("change",sync);motion.addEventListener("change",sync);
+    window.addEventListener("pointerup",release);window.addEventListener("pointercancel",release);
+    document.addEventListener("visibilitychange",sync);el.addEventListener("wheel",wheel,{passive:false});
+    return()=>{ro.disconnect();io.disconnect();if(frame)cancelAnimationFrame(frame);small.removeEventListener("change",resize);small.removeEventListener("change",sync);motion.removeEventListener("change",sync);window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);document.removeEventListener("visibilitychange",sync);el.removeEventListener("wheel",wheel)};
+  },[locale,paused,blocked]);
+  const down=(e:PointerEvent<HTMLElement>)=>{
+    if(!loop.current||!e.isPrimary||e.button!==0)return;
+    held.current=true;suppress.current=false;mark();
+    pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:offset.current,dragged:false};
+  };
+  const move=(e:PointerEvent<HTMLElement>)=>{
+    const p=pointer.current;if(!loop.current||p.id!==e.pointerId)return;
+    mark();const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(!p.dragged&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){p.dragged=true;suppress.current=true;e.currentTarget.setPointerCapture(e.pointerId)}
+    if(p.dragged){e.preventDefault();offset.current=p.start-dx;paint()}
+  };
+  const end=(e:PointerEvent<HTMLElement>)=>{
+    if(pointer.current.id===e.pointerId){held.current=false;pointer.current.id=-1;mark()}
+    if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+  };
+  const key=(e:KeyboardEvent<HTMLElement>)=>{
+    if(!loop.current)return;
+    const links=Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
+    const i=links.indexOf(e.target as HTMLAnchorElement);
+    if(["ArrowRight","ArrowLeft","Home","End"].includes(e.key)){
+      e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?links.length-1:((Math.max(0,i)+(e.key==="ArrowRight"?1:-1)+links.length)%links.length);
+      offset.current=n*step.current;paint();links[n]?.focus({preventScroll:true});mark();
+    }
+  };
+  return <nav ref={rail} className={s.rail} data-kf-header-rail data-hold="true" aria-label={tr(["Resource categories","Catégories de ressources","فئات الموارد"],locale)}
+    onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onDragStart={e=>e.preventDefault()} onKeyDown={key}
+    onPointerEnter={e=>{if(e.pointerType==="mouse"){hovered.current=true;mark()}}} onPointerLeave={()=>{hovered.current=false;mark()}}
+    onFocusCapture={e=>{const a=(e.target as HTMLElement).closest("a");focused.current=(e.target as HTMLElement).matches(":focus-visible");mark();if(a&&loop.current&&focused.current){const v=e.currentTarget.getBoundingClientRect(),r=a.getBoundingClientRect();if(r.left<v.left||r.right>v.right){offset.current=Array.from(e.currentTarget.children).indexOf(a)*step.current;paint()}}}}
+    onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget)){focused.current=false;mark()}}}
+    onClickCapture={e=>{if(e.detail>0&&suppress.current){e.preventDefault();e.stopPropagation();suppress.current=false;return}mark()}}>
+    {WORLDS.map((world,index)=><Link key={world.key} href={path(locale,"/explore/"+world.key)} aria-current={family===world.key?"page":undefined} aria-label={tr(world.title,locale)} title={tr(world.title,locale)} data-kf-header-category={world.key} style={{"--category-color":world.color} as CSSProperties}><CategoryMark index={index}/><CategoryTitle title={tr(world.title,locale)}/></Link>)}
+  </nav>;
 }
 export function WorldHeader({ locale }: { locale: Locale }) {
   const pathname = usePathname(),
@@ -38,17 +135,23 @@ export function WorldHeader({ locale }: { locale: Locale }) {
   const [search, setSearch] = useState(searchValue),
     [open, setOpen] = useState(false),
     [filter, setFilter] = useState(""),
-    [hash, setHash] = useState("");
+    [hash, setHash] = useState(""),
+    [mobileSearch,setMobileSearch]=useState(false),
+    [motionPaused,setMotionPaused]=useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
     opener = useRef<HTMLButtonElement>(null),
+    searchToggle=useRef<HTMLButtonElement>(null),
+    searchInput=useRef<HTMLInputElement>(null),
     id = useId(),
     titleId = useId(),
     searchId = useId();
   useEffect(() => {
     setSearch(searchValue);
     setOpen(false);
-    setFilter("");
+    setFilter("");setMobileSearch(false);
   }, [route, searchValue]);
+  useEffect(()=>{try{setMotionPaused(localStorage.getItem("kidflix-header-motion")==="paused")}catch{}},[]);
+  useEffect(()=>{if(mobileSearch)searchInput.current?.focus()},[mobileSearch]);
   useEffect(() => {
     const read = () => setHash(location.hash);
     read();
@@ -77,7 +180,7 @@ export function WorldHeader({ locale }: { locale: Locale }) {
       .includes(filter.trim().toLocaleLowerCase(locale)),
   );
   function submit(event: FormEvent) {
-    event.preventDefault();
+    event.preventDefault();setMobileSearch(false);
     navigateKidFlix(
       discoveryHref(locale, { ...interpretSearch(search), page: "1" }),
     );
@@ -97,143 +200,28 @@ export function WorldHeader({ locale }: { locale: Locale }) {
       close();
   }
   return (
-    <header className={s.header} data-kidflix-world-header="r1">
-      <div className={s.utility}>
-        <div>
-          <span>
-            <Heart size={13} aria-hidden="true" />
-            {tr(
-              [
-                "Helping curious minds learn & grow",
-                "Pour apprendre, découvrir et grandir",
-                "للتعلّم والاكتشاف والنمو",
-              ],
-              locale,
-            )}
-          </span>
-          <span>
-            <Globe size={13} aria-hidden="true" />
-            {tr(
-              [
-                "Resources for home & classrooms",
-                "Des ressources pour la maison et la classe",
-                "موارد للمنزل والصف",
-              ],
-              locale,
-            )}
-          </span>
-          <nav aria-label={tr(["Languages", "Langues", "اللغات"], locale)}>
-            {(["en", "fr", "ar"] as const).map((l) => (
-              <Link
-                key={l}
-                href={localizedHref(pathname, query, l, hash)}
-                lang={l}
-                aria-current={l === locale ? "page" : undefined}
-              >
-                {l.toUpperCase()}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      </div>
-      <div className={s.main}>
-        <Link
-          className={s.brand}
-          href={path(locale)}
-          aria-label={tr(
-            [
-              "KidFlix homepage",
-              "Accueil KidFlix",
-              "الصفحة الرئيسية لكيدفليكس",
-            ],
-            locale,
-          )}
-        >
-          <img
-            src="/kidflix/kidflix-official-optimized.webp"
-            alt="KidFlix"
-            width={175}
-            height={76}
-            fetchPriority="high"
-          />
-        </Link>
-        <form
-          className={s.search}
-          action={path(locale, "/explore")}
-          role="search"
-          onSubmit={submit}
-        >
-          <input
-            type="search"
-            name="q"
-            maxLength={100}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label={tr(
-              ["Search KidFlix", "Rechercher dans KidFlix", "ابحث في كيدفليكس"],
-              locale,
-            )}
-            placeholder={tr(
-              [
-                "Search resources, worksheets, stories and more…",
-                "Ressources, fiches, histoires… trouvez votre prochaine idée",
-                "ابحث عن الموارد وأوراق العمل والقصص والمزيد…",
-              ],
-              locale,
-            )}
-          />
-          <button
-            type="submit"
-            aria-label={tr(["Search", "Rechercher", "بحث"], locale)}
-          >
-            <Search size={21} />
-          </button>
-        </form>
-        <button
-          ref={opener}
-          className={s.browse}
-          type="button"
-          aria-label={tr(
-            ["Browse categories", "Explorer les catégories", "تصفح الفئات"],
-            locale,
-          )}
-          aria-expanded={open}
-          aria-controls={id}
-          aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
-        >
-          <LayoutGrid size={23} />
-          <span>
-            {tr(
-              ["Browse categories", "Explorer les catégories", "تصفح الفئات"],
-              locale,
-            )}
-          </span>
-          <ChevronDown size={13} />
+    <header className={s.header} data-kidflix-world-header="r1" data-kidflix-header-r2>
+      <div className={s.main} data-search-open={mobileSearch}>
+        <button type="button" className={s.corner} aria-label={tr(["Browse categories","Explorer les catégories","تصفح الفئات"],locale)} aria-expanded={open} aria-controls={id} aria-haspopup="dialog" onClick={e=>{opener.current=e.currentTarget;setOpen(true)}}>
+          <img src="/kidflix/brand/global-learning-corner-r2.webp" alt="" width={116} height={69}/>
         </button>
-        <PersonalNavigation locale={locale} />
+        <Link className={s.brand} href={path(locale)} aria-label={tr(["KidFlix homepage","Accueil KidFlix","الصفحة الرئيسية لكيدفليكس"],locale)}>
+          <img src="/kidflix/kidflix-official-optimized.webp" alt="KidFlix" width={175} height={76} fetchPriority="high"/>
+        </Link>
+        <div className={s.tagline}><strong>{tr(["Helping curious minds learn & grow","Pour apprendre, découvrir et grandir","للتعلّم والاكتشاف والنمو"],locale)}</strong><span>{tr(["Resources for home & classrooms","Des ressources pour la maison et la classe","موارد للمنزل والصف"],locale)}</span></div>
+        <button ref={searchToggle} type="button" className={s.searchToggle} aria-expanded={mobileSearch} aria-controls={searchId+"-global"} aria-label={tr(["Search KidFlix","Rechercher dans KidFlix","ابحث في كيدفليكس"],locale)} onClick={()=>setMobileSearch(v=>!v)}>{mobileSearch?<X size={19}/>:<Search size={19}/>}</button>
+        <form id={searchId+"-global"} className={s.search} action={path(locale,"/explore")} role="search" onSubmit={submit} onKeyDown={e=>{if(e.key==="Escape"&&mobileSearch){e.preventDefault();setMobileSearch(false);searchToggle.current?.focus()}}}>
+          <Search size={19} aria-hidden="true"/>
+          <input ref={searchInput} type="search" name="q" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} aria-label={tr(["Search KidFlix","Rechercher dans KidFlix","ابحث في كيدفليكس"],locale)} placeholder={tr(["Search experiences, topics, resources…","Rechercher des expériences, sujets, ressources…","ابحث عن التجارب والمواضيع والموارد…"],locale)}/>
+          <button type="submit" aria-label={tr(["Search","Rechercher","بحث"],locale)}>{tr(["Search","Rechercher","بحث"],locale)}</button>
+        </form>
+        <button className={s.browse} type="button" aria-label={tr(["Browse categories","Explorer les catégories","تصفح الفئات"],locale)} aria-expanded={open} aria-controls={id} aria-haspopup="dialog" onClick={e=>{opener.current=e.currentTarget;setOpen(true)}}><LayoutGrid size={19}/><span>{tr(["Browse Categories","Explorer les catégories","تصفح الفئات"],locale)}</span></button>
+        <nav className={s.languages} aria-label={tr(["Languages","Langues","اللغات"],locale)}>
+          {(["en","fr","ar"] as const).map(l=><Link key={l} href={localizedHref(pathname,query,l,hash)} lang={l} aria-current={l===locale?"page":undefined}>{l.toUpperCase()}</Link>)}
+        </nav>
+        <PersonalNavigation locale={locale}/>
       </div>
-      <nav
-        className={s.rail}
-        aria-label={tr(
-          ["Resource categories", "Catégories de ressources", "فئات الموارد"],
-          locale,
-        )}
-      >
-        {WORLDS.map((world, index) => (
-          <Link
-            key={world.key}
-            href={path(locale, "/explore/" + world.key)}
-            aria-current={family === world.key ? "page" : undefined}
-          >
-            <CategoryMark index={index} />
-            <span>
-              <small>{index + 1}</small>
-              {tr(world.title, locale)}
-            </span>
-          </Link>
-        ))}
-      </nav>
+      <HeaderCategoryRail locale={locale} family={family} paused={motionPaused} blocked={open||mobileSearch}/>
       <dialog
         ref={dialog}
         id={id}
@@ -292,6 +280,7 @@ export function WorldHeader({ locale }: { locale: Locale }) {
             )}
           />
         </label>
+        <button type="button" className={s.motionOption} aria-pressed={motionPaused} onClick={()=>{const next=!motionPaused;setMotionPaused(next);try{localStorage.setItem("kidflix-header-motion",next?"paused":"auto")}catch{}}}>{motionPaused?tr(["Resume automatic navigation","Reprendre le défilement automatique","استئناف التمرير التلقائي"],locale):tr(["Pause automatic navigation","Arrêter le défilement automatique","إيقاف التمرير التلقائي"],locale)}</button>
         <div className={s.menuGrid}>
           {results.map((world) => (
             <Link

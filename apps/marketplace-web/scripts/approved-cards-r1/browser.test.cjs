@@ -163,6 +163,38 @@ async function decodeImages(locator,{allowFailure=false}={}){
  mark('KidFlix disclosed estimate projection');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.route('**/api/kidflix/experience/*/engagement*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({available:true,threshold:5,views:12,estimates:{basis:'allocated_estimates_not_measured',estimatedViews:100,estimatedLikes:30}})}));await page.setViewportSize({width:390,height:1050});await page.goto(origin+'/?kidflix360=1&locale=fr');const estimateCard=page.locator('[data-kidflix-card-360]').first();await estimateCard.locator('[data-card360-live][data-estimated=true]').waitFor();assert.equal(await estimateCard.locator('[data-card360-live]').getAttribute('data-live'),'false');assert.equal(await estimateCard.locator('[data-card360-views] b').textContent(),'112');assert.equal(await estimateCard.locator('[data-card360-views] [data-kidflix-estimate]').textContent(),'Est.');await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] [data-card360-likes] [data-kidflix-estimate]'));assert.equal(await estimateCard.locator('[data-card360-likes] b').textContent(),String(loveState.get('qa-documents')?39:38));assert.equal(await estimateCard.locator('[data-card360-likes] [data-kidflix-estimate]').textContent(),'Est.');assert(await estimateCard.evaluate(n=>n.scrollWidth<=n.clientWidth+2));console.log('KIDFLIX_R5_ESTIMATE_DISCLOSURE=PASS');
  await page.unroute('**/api/kidflix/experience/*/love*');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.unroute('**/api/kidflix/preview?*');
  console.log('KIDFLIX_CARD_360_BROWSER=PASS; FAMILIES=16; LOCALES=3; WIDTHS=3; LOVE_BOOKMARK_INDEPENDENT=PASS; PREVIEW_SHARE=PASS');
+ mark('KidFlix shared header R2');
+ for(const locale of ['en','fr','ar'])for(const width of [1440,1024,768,390,320]){
+  await page.setViewportSize({width,height:900});await page.goto(origin+'/?kidflixHeader=1&locale='+locale+'&family=visual-cards');
+  const header=page.locator('[data-kidflix-header-r2]'),rail=header.locator('[data-kf-header-rail]'),links=rail.locator('[data-kf-header-category]');
+  await header.waitFor();assert.equal(await links.count(),16);
+  assert.equal(await links.filter({has:page.locator('svg')}).count(),16);
+  assert.equal(await rail.locator('[aria-current=page]').getAttribute('href'),'/kidflix/'+locale+'/explore/visual-cards');
+  const expected=await links.evaluateAll(ns=>ns.map(n=>n.getAttribute('href')));assert.equal(new Set(expected).size,16);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header overflow '+locale+' '+width);
+  assert(await header.locator('img[src*="global-learning-corner-r2"]').evaluate(async n=>{await n.decode();return n.naturalWidth>0}),'Corner asset missing');
+  if(width===1440){assert(await links.evaluateAll(ns=>ns.every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})));assert(await header.locator('form[role=search]').isVisible());}
+  if(width<=1000){
+   await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-loop')==='true');
+   const rect=await header.boundingBox();assert(rect&&rect.height<=125,'Mobile header too tall '+JSON.stringify(rect));
+   assert(await links.evaluateAll(ns=>ns.every(n=>{const label=n.lastElementChild;return getComputedStyle(label).whiteSpace==='nowrap'&&label.clientHeight<=14&&label.clientWidth===53})));
+   assert.equal(await rail.locator('button').count(),0,'Extra mobile arrows or buttons');
+  }
+  if(locale==='en'&&width===390){
+   const pos=()=>links.first().evaluate(n=>n.getBoundingClientRect().left);
+   const box=await rail.boundingBox();assert(box);
+   await page.mouse.move(box.x+100,box.y+20);await page.mouse.down();const a=await pos();await page.mouse.move(box.x+65,box.y+20,{steps:5});const b=await pos();assert(Math.abs(b-a)>15,'Drag did not move rail');await page.mouse.up();await page.mouse.move(5,400);
+   const before=await pos();await page.waitForTimeout(700);assert(Math.abs(await pos()-before)<1,'Motion resumed too early');
+   await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-hold')==='false',null,{timeout:5000});await page.waitForTimeout(350);assert(Math.abs(await pos()-before)>1,'Automatic motion did not resume');
+   await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-hold')==='true');const stopped=await pos();await page.waitForTimeout(300);assert(Math.abs(await pos()-stopped)<1);
+   await page.emulateMedia({reducedMotion:'no-preference'});
+   await header.getByRole('button',{name:'Search KidFlix',exact:true}).click();await header.locator('form[role=search] input').fill('animals');await page.keyboard.press('Escape');assert(!(await header.locator('form[role=search]').isVisible()));
+   await header.getByRole('button',{name:'Browse categories',exact:true}).first().click();await header.getByRole('dialog').waitFor();await page.keyboard.press('Escape');await header.getByRole('dialog').waitFor({state:'hidden'});
+   await page.screenshot({path:path.join(out,'kidflix-header-r2-mobile.png'),fullPage:false,animations:'disabled'});
+  }
+  if(locale==='en'&&width===1440)await page.screenshot({path:path.join(out,'kidflix-header-r2-desktop.png'),fullPage:false,animations:'disabled'});
+ }
+ console.log('KIDFLIX_HEADER_R2_BROWSER=PASS; 16_NATIVE_CATEGORIES; 3_LOCALES; 5_WIDTHS; DRAG; RESUME; REDUCED_MOTION');
  mark('UTC copyright rollover');await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{try{await bounded(browser.close(),'browser shutdown',15000)}finally{server.closeAllConnections();await bounded(new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())),'HTTP server shutdown',10000)}}

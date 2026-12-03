@@ -30,7 +30,8 @@
     "4e2f4c816eb6de38fd365e94fb4d349b1594df6b",
     "95305f8733fb9fd64de327aa858e124130763534",
     "a6b438500f731d9fb5d65f55691724dadb4012d3",
-    "53b0085164d86b09cde4c00f28727bd3d9d41925"
+    "53b0085164d86b09cde4c00f28727bd3d9d41925",
+    "ed4b6896e1e51b7372fde87996af866571da12d8"
   ],
   "files": [
     {
@@ -406,6 +407,14 @@
       "gitBlob": "df56e7e6161391686ffb9d0a27cf7a71ea6feca7"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/world/shell.module.css",
+      "gitBlob": "09ec2c39872b197baa13fd34557fd58c8cacbd4e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/world/WorldHeader.tsx",
+      "gitBlob": "d5e796dcef58edf4bcfc2a022ab278849528f5ad"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/discovery.module.css",
       "sha256": "050dcf0fbad0755e32d2f1814ea3c6d7a2f1831b380d9a13b07ff55cec57972b"
     },
@@ -546,6 +555,10 @@
       "sha256": "9ce887ea9e2170d50f9e88b08cf2fa86b5fd0bb85bab60059f4985f1e51155eb"
     },
     {
+      "path": "apps/marketplace-web/public/kidflix/brand/global-learning-corner-r2.webp",
+      "gitBlob": "0673b7525e511890db09497d29397c5516ff5a42"
+    },
+    {
       "path": "apps/marketplace-web/public/sanila-enterprise/r1/group.webp",
       "sha256": "1e3f7b4f8d58970ba4acd592ad4713684dc99238fd22f9b72c5103b85b1120cd"
     },
@@ -567,15 +580,15 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser-entry.tsx",
-      "gitBlob": "555f4ecb7b1b2b27043111311aca981662691d9a"
+      "gitBlob": "0f36909bc57d657f76176bde91dc3f33263f2981"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "4a80d788583bddf603d4f5d73ba099f7b995e48e"
+      "gitBlob": "2f0ddf32c5e94b2e6636f746e105524eeb30bbd0"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
-      "gitBlob": "c53e55b0fef329c252d02eab6221ea34de0ce0dd"
+      "gitBlob": "9145830b3b557dd6f4e09aa57c0760b8b31b9391"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/fixtures-images/photo-academy.jpg",
@@ -608,6 +621,10 @@
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/test-link.tsx",
       "sha256": "3ad220539f17db3e21ee981901e3aed343281752351d2efcc2e05d257db9319a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/test-navigation.ts",
+      "gitBlob": "b2b5bced026fc98a3dd7f55fe6babdf328b8c189"
     },
     {
       "path": "apps/marketplace-web/scripts/release/approved-cards-release-r1.json"
