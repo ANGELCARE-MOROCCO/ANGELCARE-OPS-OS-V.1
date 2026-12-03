@@ -207,3 +207,9 @@
 @media(prefers-reduced-motion:reduce){
   .marketStorefrontLink:before,.marketHeader,.marketNav{transition:none!important;}
 }
+
+/* Header localization R6: mirror only the directional details in Arabic. */
+.publicRoot[dir="rtl"] .marketTopLinks a{border-left:0;border-right:1px solid #ffffff43;}
+.publicRoot[dir="rtl"] .marketTopLinks a:first-child{border-right:0;}
+.publicRoot[dir="rtl"] .marketBrand strong,.publicRoot[dir="rtl"] .marketStorefrontLink,.publicRoot[dir="rtl"] .marketTopLinks a{letter-spacing:0;}
+.publicRoot[dir="rtl"] .marketAllLink{margin-left:0!important;margin-right:6px!important;}

@@ -7,6 +7,12 @@ import styles from '../public.module.css'
 type Locale = 'fr' | 'en' | 'ar'
 type CurrencyResponse = { currency?: string | null }
 
+const displayNotes: Record<Locale, string> = {
+  fr: 'Affichage uniquement ; la devise de paiement est déterminée lors du règlement.',
+  en: 'Display only; payment currency remains governed by checkout.',
+  ar: 'للعرض فقط؛ تُحدد عملة الدفع عند إتمام الطلب.',
+}
+
 const captions: Record<Locale, string> = {
   fr: 'Devise du marché',
   en: 'Market currency',
@@ -49,9 +55,9 @@ export function VisitorCurrency({ locale }: { locale: Locale }) {
 
   return (
     <span className={styles.marketCurrency} role="status" aria-live="polite"
-      title={captions[locale] + ': ' + currency + '. Display only; payment currency remains governed by checkout.'}>
+      title={captions[locale] + ': ' + currency + '. ' + displayNotes[locale]}>
       <ArrowLeftRight size={14} aria-hidden="true" />
-      <strong>{currency}</strong>
+      <strong dir="ltr">{currency}</strong>
       <small>{captions[locale]}</small>
     </span>
   )
