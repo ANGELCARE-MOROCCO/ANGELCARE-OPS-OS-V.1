@@ -783,6 +783,10 @@
     {
       "path": "docs/releases/approved-cards-r1/references.json",
       "sha256": "d1a439865add5075890d3e94727d32e8a4a10712e60275346f33d43286bf3cf3"
+    },
+    {
+      "path": ".github/workflows/angelcare-desktop-release.yml",
+      "gitBlob": "5795df954505011ac4a0ec7a4591af58aedb39f2"
     }
   ]
 }

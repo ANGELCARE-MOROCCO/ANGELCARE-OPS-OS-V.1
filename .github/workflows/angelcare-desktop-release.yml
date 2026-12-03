@@ -40,7 +40,9 @@ jobs:
       - run: npm run package:mac:${{ matrix.arch }}
         working-directory: apps/angelcare-desktop
       - uses: actions/upload-artifact@v4
-        with: { name: ANGELCARE-Desktop-macOS-${{ matrix.arch }}, path: apps/angelcare-desktop/out/make/**/* }
+        with:
+          name: "ANGELCARE-Desktop-macOS-${{ matrix.arch }}"
+          path: apps/angelcare-desktop/out/make/**/*
   windows:
     needs: verify
     runs-on: windows-latest
