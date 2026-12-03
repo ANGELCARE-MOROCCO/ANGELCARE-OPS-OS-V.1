@@ -174,7 +174,11 @@ async function decodeImages(locator,{allowFailure=false}={}){
   assert.equal(await rail.locator('[aria-current=page]').getAttribute('href'),'/kidflix/'+locale+'/explore/visual-cards');
   const expected=await links.evaluateAll(ns=>ns.map(n=>n.getAttribute('href')));assert.equal(new Set(expected).size,16);
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Header overflow '+locale+' '+width);
-  assert(await header.locator('img[src*="global-learning-corner-r2"]').evaluate(async n=>{await n.decode();return n.naturalWidth>0}),'Corner asset missing');
+  assert.equal(await header.locator('img[src*="global-learning-corner-r2"]').count(),0,'Removed corner artwork must not render');
+  assert.equal(await header.locator('img[alt="KidFlix"]').count(),1,'Official KidFlix logo retained');
+  assert(await header.locator('img[alt="KidFlix"]').evaluate(async n=>{await n.decode();return n.naturalWidth>0}),'Official logo missing');
+  assert(await header.evaluate(n=>getComputedStyle(n).backgroundImage.includes('data:image/svg+xml')),'Header motifs missing');
+  assert(await header.locator('img[alt="KidFlix"]').evaluate(n=>{const a=n.closest('a');return getComputedStyle(a).gridColumnStart==='1'&&a.parentElement.firstElementChild===a}),'Logo must lead the header grid');
   if(width===1440){assert(await links.evaluateAll(ns=>ns.every(n=>{const r=n.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1})));assert(await header.locator('form[role=search]').isVisible());}
   if(width<=1000){
    await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-loop')==='true');

@@ -202,9 +202,6 @@ export function WorldHeader({ locale }: { locale: Locale }) {
   return (
     <header className={s.header} data-kidflix-world-header="r1" data-kidflix-header-r2>
       <div className={s.main} data-search-open={mobileSearch}>
-        <button type="button" className={s.corner} aria-label={tr(["Browse categories","Explorer les catégories","تصفح الفئات"],locale)} aria-expanded={open} aria-controls={id} aria-haspopup="dialog" onClick={e=>{opener.current=e.currentTarget;setOpen(true)}}>
-          <img src="/kidflix/brand/global-learning-corner-r2.webp" alt="" width={116} height={69}/>
-        </button>
         <Link className={s.brand} href={path(locale)} aria-label={tr(["KidFlix homepage","Accueil KidFlix","الصفحة الرئيسية لكيدفليكس"],locale)}>
           <img src="/kidflix/kidflix-official-optimized.webp" alt="KidFlix" width={175} height={76} fetchPriority="high"/>
         </Link>
