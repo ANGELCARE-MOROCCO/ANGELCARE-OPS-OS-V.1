@@ -222,7 +222,19 @@ async function decodeImages(locator,{allowFailure=false}={}){
   }
   if(locale==='en'&&width===1440)await page.screenshot({path:path.join(out,'kidflix-discovery-rails-desktop.png'),animations:'disabled'});
  }
- console.log('KIDFLIX_DISCOVERY_RAILS=PASS; 12+6; SINGLE_ROW; UNIQUE_IMAGERY_SLOTS; NEEDS_CENTERED; MOTION; DRAG; REDUCED_MOTION; LOCALES=3; WIDTHS=3');
+ for(const family of ['documents','printables','stories','learning','video','audio','visual-cards','presentations','assessments','activities','tools','planners','forms','community','commerce','bundles']){
+  await page.setViewportSize({width:1440,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale=en&family='+family);
+  const rails=page.locator('[data-kf-discovery-track]');await rails.first().waitFor();assert.equal(await rails.count(),2);
+  assert.equal(await rails.first().locator(':scope > button').count(),12,family+' focus');
+  assert.equal(await rails.last().locator(':scope > button').count(),6,family+' needs');
+  assert.equal(await rails.locator('[data-imagery-slot]').count(),18,family+' imagery');
+  if(family==='documents'){assert.equal(await rails.last().locator(':scope > button > p').count(),6,'Document need copy preserved');}
+ }
+ await page.setViewportSize({width:390,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale=ar&family=documents&imageryEditing=1');
+ const editingTrack=page.locator('[data-kf-discovery-track]').first();await editingTrack.waitFor();await page.waitForTimeout(3300);
+ assert.equal(await editingTrack.evaluate(n=>n.scrollLeft),0,'Imagery Studio editing must stop motion');
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ console.log('KIDFLIX_DISCOVERY_RAILS=PASS; FAMILIES=16; 12+6; SINGLE_ROW; UNIQUE_IMAGERY_SLOTS; NEEDS_CENTERED; MOTION; DRAG; REDUCED_MOTION; STUDIO_PAUSE; LOCALES=3; WIDTHS=3');
  mark('UTC copyright rollover');await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{try{await bounded(browser.close(),'browser shutdown',15000)}finally{server.closeAllConnections();await bounded(new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())),'HTTP server shutdown',10000)}}
