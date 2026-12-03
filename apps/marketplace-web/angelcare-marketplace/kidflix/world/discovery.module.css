@@ -568,3 +568,7 @@
     transition: none !important;
   }
 }
+
+/* R6 card density: resource results only; filters and other world content unchanged. */
+.explorer .grid:not(.list):has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px;align-items:start}
+.explorer .list > [data-kidflix-card-360] > div:first-child{height:auto;min-height:28px}

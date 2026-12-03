@@ -147,7 +147,9 @@ async function decodeImages(locator,{allowFailure=false}={}){
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'KidFlix 360 viewport overflow');
   const compact=await cards.evaluateAll(nodes=>nodes.map(n=>{const a=n.querySelector('[data-card360-actions]'),cta=n.querySelector('[data-card360-explore]'),h=n.querySelector('[data-card360-category]').parentElement;const prev=[...n.children].filter(e=>e!==a&&e.getBoundingClientRect().height>2&&getComputedStyle(e).position!=='absolute'&&e.getBoundingClientRect().bottom<=a.getBoundingClientRect().top+1).at(-1);return {width:n.getBoundingClientRect().width,gap:prev?a.getBoundingClientRect().top-prev.getBoundingClientRect().bottom:0,bottom:n.getBoundingClientRect().bottom-a.getBoundingClientRect().bottom,color:getComputedStyle(cta).backgroundColor,logo:h.querySelector('img')!==null,feeds:n.querySelectorAll('[data-card360-feed]').length}}));
   assert.equal(new Set(compact.map(x=>x.color)).size,16,'Sixteen distinct CTA colors');
-  assert(compact.every(x=>x.width<=261&&x.gap<=8&&x.bottom<=9&&!x.logo&&x.feeds>=4),'Compact card spacing, native category header and motion feeds: '+JSON.stringify(compact));
+  assert(compact.every(x=>x.width<=201&&x.gap<=8&&x.bottom<=9&&!x.logo&&x.feeds>=4),'R6 max 200px card spacing, native category header and motion feeds: '+JSON.stringify(compact));
+  assert(compact.every(x=>x.width>=160),'Card geometry remains readable at supported fixture sizes');
+  if(width===390){const firstRow=await cards.evaluateAll(ns=>ns.filter(n=>Math.abs(n.getBoundingClientRect().top-ns[0].getBoundingClientRect().top)<1).length);assert(firstRow>=2,'Two compact cards fit the 390px fixture');}
   await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] [data-card360-feed][data-overflow=true]'));
   if(locale==='fr'&&width===1440){await page.emulateMedia({reducedMotion:'reduce'});assert(await cards.locator('[data-card360-feed][data-overflow=true]').first().evaluate(e=>getComputedStyle(e.firstElementChild).animationName==='none'));await page.emulateMedia({reducedMotion:'no-preference'});}
   if(locale==='fr'&&width===1440){

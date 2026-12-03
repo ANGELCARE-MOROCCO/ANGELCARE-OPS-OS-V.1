@@ -1692,3 +1692,6 @@
 
 /* Only grids containing actual shared experience cards. Other library layouts remain native. */
 :where(div,section):has(> [data-kidflix-card-360]){min-width:0}
+
+/* R6 card density: only native experience-card grids; preserve explicit list mode and print. */
+@media screen{:is(.library,.homeShelf) .cardGrid:not(.listView):has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px;align-items:start}}

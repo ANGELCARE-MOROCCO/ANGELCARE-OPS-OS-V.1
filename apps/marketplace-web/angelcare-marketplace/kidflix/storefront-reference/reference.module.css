@@ -1893,5 +1893,5 @@
 
 .searchIcon{display:grid;place-items:center;width:3em;height:3em;flex-shrink:0;color:#008fff;filter:drop-shadow(1px 2px 0 #9be5ff)}@media(max-width:700px){.searchIcon{width:2.5em;height:2.5em}.searchIcon svg{width:30px;height:30px}}
 
-.resources:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-items:stretch}
+.resources:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px;align-items:start}
 .listView:has(> [data-kidflix-card-360]){grid-template-columns:1fr}

@@ -60,9 +60,9 @@
 @media(max-width:540px){.header{padding:7px;gap:5px}.heading{gap:4px;flex:1;min-width:0}.heading>svg{width:22px;height:22px}.header h2{font-size:15px!important}.controls>a{font-size:10px}.controls>button{width:25px;height:25px}.header p{font-size:10px}.viewport{padding:5px}.title{font-size:12px}.category,.age{font-size:9px;padding:3px 4px}.actions>button{width:21px!important}.summary{font-size:10px!important}}
 @media(prefers-reduced-motion:reduce){.card{will-change:auto}.discovery *{scroll-behavior:auto!important;transition:none!important}}
 
-/* R1 card owns inner geometry; R9 owns only track placement and width. */
-.track > .card[data-kidflix-card-360]{width:max(190px,calc((100% - 40px)/6));max-width:100%;grid-area:1/1;justify-self:start}
-@container(max-width:1050px){.track > .card[data-kidflix-card-360]{width:max(190px,calc((100% - 24px)/4))}}
-@container(max-width:760px){.track > .card[data-kidflix-card-360]{width:max(180px,calc((100% - 16px)/3))}}
-@container(max-width:530px){.track > .card[data-kidflix-card-360]{width:max(175px,calc((100% - 8px)/2))}}
-@container(max-width:330px){.track > .card[data-kidflix-card-360]{width:78%}}
+/* R6: shared compact geometry; retain the existing measured step and motion. */
+.track > .card[data-kidflix-card-360]{width:min(200px,max(170px,calc((100% - 40px)/6)));max-width:100%;grid-area:1/1;justify-self:start}
+@container(max-width:1050px){.track > .card[data-kidflix-card-360]{width:min(200px,max(170px,calc((100% - 24px)/4)))}}
+@container(max-width:760px){.track > .card[data-kidflix-card-360]{width:min(200px,max(170px,calc((100% - 16px)/3)))}}
+@container(max-width:530px){.track > .card[data-kidflix-card-360]{width:min(200px,max(170px,calc((100% - 8px)/2)))}}
+@container(max-width:330px){.track > .card[data-kidflix-card-360]{width:min(200px,78%)}}

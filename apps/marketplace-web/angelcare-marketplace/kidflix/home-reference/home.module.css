@@ -1561,4 +1561,4 @@
   clip-path: inset(1.2% 1.5% 1%);
 }
 
-.six:has(> [data-kidflix-card-360]),.four:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;align-items:stretch}
+.six:has(> [data-kidflix-card-360]),.four:has(> [data-kidflix-card-360]){grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:6px;align-items:start}
