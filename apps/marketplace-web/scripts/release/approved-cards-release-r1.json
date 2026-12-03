@@ -37,12 +37,13 @@
     "192b60270ed2b60e78ddc03e2c2dbe3978e2b687",
     "b1676e7b6eec8ee5ba64cb54b7f611fddfb2316b",
     "3d9e11c0c154a77da46d97736367c0a00b9404d4",
-    "619d6069bf24d5971f859db04483173d1a34969c"
+    "619d6069bf24d5971f859db04483173d1a34969c",
+    "4617fa5d4aa17fa47ca187d87d84fc87f1491668"
   ],
   "files": [
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "6a2fa94ee154c41ecdda2ebe84407fd1803203ec"
+      "gitBlob": "0050d9888ab4d54e0b51c7feb0930d3f43988818"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
@@ -474,11 +475,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx",
-      "gitBlob": "c26ac64ab281fee491b96e4696c0e470008b1e65"
+      "gitBlob": "20688d4179de7f3c4a6f70e2638dbead64c0680a"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/public-universe/components/VisitorCurrency.tsx",
-      "gitBlob": "b4eba5ba0b4a854327c2bc4925cc2863d1f7067f"
+      "gitBlob": "d01de8ec7995e755e035456621d8b9f0ebdbdc1d"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/public-universe/header-brand-copy.ts",
@@ -486,7 +487,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/public-universe/public.module.css",
-      "gitBlob": "1c8da24578120b9f2feda9cd73badf8b954a9c1e"
+      "gitBlob": "e5bad8283acb54bf9f40268cecc363df46f4a36e"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/components/SanilaShell.tsx",
@@ -601,6 +602,10 @@
       "sha256": "af8fbac40cf0c070841b7dc3b7ad5614146def06bbfb233d9e2ab7fec11d4fb1"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/visitor-country/VisitorCountry.tsx",
+      "gitBlob": "f591b9f6f2b6d3c5788b407bde4154a3f6d92c92"
+    },
+    {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
       "gitBlob": "d8f8c0e32bab1a17376f492b1e95973393f029ff"
     },
@@ -638,7 +643,11 @@
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-approved-header-localization-r6.mjs",
-      "gitBlob": "3e145ce2e8a43fecd77ecbf0210d82573ec930e2"
+      "gitBlob": "c71af917e560d2ac329e982fc1b2ee9feff8a322"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-marketplace-header-r7-browser.mjs",
+      "gitBlob": "08151e45be59e0f2ac53f48084c7fe28b6e288a4"
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-world-360-source.test.mjs",

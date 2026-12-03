@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeftRight } from 'lucide-react'
 import styles from '../public.module.css'
+import {useVisitorCountryCode} from '../../visitor-country/VisitorCountry'
 
 type Locale = 'fr' | 'en' | 'ar'
 type CurrencyResponse = { currency?: string | null }
@@ -21,21 +22,17 @@ const captions: Record<Locale, string> = {
 
 /** Read-only companion to VisitorCountry. Shows the approved country currency
  * from One World Currency; never implies that checkout amounts were converted.
- * The existing Moroccan marketplace's fallback display currency is MAD. */
+ * Country resolution is shared; no visitor currency is asserted while unresolved. */
 export function VisitorCurrency({ locale }: { locale: Locale }) {
-  const [currency, setCurrency] = useState('MAD')
+  const code = useVisitorCountryCode()
+  const [resolved, setResolved] = useState<{code:string;currency:string}|null>(null)
+  const currency = resolved?.code === code ? resolved?.currency || '—' : '—'
 
   useEffect(() => {
+    if (!code) return
     const controller = new AbortController()
     const resolve = async () => {
       try {
-        const countryResponse = await fetch('/api/angelcare-marketplace/public/country', {
-          cache: 'no-store', signal: controller.signal,
-        })
-        if (!countryResponse.ok) return
-        const detected = (await countryResponse.json()) as { code?: string }
-        const code = typeof detected.code === 'string' && /^[A-Z]{2}$/.test(detected.code)
-          ? detected.code : 'MA'
         const currencyResponse = await fetch(
           '/api/angelcare-marketplace/public/currency?country=' + encodeURIComponent(code),
           { cache: 'no-store', signal: controller.signal },
@@ -43,7 +40,7 @@ export function VisitorCurrency({ locale }: { locale: Locale }) {
         if (!currencyResponse.ok) return
         const resolved = (await currencyResponse.json()) as CurrencyResponse
         if (typeof resolved.currency === 'string' && /^[A-Z]{3}$/.test(resolved.currency)) {
-          setCurrency(resolved.currency)
+          if(!controller.signal.aborted) setResolved({code,currency:resolved.currency})
         }
       } catch {
         // Existing marketplace country/currency remains usable when policy is unavailable.
@@ -51,10 +48,10 @@ export function VisitorCurrency({ locale }: { locale: Locale }) {
     }
     void resolve()
     return () => controller.abort()
-  }, [])
+  }, [code])
 
   return (
-    <span className={styles.marketCurrency} role="status" aria-live="polite"
+    <span className={styles.marketCurrency} data-visitor-currency={currency} role="status" aria-live="polite"
       title={captions[locale] + ': ' + currency + '. ' + displayNotes[locale]}>
       <ArrowLeftRight size={14} aria-hidden="true" />
       <strong dir="ltr">{currency}</strong>

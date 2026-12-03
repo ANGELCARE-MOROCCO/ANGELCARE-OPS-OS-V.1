@@ -20,9 +20,12 @@ const checks = [
   ['localized brand copy', copy.includes('Grandir ensemble') && copy.includes('ننمو معًا')],
   ['localized utility and accessibility labels', ['trust','support','professionals','menu','searchLabel','account','languageNames'].every(key => shell.includes('copy.' + key))],
   ['footer mount preserved', shell.includes('<EnterpriseFooter locale={locale} marketplace={marketplace}/>')],
-  ['currency detector and localized note', currency.includes('encodeURIComponent(code)') && currency.includes("useState('MAD')") && currency.includes('displayNotes[locale]')],
+  ['currency detector and localized note', currency.includes('encodeURIComponent(code)') && currency.includes("useVisitorCountryCode()") && currency.includes('displayNotes[locale]')],
   ['approved contour and flat underline', css.includes('#18bce1 0 18%') && css.includes('box-shadow:none!important;filter:none!important;')],
   ['RTL margin', css.includes('margin-left:0!important;margin-right:6px!important')],
+  ['atomic header with campaign below', shell.includes('data-marketplace-header-assembly="r7"') && shell.indexOf('data-marketplace-header-nav') < shell.indexOf('<LiveExperienceSlot name="above_navigation"/>') && !shell.includes('<LiveExperienceSlot name="above_navigation"/><nav')],
+  ['transparent motif and atomic sticky CSS', css.includes('data:image/svg+xml,') && css.includes('.marketHeaderAssembly>.marketHeader') && css.includes('inset-block-start:auto')],
+  ['no false country fallback', !currency.includes("useState('MAD')") && !currency.includes("detected.code : 'MA'")],
   ['no hardcoded account/search labels', !shell.includes('aria-label="Account"') && !shell.includes('aria-label="Recherche Marketplace"')],
 ]
 for (const [name, passed] of checks) { assert.ok(passed, name); console.log('PASS ' + name) }

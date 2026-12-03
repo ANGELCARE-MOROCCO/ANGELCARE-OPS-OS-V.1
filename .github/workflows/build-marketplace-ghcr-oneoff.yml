@@ -556,6 +556,17 @@ jobs:
           done
           node ../angelcare-marketplace/verify-imagery-r3-browser.mjs
           node ../angelcare-marketplace/verify-native-media-vault-browser.mjs
+          export HEADER_R7_EVIDENCE_DIR="$RUNNER_TEMP/header-r7-evidence"
+          node ../angelcare-marketplace/verify-marketplace-header-r7-browser.mjs
+
+      - name: Retain atomic Marketplace header browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-header-r7-${{ env.TARGET_SHA }}
+          path: ${{ runner.temp }}/header-r7-evidence
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Audit the exact Marketplace candidate with Lighthouse CI
         working-directory: apps/marketplace-web/scripts/seo-power-ci
