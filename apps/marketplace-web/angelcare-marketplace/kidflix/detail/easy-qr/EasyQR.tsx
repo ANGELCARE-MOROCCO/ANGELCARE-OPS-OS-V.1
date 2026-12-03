@@ -106,11 +106,19 @@ export function EasyQR({resourceKey,title,locale}:{resourceKey:string;title:stri
   }
   const busy=loading&&!prepared;
   return <div className={s.root} ref={root} dir={locale==="ar"?"rtl":"ltr"} data-kidflix-easy-qr="r10">
+    <div className={s.bar}>
     <button ref={trigger} type="button" className={s.trigger} aria-expanded={menu} aria-controls={menuId} onClick={toggle}>
       <span className={s.triggerIcon}><QrCode size={24}/></span>
       <span className={s.triggerText}><strong>{t("easy")} <span className={s.badge}>{t("badge")}</span></strong><small>{t("hint")}</small></span>
       <ChevronDown className={menu?s.expanded:undefined} size={17}/>
     </button>
+    <div className={s.shortcuts}>
+      <button type="button" title={t("scan")} onClick={()=>open("scan")}><ScanLine size={16}/><span>{locale==="fr"?"Scanner":locale==="ar"?"مسح":"Scan"}</span></button>
+      <button type="button" title={t("share")} onClick={()=>{if(prepared)shareQR();else{setMenu(true);setStatus("");void prepare()}}}><Share2 size={16}/><span>{locale==="fr"?"Partager":locale==="ar"?"مشاركة":"Share"}</span></button>
+      <button type="button" title={t("cards")} aria-expanded={menu} aria-controls={menuId} onClick={()=>{setMenu(true);setStatus("");void prepare();requestAnimationFrame(()=>root.current?.querySelector<HTMLButtonElement>("[data-qr-count]")?.focus())}}><Printer size={16}/><span>{locale==="fr"?"Imprimer":locale==="ar"?"طباعة":"Print"}</span></button>
+    </div>
+    <button type="button" className={s.moreToggle} aria-label={t("easy")+" · "+t("hint")} aria-expanded={menu} aria-controls={menuId} onClick={toggle}><ChevronDown className={menu?s.expanded:undefined} size={17}/></button>
+    </div>
     {menu?<div id={menuId} className={s.menu}>
       <button type="button" data-qr-action="scan" onClick={()=>open("scan")}><ScanLine size={19}/><span><strong>{t("scan")}</strong><small>{t("scanHint")}</small></span><span className={s.micro}>{fmt.format(QR_SECONDS)} {t("seconds")}</span></button>
       <button type="button" data-qr-action="share" disabled={!prepared} onClick={shareQR}><Share2 size={19}/><span><strong>{t("share")}</strong><small>{t("shareHint")}</small></span>{busy?<LoaderCircle className={s.spin} size={16}/>:null}</button>

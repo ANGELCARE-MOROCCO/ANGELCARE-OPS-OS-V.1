@@ -581,9 +581,9 @@ export function DetailWorkspace({
           l,
         )}
       >
-        <section className={r8.acquisition} id="r5-published-files" data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
+        <section className={r8.acquisition} id="r5-published-files" data-kidflix-resource-console="r9" data-paired-actions={!outputs.length && classroomEnabled ? "true" : "false"} data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
           <header className={r8.resourceHeader}>
-            <span className={r8.headerIcon}><I name={profile.icon} size={25} /></span>
+            <span className={r8.headerIcon} aria-hidden="true"><I name={profile.icon} size={25} /></span>
             <div className={r8.headerCopy}>
               <h2>{tr(["Your resource", "Votre ressource", "موردك"], l)}</h2>
               <p>{tr(["Files, tools and actions for this resource", "Fichiers, outils et actions pour cette ressource", "ملفات وأدوات وإجراءات هذا المورد"], l)}</p>
@@ -663,8 +663,8 @@ export function DetailWorkspace({
               onClick={() => openPlayer()}
             >
               <I name={profile.icon} size={22} />
-              {primary}
-              <I name="ArrowUpRight" size={18} />
+              <span className={r8.openResourceCopy}>{primary}</span>
+              <span className={r8.openResourceArrow} aria-hidden="true"><I name={l === "ar" ? "ArrowLeft" : "ArrowRight"} size={18} /></span>
             </a>
           )}
           {outputs.length > 2 ? (

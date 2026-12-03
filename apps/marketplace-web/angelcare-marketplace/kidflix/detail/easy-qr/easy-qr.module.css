@@ -51,3 +51,38 @@
 .portal :global([role="dialog"])>header h2{font-size:17px!important;line-height:1.25;color:#102448}
 .portal :global([role="dialog"])>header button{font-size:12px;min-height:34px}
 @media(max-width:480px){.portal :global([role="dialog"]){padding:10px!important}.dialog{gap:7px}.symbol{max-height:min(42vh,270px)!important}}
+
+
+/* R9 resource console: only the in-panel QR controls change; dialogs are untouched. */
+.root {gap:0;container-type:inline-size}
+.bar {display:flex;align-items:stretch;min-width:0;background:#eef6fc;border-block-start:1px solid #d1e1ef}
+.trigger {flex:1;grid-template-columns:29px minmax(0,1fr) 17px;gap:4px;min-height:39px;
+  border:0;border-radius:0;background:transparent;padding:3px 5px;box-shadow:none}
+.triggerIcon {width:29px;height:29px;border:0;border-radius:0;background:transparent}
+.triggerIcon svg {width:23px;height:23px}
+.triggerText {gap:1px;border-inline-start:1px solid #8ba9c9;padding-inline-start:5px}
+.triggerText strong {font-size:12px;gap:4px}
+.triggerText small {font-size:10px;line-height:1.15}
+.badge {border-radius:0;padding:2px 3px}
+.shortcuts,.moreToggle {display:none}
+.menu {gap:0;padding:0;border:0;border-block-start:1px solid #8ba9c9;border-radius:0;box-shadow:none}
+.menu>button {min-height:36px;border:0;border-block-end:1px solid #dce8f2;border-radius:0;padding:3px 5px;gap:4px}
+.menuHeading {padding:3px 5px}
+.micro,.gridIcon,.gridIcon i {border-radius:0}
+.root .status {padding:3px 5px}
+@container (min-width:650px) {
+  .trigger {grid-template-columns:36px minmax(0,1fr);padding:3px 5px}
+  .trigger > svg:last-child {display:none}
+  .triggerText {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .triggerText strong {font-size:14px}
+  .triggerText small {font-size:11px}
+  .shortcuts {display:flex;align-items:stretch;flex:none}
+  .shortcuts button,.moreToggle {
+    display:flex;align-items:center;justify-content:center;gap:4px;
+    border:0;border-inline-start:1px solid #8ba9c9;border-radius:0;
+    background:transparent;color:#102448;font-size:11px;font-weight:800;
+    padding:3px 7px;min-height:39px;cursor:pointer;white-space:nowrap;
+  }
+  .shortcuts button:hover,.moreToggle:hover {background:#dceefa}
+  .moreToggle {padding:3px 5px}
+}
