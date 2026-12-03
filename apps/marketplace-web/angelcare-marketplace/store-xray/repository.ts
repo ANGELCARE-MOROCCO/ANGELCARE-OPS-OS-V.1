@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { nativeCountryCode } from '../visitor-country/lookup'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { MarketplaceRequestContext } from '../domain/types'
 import { MarketplaceError } from '../server/errors'
@@ -73,7 +74,7 @@ function parseCoordinate(value: string, axis: 'latitude' | 'longitude') {
 
 function requestNetwork(request: Request): XrayNetworkContext {
   const ip = requestIp(request)
-  const countryCode = header(request, ['cf-ipcountry', 'x-vercel-ip-country', 'x-country-code', 'x-geo-country']).toUpperCase() || null
+  const countryCode = nativeCountryCode(request.headers)
   const cityRaw = header(request, ['x-vercel-ip-city', 'x-city', 'x-geo-city', 'cf-ipcity'])
   const regionRaw = header(request, ['x-vercel-ip-country-region', 'x-region', 'x-geo-region', 'cf-region'])
   const rawLatitude = parseCoordinate(header(request, ['x-vercel-ip-latitude', 'x-geo-latitude', 'cf-iplatitude']), 'latitude')
