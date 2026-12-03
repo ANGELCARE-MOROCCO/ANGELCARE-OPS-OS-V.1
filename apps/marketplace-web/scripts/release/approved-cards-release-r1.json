@@ -40,7 +40,8 @@
     "619d6069bf24d5971f859db04483173d1a34969c",
     "4617fa5d4aa17fa47ca187d87d84fc87f1491668",
     "5294dbe19fafef57b2ce8f8dc4606bf587788349",
-    "ad7bbe205c54f566d2eb981e097107cb5f8ae2d9"
+    "ad7bbe205c54f566d2eb981e097107cb5f8ae2d9",
+    "5a2e261d3a11dd60485051336417278b754179f6"
   ],
   "files": [
     {
@@ -661,7 +662,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-marketplace-header-r7-browser.mjs",
-      "gitBlob": "08151e45be59e0f2ac53f48084c7fe28b6e288a4"
+      "gitBlob": "e455b8cd6d1929017610177cc13ac980c5f706d5"
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-world-360-source.test.mjs",
