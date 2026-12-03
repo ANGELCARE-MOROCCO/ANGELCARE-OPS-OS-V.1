@@ -25,8 +25,16 @@ export async function getStorefront(host:string,locale:Locale,family:string,inpu
  if(!world(family))throw Error('Unknown world');
  const reference=FAMILIES.includes(family),native=filters(input),f=reference?{...cleanFilters(input,family),...classificationSearch(typeof input.q==='string'?input.q:'',family),...(native.keys?{keys:native.keys}:{})}:native;
  const db=await createServiceClient(),r=await db.rpc(reference?'ac_kidflix_reference_discovery_r1':'ac_kidflix_storefront',{p_host:publicHost(host),p_locale:locale,p_family:family,p_filters:f,p_page:Math.max(1,Math.min(10000,Math.floor(Number(input.page)||1)))});
- if(r.error){const e=new Error('Discovery unavailable')as Error&{setupRequired?:boolean};e.setupRequired=['PGRST202','42883','42P01'].includes(r.error.code);throw e;}
+ if(r.error){console.error('KIDFLIX_STOREFRONT_RPC_FAILED',{family,locale,code:r.error.code});const e=new Error('Discovery unavailable')as Error&{setupRequired?:boolean};e.setupRequired=['PGRST202','42883','42P01'].includes(r.error.code);throw e;}
  const v=object(r.data),c=object(v.catalogue),rows=(Array.isArray(c.rows)?c.rows:[]).map((r:any)=>project(r,locale)).filter((r:Item|null):r is Item=>!!r),base=defaults(family,locale),edition=v.edition?normalize(v.edition,locale,family):base;
+ // The RPC distinguishes an unresolved public host/locale from empty inventory.
+ // The editorial edition's configured flag is separate; default artwork is valid.
+ if(reference){
+  if(c.configured===false){console.error('KIDFLIX_PUBLIC_SCOPE_UNCONFIGURED',{host:publicHost(host),locale,family});const e=new Error('Catalogue setup required')as Error&{setupRequired?:boolean};e.setupRequired=true;throw e;}
+  if(c.configured!==true||!Array.isArray(c.rows)||!Number.isSafeInteger(c.total)||c.total<0||c.pageSize!==PAGE_SIZE||!Number.isSafeInteger(c.page)||c.page<1||rows.length!==c.rows.length||rows.length!==Math.min(PAGE_SIZE,Math.max(0,c.total-(c.page-1)*PAGE_SIZE))){
+   console.error('KIDFLIX_REFERENCE_PROJECTION_INVALID',{locale,family,total:c.total,projected:rows.length});throw Error('Invalid catalogue projection');
+  }
+ }
  const result:StorefrontData={edition,configured:v.configured===true,catalogue:{...emptyCatalogue,...c,rows},facets:object(v.facets),curated:[]};
  // Download formats are only offered as filters when backed by native ready outputs.
  // The SQL facet inventory handles all other choices without loading an entire catalogue.

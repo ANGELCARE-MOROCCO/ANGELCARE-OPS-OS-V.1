@@ -22,8 +22,16 @@ export function DiscoveryRail({children,kind,className="",locale,label}:{
  const pause=()=>{until.current=performance.now()+IDLE_MS;lastAuto.current=null};
  const update=()=>{
   const el=track.current;if(!el)return;
-  const max=Math.max(0,el.scrollWidth-el.clientWidth),n=max>2?Math.ceil(max/Math.max(1,el.clientWidth*.85))+1:1;
-  setOverflow(max>2);setPages(n);setActive(max>2?Math.min(n-1,Math.max(0,Math.round(el.scrollLeft/max*(n-1)))):0);
+  // Determine fit against the entire rail, not the width left after adding arrows.
+  const root=outer.current;if(!root)return;
+  const css=getComputedStyle(el),tiles=Array.from(el.children) as HTMLElement[];
+  const needed=tiles.reduce((sum,t)=>sum+t.getBoundingClientRect().width,0)
+   +Math.max(0,tiles.length-1)*(parseFloat(css.columnGap)||0)
+   +(parseFloat(css.paddingLeft)||0)+(parseFloat(css.paddingRight)||0);
+  const over=needed>root.clientWidth+1;
+  const max=Math.max(0,el.scrollWidth-el.clientWidth),n=over?Math.max(2,Math.ceil(max/Math.max(1,el.clientWidth*.85))+1):1;
+  if(!over&&el.scrollLeft!==0)el.scrollLeft=0;
+  setOverflow(over);setPages(n);setActive(over&&max>0?Math.min(n-1,Math.max(0,Math.round(el.scrollLeft/max*(n-1)))):0);
  };
  const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.kidflixMotion==="no";
  const editing=()=>!!outer.current?.closest('[data-imagery-editing="true"]');
@@ -31,7 +39,10 @@ export function DiscoveryRail({children,kind,className="",locale,label}:{
   const el=track.current,root=outer.current;if(!el||!root)return;
   let frame=0,visible=false,last=0,endAt=0,position=el.scrollLeft;
   until.current=performance.now()+IDLE_MS;
-  const resize=new ResizeObserver(update);resize.observe(el);resize.observe(root);update();
+  const resize=new ResizeObserver(update);
+  const measureChildren=()=>{resize.disconnect();resize.observe(el);resize.observe(root);for(const child of Array.from(el.children))resize.observe(child);update()};
+  const changes=new MutationObserver(measureChildren);changes.observe(el,{childList:true});
+  measureChildren();
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting},{threshold:.05});observer.observe(root);
   const tick=(now:number)=>{
    const dt=last?Math.min(50,now-last):0;last=now;
@@ -54,7 +65,7 @@ export function DiscoveryRail({children,kind,className="",locale,label}:{
   window.addEventListener("pointerup",release);window.addEventListener("pointercancel",release);
   document.addEventListener("visibilitychange",fg);
   frame=requestAnimationFrame(tick);
-  return()=>{cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);document.removeEventListener("visibilitychange",fg)};
+  return()=>{cancelAnimationFrame(frame);observer.disconnect();resize.disconnect();changes.disconnect();window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);document.removeEventListener("visibilitychange",fg)};
  },[paused]);
  const down=(e:PointerEvent<HTMLDivElement>)=>{
   pause();if(editing())return;held.current=true;

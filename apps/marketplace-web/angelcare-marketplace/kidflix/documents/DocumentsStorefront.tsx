@@ -832,9 +832,8 @@ export function DocumentsStorefront({
             </Jump>
           }
         />
-        <div
-          className={s.subtypes}
-          aria-label={tr(
+        <DiscoveryRail kind="categories" className={s.subtypes} locale={locale}
+          label={tr(
             [
               "Six document families",
               "Six familles de documents",
@@ -850,10 +849,10 @@ export function DocumentsStorefront({
               onClick={() => choose("subtype", x.key)}
             >
               <ArtIcon slot={`categories.subtype.${x.key}`} index={x.icon} />
-              {tr(x.title, locale)}
+              <strong>{tr(x.title, locale)}</strong>
             </button>
           ))}
-        </div>
+        </DiscoveryRail>
         <DiscoveryRail kind="focus" className={s.useGrid} locale={locale} label={tr(["Browse Document Categories","Explorer les catégories de documents","تصفح فئات الوثائق"], locale)}>
           {USES.map((x, i) => (
             <button

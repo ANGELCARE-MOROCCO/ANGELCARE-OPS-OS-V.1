@@ -205,7 +205,14 @@ async function decodeImages(locator,{allowFailure=false}={}){
   await track.waitFor();
   assert.equal(await track.locator(':scope > button').count(),12);assert.equal(await needsTrack.locator(':scope > button').count(),6);
   const slots=await page.locator('[data-kf-discovery-track] [data-imagery-slot]').evaluateAll(ns=>ns.map(n=>n.getAttribute('data-imagery-slot')));
-  assert.equal(slots.length,18);assert.equal(new Set(slots).size,18,'No duplicated Imagery Studio slots');
+  assert.equal(slots.length,24);assert.equal(new Set(slots).size,24,'No duplicated Imagery Studio slots');
+  const categoryTrack=page.locator('[data-kf-discovery-rail=categories] [data-kf-discovery-track]');
+  assert.equal(await categoryTrack.locator(':scope > button').count(),6);
+  await categoryTrack.evaluate(el=>el.scrollLeft=0);
+  assert(await categoryTrack.evaluate(el=>{const r=el.getBoundingClientRect(),a=el.firstElementChild.getBoundingClientRect();return a.width>=110&&a.left>=r.left-1&&a.right<=r.right+1&&a.height>=100}),'First native category must be fully visible');
+  await categoryTrack.evaluate(el=>el.scrollLeft=el.scrollWidth);
+  assert(await categoryTrack.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.lastElementChild.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1}),'Last native category must be reachable');
+  await categoryTrack.evaluate(el=>el.scrollLeft=0);
   assert(await track.locator(':scope > button').evaluateAll(ns=>ns.every(n=>Math.abs(n.getBoundingClientRect().top-ns[0].getBoundingClientRect().top)<1&&n.getBoundingClientRect().width<=133&&parseFloat(getComputedStyle(n).borderRadius)<=2)));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Discovery rail page overflow');
   if(width===1440){await needs.locator('[data-overflow=false]').count();assert.equal(await needs.getAttribute('data-overflow'),'false');assert(await needsTrack.evaluate(el=>{const a=el.firstElementChild.getBoundingClientRect(),b=el.lastElementChild.getBoundingClientRect(),r=el.getBoundingClientRect();return Math.abs((a.left+b.right)/2-(r.left+r.right)/2)<2}),'Needs must be centered');}
@@ -224,17 +231,19 @@ async function decodeImages(locator,{allowFailure=false}={}){
  }
  for(const family of ['documents','printables','stories','learning','video','audio','visual-cards','presentations','assessments','activities','tools','planners','forms','community','commerce','bundles']){
   await page.setViewportSize({width:1440,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale=en&family='+family);
-  const rails=page.locator('[data-kf-discovery-track]');await rails.first().waitFor();assert.equal(await rails.count(),2);
-  assert.equal(await rails.first().locator(':scope > button').count(),12,family+' focus');
+  const rails=page.locator('[data-kf-discovery-track]');await rails.first().waitFor();assert.equal(await rails.count(),3);
+  assert.equal(await rails.first().locator(':scope > button').count(),6,family+' categories');
+  assert.equal(await rails.nth(1).locator(':scope > button').count(),12,family+' focus');
   assert.equal(await rails.last().locator(':scope > button').count(),6,family+' needs');
-  assert.equal(await rails.locator('[data-imagery-slot]').count(),18,family+' imagery');
+  assert.equal(await rails.locator('[data-imagery-slot]').count(),24,family+' imagery');
+  assert(await rails.first().evaluate(el=>{const r=el.getBoundingClientRect();return Array.from(el.children).every(c=>{const b=c.getBoundingClientRect();return b.width>=110&&b.height>=100&&b.left>=r.left-1&&b.right<=r.right+1})}),family+' all six desktop categories visible');
   if(family==='documents'){assert.equal(await rails.last().locator(':scope > button > p').count(),6,'Document need copy preserved');}
  }
  await page.setViewportSize({width:390,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale=ar&family=documents&imageryEditing=1');
  const editingTrack=page.locator('[data-kf-discovery-track]').first();await editingTrack.waitFor();await page.waitForTimeout(3300);
  assert.equal(await editingTrack.evaluate(n=>n.scrollLeft),0,'Imagery Studio editing must stop motion');
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- console.log('KIDFLIX_DISCOVERY_RAILS=PASS; FAMILIES=16; 12+6; SINGLE_ROW; UNIQUE_IMAGERY_SLOTS; NEEDS_CENTERED; MOTION; DRAG; REDUCED_MOTION; STUDIO_PAUSE; LOCALES=3; WIDTHS=3');
+ console.log('KIDFLIX_DISCOVERY_RAILS=PASS; FAMILIES=16; 6+12+6; NATIVE_CATEGORIES_VISIBLE; SINGLE_ROW; UNIQUE_IMAGERY_SLOTS; NEEDS_CENTERED; MOTION; DRAG; REDUCED_MOTION; STUDIO_PAUSE; LOCALES=3; WIDTHS=3');
  mark('UTC copyright rollover');await page.clock.install({time:new Date('2026-12-31T23:59:50Z')});await page.goto(origin+'/?footer=1');await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2026');await page.clock.fastForward(31000);await page.waitForFunction(()=>document.querySelector('[data-copyright-year]')?.textContent==='2027');console.log('CORPORATE_FOOTER_R1=PASS; LOCALES=3; WIDTHS=5; CONTACTS=12; WORLDS=12; OFFICIAL_LOGOS=4; ECOSYSTEM_TILES=3; ECOSYSTEM_GAP_MAX_4PX=PASS; SOCIAL_LINKS=4; UTC_ROLLOVER=PASS');
  assert.equal(errors.length,0,errors.join('\n'));console.log('APPROVED_CARDS_BROWSER=PASS; DOMAINS=4; LOCALES=3; WIDTHS=4; SQUARE_IMAGES=48/48; SAVE_COMPARE_PREVIEW_FOCUS=PASS; SHARED_ENGAGEMENT_API_AND_FAILED_SAVE=PASS');
  }finally{try{await bounded(browser.close(),'browser shutdown',15000)}finally{server.closeAllConnections();await bounded(new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve())),'HTTP server shutdown',10000)}}

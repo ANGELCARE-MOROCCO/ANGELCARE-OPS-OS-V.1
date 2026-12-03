@@ -103,10 +103,15 @@ export async function getDocuments(
             .map((x) => documentCard(x, locale))
             .filter((x): x is DocumentItem => !!x)
         : [];
+  if(v.configured===false){console.error("KIDFLIX_DOCUMENTS_SCOPE_UNCONFIGURED",{host:publicHost(host),locale});const e=new Error("DOCUMENTS_SETUP_REQUIRED") as Error&{setupRequired?:boolean};e.setupRequired=true;throw e;}
+  const rows=map(v.rows);
+  if(v.configured!==true||!Array.isArray(v.rows)||!Number.isSafeInteger(v.total)||v.total<0||v.pageSize!==10||!Number.isSafeInteger(v.page)||v.page<1||rows.length!==v.rows.length||rows.length!==Math.min(10,Math.max(0,v.total-(v.page-1)*10))){
+    console.error("KIDFLIX_DOCUMENTS_PROJECTION_INVALID",{locale,total:v.total,projected:rows.length});throw Error("DOCUMENTS_PROJECTION_INVALID");
+  }
   return {
     ...emptyDocuments(),
-    configured: v.configured === true,
-    rows: map(v.rows),
+    configured: true,
+    rows,
     total: natural(v.total),
     page: Math.max(1, natural(v.page) || 1),
     pageSize: 10,
