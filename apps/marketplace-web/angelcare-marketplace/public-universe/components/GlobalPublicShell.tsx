@@ -8,10 +8,11 @@ import { HEADER_BRAND_COPY } from '../header-brand-copy'
 import {LiveExperienceSlot} from '../../live-experience-command/components/LiveExperienceSlot'
 import Image from 'next/image'
 import {VisitorCountry} from '../../visitor-country/VisitorCountry'
+import {VisitorCurrency} from './VisitorCurrency'
 import countryStyles from '../../visitor-country/country.module.css'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import type { ReactNode } from 'react'
-import { GitCompareArrows, Heart, MapPin, Menu, Search, ShoppingBag, UserRound } from 'lucide-react'
+import { GitCompareArrows, Heart, MapPin, Menu, Search, ShoppingBag, UserRound, ShieldCheck, Headphones, UsersRound } from 'lucide-react'
 import type { CmsMenuItem } from '../../experience-builder/types'
 import styles from '../public.module.css'
 import { EnterpriseFooter } from '../../footer-studio/components/EnterpriseFooter'
@@ -29,7 +30,19 @@ export async function GlobalPublicShell({locale,navigation,children,preview=fals
   return <div id="angelcare-marketplace-top" className={styles.publicRoot} data-variant={variant} data-imagery-homepage-renderer={homepageRenderer} dir={locale==='ar'?'rtl':'ltr'} lang={locale}>
     {structuredData?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,'\\u003c')}}/>:null}
     {marketplace ? <>
-      <div className={styles.marketTop}><div><span>Copyright ANGELCARE MARKET PLACE</span><div><Link href={`/angelcare-marketplace/${locale}/trust`}>Trust & Quality</Link><Link href={`/angelcare-marketplace/${locale}/account/support`}>{locale==='ar'?'الدعم':locale==='en'?'Support':'Support'}</Link><Link href={`/angelcare-marketplace/${locale}/professionals`}>{locale==='ar'?'المحترفون':locale==='en'?'Professionals':'Professionnels'}</Link></div></div></div>
+      <div className={styles.marketTop}>
+        <div className={styles.marketTopInner}>
+          <div className={styles.marketTopContext} aria-label={locale==='fr'?'Pays et devise':locale==='ar'?'البلد والعملة':'Country and currency'}>
+            <VisitorCountry locale={locale}/>
+            <VisitorCurrency locale={locale}/>
+          </div>
+          <nav className={styles.marketTopLinks} aria-label={locale==='fr'?'Liens rapides':locale==='ar'?'روابط سريعة':'Quick links'}>
+            <Link href={`/angelcare-marketplace/${locale}/trust`}><ShieldCheck size={14} aria-hidden="true"/>Trust &amp; Quality</Link>
+            <Link href={`/angelcare-marketplace/${locale}/account/support`}><Headphones size={14} aria-hidden="true"/>{locale==='ar'?'الدعم':locale==='en'?'Support':'Support'}</Link>
+            <Link href={`/angelcare-marketplace/${locale}/professionals`}><UsersRound size={15} aria-hidden="true"/>{locale==='ar'?'المحترفون':locale==='en'?'Professionals':'Professionnels'}</Link>
+          </nav>
+        </div>
+      </div>
       <header className={styles.marketHeader}><div className={styles.marketHeaderInner}><a className={styles.mobileMenu} href="#marketplace-primary-navigation" aria-label="Ouvrir la navigation"><Menu/></a><Link href={`/angelcare-marketplace/${locale}`} className={styles.marketBrand}><Image src="/brand/angelcare-pearl-rim-colour-r1.png" alt="ANGELCARE" width={720} height={240} priority/><span><strong>{HEADER_BRAND_COPY.audience}</strong><small>{HEADER_BRAND_COPY.promise}</small></span></Link><form action={`/angelcare-marketplace/${locale}/marketplace/search`} className={styles.headerSearch}><Search size={20}/><input name="q" aria-label="Recherche Marketplace" placeholder={locale==='ar'?'ابحث في سوق أنجل كير':locale==='en'?'Search the ANGELCARE Marketplace':'Rechercher dans tout le Marketplace'}/><button type="submit">{locale==='ar'?'بحث':locale==='en'?'Search':'Rechercher'}</button></form><div className={styles.marketActions}><VisitorCountry locale={locale}/><Link href={`/angelcare-marketplace/${locale}/account/saved`} aria-label={locale==='ar'?'المحفوظات':locale==='en'?'Saved items':'Favoris'}><Heart/></Link><Link href={`/angelcare-marketplace/${locale}/marketplace/compare`} aria-label={locale==='ar'?'المقارنة':locale==='en'?'Compare':'Comparer'}><GitCompareArrows/></Link><Link href={`/angelcare-marketplace/${locale}/basket`} aria-label={locale==='fr'?'Panier':locale==='ar'?'السلة':'Basket'}><ShoppingBag/></Link><Link href={`/angelcare-marketplace/${locale}/account`} aria-label="Account"><UserRound/></Link></div></div></header>
       <LiveExperienceSlot name="above_navigation"/><nav className={styles.marketNav} id="marketplace-primary-navigation" aria-label={locale==='ar'?'واجهات سوق أنجل كير':locale==='en'?'ANGELCARE atomic storefronts':'Storefronts atomiques ANGELCARE'}><div><div className={styles.marketStorefrontRail}>{storefrontNavigation.map(item=><Link className={styles.marketStorefrontLink} data-accent={item.accent} data-storefront={item.key} href={item.href} key={item.key}>{item.label}</Link>)}<MarketplaceBrandPair><KidFlixMarketplaceEntry/></MarketplaceBrandPair><Link className={styles.marketAllLink} href={`/angelcare-marketplace/${locale}/marketplace`}>{locale==='ar'?'كل السوق':locale==='en'?'All Marketplace':'Tout le Marketplace'}</Link></div><div className={styles.marketLocale}>{localeSwitcher ?? (['fr','en','ar'] as const).map(code=><Link href={`/angelcare-marketplace/${code}`} data-active={locale===code} key={code}>{localeNames[code]}</Link>)}</div></div></nav>
     </> : <header className={styles.header}><div className={styles.headerInner}><Link href={`/angelcare-marketplace/${locale}`} className={styles.brand}><Image src="/brand/angelcare-pearl-rim-colour-r1.png" alt="ANGELCARE" width={720} height={240} priority/><span className={styles.brandMeta}><strong>{HEADER_BRAND_COPY.audience}</strong><span>{HEADER_BRAND_COPY.promise}</span></span></Link><nav className={styles.nav} aria-label="Navigation publique">{navigation.slice(0,7).map(item=><Link href={item.href} key={item.id}>{item.label}</Link>)}<Link href={`/angelcare-marketplace/${locale}/contact`}>Contact</Link><MarketplaceBrandPair><KidFlixMarketplaceEntry/></MarketplaceBrandPair></nav><div className={styles.locale}><VisitorCountry locale={locale}/>{(['fr','en','ar'] as const).map(code=><Link href={`/angelcare-marketplace/${code}`} data-active={locale===code} key={code}>{localeNames[code]}</Link>)}</div></div></header>}
