@@ -104,3 +104,112 @@
 .marketAllLink{background:#082d69!important;color:#fff!important}
 .marketLocale a[data-active=true]{background:#f42d78;color:#fff}
 @media(max-width:760px){.marketLocale{background:transparent}.headerSearch{border-radius:8px}}
+
+
+/* ANGELCARE_MARKETPLACE_APPROVED_HEADER_R5 — visual-only shell refinements.
+   Original brand, storefront links, locale handling and downstream layouts remain intact. */
+.marketTop{
+  position:relative;height:38px;background:#061c39;color:#f2f7ff;
+  isolation:isolate;overflow:hidden;border:0;
+}
+.marketTop::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 220px 85px at 33% -80%,#28b3db36,transparent 78%),
+    radial-gradient(ellipse 300px 120px at 61% 120%,#48b4e91e,transparent 72%),
+    repeating-linear-gradient(137deg,transparent 0 64px,#ffffff06 65px 66px,transparent 67px 135px);
+}
+.marketTop::after{
+  content:"";position:absolute;bottom:0;left:0;right:0;height:2px;z-index:2;
+  background:linear-gradient(90deg,#18bce1 0 18%,#7457c5 18% 38%,#e43b78 38% 59%,#eaa12b 59% 78%,#27b58c 78% 100%);
+}
+.marketTopInner{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;min-height:36px;gap:14px;padding-inline:18px;}
+.marketTopContext,.marketTopLinks{display:flex;align-items:center;gap:12px;min-width:0;}
+.marketTopContext [role="status"]{display:inline-flex!important;align-items:center;gap:6px;min-height:28px;color:#f6fbff!important;}
+.marketTopContext [role="status"] strong{font-size:11px!important;font-weight:800!important;line-height:1.2!important;color:#f6fbff!important;}
+.marketTopContext [role="status"] small{display:none!important;}
+.marketTopContext [data-visitor-country] img{width:22px;height:16px;flex:0 0 22px;box-shadow:0 0 0 1px #ffffff47;}
+.marketTopContext [data-visitor-country] span{padding:0!important;border:0!important;}
+.marketCurrency{display:inline-flex;align-items:center;gap:6px;min-height:24px;border-left:1px solid #ffffff57;padding-left:11px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.marketCurrency>svg{color:#e8f3ff;flex-shrink:0;}
+.marketCurrency strong{font-size:11px;font-weight:850;letter-spacing:.03em;color:#f6fbff;}
+.marketCurrency small{display:none;}
+.marketTopLinks{gap:0;}
+.marketTopLinks a{display:inline-flex;align-items:center;gap:6px;color:#eaf3fe;text-decoration:none;font-size:11px;font-weight:750;line-height:1;border-left:1px solid #ffffff43;padding:0 14px;}
+.marketTopLinks a:first-child{border-left:0;}
+.marketTopLinks a:hover,.marketTopLinks a:focus-visible{color:#fff;text-decoration:underline;text-underline-offset:4px;}
+.marketTopLinks svg{width:15px;height:15px;flex-shrink:0;}
+.marketHeader{
+  position:sticky;isolation:isolate;
+  background:linear-gradient(102deg,#fff 0%,#ffffff 60%,#f9fcff 100%);
+  border-bottom:1px solid #e3eaf1;
+  box-shadow:0 2px 12px #0d355010;
+}
+.marketHeader::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 120px 80px at 0% 100%,#6ae6d215,transparent 75%),
+    radial-gradient(ellipse 180px 96px at 100% 75%,#56bde714,transparent 74%),
+    radial-gradient(circle 48px at 45% 100%,#f093cb09,transparent 92%);
+}
+.marketHeaderInner{position:relative;z-index:1;height:82px;gap:15px;}
+.marketBrand{gap:11px;}
+.marketBrand img{width:216px;}
+.marketBrand span{border-left:1px solid #c9d5e2;padding-left:11px;}
+.marketBrand strong{font-size:11px;letter-spacing:.065em;font-weight:900;}
+.marketBrand small{font-size:9px;color:#64768b;}
+.headerSearch{height:43px;border:1px solid #28456d;border-radius:9px;box-shadow:0 2px 10px #10294c0c;}
+.headerSearch input{font-size:12px;}
+.headerSearch button{font-size:11px;font-weight:850;padding-inline:16px;}
+.marketActions{gap:4px;}
+.marketActions>a{border-radius:8px;}
+.marketNav{
+  position:relative;isolation:isolate;
+  background:linear-gradient(100deg,#fff9fc 0%,#fbfaff 35%,#f8fcff 73%,#f7fff9 100%);
+  box-shadow:0 2px 8px #0a2c4910;
+  border-bottom:1px solid #e1e9ef;
+}
+.marketNav>div{position:relative;z-index:1;gap:5px;min-height:43px;}
+.marketStorefrontRail{gap:1px;scrollbar-width:none;}
+.marketStorefrontLink{font-size:10.5px!important;font-weight:810!important;line-height:1.2;min-height:39px!important;padding:8px 6px!important;}
+.marketStorefrontLink:before{
+  left:6px;right:6px;bottom:4px;height:2px;border-radius:1px;
+  opacity:.95;transform:none;transition:opacity .16s ease;
+  box-shadow:none!important;filter:none!important;
+}
+.marketStorefrontLink:hover:before,.marketStorefrontLink:focus-visible:before{opacity:1;transform:none;}
+.marketAllLink{
+  margin-left:6px!important;border-radius:6px!important;
+  min-height:32px!important;padding:7px 10px!important;
+  font-size:10px!important;letter-spacing:0;box-shadow:none!important;
+}
+.marketLocale a{font-size:10px!important;font-weight:850;padding:6px 7px!important;}
+.marketLocale a[data-active="true"]{border-radius:5px;box-shadow:none;}
+.marketStorefrontRail .marketAllLink{align-self:center;}
+.publicRoot[dir="rtl"] .marketTopInner{direction:rtl;}
+.publicRoot[dir="rtl"] .marketCurrency{padding-left:0;padding-right:11px;border-left:0;border-right:1px solid #ffffff57;}
+@media(max-width:1120px){
+  .marketHeaderInner{gap:9px;}
+  .marketBrand img{width:188px;}
+  .marketNav>div{gap:3px;}
+  .marketStorefrontLink{padding-inline:6px!important;}
+}
+@media(max-width:760px){
+  /* Preserve the existing compact mobile shell and horizontal scrolling. */
+  .marketTop{display:none;}
+  .marketHeaderInner{height:72px;gap:8px;}
+  .marketBrand img{width:164px;}
+  .marketStorefrontRail{gap:1px;width:auto;flex:1;}
+  .marketStorefrontLink{min-height:39px!important;padding:8px 6px!important;font-size:10px!important;}
+  .marketAllLink{min-height:33px!important;padding:7px 8px!important;}
+  .marketLocale a{font-size:9px!important;padding:5px!important;}
+}
+@media(prefers-reduced-motion:reduce){
+  .marketStorefrontLink:before,.marketHeader,.marketNav{transition:none!important;}
+}
+
+/* Header localization R6: mirror only the directional details in Arabic. */
+.publicRoot[dir="rtl"] .marketTopLinks a{border-left:0;border-right:1px solid #ffffff43;}
+.publicRoot[dir="rtl"] .marketTopLinks a:first-child{border-right:0;}
+.publicRoot[dir="rtl"] .marketBrand strong,.publicRoot[dir="rtl"] .marketStorefrontLink,.publicRoot[dir="rtl"] .marketTopLinks a{letter-spacing:0;}
+.publicRoot[dir="rtl"] .marketAllLink{margin-left:0!important;margin-right:6px!important;}

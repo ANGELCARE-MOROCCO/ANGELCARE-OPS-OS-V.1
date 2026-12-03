@@ -1,16 +1,24 @@
 import Link from "next/link";
 import s from "./marketplace-entry.module.css";
-/** Mount inside the EXISTING Marketplace header and footer navigation lists. English is the default entry. */
+type MarketplaceLocale = "en" | "fr" | "ar";
+const entryCopy = {
+  en: { label: "KidFlix · Free discoveries", badge: "FREE" },
+  fr: { label: "KidFlix · Découvertes gratuites", badge: "GRATUIT" },
+  ar: { label: "KidFlix · اكتشافات مجانية", badge: "مجاني" },
+} as const;
+/** Header callers pass the active Marketplace locale; legacy callers retain the English default. */
 export function KidFlixMarketplaceEntry({
   placement = "header",
+  locale = "en",
 }: {
   placement?: "header" | "footer";
+  locale?: MarketplaceLocale;
 }) {
   return (
     <Link
-      href="/kidflix/en"
+      href={`/kidflix/${locale}`}
       className={placement === "footer" ? s.footer : s.header}
-      aria-label="KidFlix · Free discoveries"
+      aria-label={entryCopy[locale].label}
     >
       <img
         src="/kidflix/kidflix-official.png"
@@ -18,7 +26,7 @@ export function KidFlixMarketplaceEntry({
         height={31}
         alt="KidFlix"
       />
-      <span>FREE</span>
+      <span>{entryCopy[locale].badge}</span>
     </Link>
   );
 }

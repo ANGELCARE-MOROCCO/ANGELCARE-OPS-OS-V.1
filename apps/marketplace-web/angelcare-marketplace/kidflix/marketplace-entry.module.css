@@ -54,3 +54,10 @@
     transform: none;
   }
 }
+
+
+/* Header only: official KidFlix artwork, compact like the native storefront tabs. */
+.header{min-height:34px;padding:2px 5px;border-radius:7px;background:#fff;border-color:#e4c9dc;transform:none!important;}
+.header img{width:74px;height:28px;object-fit:contain;}
+.header span{display:none;}
+.header:hover{background:#fff9fc;border-color:#d795b8;transform:none;}

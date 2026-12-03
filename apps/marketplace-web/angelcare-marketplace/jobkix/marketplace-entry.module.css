@@ -4,3 +4,9 @@
 .pair>.entry:hover{background:#f0edff;border-color:#9382ed}
 .pair>.entry:focus-visible{outline:3px solid #593bcf;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.pair>.entry{transition:none}}
+
+
+/* Preserve official JobKix PNG; align its button tightly beside KidFlix. */
+.pair{gap:4px;}
+.pair>.entry{min-width:84px;min-height:34px;padding:2px 5px;border-radius:7px;border-color:#bedce8;background:#fff;}
+.entry img{width:78px;max-height:28px;object-fit:contain;}
