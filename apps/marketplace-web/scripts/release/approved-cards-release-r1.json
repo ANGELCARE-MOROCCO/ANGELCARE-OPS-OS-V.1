@@ -26,7 +26,8 @@
     "599f17664aab9121c422532c3fda36d35dc26ab4",
     "a68e0988606cbe8185de44c82ce994fd8278c9e5",
     "270caf6eb5ee54faa1ca26eb4f6c34e033f93c58",
-    "d7bb72b406fc83cc170c27185f77574dbf4a3ec9"
+    "d7bb72b406fc83cc170c27185f77574dbf4a3ec9",
+    "4e2f4c816eb6de38fd365e94fb4d349b1594df6b"
   ],
   "files": [
     {
@@ -103,7 +104,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx",
-      "gitBlob": "ae76541aec6dae90aa4df3f40166e1867887e0e2"
+      "gitBlob": "b3186a9a1cc943d5197224b23540df3db11ec353"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/impact.module.css",
@@ -132,6 +133,14 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/32_VERIFY_KIDFLIX_IMPACT_VERIFICATION_GATE_R3.sql",
       "gitBlob": "eebf7c9f85b574fc369ae7174b2706f4eebdd5c3"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/33_KIDFLIX_IMPACT_SOURCE_GOVERNANCE_R4.sql",
+      "gitBlob": "002ad734aaa2a7030e6fd0f7fe185bba2b9e062d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/34_VERIFY_KIDFLIX_IMPACT_SOURCE_GOVERNANCE_R4.sql",
+      "gitBlob": "c9bf6fad0628cd245022fb8f84ab1adc70fadfca"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/impact/import.ts",
@@ -503,7 +512,7 @@
     },
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
-      "gitBlob": "e4d07e22165c9e396d399fcc76d71f4ae84ce712"
+      "gitBlob": "cb70005a2deb9e7cd6326d19d19aa1c3bebe339d"
     },
     {
       "path": "apps/marketplace-web/components/b2b-marketplace/MarketplaceCards.tsx",
@@ -582,7 +591,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",
-      "gitBlob": "e577b34527391b3e06e4fd8e02ab3afed813768a"
+      "gitBlob": "7d8217c59479c91057430618a0e6bef2c05fb332"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs",
