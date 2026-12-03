@@ -1,5 +1,8 @@
 import { seoMetadata, SeoEnhancements, noindex } from '@/angelcare-marketplace/seo-power/public';
 import { cache } from "react";
+import { after } from "next/server";
+import { createServiceClient } from "@/lib/supabase/server";
+import { eligiblePageRequest } from "@/angelcare-marketplace/kidflix/page-request-policy";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -43,6 +46,11 @@ async function NativePage({
   if (!isLocale(locale)) notFound();
   const { value } = await load(locale, key);
   if (!value) notFound();
+  const h=await headers(),host=publicHost(h.get("host")||"");
+  if(host!=="localhost"&&host!=="127.0.0.1"&&eligiblePageRequest(h)){
+    const releaseId=value.releaseId;
+    after(async()=>{try{const db=await createServiceClient();const {data,error}=await db.rpc("ac_kidflix_record_page_request_r2",{p_release_id:releaseId}).abortSignal(AbortSignal.timeout(3000));if(error||data!==true)console.warn("[KIDFLIX] PAGE_REQUEST_NOT_RECORDED")}catch{console.warn("[KIDFLIX] PAGE_REQUEST_UNAVAILABLE")}});
+  }
   return <Detail locale={locale} value={value} />;
 }
 

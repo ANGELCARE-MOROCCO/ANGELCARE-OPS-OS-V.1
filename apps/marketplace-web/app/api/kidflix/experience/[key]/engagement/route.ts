@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 
 const KEY = /^[a-z0-9][a-z0-9._-]{1,119}$/;
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-const TTL_MS = 120_000;
+const TTL_MS = 5_000;
 const MAX_CACHE = 400;
 const okHeaders = {
   'Cache-Control': 'no-store',
@@ -42,7 +42,7 @@ async function totalsForActiveRelease(releaseId: string): Promise<Totals> {
     const db = await createServiceClient();
     const { data, error } = await db.rpc('ac_kidflix_public_engagement_v1', {
       p_release_id: releaseId,
-    });
+    }).abortSignal(AbortSignal.timeout(5000));
     if (error || !data || typeof data !== 'object' || Array.isArray(data)) {
       throw Error('AGGREGATE_UNAVAILABLE');
     }
@@ -83,14 +83,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
     if (!value || !UUID.test(value.releaseId)) {
       return Response.json({ available: false }, { status: 404, headers: errorHeaders });
     }
-    const totals = await totalsForActiveRelease(value.releaseId);
-    // Fresh estimate projection; native privacy suppression remains intact.
     const db = await createServiceClient();
-    const projected = await db.rpc('ac_kidflix_public_estimates_v1', {p_release_id:value.releaseId});
+    const [native, projected, traffic] = await Promise.all([
+      totalsForActiveRelease(value.releaseId).catch(()=>null),
+      db.rpc('ac_kidflix_public_estimates_v1',{p_release_id:value.releaseId}).abortSignal(AbortSignal.timeout(5000)),
+      db.rpc('ac_kidflix_public_traffic_r2',{p_release_id:value.releaseId}).abortSignal(AbortSignal.timeout(5000))
+    ]);
     const e=projected.data as Record<string,unknown>|null;
     const safe=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
     const estimates=!projected.error&&e?.basis==='allocated_estimates_not_measured'&&safe(e.estimatedViews)&&safe(e.estimatedLikes)?e:null;
-    return Response.json({ available: true, ...totals, estimates }, { headers: okHeaders });
+    const q=traffic.data as Record<string,unknown>|null;
+    const operational=!traffic.error&&q?.basis==='origin_page_requests'&&safe(q.pageRequests)&&q.clickBasis==='consented_card_open_events'&&q.clickThreshold===5&&(q.cardClicks===null||safe(q.cardClicks))?q:null;
+    if(!native&&!operational&&!estimates)return Response.json({available:false},{status:503,headers:errorHeaders});
+    return Response.json({available:true,...(native??{views:null,clicks:null,threshold:5,basis:'consented_unique_visitors',viewAction:'discover',clickAction:'start',scope:'experience_lifetime'}),nativeAvailable:!!native,estimates,traffic:operational},{headers:okHeaders});
   } catch {
     // Fail closed. Never expose database errors, subjects or private metadata.
     return Response.json({ available: false }, { status: 503, headers: errorHeaders });
