@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { nativeCountryCode } from '../visitor-country/lookup'
+import { countryForHeaders } from '../visitor-country/lookup'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { MarketplaceRequestContext } from '../domain/types'
 import { MarketplaceError } from '../server/errors'
@@ -72,9 +72,9 @@ function parseCoordinate(value: string, axis: 'latitude' | 'longitude') {
   return parsed
 }
 
-function requestNetwork(request: Request): XrayNetworkContext {
+async function requestNetwork(request: Request): Promise<XrayNetworkContext> {
   const ip = requestIp(request)
-  const countryCode = nativeCountryCode(request.headers)
+  const { code: countryCode } = await countryForHeaders(request.headers)
   const cityRaw = header(request, ['x-vercel-ip-city', 'x-city', 'x-geo-city', 'cf-ipcity'])
   const regionRaw = header(request, ['x-vercel-ip-country-region', 'x-region', 'x-geo-region', 'cf-region'])
   const rawLatitude = parseCoordinate(header(request, ['x-vercel-ip-latitude', 'x-geo-latitude', 'cf-iplatitude']), 'latitude')
@@ -168,7 +168,7 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
   if (countError && !missing(countError)) fail('contrôler le débit X-Ray', countError)
   if ((count || 0) >= 240) throw new MarketplaceError('RATE_LIMITED', 'Telemetry rate limit reached.')
 
-  const network = requestNetwork(request)
+  const network = await requestNetwork(request)
   const userAgent = text(request.headers.get('user-agent')).slice(0, 500)
   const customer = await getCustomerContext().catch(() => null)
   const now = new Date().toISOString()

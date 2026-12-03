@@ -6,25 +6,27 @@ const puppeteer=requireFromSEO('puppeteer-core');
 const origin=process.env.IMAGERY_R3_CANDIDATE_ORIGIN,chrome=process.env.CHROME_PATH;
 assert.ok(origin?.startsWith('http://127.0.0.1:')&&chrome);
 const dir=process.env.HEADER_R7_EVIDENCE_DIR||'/tmp/header-r7-evidence';await mkdir(dir,{recursive:true});
-// Real candidate API: emulate ingress country headers on the loopback-only CI endpoint.
-// Production ingress header provenance is a separate deployment check.
+// Real candidate API resolves known public IPs through the packaged offline DB.
+// The loopback-only fixture emulates verified ingress IP forwarding, not country output.
+// Actual production ingress provenance still requires deployment acceptance.
 const countryPath='/api/angelcare-marketplace/public/country';
-for(const [headers,code] of [
-  [{'cf-ipcountry':'MA'},'MA'],
-  [{'x-vercel-ip-country':'FR'},'FR'],
-  [{'x-country-code':'DE'},'DE'],
-  [{'x-geo-country':' ma '},'MA'],
-  [{'cf-ipcountry':'XX','x-country-code':'FR'},'FR'],
-  [{},null],
-  [{'X-Real-IP':'8.8.8.8'},null],
-  [{'cf-ipcountry':'XX','x-vercel-ip-country':'ZZ','x-country-code':'invalid'},null]
+for(const [headers,code,source] of [
+  [{'x-real-ip':'105.158.0.1'},'MA','local-database'],
+  [{'x-real-ip':'8.8.8.8'},'US','local-database'],
+  [{'x-real-ip':'1.178.90.1'},'FR','local-database'],
+  [{'x-real-ip':'2001:470:54a6::'},'MA','local-database'],
+  [{'x-real-ip':'2001:420:8f::'},'FR','local-database'],
+  [{'x-forwarded-for':'41.140.0.1, 172.18.0.1'},'MA','local-database'],
+  [{'x-real-ip':'105.158.0.1','cf-ipcountry':'FR','x-vercel-ip-country':'US'},'MA','local-database'],
+  [{'x-real-ip':'127.0.0.1','x-forwarded-for':'127.0.0.1','cf-ipcountry':'MA'},null,'unresolved']
 ]){
   const geo=await fetch(origin+countryPath,{headers});
   assert.equal(geo.status,200);
-  assert.deepEqual(await geo.json(),{code,source:code?'native-network':'unresolved'},'Native country contract: '+JSON.stringify(headers));
+  assert.match(geo.headers.get('cache-control')||'',/no-store/);
+  assert.deepEqual(await geo.json(),{code,source},'Offline country contract: '+JSON.stringify(headers));
   if(code){const flag=await fetch(origin+'/angelcare-marketplace/visitor-country/flags/'+code.toLowerCase()+'.svg');assert.equal(flag.status,200);}
 }
-console.log('ANGELCARE_NATIVE_COUNTRY_CANDIDATE=PASS');
+console.log('ANGELCARE_OFFLINE_COUNTRY_CANDIDATE=PASS');
 const browser=await puppeteer.launch({executablePath:chrome,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
  for(const locale of ['fr','en','ar'])for(const width of [1440,390,320]){
@@ -32,9 +34,9 @@ try{
    await page.setViewport({width,height:900,deviceScaleFactor:1});
    await page.setRequestInterception(true);
    page.on('request',request=>{const path=new URL(request.url()).pathname;
-    // Exercise the actual country API with a simulated trusted ingress header.
+    // Exercise the actual offline country API with a known Moroccan ingress IP.
     // Currency remains a deterministic fixture because CI lacks production currency policy.
-    if(path===countryPath)void request.continue({headers:{...request.headers(),'cf-ipcountry':'MA'}});
+    if(path===countryPath)void request.continue({headers:{...request.headers(),'x-real-ip':'105.158.0.1'}});
     else if(path.endsWith('/public/currency')){const code=new URL(request.url()).searchParams.get('country');void request.respond({status:200,contentType:'application/json',body:JSON.stringify({currency:code==='MA'?'MAD':null})});}
     else void request.continue();
    });

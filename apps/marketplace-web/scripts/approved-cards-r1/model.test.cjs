@@ -12,26 +12,41 @@ test('published attribute reads are batched and private values stay server-side'
 
 test('unknown and prototype-like schemas safely use native kind fallback',()=>{for(const key of ['__proto__','toString','unknown']){const v=buildCardView({...fixtures[0],metadata:{experience_schema_key:key,card_attributes:{age_min:3,age_max:6}}},'fr');assert.equal(v.domain,'product');assert(v.kind)}});
 
-// Shared native country authority: no session identity, IP lookup, or telemetry write.
-const {nativeCountryCode,countryForHeaders,COUNTRY_HEADER_NAMES}=require('../../angelcare-marketplace/visitor-country/lookup.ts');
-test('AngelCare native country resolves all four existing ingress headers with existing priority',async()=>{
- for(const name of COUNTRY_HEADER_NAMES){const headers=new Headers({[name]:' fr '});assert.equal(nativeCountryCode(headers),'FR');assert.deepEqual(await countryForHeaders(headers),{code:'FR',source:'native-network'})}
- const headers=new Headers({'cf-ipcountry':'MA','x-vercel-ip-country':'FR','x-country-code':'ES','x-geo-country':'GB'});assert.equal(nativeCountryCode(headers),'MA');
+// Shared offline country authority: real packaged DB-IP, no provider or telemetry dependency.
+const {countryForHeaders,parseIp,lookupRange}=require('../../angelcare-marketplace/visitor-country/lookup.ts');
+test('offline country resolves actual packaged IPv4 and IPv6 ranges',async()=>{
+ for(const [ip,code] of [['105.158.0.1','MA'],['196.200.160.1','MA'],['41.140.0.1','MA'],['8.8.8.8','US'],['1.178.90.1','FR'],['1.178.10.1','DE'],['2001:470:54a6::','MA'],['2001:420:8f::','FR'],['2001:418:144d::','DE']]){
+   assert.deepEqual(await countryForHeaders(new Headers({'x-real-ip':ip})),{code,source:'local-database'},ip);
+ }
+ assert.deepEqual(await countryForHeaders(new Headers({'x-forwarded-for':'105.158.0.1, 172.18.0.1'})),{code:'MA',source:'local-database'});
+ assert.deepEqual(await countryForHeaders(new Headers({'x-real-ip':'::ffff:105.158.0.1'})),{code:'MA',source:'local-database'});
 });
-test('country resolution never guesses from IP, locale or unknown geography',async()=>{
- for(const value of ['','XX','ZZ','T1','FR, MA','not-a-country']){const h=new Headers({'cf-ipcountry':value,'x-real-ip':'8.8.8.8','accept-language':'fr-MA'});assert.deepEqual(await countryForHeaders(h),{code:null,source:'unresolved'})}
- assert.equal(nativeCountryCode(new Headers({'cf-ipcountry':'XX','x-geo-country':'MA'})),'MA');
+test('country headers cannot override IP-derived country; unknown stays unknown',async()=>{
+ assert.deepEqual(await countryForHeaders(new Headers({'x-real-ip':'105.158.0.1','cf-ipcountry':'FR','x-vercel-ip-country':'US','x-country-code':'DE','x-geo-country':'ES'})),{code:'MA',source:'local-database'});
+ for(const ip of ['','invalid','127.0.0.1','10.0.0.1','172.18.0.1','192.168.1.1','::1','fc00::1','2001:db8::1']){
+  assert.deepEqual(await countryForHeaders(new Headers({'x-real-ip':ip,'cf-ipcountry':'MA','accept-language':'fr-MA'})),{code:null,source:'unresolved'},ip);
+ }
  assert.deepEqual(await countryForHeaders(new Headers()),{code:null,source:'unresolved'});
 });
-test('header and native X-Ray use one resolver with no local database or external dependency',()=>{
+test('offline range lookup checks boundaries and rejects malformed tables',()=>{
+ const row=Buffer.concat([Buffer.from([105,158,0,0]),Buffer.from([105,158,0,255]),Buffer.from('MA')]);
+ assert.equal(lookupRange(parseIp('105.158.0.0'),row),'MA');
+ assert.equal(lookupRange(parseIp('105.158.0.255'),row),'MA');
+ assert.equal(lookupRange(parseIp('105.158.1.0'),row),null);
+ assert.equal(lookupRange(parseIp('105.158.0.1'),row.subarray(0,9)),null);
+});
+test('header and X-Ray use the same offline country resolver, preserving ingestion',()=>{
  const fs=require('node:fs'),path=require('node:path'),root=path.resolve(__dirname,'../..');
  const read=p=>fs.readFileSync(path.join(root,p),'utf8');
  const lookup=read('angelcare-marketplace/visitor-country/lookup.ts');
  const repo=read('angelcare-marketplace/store-xray/repository.ts');
  const route=read('app/api/angelcare-marketplace/public/country/route.ts');
- for(const forbidden of ['readFile','country-v4.bin','country-v6.bin','fetch(','createServiceClient','sessionStorage','localStorage'])assert(!lookup.includes(forbidden),forbidden);
- assert(repo.includes('nativeCountryCode(request.headers)'));
+ for(const required of ['readFile','country-v4.bin','country-v6.bin','lookupRange','requestIp'])assert(lookup.includes(required),required);
+ for(const forbidden of ['fetch(','createServiceClient','sessionStorage','localStorage'])assert(!lookup.includes(forbidden),forbidden);
+ assert(repo.includes('await countryForHeaders(request.headers)'));
+ assert(repo.includes('await requestNetwork(request)'));
  assert.match(repo,/angelcare_marketplace_live_experience_interactions/);
  assert(route.includes('countryForHeaders(request.headers)'));
  assert.match(route,/private, no-store, max-age=0/);
+ assert.match(route,/X-Forwarded-For, X-Real-IP/);
 });
