@@ -15,8 +15,12 @@ import { Modal } from "./shared";
 import { shareLinks, sw, validLove } from "./social-contract";
 import s from "./social.module.css";
 import { notifyJourney } from "../journey/events";
+import {useEngagementProjection} from "../engagement-projection";
+import {composeEstimatedTotal,type EngagementProjection} from "../engagement-estimates";
+import {tr} from "../catalogue";
 const Love = createContext({
   value: null as { count: number; liked: boolean } | null,
+  projection: null as EngagementProjection | null,
   busy: false,
   error: "",
   refresh: () => {},
@@ -27,12 +31,17 @@ export function LoveProvider({
   locale,
   children,
   enabled = true,
+  releaseId,
+  projectionEnabled=enabled,
 }: {
   resourceKey: string;
   locale: Locale;
   children: ReactNode;
   enabled?: boolean;
+  releaseId?: string;
+  projectionEnabled?: boolean;
 }) {
+  const projection=useEngagementProjection(resourceKey,locale,releaseId,projectionEnabled);
   const [value, setValue] = useState<{ count: number; liked: boolean } | null>(
       null,
     ),
@@ -156,6 +165,7 @@ export function LoveProvider({
     <Love.Provider
       value={{
         value,
+        projection,
         busy,
         error,
         refresh: () => void refresh(),
@@ -167,14 +177,16 @@ export function LoveProvider({
   );
 }
 export function LoveButton({ locale }: { locale: Locale }) {
-  const { value, busy, error, toggle } = useContext(Love),
+  const { value, busy, error, toggle,projection } = useContext(Love),
+    display=composeEstimatedTotal(value?.count??null,projection?.estimatedLikes??0),
+    estimateLabel=tr(["Est. allocation","Est. allocation","تقدير موزّع"],locale),
     label = sw(value?.liked ? "loved" : "love", locale),
-    full = value ? value.count.toLocaleString(locale) : "—",
-    short = value
+    full = display.total!==null ? display.total.toLocaleString(locale) : "—",
+    short = display.total!==null
       ? new Intl.NumberFormat(locale, {
           notation: "compact",
           maximumFractionDigits: 1,
-        }).format(value.count)
+        }).format(display.total)
       : "—";
   return (
     <button
@@ -190,12 +202,12 @@ export function LoveButton({ locale }: { locale: Locale }) {
           ? " · " +
             full +
             " " +
-            sw(value?.count === 1 ? "heart" : "loves", locale)
+            sw(display.total === 1 ? "heart" : "loves", locale)+(display.estimated?" · "+estimateLabel:"")
           : "")
       }
       title={
         value
-          ? full + " " + sw(value?.count === 1 ? "heart" : "loves", locale)
+          ? full + " " + sw(display.total === 1 ? "heart" : "loves", locale)+(display.estimated?" · "+tr(["Includes allocated estimates; not a measured reaction total","Inclut des estimations réparties ; total non mesuré","يشمل تقديرات موزّعة وليس إجماليًا مقاسًا"],locale):"")
           : sw(error ? "unavailable" : "loading", locale)
       }
     >
@@ -209,12 +221,12 @@ export function LoveButton({ locale }: { locale: Locale }) {
         <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z" />
       </svg>
       <span>{sw("love", locale)}</span>
-      <strong aria-live="polite">{short}</strong>
+      <strong aria-live="polite">{short}</strong>{display.estimated?<span className={s.estimateLabel} data-kidflix-estimate>{estimateLabel}</span>:null}
     </button>
   );
 }
 /** Read-only metric from the same authoritative provider as the heart action. */
-export function useCardLoveMetric(){const {value,error,refresh}=useContext(Love);return {count:value?.count??null,available:!!value&&!error,refresh};}
+export function useCardLoveMetric(){const {value,error,refresh,projection}=useContext(Love);return {count:value?.count??null,available:!!value&&!error,refresh,projection};}
 /** Compact native love action for every public experience card. Never bookmarks. */
 export function CardLoveButton({locale,className,initialCount,showCount=true}:{locale:Locale;className:string;initialCount?:number;showCount?:boolean}){
  const {value,busy,error,toggle,refresh}=useContext(Love),count=value?.count??initialCount;

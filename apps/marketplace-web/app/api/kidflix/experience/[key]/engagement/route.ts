@@ -13,7 +13,7 @@ const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const TTL_MS = 120_000;
 const MAX_CACHE = 400;
 const okHeaders = {
-  'Cache-Control': 'public, max-age=15, s-maxage=120, stale-while-revalidate=120',
+  'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
 };
@@ -84,7 +84,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ key:
       return Response.json({ available: false }, { status: 404, headers: errorHeaders });
     }
     const totals = await totalsForActiveRelease(value.releaseId);
-    return Response.json({ available: true, ...totals }, { headers: okHeaders });
+    // Fresh estimate projection; native privacy suppression remains intact.
+    const db = await createServiceClient();
+    const projected = await db.rpc('ac_kidflix_public_estimates_v1', {p_release_id:value.releaseId});
+    const e=projected.data as Record<string,unknown>|null;
+    const safe=(n:unknown)=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
+    const estimates=!projected.error&&e?.basis==='allocated_estimates_not_measured'&&safe(e.estimatedViews)&&safe(e.estimatedLikes)?e:null;
+    return Response.json({ available: true, ...totals, estimates }, { headers: okHeaders });
   } catch {
     // Fail closed. Never expose database errors, subjects or private metadata.
     return Response.json({ available: false }, { status: 503, headers: errorHeaders });

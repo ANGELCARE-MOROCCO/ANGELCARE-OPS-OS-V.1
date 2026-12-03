@@ -34,3 +34,26 @@ test('R3 historical source reference enforced by backend and audited atomically'
 });
 
 test('R4 source governance, retrospective recovery and non-additive comparisons',()=>{const sql=read('angelcare-marketplace/digital-customer-experience/database/33_KIDFLIX_IMPACT_SOURCE_GOVERNANCE_R4.sql');const ui=read('angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx');const api=read('app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts');for(const x of ['KI_ESTIMATE_CANNOT_BE_MEASURED','KI_REFERENCE_MISMATCH','source_recovery','native_count_match_not_additive','public_counter_addition','publicCountersUnchanged','KI_VERIFICATION_REFERENCE_REQUIRED'])assert.ok(sql.includes(x),x);assert.match(api,/register_source/);assert.match(ui,/Rapprocher le dossier existant/);assert.match(ui,/ESTIMATIONS · APERÇU PRIVÉ/);assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_dce_activity_v2/i);assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_kidflix_love_totals/i);assert.ok(read('angelcare-marketplace/digital-customer-experience/database/34_VERIFY_KIDFLIX_IMPACT_SOURCE_GOVERNANCE_R4.sql').trim().endsWith('rollback;'));});
+
+test('R5 estimate publication preserves native measurement and has explicit disclosure',()=>{
+ const sql=read('angelcare-marketplace/digital-customer-experience/database/35_KIDFLIX_IMPACT_ESTIMATE_PROJECTION_R5.sql');
+ const api=read('app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts');
+ const card=read('angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx');
+ for(const marker of ['KI_VERIFICATION_REFERENCE_REQUIRED','KI_STALE_DOSSIER','KI_ESTIMATE_PERIOD_OVERLAP','KI_ESTIMATE_ALREADY_PUBLISHED','estimate_withdrawal','allocated_estimates_not_measured'])assert.ok(sql.includes(marker),marker);
+ assert.match(api,/ac_kidflix_impact_command_r5/);
+ assert.match(card,/Est\. allocation/);
+ assert.match(card,/data-kidflix-estimate/);
+ assert.doesNotMatch(sql,/(insert into|update|delete from|truncate)\s+(public\.)?ac_(dce_activity_v2|kidflix_love_totals|kidflix_love_members)/i);
+ assert.doesNotMatch(sql,/create or replace function public\.ac_kidflix_(love\(|public_engagement_v1\()/i);
+ assert.ok(read('angelcare-marketplace/digital-customer-experience/database/36_VERIFY_KIDFLIX_IMPACT_ESTIMATE_PROJECTION_R5.sql').trim().endsWith('rollback;'));
+});
+test('R5 estimate arithmetic preserves native threshold and requires allocated basis',async()=>{
+ const {composeEstimatedTotal,readEngagement}=await import('../angelcare-marketplace/kidflix/engagement-estimates.ts');
+ assert.deepEqual(composeEstimatedTotal(12,100),{total:112,estimated:true});
+ assert.deepEqual(composeEstimatedTotal(8,30),{total:38,estimated:true});
+ assert.deepEqual(composeEstimatedTotal(null,100,true),{total:100,estimated:true});
+ assert.deepEqual(composeEstimatedTotal(null,30),{total:null,estimated:false});
+ assert.deepEqual(composeEstimatedTotal(12,0),{total:12,estimated:false});
+ assert.equal(readEngagement({available:true,threshold:5,views:12,estimates:{basis:'synthetic',estimatedViews:99,estimatedLikes:33}}).estimatedViews,0);
+ assert.equal(readEngagement({available:true,threshold:5,views:12,estimates:{basis:'allocated_estimates_not_measured',estimatedViews:99,estimatedLikes:33}}).estimatedLikes,33);
+});

@@ -14,7 +14,8 @@ import { I } from "../../Icons";
 import { asset, capabilityFacts, readingExtent, publishedOutputHref, readyOutputs, str, type Row } from "../model";
 import { local, t } from "../copy";
 import { Modal, type PlayerProps } from "../shared";
-import { LoveButton, SocialToolbar } from "../Social";
+import { LoveButton, SocialToolbar,useCardLoveMetric } from "../Social";
+import {composeEstimatedTotal} from "../../engagement-estimates";
 import { capability } from "../../journey/contract";
 import { j } from "../../journey/copy";
 const CategoryDesk = dynamic(() =>
@@ -63,12 +64,11 @@ export function DetailWorkspace({
     [query, setQuery] = useState(""),
     [share, setShare] = useState(false),
     [notice, setNotice] = useState(""),
-    [visitedTools, setVisitedTools] = useState(false),
-    [engagement, setEngagement] = useState<{
-      views: number | null;
-      clicks: number | null;
-      threshold: 5;
-    } | null>(null);
+    [visitedTools, setVisitedTools] = useState(false);
+  const metricContext=useCardLoveMetric(),engagement=p.preview?null:metricContext.projection;
+  const displayViews=composeEstimatedTotal(engagement?.views??null,engagement?.estimatedViews??0,true);
+  const displayLikes=composeEstimatedTotal(metricContext.available?metricContext.count:null,engagement?.estimatedLikes??0);
+  const estimateLabel=tr(["Est. allocation","Est. allocation","تقدير موزّع"],l);
   const tabId = useId(),
     stage = useRef<HTMLDivElement>(null),
     focusButton = useRef<HTMLButtonElement>(null),
@@ -125,38 +125,7 @@ export function DetailWorkspace({
     { title: tr(["For caregivers", "Pour les accompagnants", "للمرافقين"], l), value: local(d, "caregiverGuidance", l) },
     { title: tr(["Materials", "Matériel", "المواد"], l), value: local(d, "materials", l) },
   ].filter((item) => Boolean(item.value));
-  // KIDFLIX_ENGAGEMENT_BADGES_R1: read only, no personal tracking or timers.
-  useEffect(() => {
-    if (!m.releaseId || p.preview) {
-      setEngagement(null);
-      return;
-    }
-    const controller = new AbortController();
-    setEngagement(null);
-    void fetch(
-      `/api/kidflix/experience/${encodeURIComponent(m.key)}/engagement?locale=${encodeURIComponent(l)}`,
-      { credentials: "same-origin", signal: controller.signal },
-    )
-      .then(async (response) => {
-        if (!response.ok) throw Error("AGGREGATE_UNAVAILABLE");
-        const raw: unknown = await response.json();
-        if (!raw || typeof raw !== "object" || Array.isArray(raw))
-          throw Error("INVALID_AGGREGATE");
-        const stats = raw as Record<string, unknown>;
-        const validCount = (value: unknown): value is number | null =>
-          value === null ||
-          (typeof value === "number" && Number.isSafeInteger(value) && value >= 5);
-        if (stats.available !== true || stats.threshold !== 5 ||
-            !validCount(stats.views) || !validCount(stats.clicks))
-          throw Error("INVALID_AGGREGATE");
-        if (!controller.signal.aborted)
-          setEngagement({ views: stats.views, clicks: stats.clicks, threshold: 5 });
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setEngagement(null);
-      });
-    return () => controller.abort();
-  }, [m.key, m.releaseId, l, p.preview]);
+  // R5: shared release-aware public engagement projection from the native provider.
   useEffect(() => {
     const r = rail.current,
       active = r?.querySelector<HTMLElement>("[aria-current]");
@@ -354,17 +323,16 @@ export function DetailWorkspace({
                 <>
                   <span
                     className={`${s.engagementBadge} ${s.engagementViews}`}
-                    title={tr([
+                    title={displayViews.estimated?tr(["Includes allocated historical estimates, not a measured total; native counts below five are omitted.","Inclut des estimations réparties, non un total mesuré ; les valeurs natives inférieures à cinq sont omises.","يشمل تقديرات موزعة وليس إجمالياً مقاساً؛ تُستبعد الأعداد الأصلية دون خمسة."],l):tr([
                       "Unique visitors who allowed measurement and viewed this experience. Counts below five are suppressed.",
                       "Visiteurs uniques ayant accepté la mesure et consulté cette expérience. Les valeurs inférieures à cinq sont masquées.",
                       "زوار فريدون وافقوا على القياس وشاهدوا التجربة. تُخفى الأعداد الأقل من خمسة."
                     ], l)}
                   >
                     <Eye size={13} aria-hidden="true" />
-                    <span>{tr(["Views", "Vues", "المشاهدات"], l)}</span>
+                    <span>{tr(["Views", "Vues", "المشاهدات"], l)}{displayViews.estimated?" · "+estimateLabel:""}</span>
                     <strong aria-live="polite">
-                      {!engagement ? "—" : engagement.views === null ? "<5" :
-                        new Intl.NumberFormat(l).format(engagement.views)}
+                      {!engagement ? "—" : displayViews.total === null ? "<5" : new Intl.NumberFormat(l).format(displayViews.total)}
                     </strong>
                   </span>
                   <span
@@ -385,6 +353,7 @@ export function DetailWorkspace({
                 </>
               ) : null}
             </div>
+            {(displayViews.estimated||displayLikes.estimated)&&!p.preview?<span className={s.estimateDisclosure} data-kidflix-estimate>{tr(["Est. = includes historical allocations, not independently measured experience-level engagement.","Est. = inclut des allocations historiques, non mesurées individuellement par expérience.","تقدير = يشمل توزيعات تاريخية وليست قياسات مستقلة لكل تجربة."],l)}</span>:null}
             <div className={s.badges}>
               <span className={s.categoryBadge}>{tr(w.title, l)}</span>
               {outputs.length ? (

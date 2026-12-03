@@ -136,7 +136,7 @@ function DetailReady({
     update: progress.update,
   };
   return (
-    <LoveProvider resourceKey={m.key} locale={locale}>
+    <LoveProvider resourceKey={m.key} locale={locale} releaseId={m.releaseId}>
       <article
         className={`${s.detail} ${s["world_" + m.family]} ${s.reference}`}
         dir={locale === "ar" ? "rtl" : "ltr"}

@@ -28,7 +28,8 @@
     "270caf6eb5ee54faa1ca26eb4f6c34e033f93c58",
     "d7bb72b406fc83cc170c27185f77574dbf4a3ec9",
     "4e2f4c816eb6de38fd365e94fb4d349b1594df6b",
-    "95305f8733fb9fd64de327aa858e124130763534"
+    "95305f8733fb9fd64de327aa858e124130763534",
+    "a6b438500f731d9fb5d65f55691724dadb4012d3"
   ],
   "files": [
     {
@@ -105,7 +106,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/CustomerImpact.tsx",
-      "gitBlob": "ffa36f30a01e6fa8a65ff5ad8610de0616cf51d4"
+      "gitBlob": "70b40706a268e14a67c5372ab08eeb4d211af004"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/impact.module.css",
@@ -142,6 +143,14 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/34_VERIFY_KIDFLIX_IMPACT_SOURCE_GOVERNANCE_R4.sql",
       "gitBlob": "c808422739e5778993a9de81a4cc51c76a10b522"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/35_KIDFLIX_IMPACT_ESTIMATE_PROJECTION_R5.sql",
+      "gitBlob": "67011fca4cc3bc52552063824807935bacb278e6"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/database/36_VERIFY_KIDFLIX_IMPACT_ESTIMATE_PROJECTION_R5.sql",
+      "gitBlob": "a1df45cd0b25d689f2e22722892cf51ff1d31279"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/impact/import.ts",
@@ -221,7 +230,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/card360.module.css",
-      "gitBlob": "24ad8c48b28173cc429c9d908c9796bb811d04ff"
+      "gitBlob": "d35b94a7835cc74a8d56a6df53544a3d8a3daa3f"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/contract.ts",
@@ -229,7 +238,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx",
-      "gitBlob": "d22e6b04a74a907345b6f7671f443fa7e32587f1"
+      "gitBlob": "44a7cec16f9a1b6bfde85e91eedeec15586f1536"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/catalogue.ts",
@@ -241,7 +250,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Detail.tsx",
-      "gitBlob": "79452fc31e2f3192f127b83fa01ebf0890f52fca"
+      "gitBlob": "ba0753a749303602a52e45411179340d0d3024da"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/discovery-facts.ts",
@@ -300,8 +309,12 @@
       "gitBlob": "eb18edb860ed49c06de796117df0886db7775a26"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/social.module.css",
+      "gitBlob": "721cabc1d6444c1bb54dcb7bc68f46ea1a2d69ae"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Social.tsx",
-      "gitBlob": "2b509ca248a8c153e101ff249ef43f7c93f608a2"
+      "gitBlob": "09a52e8580a2de82518eec93d3a4322847d7f624"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/UniversalInteractivePlayer.tsx",
@@ -325,11 +338,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/workspace.module.css",
-      "gitBlob": "8aaeec4e255a5d840cb170dd5d602f4642c800d6"
+      "gitBlob": "b15ead5d4105011fa2f405730d625e640064a510"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
-      "gitBlob": "b7ebb16db4befa533d1b8702db47363d34526ad4"
+      "gitBlob": "d7d045633e2bf756632e390fa209583025078edf"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/documents.module.css",
@@ -338,6 +351,14 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx",
       "gitBlob": "1b37098b3558934d3b255f6dd1edfce9f6f57b90"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/engagement-estimates.ts",
+      "gitBlob": "bc1e018f861c21656a5d75753428d4b43b25d5e1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/engagement-projection.ts",
+      "gitBlob": "9441089a2ceba7ebb6f1bc70ababfc826f29dcb3"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/home-reference/home.module.css",
@@ -513,7 +534,11 @@
     },
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
-      "gitBlob": "cb70005a2deb9e7cd6326d19d19aa1c3bebe339d"
+      "gitBlob": "d8f8c0e32bab1a17376f492b1e95973393f029ff"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/kidflix/experience/[key]/engagement/route.ts",
+      "gitBlob": "e64fa67079bfb7406ac572ba5c081045e4542349"
     },
     {
       "path": "apps/marketplace-web/components/b2b-marketplace/MarketplaceCards.tsx",
@@ -545,7 +570,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "1e7cb54d21517ddd4bf33c6af60becf24f30f69d"
+      "gitBlob": "4a80d788583bddf603d4f5d73ba099f7b995e48e"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
@@ -588,11 +613,11 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
-      "gitBlob": "9221a3d5f5337ee251c08f02c3d94a859e05d73d"
+      "gitBlob": "dcf035f0b158dca068af99295af035816a6f1865"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",
-      "gitBlob": "7d8217c59479c91057430618a0e6bef2c05fb332"
+      "gitBlob": "14aa17baec2923127205fbdb8d59a251bd35314b"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs",

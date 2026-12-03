@@ -299,3 +299,5 @@
 .whatsapp svg {
   color: #25d366;
 }
+
+.estimateLabel{font-size:inherit!important;font-weight:750;line-height:1.2;white-space:normal;color:inherit}
