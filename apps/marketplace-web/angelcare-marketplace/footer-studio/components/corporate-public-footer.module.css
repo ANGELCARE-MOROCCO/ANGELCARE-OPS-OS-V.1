@@ -20,13 +20,13 @@
 .group li a{display:flex;align-items:center;gap:5px;min-height:24px;padding:2px 1px;font-size:11.5px;line-height:1.25;border-radius:3px}
 .group li svg{flex:none;color:#294469}
 .group li span{min-width:0;overflow-wrap:anywhere}
-.ecosystem{border:1px solid var(--line);border-radius:8px;background:#f5f9fb;padding:4px;display:grid;gap:3px;min-width:0;align-self:start;align-content:start}
+.ecosystem{border:0;border-radius:0;background:transparent;padding:1px 0 2px;display:grid;gap:3px;min-width:0;align-self:start;align-content:start}
 .ecosystem h2{font-size:13px;margin:0 1px 1px;gap:4px}
 .ecosystem h2 svg{color:var(--teal);flex:none}
 .platform{min-width:0;display:grid;grid-template-columns:minmax(58px,1fr) minmax(0,1.1fr) 25px;gap:3px;align-items:center;background:white;border:1px solid #d3dfe8;border-radius:6px;padding:3px;min-height:44px}
 .platform img{display:block;max-width:100%;width:100%;height:30px;object-fit:contain}
 .platform>span:nth-child(2){border-inline-start:1px solid var(--line);padding-inline-start:4px;font-size:10.5px;line-height:1.25;overflow-wrap:anywhere}
-.platformArrow{display:grid;place-items:center;width:25px;height:25px;background:var(--teal);border-radius:5px;color:#fff}
+.platformArrow{display:grid;place-items:center;width:25px;height:25px;background:var(--navy);border-radius:5px;color:#fff}
 .footer[dir=rtl] .platformArrow svg{transform:rotate(180deg)}
 .directories,.contacts{display:grid;min-width:0;padding:4px 8px;border-block-start:1px solid var(--line);gap:0}
 .directories{grid-template-columns:repeat(12,minmax(0,1fr));background:#f9fbfc}

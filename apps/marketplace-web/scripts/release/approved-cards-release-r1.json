@@ -41,7 +41,8 @@
     "4617fa5d4aa17fa47ca187d87d84fc87f1491668",
     "5294dbe19fafef57b2ce8f8dc4606bf587788349",
     "ad7bbe205c54f566d2eb981e097107cb5f8ae2d9",
-    "5a2e261d3a11dd60485051336417278b754179f6"
+    "5a2e261d3a11dd60485051336417278b754179f6",
+    "899a0c93bc173453475af286bbaeaeaee81a5164"
   ],
   "files": [
     {
@@ -190,7 +191,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/corporate-public-footer.module.css",
-      "sha256": "36f3691d4f4217f972f5ce4335e0b34214fdcc2be19c10fb17f7594afa9c0569"
+      "gitBlob": "f5df200e64bdcb5dcbc1c532457f8c28563716ea"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx",
@@ -674,7 +675,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "b833d433525eaa2e66f3c609c2f286fd2f8a9306"
+      "gitBlob": "0170e2bce2983afd482c43054f98e71bea27912b"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
