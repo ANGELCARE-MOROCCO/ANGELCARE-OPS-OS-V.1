@@ -25,7 +25,7 @@ $$;
 -- Reports return aggregate comparisons only, never subjects. A numerical match
 -- is not proof that imported subjects are identical or disjoint.
 create or replace function public.ac_kidflix_impact_reconciliation(p_tenant text,p_territory text,p_job uuid) returns jsonb
-language plpgsql stable security definer set search_path=pg_catalog,public,pg_temp as $$
+language plpgsql volatile security definer set search_path=pg_catalog,public,pg_temp as $
 declare v_job public.ac_kidflix_impact_jobs; v_rows jsonb; v_summary jsonb;
 begin
  select * into strict v_job from public.ac_kidflix_impact_jobs j where j.id=p_job and j.tenant_id is not distinct from p_tenant and j.territory_id is not distinct from p_territory;

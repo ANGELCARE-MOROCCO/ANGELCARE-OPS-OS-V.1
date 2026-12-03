@@ -48,6 +48,10 @@ begin
  if result->>'state'<>'completed' or prior<>0 or current_count<>6 then raise exception 'KI_R2_EXECUTION_FAILED';end if;
  if (result->'payload'->'governance'->'summary'->>'rows')::int is distinct from 6 then raise exception 'KI_R4_ATOMIC_REPORT_MISSING';end if;
  if (result->'payload'->'governance'->'summary'->>'public_counter_addition')::int is distinct from 0 then raise exception 'KI_R4_NATIVE_MUTATION';end if;
+ begin
+  perform public.ac_kidflix_impact_command(tenant,territory,actor,'register_source',jsonb_build_object('source','estimated_allocation_'||job::text,'classification','measured_export','measurementBasis','consented_unique_visitors','verificationRef','R4-ROLLBACK-ONLY'));
+  raise exception 'KI_R4_ESTIMATE_PROMOTION_ACCEPTED';
+ exception when others then if sqlerrm<>'KI_ESTIMATE_CANNOT_BE_MEASURED' then raise;end if;end;
  result:=public.ac_kidflix_impact_command(tenant,territory,actor,'register_source',jsonb_build_object('source',source_name,'classification','estimate','measurementBasis','aggregate','verificationRef','R4-ROLLBACK-ONLY'));
  result:=public.ac_kidflix_impact_command(tenant,territory,actor,'reconciliation',jsonb_build_object('id',job));
  if (result->'summary'->>'private_estimate_rows')::int is distinct from 6 then raise exception 'KI_R4_ESTIMATE_CLASSIFICATION';end if;
