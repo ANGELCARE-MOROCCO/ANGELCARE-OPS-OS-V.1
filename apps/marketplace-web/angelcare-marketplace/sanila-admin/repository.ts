@@ -21,7 +21,7 @@ export async function getSanilaAdminSnapshot(): Promise<SanilaAdminSnapshot> {
         .limit(300)
       : Promise.resolve({ data: [] }),
     db.from('angelcare_marketplace_public_inquiries')
-      .select('id,public_reference,full_name,email,phone,organization,city,status,source_route,message,source_metadata,created_at,updated_at')
+      .select('id,public_reference,full_name,email,phone,organization,city,status,source_route,message,source_metadata,admin_notes,linked_customer_account_id,linked_journey_id,created_at,updated_at')
       .like('source_route', '/angelcare-marketplace/fr/sanila/%')
       .order('created_at', { ascending: false })
       .limit(300),

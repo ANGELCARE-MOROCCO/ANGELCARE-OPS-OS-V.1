@@ -1,7 +1,7 @@
 'use client'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { FormEvent, useMemo, useState } from 'react'
+import { FormEvent, useEffect, useMemo, useState } from 'react'
 import { Check, ChevronDown, KeyRound, MoreHorizontal, ShieldCheck, UserCheck, XCircle } from 'lucide-react'
 import type { SanilaAdminRow } from '../types'
 import styles from '../sanila-admin.module.css'
@@ -19,6 +19,7 @@ export function SanilaDemoCommand({ config, grants, inquiries }: { config: Sanil
   const demoInquiries = useMemo(() => inquiries.filter((row) => value(row, 'source_route').endsWith('/demonstration')), [inquiries])
   const [inquiryId, setInquiryId] = useState(value(demoInquiries[0] || {}, 'id'))
   const [policyType, setPolicyType] = useState('single_use')
+  useEffect(()=>{const q=new URLSearchParams(window.location.search);const id=q.get('inquiry');if(id&&demoInquiries.some(r=>value(r,'id')===id))setInquiryId(id);const grant=q.get('grant');if(grant&&grants.some(r=>value(r,'id')===grant))setDetail(grant)},[demoInquiries,grants])
 
   async function act(payload:Record<string,unknown>, quiet=false) {
     if(!quiet){setBusy(true);setMessage('Action en cours…');setPin(null)}
@@ -29,7 +30,7 @@ export function SanilaDemoCommand({ config, grants, inquiries }: { config: Sanil
     event.preventDefault()
     const fd = new FormData(event.currentTarget)
     const absoluteValue = String(fd.get('absoluteExpiresAt') || '')
-    void act({ action: 'create_grant', publicInquiryId: inquiryId, policyType, maxUses: fd.get('maxUses'), activationDurationMinutes: fd.get('activationDurationMinutes'), absoluteExpiresAt: absoluteValue ? new Date(absoluteValue).toISOString() : null, notes: fd.get('notes') })
+    void act({ action: 'create_grant', publicInquiryId: inquiryId, policyType, approveNow: fd.get('approveNow')==='on', maxUses: fd.get('maxUses'), activationDurationMinutes: fd.get('activationDurationMinutes'), absoluteExpiresAt: absoluteValue ? new Date(absoluteValue).toISOString() : null, notes: fd.get('notes') })
   }
 
   return <div className={styles.root}>
@@ -49,7 +50,7 @@ export function SanilaDemoCommand({ config, grants, inquiries }: { config: Sanil
         {policyType==='n_uses'?<label>Usages<input name="maxUses" type="number" min="1" max="100" defaultValue="3"/></label>:<div/>}
         <label>Durée après activation<input name="activationDurationMinutes" type="number" min="1" placeholder="720 min"/></label>
         <label>Expiration fixe<input name="absoluteExpiresAt" type="datetime-local"/></label>
-        <label>Notes<input name="notes" maxLength={1000}/></label>
+        <label>Notes<input name="notes" maxLength={1000}/></label><label><span><input name="approveNow" type="checkbox" defaultChecked/> Émettre et approuver immédiatement</span></label>
         <div><button className={styles.primaryButton} disabled={busy||!config||!inquiryId} type="submit"><UserCheck size={14}/> Créer le grant</button></div>
       </form>
     </section>

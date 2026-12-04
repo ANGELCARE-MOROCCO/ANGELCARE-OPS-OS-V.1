@@ -42,7 +42,7 @@ import {
   useUI,
 } from "../../digital-customer-experience/components/ui";
 import {query,mutate} from "./client";
-import { path, title } from "./registry";
+import { path, title, pageKey } from "./registry";
 import { NativeImagePicker } from "../../kidflix/StudioPickers";
 import { imageReferenceIssue } from "../../marketplace-imagery/asset-url";
 
@@ -191,6 +191,7 @@ export function ImageryStudio() {
     changed = [
       ...new Set([...Object.keys(config.slots), ...Object.keys(live.slots)]),
     ].filter((k) => stringify(config.slots[k]) !== stringify(live.slots[k]));
+  useEffect(()=>{const route=new URLSearchParams(window.location.search).get("route");if(route&&PAGES.includes(pageKey(route)))setPage(pageKey(route))},[]);
   const read = useCallback(
     async (p: string) => {
       setLoading(true);
@@ -240,7 +241,8 @@ export function ImageryStudio() {
   useEffect(() => {
     void read(page);
     setFrameReady(false);
-    setSelected(pageSlots(page)[0]?.id || "");
+    const requested=new URLSearchParams(window.location.search).get("slot");
+    setSelected(pageSlots(page).find(slot=>slot.id===requested)?.id||pageSlots(page)[0]?.id||"");
     setHistory(null);
     setSlideId("");
     setReview(false);
