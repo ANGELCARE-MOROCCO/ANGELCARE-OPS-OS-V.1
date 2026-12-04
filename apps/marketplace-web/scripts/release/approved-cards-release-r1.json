@@ -52,7 +52,8 @@
     "df7d41f9c12377b0903b44bbf25f549cd7eaa974",
     "c5b48664b1f5825f245f6027b82adb3996ee87d9",
     "9bc923e019bbbfa28bd4b6c44494ca4220cff363",
-    "b5f651b67c8c9a61d96e813514952d41114f54a8"
+    "b5f651b67c8c9a61d96e813514952d41114f54a8",
+    "4a5d84ca16017f73cf29a543bab1fe27f0956726"
   ],
   "files": [
     {
@@ -853,7 +854,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "gitBlob": "0170e2bce2983afd482c43054f98e71bea27912b"
+      "gitBlob": "b4c3f946043800a4e0991dc454001564950def5e"
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/build-browser.cjs",
