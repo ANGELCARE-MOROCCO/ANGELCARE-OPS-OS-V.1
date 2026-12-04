@@ -27,6 +27,7 @@ import { read, command, text, copy, entries, number, list } from "./api";
 import { Modal, Notice, Status, Busy, Field, css } from "./shared";
 import { BrowserViewport } from "./BrowserViewport";
 import { ControlsPanel } from "./ControlsPanel";
+import studioCss from "./operations-r3.module.css";
 export function MissionInspector({
   id,
   locale,
@@ -501,7 +502,7 @@ export function OfferReview({
     [error, setError] = useState<unknown>(),
     [notice, setNotice] = useState(""),
     [conflict, setConflict] = useState(false),
-    [evidence, setEvidence] = useState<Data[]>([]);
+    [evidence, setEvidence] = useState<Data[]>([]),[observation,setObservation]=useState<Data|null>(null);
   const active = useRef(true),
     generation = useRef(0),
     live = useRef({ fields, saved, proposalId });
@@ -593,6 +594,18 @@ export function OfferReview({
       setBusy(false);
     }
   }
+  async function saveAndPublish(){
+    if(!confirmed||!dirty||busy||conflict||!editable)return;
+    if(!window.confirm(copy(locale,"Save these source-verified corrections and publish this revision?","Enregistrer ces corrections vérifiées et publier cette version ?","حفظ التصحيحات المتحققة ونشر النسخة؟")))return;
+    setBusy(true);setError(undefined);setNotice("");
+    try{
+      await command({action:"offer.prepare",id,version:r.version,proposalId:proposalId||null,proposalVersion:proposal?.version,fields,confirmed:true,evidenceUrl:current.canonical_url});
+      const refreshed=await read("offer",{id}),next=record(refreshed.record),nextProposal=entries(refreshed.proposals).find(p=>p.id===proposalId);
+      if(proposalId&&!nextProposal)throw new Error("PROPOSAL_UNAVAILABLE");
+      await command({action:"approve_publish",id,version:next.version,proposalId:proposalId||null,proposalVersion:nextProposal?.version});
+      await load(true);onChanged();setNotice(copy(locale,"Published through the native storefront engine.","Publiée via le moteur natif.","نشر عبر المحرك الأصلي."));
+    }catch(e){setError(e);await load(true).catch(()=>{});onChanged()}finally{setBusy(false)}
+  }
   function decide(decision: string) {
     return perform({
       action: "offer.decide",
@@ -645,6 +658,7 @@ export function OfferReview({
   return (
     <Modal
       wide
+      className={studioCss.studio}
       title={
         text(r.title) ||
         copy(locale, "Robot Editorial Studio 360", "Studio éditorial robot 360", "استوديو تحرير الروبوت 360")
@@ -668,6 +682,7 @@ export function OfferReview({
           </span>
           {canEdit && r.id ? (
             <>
+              {dirty&&editable&&<button className={css.primary} disabled={busy||conflict||!confirmed} onClick={()=>void saveAndPublish()}>{copy(locale,"Save & publish","Enregistrer et publier","حفظ ونشر")}</button>}
               {dirty && editable && <button className={css.secondary} disabled={busy} onClick={()=>{const f=fieldsOf(current);setFields(f);setSaved(canonical(f));setConfirmed(false)}}>{copy(locale,"Reset edits","Réinitialiser","إعادة ضبط")}</button>}
               {!dirty && !proposal && ["new","ready","needs_review"].includes(text(r.state)) && <button className={css.secondary} disabled={busy||conflict||r.state==="new"} onClick={()=>void decide("approved")}>{copy(locale,"Approve","Approuver","اعتماد")}</button>}
               {!dirty && !proposal && r.state==="approved" && <button className={css.primary} disabled={busy||conflict} onClick={()=>{if(window.confirm(copy(locale,"Publish this approved revision?","Publier cette version approuvée ?","نشر هذه النسخة المعتمدة؟")))void decide("published")}}>{copy(locale,"Publish","Publier","نشر")}</button>}
@@ -799,13 +814,15 @@ export function OfferReview({
         <Busy />
       ) : (
         <>
+          <div className={studioCss.studioSummary}><div><small>ROBOT / STUDIO 360</small><strong>{text(r.company)||"—"} · {text(r.country)||"—"} · {text(r.city)||"—"}</strong></div><div><small>{copy(locale,"Quality","Qualité","الجودة")}</small><strong>{number(r.quality_score)}/100</strong></div><div><small>{copy(locale,"Source rights","Droits de source","حقوق المصدر")}</small><strong>{text(source.publication_mode)}</strong></div><div><small>{copy(locale,"Readiness","Éligibilité","الأهلية")}</small><strong>{assessment.eligible===true?copy(locale,"Ready","Prête","جاهزة"):copy(locale,"Review","À vérifier","مراجعة")}</strong></div><div><small>{copy(locale,"Observations","Observations","الملاحظات")}</small><strong>{number(entries(data.observations).length)}</strong></div></div>
           <div
-            className={css.row}
-            style={{ justifyContent: "space-between", marginBottom: 15 }}
+            className={`${css.row} ${studioCss.studioNavigation}`}
+            style={{ justifyContent: "space-between", marginBottom: 4 }}
           >
             <nav className={css.sectionList}>
               {[
                 ["prepare", "Preparation", "Préparation", "التجهيز"],
+                ["history","Mission lineage & history","Missions et historique","سجل المهام"],
                 [
                   "changes",
                   "Change comparison",
@@ -1135,6 +1152,7 @@ export function OfferReview({
               fitProfile={null}
             />
           ) : null}
+          {pane==="history"&&<div className={studioCss.studioHistory}><h3>{copy(locale,"Retained robot observations","Observations robot conservées","الملاحظات المحفوظة")}</h3><div className={css.table}><table><thead><tr><th>Mission</th><th>Mode</th><th>Date</th><th>Payload</th></tr></thead><tbody>{entries(data.observations).map(item=><tr key={text(item.id)}><td><bdi>{text(item.mission_id)}</bdi></td><td>{item.verification===true?"Verification":"Production"}</td><td>{text(item.observed_at)}</td><td><button className={css.mini} onClick={()=>void read("result_r3",{id:item.id}).then(v=>setObservation(record(v.record))).catch(setError)}>{copy(locale,"Inspect","Inspecter","فحص")}</button></td></tr>)}</tbody></table></div>{observation&&<details open><summary>{copy(locale,"Original retained payload","Payload original conservé","البيانات الأصلية")}</summary><pre className={css.preview}>{JSON.stringify(observation.payload,null,2)}</pre></details>}<h3>{copy(locale,"Editorial audit history","Historique éditorial","سجل التحرير")}</h3><div className={css.table}><table><thead><tr><th>Action</th><th>Actor</th><th>Date</th></tr></thead><tbody>{entries(data.history).map(item=><tr key={text(item.id)}><td>{text(item.action)}</td><td>{text(item.actor)}</td><td>{text(item.created_at)}</td></tr>)}</tbody></table></div></div>}
           {pane === "evidence" ? (
             <>
               <div className={css.inlineCard}>

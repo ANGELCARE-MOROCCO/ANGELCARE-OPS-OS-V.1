@@ -82,6 +82,7 @@ export function Modal({
   onClose,
   children,
   wide = false,
+  className = "",
   footer,
 }: {
   title: string;
@@ -89,6 +90,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
   wide?: boolean;
+  className?: string;
   footer?: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
@@ -105,7 +107,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
-      className={`${css.dialog} ${wide ? css.wide : ""}`}
+      className={`${css.dialog} ${wide ? css.wide : ""} ${className}`}
       onCancel={(e) => {
         e.preventDefault();
         onClose();

@@ -264,6 +264,8 @@ export async function robotRead(view: string, p: URLSearchParams) {
       proposals: proposals.data,
       source: source.data,
       assessment,
+      observations:(await need(await db.from("jobkix_robot_results_r3").select("id,mission_id,verification,observed_at,content_hash").eq("vacancy_id",r.data.id).order("observed_at",{ascending:false}).limit(100))).data||[],
+      history:(await need(await db.from("jobkix_supply_events").select("id,action,actor,created_at,data").eq("vacancy_id",r.data.id).order("created_at",{ascending:false}).limit(50))).data||[],
     };
   }
   const table = (
