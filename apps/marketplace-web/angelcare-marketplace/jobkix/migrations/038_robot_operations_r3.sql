@@ -130,7 +130,7 @@ begin
  update public.jobkix_supply_vacancies set normalized=v_normalized,country=nullif(p_country,''),quality_score=p_quality,state='needs_review',version=version+1,updated_at=now() where id=p_id;
  insert into public.jobkix_supply_events(actor,action,source_id,mission_id,vacancy_id,data) values(p_actor::text,'robot.offer.auto_prepared',v_row.source_id,v_row.mission_id,p_id,jsonb_build_object('version',v_row.version+1));
  return jsonb_build_object('ok',true,'id',p_id,'version',v_row.version+1);
-end$;
+end$$;
 revoke all on function public.jobkix_robot_auto_prepare_r3(uuid,integer,uuid,jsonb,text,integer) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_auto_prepare_r3(uuid,integer,uuid,jsonb,text,integer) to service_role;
 notify pgrst,'reload schema';
