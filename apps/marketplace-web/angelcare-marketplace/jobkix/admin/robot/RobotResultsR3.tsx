@@ -43,26 +43,19 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  }
  async function run(op:Operation,targets:Data[]){
  setConfirm(null);setBusy(true);setError(undefined);setOutcomes([]);
- const done:Data[]=[],seen=new Set<string>();
+ const done:Data[]=[],seen=new Set<string>(),unique:Data[]=[];
  for(const r of targets){
- try{
- let id=text(r.vacancy_id),version=Number(r.vacancy_version),out:Data={};
- if(op==="archive"||op==="restore"){out=await command({action:"result."+op,id:r.id,version:r.result_version})}
- else{
- if(!id){
- if(!["promote","approve","dispatch"].includes(op))throw new Error("PROMOTION_REQUIRED");
- const promoted=await command({action:"result.promote",id:r.id,version:r.result_version});
- id=text(promoted.id);const current=record((await read("offer",{id})).record);version=Number(current.version);
+  const id=text(r.vacancy_id||r.id);
+  if(seen.has(id)&&!["archive","restore"].includes(op)){done.push({id:r.id,title:r.title,status:"duplicate",message:"Canonical vacancy already selected"});continue}
+  seen.add(id);unique.push(r);
  }
- if(seen.has(id)){done.push({id:r.id,title:r.title,status:"duplicate",message:"Canonical vacancy already processed"});setOutcomes([...done]);continue}
- seen.add(id);
- if(op==="assess"){out=await command({action:"result.assess",id});done.push({id:r.id,title:r.title,status:out.eligible===true?"ready":"blocked",message:Array.isArray(out.reasons)?out.reasons.join(" · "):""});setOutcomes([...done]);continue}
- if(op==="dispatch"){out=await command({action:"approve_publish",id,version})}
- else if(op!=="promote"){const decision=({approve:"approved",reject:"rejected",review:"needs_review",withdraw:"withdrawn"} as Record<string,string>)[op];out=await command({action:"offer.decide",id,version,decision})}
- }
- done.push({id:r.id,title:r.title,status:"ok",message:text(out.state||out.id)});
- }catch(e){const err=record(e);done.push({id:r.id,title:r.title,status:"blocked",message:e instanceof Error?e.message:text(err.code||e)})}
- setOutcomes([...done]);
+ for(let offset=0;offset<unique.length;offset+=20){
+  const chunk=unique.slice(offset,offset+20);
+  try{
+   const batch=await command({action:"result.batch",operation:op,items:chunk.map(r=>({id:r.id,resultVersion:r.result_version,vacancyId:r.vacancy_id,vacancyVersion:r.vacancy_version}))});
+   for(const row of entries(batch.outcomes))done.push({...row,title:chunk.find(r=>r.id===row.id)?.title||row.id});
+  }catch(e){for(const r of chunk)done.push({id:r.id,title:r.title,status:"blocked",message:e instanceof Error?e.message:text(e)})}
+  setOutcomes([...done]);
  }
  setBusy(false);setSelected([]);setRevision(v=>v+1);
  }
@@ -84,12 +77,12 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  <input aria-label="Occupation key" placeholder={t("Occupation key","Clé métier","رمز المهنة")} value={occupation} onChange={e=>setOccupation(e.target.value)} disabled={busy}/>
  <input type="date" aria-label="Observed since" value={since} onChange={e=>setSince(e.target.value)} disabled={busy}/>
  <button onClick={()=>{setQ("");setSource("");setCountry("");setOccupation("");setSince("");setState("")}} disabled={busy}><Filter size={13}/>{t("Reset","Réinitialiser","إعادة ضبط")}</button></div>
- <div className={css.bar}><button onClick={selectPage} disabled={busy||!rows.length}><CheckSquare size={13}/>{t("Page","Page","صفحة")}</button><button onClick={()=>void selectMatching()} disabled={busy||!total}>{t("All matching","Tous les résultats","كل النتائج")}</button><strong>{number(selected.length)} / {number(total)}</strong><button onClick={()=>setSelected([])} disabled={busy||!selected.length}><X size={12}/></button><span className={css.spacer}/>
+ <div className={css.bar}><button onClick={selectPage} disabled={busy||loading||!rows.length}><CheckSquare size={13}/>{t("Page","Page","صفحة")}</button><button onClick={()=>void selectMatching()} disabled={busy||loading||!total}>{t("All matching","Tous les résultats","كل النتائج")}</button><strong>{number(selected.length)} / {number(total)}</strong><button onClick={()=>setSelected([])} disabled={busy||loading||!selected.length}><X size={12}/></button><span className={css.spacer}/>
  <button onClick={exportRows} disabled={!rows.length||busy}><Download size={13}/> CSV</button><button onClick={()=>setCompact(v=>!v)}>{compact?t("Comfort","Confort","مريح"):t("Compact","Compact","مضغوط")}</button><button onClick={()=>setShowFields(v=>!v)}><Eye size={13}/>{t("Columns","Colonnes","أعمدة")}</button></div>
- {canEdit&&<div className={css.actions}><button className={css.primary} disabled={busy||!selected.length} onClick={()=>setConfirm("dispatch")}><Send size={14}/>{actionNames.dispatch}</button>{(["promote","assess","approve","reject","review","withdraw","archive","restore"] as Operation[]).map(op=><button key={op} disabled={busy||!selected.length} onClick={()=>op==="assess"?void run(op,selected):setConfirm(op)}>{actionNames[op]}</button>)}</div>}
+ {canEdit&&<div className={css.actions}><button className={css.primary} disabled={busy||loading||!selected.length} onClick={()=>setConfirm("dispatch")}><Send size={14}/>{actionNames.dispatch}</button>{(["promote","assess","approve","reject","review","withdraw","archive","restore"] as Operation[]).map(op=><button key={op} disabled={busy||loading||!selected.length} onClick={()=>op==="assess"?void run(op,selected):setConfirm(op)}>{actionNames[op]}</button>)}</div>}
  <Notice error={error}/>
  {loading&&<Busy/>}
- <div className={css.table} data-compact={compact}><table><thead><tr><th><input type="checkbox" aria-label="Select page" checked={!!rows.length&&rows.every(r=>selected.some(x=>x.id===r.id))} onChange={selectPage} disabled={busy}/></th><th>{t("Opportunity / source","Offre / source","الفرصة / المصدر")}</th><th>{t("Market","Marché","السوق")}</th><th>{t("Status","État","الحالة")}</th>{showFields&&<><th>{t("Quality","Qualité","الجودة")}</th><th>{t("Observation","Observation","الملاحظة")}</th><th>{t("Rights","Droits","الحقوق")}</th></>}<th>Studio</th></tr></thead><tbody>{rows.map(r=><tr key={text(r.id)}><td><input type="checkbox" aria-label={text(r.title)} checked={selected.some(x=>x.id===r.id)} onChange={()=>toggle(r)} disabled={busy}/></td><td><button className={css.titleLink} onClick={()=>void open(r)}>{text(r.title)}</button><small>{text(r.company)} · {text(r.source_name)} · {r.verification===true?t("Verification","Vérification","تحقق"):t("Production","Production","إنتاج")}</small></td><td><bdi>{text(r.country)||"—"}</bdi><small>{text(r.city)}</small></td><td><Status value={r.state}/></td>{showFields&&<><td><bdi>{number(r.quality_score)}/100</bdi></td><td><bdi>{text(r.observed_at).slice(0,16).replace("T"," ")}</bdi></td><td>{text(r.publication_mode)}</td></>}<td><button onClick={()=>void open(r)}><ArrowRight size={12}/>360</button></td></tr>)}</tbody></table>{!loading&&!rows.length&&<p className={css.empty}>{t("No retained robot results for these filters.","Aucun résultat robot conservé pour ces filtres.","لا نتائج محفوظة لهذه المرشحات.")}</p>}</div>
+ <div className={css.table} data-compact={compact}><table><thead><tr><th><input type="checkbox" aria-label="Select page" checked={!!rows.length&&rows.every(r=>selected.some(x=>x.id===r.id))} onChange={selectPage} disabled={busy||loading}/></th><th>{t("Opportunity / source","Offre / source","الفرصة / المصدر")}</th><th>{t("Market","Marché","السوق")}</th><th>{t("Status","État","الحالة")}</th>{showFields&&<><th>{t("Quality","Qualité","الجودة")}</th><th>{t("Observation","Observation","الملاحظة")}</th><th>{t("Rights","Droits","الحقوق")}</th></>}<th>Studio</th></tr></thead><tbody>{rows.map(r=><tr key={text(r.id)}><td><input type="checkbox" aria-label={text(r.title)} checked={selected.some(x=>x.id===r.id)} onChange={()=>toggle(r)} disabled={busy||loading}/></td><td><button className={css.titleLink} onClick={()=>void open(r)}>{text(r.title)}</button><small>{text(r.company)} · {text(r.source_name)} · {r.verification===true?t("Verification","Vérification","تحقق"):t("Production","Production","إنتاج")}</small></td><td><bdi>{text(r.country)||"—"}</bdi><small>{text(r.city)}</small></td><td><Status value={r.state}/></td>{showFields&&<><td><bdi>{number(r.quality_score)}/100</bdi></td><td><bdi>{text(r.observed_at).slice(0,16).replace("T"," ")}</bdi></td><td>{text(r.publication_mode)}</td></>}<td><button onClick={()=>void open(r)}><ArrowRight size={12}/>360</button></td></tr>)}</tbody></table>{!loading&&!rows.length&&<p className={css.empty}>{t("No retained robot results for these filters.","Aucun résultat robot conservé pour ces filtres.","لا نتائج محفوظة لهذه المرشحات.")}</p>}</div>
  <footer className={css.bar}><span>{number(total)} · {page}/{pages}</span><span className={css.spacer}/><select value={size} onChange={e=>setSize(Number(e.target.value))} disabled={busy}>{[25,50,100,250,500,1000].map(n=><option key={n}>{n}</option>)}</select><button disabled={page<=1||busy||loading} onClick={()=>setPage(v=>v-1)}>‹</button><button disabled={page>=pages||busy||loading} onClick={()=>setPage(v=>v+1)}>›</button></footer>
  {!!outcomes.length&&<section className={css.receipts}><h3>{t("Operation results","Résultats de l’opération","نتائج العملية")} · {outcomes.length} · {outcomes.filter(x=>x.status==="ok"||x.status==="ready").length} OK</h3>{outcomes.map((r,i)=><div key={i}><Status value={r.status}/><b>{text(r.title)}</b><small>{text(r.message)}</small></div>)}</section>}
  {confirm&&<Modal title={actionNames[confirm]} subtitle={number(selected.length)+" "+t("selected records","enregistrements sélectionnés","سجلات محددة")} onClose={()=>setConfirm(null)} footer={<><button onClick={()=>setConfirm(null)}>{t("Cancel","Annuler","إلغاء")}</button><button className={css.primary} onClick={()=>void run(confirm,selected)}><Check size={14}/>{t("Confirm operation","Confirmer l’opération","تأكيد العملية")}</button></>}><p>{confirm==="dispatch"?t("Eligible revisions will be approved and published. Exceptions remain private, with individual receipts.","Les versions éligibles seront approuvées et publiées. Les exceptions restent privées avec un résultat individuel.","تنشر النسخ المؤهلة وتبقى الاستثناءات خاصة."):t("Apply this operation to the exact selected revisions.","Appliquer cette opération aux versions sélectionnées.","تطبيق العملية على النسخ المحددة.")}</p></Modal>}

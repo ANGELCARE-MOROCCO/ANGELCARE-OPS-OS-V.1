@@ -313,6 +313,7 @@ export function RobotWorkspace({
     )
       return;
     setView(next);
+    setReviewPane("offers");
     setResultMission(undefined);
     setQuery("");
     setState("");
@@ -1046,8 +1047,11 @@ export function RobotWorkspace({
               </>
             )}
           </>
-        ) : ["collection","review","publications"].includes(view) ? (
-          <RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":view==="publications"?"published":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>
+        ) : (["collection","publications"].includes(view) || (view==="review"&&reviewPane==="offers")) ? (
+          <>
+            {view==="review"&&<nav className={css.sectionList}><button aria-pressed={true}>{copy(locale,"Offer inventory","Inventaire des offres","مخزون الوظائف")}</button><button onClick={()=>{setReviewPane("changes");setState("");setPage(1);setSelected([])}}>{copy(locale,"Proposed changes","Changements proposés","التغييرات المقترحة")}</button><button onClick={()=>{setReviewPane("duplicates");setState("");setPage(1);setSelected([])}}>{copy(locale,"Duplicates","Doublons","التكرارات")}</button></nav>}
+            <RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":view==="publications"?"published":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>
+          </>
         ) : view === "controls" ? (
           <>
             <div className={css.titlebar}>

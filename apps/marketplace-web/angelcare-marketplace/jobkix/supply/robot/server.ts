@@ -24,6 +24,7 @@ import {
 } from "./contracts";
 import { importRecipe, recipeDownload } from "./csv";
 import { nextDue, previewSchedule, scheduleSpec } from "./schedule";
+import { prepareRobotSource } from "./prepare-r3";
 
 const hash = (v: unknown) =>
   createHash("sha256").update(canonical(v)).digest("hex");
@@ -503,6 +504,49 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if (action === "result.batch") {
+    const operation = str(body.operation);
+    if (!["dispatch","approve","reject","review","withdraw","archive","restore","promote","assess"].includes(operation) || !Array.isArray(body.items) || body.items.length<1 || body.items.length>20) throw new RobotError("BATCH_INVALID");
+    const requestKey=uuid(body.key),db=await createServiceClient();
+    const outcomes:Data[]=[];
+    for (const item of body.items) {
+      const target=record(item);
+      try {
+        const row=(await need(await db.from("jobkix_robot_results_r3").select("id,vacancy_id,version,archived_at").eq("id",uuid(target.id)).single())).data;
+        if (operation==="archive"||operation==="restore") {
+          await rpc("jobkix_robot_archive_r3",{p_id:row.id,p_version:Number(target.resultVersion),p_actor:user,p_archive:operation==="archive"});
+          outcomes.push({id:row.id,status:"ok"});continue;
+        }
+        if(row.archived_at)throw new RobotError("RESULT_ARCHIVED");
+        let id=row.vacancy_id,version=Number(target.vacancyVersion);
+        if(!id){
+          if(!["promote","approve","dispatch"].includes(operation))throw new RobotError("PROMOTION_REQUIRED");
+          const promoted=await rpc("jobkix_robot_promote_r3",{p_id:row.id,p_version:Number(target.resultVersion),p_actor:user});
+          id=promoted.id;
+        }
+        if(!target.vacancyId){
+          const current=(await need(await db.from("jobkix_supply_vacancies").select("version").eq("id",id).single())).data;
+          version=Number(current.version);
+        }else if(id!==target.vacancyId)throw new RobotError("VERSION_CONFLICT");
+        const h=hash(requestKey+":"+row.id+":"+operation),key=h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
+        let result:Data={};
+        if(operation==="assess"){
+          result=await rpc("jobkix_supply_r4_assess",{p_id:id});
+          outcomes.push({id:row.id,status:result.eligible===true?"ready":"blocked",message:Array.isArray(result.reasons)?result.reasons.join(" · "):""});continue;
+        }
+        if(operation==="dispatch"){
+          result=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:version,p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
+        }else if(operation!=="promote"){
+          const decision=({approve:"approved",reject:"rejected",review:"needs_review",withdraw:"withdrawn"} as Record<string,string>)[operation];
+          result=await rpc("jobkix_supply_r4_decide",{p_id:id,p_version:version,p_action:decision,p_actor:user,p_key:key,p_automatic:false});
+        }
+        outcomes.push({id:row.id,status:"ok",message:result.state||id});
+      }catch(error){
+        outcomes.push({id:target.id,status:"blocked",message:error instanceof Error?error.message:str(record(error).code)||"COMMAND_FAILED"});
+      }
+    }
+    return {outcomes};
+  }
   if (action === "result.promote") {
     return rpc("jobkix_robot_promote_r3",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user});
   }
@@ -1323,14 +1367,11 @@ export async function robotWorker(key: string, body: Data) {
           .single(),
       )
     ).data;
+    const taxonomy = await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
     const items: Data[] = [];
     let rejected = 0;
     for (const raw of body.items) {
-      const input = {...record(raw)};
-      // Normalize explicitly captured list sections; never generate missing facts.
-      for (const field of ["duties","requirements","benefits","languages","ageCohorts"]) {
-        if (typeof input[field] === "string") input[field] = String(input[field]).split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean);
-      }
+      const input = prepareRobotSource(record(raw),taxonomy.data || []);
       const n = normalizeVacancy(input, "");
       if (!n) {
         rejected++;
