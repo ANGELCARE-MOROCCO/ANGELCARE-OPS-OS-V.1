@@ -1271,3 +1271,6 @@
   .studio .headerActions{justify-content:flex-start}
   .studio .inspectAux{flex-wrap:wrap}
 }
+
+/* SANILA administration density; original KidFlix stylesheet remains unchanged. */
+.studio,.studio :is(button,input,select,textarea),.studio :is(section,article,aside,details){border-radius:0;box-shadow:none}.studio{font-size:12px;line-height:1.35;background:white}.studio button{padding:4px 6px;gap:4px;min-height:28px}.title{padding:6px 8px;gap:6px}.title h1{font-size:19px}.title p{font-size:11px}.scopeBar,.topbar,.canvasHeading,.mapHeading,.canvasBar{padding:4px 6px!important;gap:4px!important}.studio :is(h2,h3){font-size:14px}.studio [role=dialog]{border-radius:0}.studio :is(input,select,textarea){padding:4px 6px}.studio button:focus-visible{outline-offset:1px}

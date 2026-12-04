@@ -18,7 +18,7 @@ export function pageSlots(page:string):Slot[]{
  if(d){add('opening.hero','Hero','Photographie de fond',photo(d.asset));add('confidence.photo','Confiance','Photographie commerciale',photo(d.asset))}
  if(batch3.includes(page))add('opening.hero','Hero','Photographie de fond',photo(page==='creer-mon-etablissement'?'nursery':page==='mise-en-service'?'group':'school'))
  const roleIndices=d?d.roles:roles.includes(page)?CUSTOMER_ACCESS.map((_,i)=>i):[]
- for(const i of roleIndices){const r=CUSTOMER_ACCESS[i];if(r)add('roles.'+r.key,'Espaces utilisateurs',r.title,photo('roles'),false)}
+ for(const i of roleIndices){const r=CUSTOMER_ACCESS[i];if(r){add('roles.'+r.key,'Espaces utilisateurs',r.title,photo('roles'),false);out[out.length-1].art={kind:'home',index:i,rows:2}}}
  if(solutions.includes(page)||slug.startsWith('solutions'))for(const [,label,,,asset] of SOLUTIONS)add('solutions.'+asset,'Solutions',label,photo(asset))
  if(page==='tarifs')for(const [,label,,,asset] of SOLUTIONS)add('pricing.'+asset,'Tarifs',label,photo(asset))
  if(page==='contact')add('contact.photo','Contact','Équipe et accompagnement',photo('group'))

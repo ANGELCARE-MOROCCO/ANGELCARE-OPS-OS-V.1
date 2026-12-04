@@ -100,6 +100,7 @@ function Toggle({
   );
 }
 function Thumbnail({ slot, src }: { slot: Slot; src?: string }) {
+  if(!src&&slot.art&&slot.source)return <span style={{display:'block',width:'100%',height:'100%',backgroundImage:'url('+slot.source+')',backgroundSize:'300% 200%',backgroundPosition:(slot.art.index%3)*50+'% '+Math.floor(slot.art.index/3)*100+'%'}}/>;
   if (src || slot.source)
     return <img src={src || slot.source} alt="" loading="lazy" />;
   return <Images size={25} />;
