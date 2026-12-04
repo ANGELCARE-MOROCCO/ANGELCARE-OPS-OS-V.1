@@ -373,7 +373,17 @@ export async function robotRead(view: string, p: URLSearchParams) {
       .order(sort, { ascending: sort === "name" })
       .range((page - 1) * size, page * size - 1),
   );
-  return { rows: r.data || [], count: r.count || 0, page, size };
+  const pageRows = r.data || [];
+  if ((view === "recipes" || view === "sources") && pageRows.length) {
+    const field = view === "recipes" ? "recipe_id" : "source_id";
+    const candidates = await db.from("jobkix_robot_pair_candidates_r18").select("*").in(field,pageRows.map((row:Data)=>row.id));
+    // Preserve existing registry access when the R18 SQL has not been installed.
+    if (!candidates.error) return {rows:pageRows.map((row:Data)=>{
+      const pairs=(candidates.data||[]).filter((pair:Data)=>pair[field]===row.id);
+      return {...row,r18_pair_count:pairs.length,r18_pair:pairs.length===1?pairs[0]:null};
+    }),count:r.count||0,page,size};
+  }
+  return { rows: pageRows, count: r.count || 0, page, size };
 }
 
 async function loadRecipe(id: unknown, revision: unknown) {
@@ -523,6 +533,51 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if (action === "recipe.batch_start" || action === "source.batch_start") {
+    if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 20)
+      throw new RobotError("BATCH_INVALID");
+    const requestKey = uuid(body.key), db = await createServiceClient();
+    const outcomes: Data[] = [];
+    for (const target of new Set(body.ids.map(uuid))) {
+      try {
+        const pairs = (await need(await db.from("jobkix_robot_pair_candidates_r18")
+          .select("*").eq(action === "recipe.batch_start" ? "recipe_id" : "source_id", target).limit(2))).data || [];
+        if (pairs.length !== 1) throw new RobotError(pairs.length ? "AMBIGUOUS_SOURCE_RECIPE" : "SOURCE_RECIPE_NOT_FOUND");
+        const pair = pairs[0];
+        if (pair.lifecycle === "source_disabled") throw new RobotError("SOURCE_UNAUTHORIZED");
+        const open = (await need(await db.from("jobkix_supply_missions").select("id,state")
+          .eq("source_id", pair.source_id).eq("robot_recipe_id", pair.recipe_id)
+          .in("state", ["queued","running","pausing","cancelling","paused","intervention_required","blocked"])
+          .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
+        if (open) {
+          outcomes.push({id:target, name:pair.recipe_name, status:"existing", code:open.state, missionId:open.id}); continue;
+        }
+        if (pair.lifecycle === "verified_draft")
+          await rpc("jobkix_robot_try_activate_r18",{p_recipe:pair.recipe_id,p_revision:pair.revision});
+        const refreshed = (await need(await db.from("jobkix_robot_pair_candidates_r18")
+          .select("*").eq("source_id",pair.source_id).eq("recipe_id",pair.recipe_id).single())).data;
+        const test = refreshed.lifecycle !== "production_ready";
+        // Reuse the previous bindings only for this exact source and recipe revision.
+        // plan() validates both defaults and previous variable values before launch.
+        const last = (await need(await db.from("jobkix_supply_missions").select("robot_variables")
+          .eq("source_id",pair.source_id).eq("robot_recipe_id",pair.recipe_id)
+          .eq("robot_recipe_version",pair.revision).in("state",["completed","partial"])
+          .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
+        const p = await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:pair.source_id,
+          variables:record(last?.robot_variables),test});
+        const h = hash(requestKey+":"+target+":"+action);
+        const key = h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
+        const launched = await rpc("jobkix_robot_launch_once_r18",{p_actor:user,p_key:key,
+          p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
+        outcomes.push({id:target,name:pair.recipe_name,status:launched.existing?"existing":"queued",
+          code:launched.existing?launched.state:test?"VERIFICATION":"PRODUCTION",missionId:launched.id});
+      } catch(error) {
+        const detail=record(error);
+        outcomes.push({id:target,status:"blocked",code:str(detail.code)|| (error instanceof Error?error.message:"COMMAND_FAILED")});
+      }
+    }
+    return {outcomes};
+  }
   if (action === "result.batch") {
     const operation = str(body.operation);
     if (!["dispatch","approve","reject","review","withdraw","archive","restore","promote","assess","prepare"].includes(operation) || !Array.isArray(body.items) || body.items.length<1 || body.items.length>20) throw new RobotError("BATCH_INVALID");
