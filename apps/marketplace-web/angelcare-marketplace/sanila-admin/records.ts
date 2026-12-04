@@ -37,6 +37,7 @@ export async function readSanilaRecords(params:URLSearchParams){
  kind==='sessions'?db.from('sanila_demo_sessions').select(sessionCols,{count:'exact'}).eq('config_id',config!.id):
  kind==='audit'?db.from('sanila_demo_access_events').select(eventCols,{count:'exact'}).eq('config_id',config!.id):
  db.from('sanila_demo_access_grants').select(grantCols,{count:'exact'}).eq('config_id',config!.id)
+ if(kind==='requests'&&params.get('demo')==='1')query=query.eq('source_route','/angelcare-marketplace/fr/sanila/demonstration')
  if(kind==='sessions'){
   if(status==='revoked')query=query.not('revoked_at','is',null)
   if(status==='expired')query=query.is('revoked_at',null).lte('effective_expires_at',new Date().toISOString())
