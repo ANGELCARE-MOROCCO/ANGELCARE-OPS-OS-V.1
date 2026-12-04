@@ -40,12 +40,45 @@ grant execute on function public.jobkix_robot_try_activate_r18(uuid,integer) to 
 
 create or replace function public.jobkix_robot_verified_activate_trigger_r18()
 returns trigger language plpgsql security invoker set search_path=pg_catalog,public as $$
+declare m public.jobkix_supply_missions; launched jsonb;
 begin
  if new.verified_at is not null then
-   perform public.jobkix_robot_try_activate_r18(new.recipe_id,new.revision);
+   begin
+     perform public.jobkix_robot_try_activate_r18(new.recipe_id,new.revision);
+     select mm.* into m from public.jobkix_supply_missions mm
+       join public.jobkix_robot_recipes r on r.id=mm.robot_recipe_id
+       join public.jobkix_supply_sources ss on ss.id=mm.source_id
+       where mm.id::text=new.verification->>'missionId'
+       and mm.source_id::text=new.verification->>'sourceId'
+       and mm.source_version::text=new.verification->>'sourceVersion'
+       and mm.source_version=ss.version and ss.approved and ss.enabled and ss.archived_at is null
+       and mm.robot_recipe_id=new.recipe_id and mm.robot_recipe_version=new.revision
+       and mm.state='completed' and mm.accepted>0 and mm.created_by is not null
+       and mm.config_snapshot->>'test'='true'
+       and mm.config_snapshot->>'r18_continue_after_verification'='true'
+       and mm.config_snapshot->>'recipeHash'=new.hash and new.verification->>'hash'=new.hash
+       and r.current_revision=new.revision and r.active_revision=new.revision and not r.archived;
+     if found then
+       begin
+         launched:=public.jobkix_robot_launch_once_r18(jsonb_build_object(
+           'sourceId',m.source_id,'recipeId',m.robot_recipe_id,'revision',m.robot_recipe_version,
+           'profileId',m.robot_profile_id,'controls',m.robot_controls,'variables',m.robot_variables,
+           'priority',m.robot_priority,'test',false),m.created_by,md5('jobkix-r18-followup:'||m.id::text)::uuid);
+         insert into public.jobkix_supply_events(actor,action,source_id,mission_id,data)
+         values(m.created_by::text,'robot.recipe.production_continuation',m.source_id,m.id,launched);
+       exception when others then
+         -- Verification and activation remain valid even when the next launch needs attention.
+         insert into public.jobkix_supply_events(actor,action,source_id,mission_id,data)
+         values(m.created_by::text,'robot.recipe.continuation_failed',m.source_id,m.id,
+           jsonb_build_object('code',SQLSTATE,'message',left(SQLERRM,300)));
+       end;
+     end if;
+   exception when others then
+     raise warning 'R18 activation deferred: %',SQLSTATE;
+   end;
  end if;
  return new;
-end $$;
+end $;
 revoke all on function public.jobkix_robot_verified_activate_trigger_r18() from public,anon,authenticated;
 grant execute on function public.jobkix_robot_verified_activate_trigger_r18() to service_role;
 drop trigger if exists jobkix_robot_verified_activate_r18 on public.jobkix_robot_recipe_versions;
@@ -63,7 +96,7 @@ end $$;
 -- Serialized launch for R18 callers. Reuse open mission rather than duplicate it.
 create or replace function public.jobkix_robot_launch_once_r18(p_body jsonb,p_actor uuid,p_key uuid)
 returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $$
-declare existing public.jobkix_supply_missions;
+declare existing public.jobkix_supply_missions; launched jsonb;
 begin
  perform pg_advisory_xact_lock(hashtextextended('jobkix-r18:'||(p_body->>'sourceId')||':'||(p_body->>'recipeId'),0));
  select * into existing from public.jobkix_supply_missions
@@ -71,7 +104,12 @@ begin
  and state in('queued','running','pausing','cancelling','paused','intervention_required','blocked')
  order by created_at desc limit 1;
  if found then return jsonb_build_object('id',existing.id,'state',existing.state,'existing',true); end if;
- return public.jobkix_robot_command('mission.launch',p_body,p_actor,p_key);
+ launched:=public.jobkix_robot_command('mission.launch',p_body,p_actor,p_key);
+ if p_body->>'test'='true' and coalesce(launched->>'replayed','false')<>'true' then
+   update public.jobkix_supply_missions set config_snapshot=config_snapshot||'{"r18_continue_after_verification":true}'::jsonb
+   where id::text=launched->>'id' and state='queued';
+ end if;
+ return launched;
 end $$;
 revoke all on function public.jobkix_robot_launch_once_r18(jsonb,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_launch_once_r18(jsonb,uuid,uuid) to service_role;
