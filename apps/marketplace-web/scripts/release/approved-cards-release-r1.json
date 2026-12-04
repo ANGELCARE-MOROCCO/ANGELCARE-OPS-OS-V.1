@@ -53,7 +53,9 @@
     "c5b48664b1f5825f245f6027b82adb3996ee87d9",
     "9bc923e019bbbfa28bd4b6c44494ca4220cff363",
     "b5f651b67c8c9a61d96e813514952d41114f54a8",
-    "4a5d84ca16017f73cf29a543bab1fe27f0956726"
+    "4a5d84ca16017f73cf29a543bab1fe27f0956726",
+    "549603c4262563e7ab5e311d1c890aec1a6ae717",
+    "1df1116a543ee33f3b52435317fd2ce9bf547e6f"
   ],
   "files": [
     {
@@ -289,12 +291,44 @@
       "gitBlob": "10be454ee7362bc5e0d55584fcfebc6ab7a9b431"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/operations-r3.module.css",
+      "gitBlob": "fee29fb895c3cbf259bbeab346d67ab8f84fa5a2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ReviewAndRuns.tsx",
+      "gitBlob": "232a587e84b4d691a5db00fd87db7ee880c531e1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotResultsR3.tsx",
+      "gitBlob": "90f45fd9c754d48defe3eabfd344e41872926d8a"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotWorkspace.tsx",
+      "gitBlob": "012f6bfb6843453aaf40e88bd52d9798e935ec76"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/shared.tsx",
+      "gitBlob": "b32d731a692c7fb947364351929a9fd52c83aa86"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/marketplace-entry.module.css",
       "gitBlob": "8b59b281101bad8a20db8eb1d1e81f536bee82f5"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/MarketplaceEntry.tsx",
       "gitBlob": "317934af9bcceb484ab9470fcfe5cac3a70b98ea"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/038_robot_operations_r3.sql",
+      "gitBlob": "489348fa719b0351b7bec0184a1344cb5139775d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/prepare-r3.ts",
+      "gitBlob": "416b85e6f376960392757a830379305a85cb7d1e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/server.ts",
+      "gitBlob": "bd86b9c4f7d778c4352d67e7a34477f833d29e7e"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/card360.module.css",
@@ -769,6 +803,10 @@
       "sha256": "9ce887ea9e2170d50f9e88b08cf2fa86b5fd0bb85bab60059f4985f1e51155eb"
     },
     {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/ROBOT_OPERATIONS_R3.md",
+      "gitBlob": "7d25d3c4ebcda5d07998aae63181d911b81c24c1"
+    },
+    {
       "path": "apps/marketplace-web/docs/homepage-megacommerce-r1/IMPLEMENTATION.md",
       "gitBlob": "0cc252d2b4b5423f8422c13059d0f15b9e65c316"
     },
@@ -905,6 +943,22 @@
       "gitBlob": "ef16806976c25128e46178406eb492d47aa50541"
     },
     {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview-entry.tsx",
+      "gitBlob": "90ed2373737964f542c0bc8421551c9864c2237d"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/sql-cases-r3.cjs",
+      "gitBlob": "411a1ce7586f7766bf380db38af88fd20229240f"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-browser.cjs",
+      "gitBlob": "a279c0c96ca1b1949d8fef69a37d71d1e3737c0d"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-sql.cjs",
+      "gitBlob": "f56455ea6f88e1ba07e88d7669a90a399253170a"
+    },
+    {
       "path": "apps/marketplace-web/scripts/kidflix-home-merchandising.test.mjs",
       "gitBlob": "26d7d410b18056e665c1d730f2540b3b34deaaf9"
     },
@@ -925,7 +979,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
-      "gitBlob": "770e950d2c7124516580c0a0d22eb4ee53a1ccc0"
+      "gitBlob": "a205cc6ac0fb2f51140d9e8858df1c42c9a75774"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",

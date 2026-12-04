@@ -41,7 +41,7 @@ const { chromium } = require("playwright"),
     await test("native command centre renders global totals and twelve workspaces", async () => {
       await page.goto("http://127.0.0.1:4091/");
       await page
-        .getByRole("heading", { name: "Supply Robot Command" })
+        .getByRole("heading", { name: "Robot Operations & Approval Center" })
         .waitFor();
       await page.getByText("386", { exact: true }).waitFor();
       assert.equal(await page.locator("nav a").count(), 12);
@@ -183,7 +183,7 @@ const { chromium } = require("playwright"),
     await test("review dossier exposes source confirmation, native preview and exact approval", async () => {
       await page.getByRole("link", { name: "Review", exact: true }).click();
       await page
-        .getByRole("button", { name: "Open dossier", exact: true })
+        .getByRole("button", { name: "360", exact: true })
         .click();
       const dialog = page.getByRole("dialog");
       await dialog.getByLabel("title", { exact: true }).waitFor();
@@ -218,7 +218,7 @@ const { chromium } = require("playwright"),
     await test("read-only operators cannot launch, import or edit controls", async () => {
       await page.goto("http://127.0.0.1:4091/?readonly=1");
       await page
-        .getByRole("heading", { name: "Supply Robot Command" })
+        .getByRole("heading", { name: "Robot Operations & Approval Center" })
         .waitFor();
       assert(
         await page
@@ -234,7 +234,7 @@ const { chromium } = require("playwright"),
     await test("French labels remain native and readable", async () => {
       await page.goto("http://127.0.0.1:4091/?locale=fr");
       await page
-        .getByRole("heading", { name: "Pilotage des robots de collecte" })
+        .getByRole("heading", { name: "Centre des opérations et validations robot" })
         .waitFor();
       assert(
         await page

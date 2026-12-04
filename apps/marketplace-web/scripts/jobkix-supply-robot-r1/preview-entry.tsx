@@ -174,6 +174,9 @@ window.fetch = async (input: any, init: any = {}) => {
       case "controls.save":
         controls = body.settings;
         return respond({ version: ++controlVersion });
+      case "result.batch":
+        if(body.operation==="dispatch") offer={...offer,state:"published",version:offer.version+2};
+        return respond({outcomes:body.items.map((item:any)=>({id:item.id,status:"ok",message:offer.state}))});
       case "approve_publish":
         offer = { ...offer, state: "published", version: offer.version + 2 };
         return respond({ ok: true });
@@ -221,6 +224,14 @@ window.fetch = async (input: any, init: any = {}) => {
       proposals: [],
     });
   }
+  if (view === "results_r3") {
+    const row={...offer,id:"90000000-0000-4000-8000-000000000006",vacancy_id:offer.id,vacancy_version:offer.version,result_version:1,source_id:source.id,source_name:source.name,mission_id:missions[0]?.id,verification:false,observed_at:offer.last_seen,publication_mode:source.publication_mode};
+    const state=url.searchParams.get("state");
+    const rows=!state||state==="review"&&["new","ready","needs_review","approved"].includes(offer.state)||state===offer.state?[row]:[];
+    return respond({rows,count:rows.length,page:1,size:50});
+  }
+  if (view === "result_summary_r3") return respond({counts:{[offer.state]:1}});
+  if (view === "result_facets_r3") return respond({sources:[{source_id:source.id,source_name:source.name}],countries:[{country:offer.country}],occupations:[{key:"early-childhood-educator",source_name_en:"Early childhood educator",localized_names:{}}]});
   if (view === "taxonomy")
     return respond({
       rows: [
