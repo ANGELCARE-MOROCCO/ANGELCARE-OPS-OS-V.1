@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
   Activity, AlertTriangle, ArrowRight, ArrowUpRight, BarChart3, BellRing, BookOpenCheck,
@@ -92,7 +92,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [country, setCountry] = useState('all')
   const [intent, setIntent] = useState('all')
   const [segment, setSegment] = useState<Segment>('all')
-  const [refreshMs, setRefreshMs] = useState(5000)
+  const [refreshMs, setRefreshMs] = useState(15000)
+  const refreshLock = useRef(false)
   const [paused, setPaused] = useState(false)
   const [loading, setLoading] = useState(false)
   const [lastError, setLastError] = useState('')
@@ -100,7 +101,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [compare, setCompare] = useState<string[]>([])
 
   async function refresh() {
-    if (document.visibilityState !== 'visible' || tab === 'historical') return
+    if (document.visibilityState !== 'visible' || tab === 'historical' || refreshLock.current) return
+    refreshLock.current = true
     setLoading(true)
     try {
       const response = await fetch(`/api/angelcare-marketplace/analytics/xray/snapshot?window=${windowMinutes}`, { cache: 'no-store', credentials: 'same-origin' })
@@ -111,14 +113,16 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
       if (selected && follow) {
         const next = body.data.sessionsLive.find((session) => session.sessionKey === selected.sessionKey)
         if (next) setSelected(next)
+        else setSelected(current => current ? {...current, active: Date.now() - Date.parse(current.lastSeen) <= 90000 && current.active} : null)
       }
     } catch (error) {
       setLastError(error instanceof Error ? error.message : 'Snapshot unavailable')
-    } finally { setLoading(false) }
+    } finally { refreshLock.current = false; setLoading(false) }
   }
 
   useEffect(() => {
     if (paused || tab === 'historical') return
+    void refresh()
     const id = window.setInterval(() => { void refresh() }, refreshMs)
     return () => window.clearInterval(id)
   }, [paused, tab, refreshMs, windowMinutes, selected?.sessionKey, follow])
@@ -148,20 +152,22 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     return true
   }), [snapshot.sessionsLive, query, device, country, intent, segment, returningVisitors])
 
+  const health = snapshot.health
+  const countryTotals = health?.pageCountries || []
   const activeSessions = filtered.filter((session) => session.active)
   const compareSessions = compare.map((key) => snapshot.sessionsLive.find((session) => session.sessionKey === key)).filter((value): value is XraySession => Boolean(value))
 
   const tabs: Array<[Tab, string]> = [
-    ['live', 'Live Store'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
+    ['live', 'Vue globale'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
     ['experience', 'Experience'], ['performance', 'Performance'], ['errors', 'Erreurs'], ['alerts', `Alertes ${snapshot.alerts.filter((x) => x.level !== 'success').length || ''}`.trim()], ['capabilities', 'X-Ray MAX'],
   ]
 
-  return <div className={styles.shell}>
+  return <div className={styles.shell} data-xray-r13>
     <section className={styles.hero}>
       <div className={styles.heroIdentity}>
         <div className={styles.eyebrow}><span className={styles.liveDot}/> ANGELCARE GLOBAL OPERATIONS · COMMAND NETWORK</div>
-        <h1>GLOBAL INTELLIGENCE · Observatoire du monde en temps réel.</h1>
-        <p>Tours de contrôle virtuelles, radar géographique réel, identité visiteurs, événements commerciaux, intentions, frictions, alertes et analyses opérationnelles — aucun signal fabriqué.</p>
+        <h1>X-Ray Analyst 360</h1>
+        <p>Supervision des signaux, sessions observées, géo-attribution, acquisition, conversions et diagnostics.</p>
       </div>
       <div className={styles.heroControls}>
         <label className={styles.selectControl}><Clock3 size={14}/><select value={windowMinutes} onChange={(event) => setWindowMinutes(Number(event.target.value))}><option value={15}>15 min</option><option value={30}>30 min</option><option value={60}>1 h</option><option value={180}>3 h</option><option value={1440}>24 h</option></select></label>
@@ -174,30 +180,42 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     {lastError ? <div className={styles.errorBanner}><AlertTriangle size={14}/>{lastError}</div> : null}
     {snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Fenêtre volumineuse plafonnée au registre de sécurité. Réduisez la période pour une lecture exhaustive session par session.</div> : null}
 
+    <div className={styles.r13Layout} data-inspecting={Boolean(selected)}><main className={styles.r13Main}>
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
     {tab === 'live' ? <>
       <section className={styles.kpiGridMax}>
-        <Kpi icon={UsersRound} label="Live maintenant" value={snapshot.activeNow} note={`${snapshot.known} connus · ${snapshot.anonymous} anonymes`} emphasis/>
-        <Kpi icon={Target} label="High intent" value={snapshot.sessionsLive.filter((s) => s.scores.intent.value >= 70).length} note="score d'intention ≥ 70"/>
-        <Kpi icon={ShoppingBag} label="Commerce actif" value={snapshot.carts + snapshot.checkouts + snapshot.bookings} note={`${snapshot.checkouts} checkout · ${snapshot.bookings} booking`}/>
-        <Kpi icon={CheckCircle2} label="Conversions observées" value={snapshot.orders + snapshot.sessionsLive.reduce((s, x) => s + x.bookingsConfirmed + x.demoSubmissions, 0)} note={snapshot.revenue > 0 ? money(snapshot.revenue, snapshot.currency || 'MAD') : 'résultats canoniques détectés'}/>
-        <Kpi icon={Search} label="Recherches" value={snapshot.searches} note={`${snapshot.sources.length} sources observées`}/>
-        <Kpi icon={Zap} label="Friction" value={snapshot.rageClicks + snapshot.deadClicks + snapshot.apiFailures} note={`${snapshot.apiFailures} API · ${snapshot.rageClicks} rage`} risk={snapshot.apiFailures > 0}/>
-        <Kpi icon={Gauge} label="Web UX" value={`${snapshot.avgLcpMs || 0} ms`} note={`LCP · INP ${snapshot.avgInpMs || 0} ms`}/>
-        <Kpi icon={Network} label="API latency" value={`${snapshot.avgApiMs || 0} ms`} note={`${snapshot.resourceErrors} ressources en échec`}/>
+        <Kpi icon={UsersRound} label="Sessions actives" value={health?.activeSessions ?? snapshot.activeNow} note="90 s · sessions observées" emphasis/>
+        <Kpi icon={Eye} label="Signaux de page" value={health?.pageSignals ?? '—'} note="Agrégés · non uniques"/>
+        <Kpi icon={Activity} label="Événements / 5 min" value={health?.events5m ?? '—'} note="Registre détaillé"/>
+        <Kpi icon={BarChart3} label="Événements / 24 h" value={health?.events24h ?? '—'} note="Registre détaillé"/>
+        <Kpi icon={Globe2} label="Pays · signaux" value={health ? countryTotals.filter(c=>c.code!=='??').length : '—'} note="Attribution pays"/>
+        <Kpi icon={MapPin} label="Non résolus" value={health ? (countryTotals.find(c=>c.code==='??')?.signals || 0) : '—'} note="Signaux sans pays"/>
+        <Kpi icon={ShoppingBag} label="Conversions observées" value={snapshot.orders + snapshot.sessionsLive.reduce((s,x)=>s+x.bookingsConfirmed+x.demoSubmissions,0)} note="Échantillon détaillé"/>
+        <Kpi icon={Gauge} label="LCP / INP" value={snapshot.avgLcpMs ? snapshot.avgLcpMs+' ms' : '—'} note={snapshot.avgInpMs ? 'INP '+snapshot.avgInpMs+' ms' : 'INP indisponible'}/>
+        <Kpi icon={Clock3} label="Dernier événement" value={health?.lastEventAt ? formatAgo(health.lastEventAt) : '—'} note={health?.lastEventAt ? 'Dernier reçu' : 'Aucune observation / indisponible'}/>
+        <Kpi icon={ShieldCheck} label="Diagnostic SQL" value={health ? 'Connecté' : 'Indisponible'} note={lastError ? 'Actualisation en échec' : 'RPC R13'} risk={!health || !!lastError}/>
       </section>
-
+      {snapshot.coverageError ? <div className={styles.warningBanner}><AlertTriangle size={14}/>{snapshot.coverageError}</div> : null}
       <AlertStrip alerts={snapshot.alerts} onOpen={() => setTab('alerts')}/>
-
-      <GlobalRadarCommand
-        snapshot={snapshot}
-        onVisitor={setSelected}
-        onCountry={(code) => { setCountry(code); setTab('visitors') }}
-        onTab={setTab}
-      />
-
-      <section className={styles.panel}><div className={styles.cardHead}><div><small>ACTIVE VISITORS</small><h2>Visiteurs dans le magasin</h2></div><button className={styles.linkButton} onClick={() => setTab('visitors')}>Tout voir <ChevronRight size={14}/></button></div><VisitorTable sessions={activeSessions.slice(0, 14)} onOpen={setSelected} compare={compare} onCompare={setCompare}/></section>
-      <section className={styles.breakdownGrid}><Breakdown title="Sources" icon={Route} items={snapshot.sources}/><Breakdown title="Appareils" icon={Smartphone} items={snapshot.devices}/><Breakdown title="Intentions" icon={MousePointer2} items={snapshot.intents.map((item) => ({ ...item, key: intentLabel(item.key) }))}/></section>
+      <GlobalRadarCommand snapshot={snapshot} onVisitor={setSelected} onCountry={(code)=>{setCountry(code);setTab('visitors')}} onTab={setTab}/>
+      <div className={styles.r13Triple}>
+        <section className={styles.panel}><div className={styles.cardHead}><h3><Globe2 size={14}/> Géographie · signaux agrégés</h3><span>{snapshot.windowMinutes} min</span></div>
+        {countryTotals.length ? <div className={styles.r13Rows}>{countryTotals.map(c=><div key={c.code}><span>{flag(c.code)} {c.code==='??'?'Non résolu':c.code}</span><i><b style={{width:100*c.signals/Math.max(1,health?.pageSignals||0)+'%'}}/></i><strong>{c.signals.toLocaleString('fr-FR')}</strong></div>)}</div> : <p className={styles.r13Empty}>{health?'Aucun signal agrégé reçu.':'Source indisponible.'}</p>}
+        <small>Pays uniquement · aucune position individuelle inventée.</small></section>
+        <Breakdown title="Acquisition · sessions échantillonnées" icon={Route} items={snapshot.sources}/>
+        <Breakdown title="Appareils · sessions actives échantillonnées" icon={Smartphone} items={snapshot.devices}/>
+        <section className={styles.panel}><div className={styles.cardHead}><h3>Pages et routes observées</h3><button className={styles.linkButton} onClick={()=>setTab('journeys')}>Détails <ChevronRight size={12}/></button></div><RouteInsightTable snapshot={{...snapshot,routeInsights:snapshot.routeInsights.slice(0,7)}}/></section>
+        <section className={styles.panel}><div className={styles.cardHead}><h3>Santé & couverture</h3><Link href="/angelcare-marketplace/admin/analytics/data-quality">Diagnostic</Link></div><div className={styles.r13Facts}>
+        <div><span>Événements exacts · fenêtre</span><strong>{health?.eventsWindow ?? '—'}</strong></div><div><span>Événements chargés</span><strong>{snapshot.observedEvents ?? '—'}</strong></div>
+        <div><span>Sessions exactes · fenêtre</span><strong>{health?.sessionsWindow ?? '—'}</strong></div><div><span>Dossiers disponibles</span><strong>{snapshot.sessionsLive.length}</strong></div>
+        <div><span>Dernier signal de page</span><strong>{health?.lastPageSignalAt ? formatAgo(health.lastPageSignalAt) : '—'}</strong></div><div><span>Couverture détaillée</span><strong>{snapshot.truncated?'Partielle':'Échantillon complet'}</strong></div>
+        <div><span>Erreurs API / ressources</span><strong>{snapshot.apiFailures} / {snapshot.resourceErrors}</strong></div></div></section>
+        <section className={styles.panel}><div className={styles.cardHead}><h3>Alertes & anomalies</h3><button className={styles.linkButton} onClick={()=>setTab('alerts')}>Toutes</button></div><div className={styles.r13Facts}>{snapshot.alerts.slice(0,6).map(a=><div key={a.id}><span><AlertTriangle size={12}/> {a.title}</span><strong>{a.value}</strong></div>)}{!snapshot.alerts.length?<p>Aucune alerte calculée.</p>:null}</div></section>
+        <Funnel title="Commerce · sessions observées" stages={snapshot.commerceFunnel}/>
+        <section className={styles.panel}><div className={styles.cardHead}><h3>Évolution des signaux de page</h3><span>Par heure</span></div><div className={styles.r13Trend}>{health?.timeline.map(t=><div key={t.bucket} title={new Date(t.bucket).toLocaleString('fr-FR')+' : '+t.signals}><b style={{height:Math.max(2,100*t.signals/Math.max(1,...health.timeline.map(v=>v.signals)))+'%'}}/><small>{new Date(t.bucket).getHours()}h</small></div>)}</div>{!health?.timeline.length?<p className={styles.r13Empty}>Aucune série disponible.</p>:null}</section>
+        <Breakdown title="Intentions · sessions observées" icon={Target} items={snapshot.intents.map(item=>({...item,key:intentLabel(item.key)}))}/>
+      </div>
+      <section className={styles.panel}><VisitorToolbar filtered={filtered.length} snapshot={snapshot} query={query} setQuery={setQuery} country={country} setCountry={setCountry} device={device} setDevice={setDevice} intent={intent} setIntent={setIntent} segment={segment} setSegment={setSegment} reset={()=>{setQuery('');setCountry('all');setDevice('all');setIntent('all');setSegment('all')}}/><SegmentBar segment={segment} setSegment={setSegment}/><VisitorTable sessions={filtered.slice(0,50)} onOpen={setSelected} compare={compare} onCompare={setCompare}/><button className={styles.linkButton} onClick={()=>setTab('visitors')}>Toutes les sessions de l’échantillon <ChevronRight size={14}/></button><small>{activeSessions.length} actives dans le filtre · maximum 300 dossiers dans le snapshot</small></section>
     </> : null}
 
     {tab === 'visitors' ? <section className={styles.panel}>
@@ -216,7 +234,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     {tab === 'alerts' ? <AlertsPanel snapshot={snapshot}/> : null}
     {tab === 'capabilities' ? <CapabilitiesPanel/> : null}
 
-    {selected ? <SessionDrawer session={selected} follow={follow} setFollow={setFollow} onClose={() => { setSelected(null); setFollow(false) }}/> : null}
+    </main>{selected ? <SessionDrawer session={selected} follow={follow} setFollow={setFollow} onClose={() => { setSelected(null); setFollow(false) }}/> : null}
+    </div>
   </div>
 }
 

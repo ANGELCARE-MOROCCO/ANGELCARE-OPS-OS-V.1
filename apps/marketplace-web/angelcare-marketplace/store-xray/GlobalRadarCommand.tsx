@@ -134,7 +134,7 @@ export function GlobalRadarCommand({ snapshot, onVisitor, onCountry, onTab }: Pr
           <div className={styles.mapOverlay}><span><span className={styles.legendDot} data-color="blue"/>Présence</span><span><span className={styles.legendDot} data-color="violet"/>Intention</span><span><span className={styles.legendDot} data-color="mint"/>Commerce</span><span><span className={styles.legendDot} data-color="coral"/>Risque</span></div>
         </div>
         <div className={styles.mapBottom}>
-          <div className={styles.mappingNote}><ShieldCheck size={14}/> <span>Coordonnées observées si disponibles ; sinon centroïde du pays indiqué comme approximation. Aucune localisation inventée.</span></div>
+          <div className={styles.mappingNote}><ShieldCheck size={14}/> <span>Coordonnées IP approximatives si disponibles ; pays seuls dans le tableau, aucun point individuel inventé.</span></div>
           <span>{snapshot.truncated ? 'PÉRIMÈTRE PLAFONNÉ' : 'FENÊTRE D’ANALYSE'} · {snapshot.windowMinutes} MIN</span>
         </div>
         {selected ? <div className={styles.selectedStrip}><span>SESSION SÉLECTIONNÉE</span><strong>{flag(selected.network.countryCode)} {selected.network.city || labelCountry(selected.network.countryCode)} · {selected.known ? 'Identité connue' : 'Anonyme'} · {selected.intent}</strong><button type="button" onClick={() => onVisitor(selected)}>Ouvrir dossier <ArrowRight size={14}/></button></div> : null}

@@ -61,7 +61,8 @@
     "1b3dc3b9dad1e1ef1eb3f0adbff992c790fdc70f",
     "332960c268a48fb5fe6f5da87ff8f9ae3c8c1d7d",
     "2cc3285c10214733b7440551db8a4613412d07a3",
-    "b4a8deb8dd0ce9aa1a5159c89b004f5de3532806"
+    "b4a8deb8dd0ce9aa1a5159c89b004f5de3532806",
+    "8faba7e54591f12f47a7287ad76270df8f33130c"
   ],
   "files": [
     {
@@ -801,8 +802,32 @@
       "sha256": "5c5f80cf95dcc986ad15e0d4aa50998fc2a42f056640fb33abfc4b1f7339003d"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/global-intelligence.module.css",
+      "gitBlob": "8b6c421bbf6de99778b8480077f4d49b03c63b7c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/GlobalRadarCommand.tsx",
+      "gitBlob": "04f9548599902b240952a4b28f4bb30c4e936f11"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/MarketplaceTelemetry.tsx",
+      "gitBlob": "9425119759cde62eee4c8dfd2002f7d8afaed14f"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/repository.ts",
-      "gitBlob": "73faf1c14eb740cf26763690037a8bad5c75ce4b"
+      "gitBlob": "6d34c566d40997abe6c14a586492df060ecf9e5f"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/store-xray.module.css",
+      "gitBlob": "127776436cd5a8ba2688aaabba009735b259f4c1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/StoreXrayCommand.tsx",
+      "gitBlob": "1289f20cde523f5572265c80fcc41c4420126b50"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/types.ts",
+      "gitBlob": "0539045e7984806b8179fae92a24416f13201f87"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/ExperienceUI.tsx",
@@ -831,6 +856,10 @@
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
       "gitBlob": "d8f8c0e32bab1a17376f492b1e95973393f029ff"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/collect/route.ts",
+      "gitBlob": "5bf8b417b0117bd498e0f193889a5ba05909c2b0"
     },
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/country/route.ts",
@@ -1081,7 +1110,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
-      "gitBlob": "56ad277b8e9304cfa371630d3446a2642cd6921e"
+      "gitBlob": "ed7a950814bcf94a158d203f1479a108eaec80ea"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",
@@ -1118,6 +1147,14 @@
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-resource-sidebar-r81.test.cjs",
       "gitBlob": "27a18efd62aac5cf75b70610bfc34c6612ff2cb4"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-store-xray-r13.sql",
+      "gitBlob": "483b7ea11c0e79b697299563fd9c4b0989500fa7"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261204234100_angelcare_xray_r13.sql",
+      "gitBlob": "0493ffcde2a3220cf459da557ac0b167ae68f0f5"
     },
     {
       "path": "apps/marketplace-web/tsconfig.homepage-megacommerce-r1.json",

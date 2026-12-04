@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { consentAnalyticsAllowed, subscribeConsent, trackingAllowedOnPath } from '@/components/compliance/consent-policy'
 import { usePathname, useSearchParams } from 'next/navigation'
 
@@ -285,6 +285,20 @@ export function MarketplaceTelemetry() {
   const searchParams = useSearchParams()
   const telemetryConsent = useSyncExternalStore(subscribeConsent, () => consentAnalyticsAllowed('angelcare'), () => false)
 
+  const lastPageSignal = useRef('')
+  useEffect(() => {
+    // Independent coarse measurement; no storage, identifiers or personalized tracking.
+    if (!pathname || !trackingAllowedOnPath(pathname) || !pathname.startsWith('/angelcare-marketplace')) { lastPageSignal.current = ''; return }
+    if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
+    if (lastPageSignal.current === pathname) return
+    lastPageSignal.current = pathname
+    void fetch('/api/angelcare-marketplace/analytics/xray/collect', {
+      method:'POST', headers:{'content-type':'application/json'},
+      body:JSON.stringify({mode:'page-signal-r13'}), credentials:'omit',
+      referrerPolicy:'no-referrer', cache:'no-store', keepalive:true,
+    }).then(res => { if (!res.ok) console.warn('[X-Ray] Aggregate page signal rejected',res.status) })
+      .catch(() => console.warn('[X-Ray] Aggregate page signal unavailable'))
+  }, [pathname])
   useEffect(() => {
     // Privacy boundary: no session/visitor IDs, fetch hooks or beacons without opt-in.
     if (!telemetryConsent) return
@@ -315,18 +329,18 @@ export function MarketplaceTelemetry() {
     const send = (payload: unknown, beacon = false) => {
       const body = JSON.stringify(payload)
       if (beacon && navigator.sendBeacon) {
-        navigator.sendBeacon('/api/angelcare-marketplace/analytics/xray/collect', new Blob([body], { type: 'application/json' }))
-        return
+        if (navigator.sendBeacon('/api/angelcare-marketplace/analytics/xray/collect', new Blob([body], { type: 'application/json' }))) return
       }
       void nativeFetch('/api/angelcare-marketplace/analytics/xray/collect', {
         method: 'POST', headers: { 'content-type': 'application/json' }, body,
-        keepalive: true, cache: 'no-store', credentials: 'same-origin',
-      }).catch(() => undefined)
+        keepalive: beacon && new Blob([body]).size < 60000, cache: 'no-store', credentials: 'same-origin',
+      }).then((response) => { if (!response.ok) console.warn('[X-Ray] Telemetry batch rejected',response.status) }).catch(() => console.warn('[X-Ray] Telemetry delivery unavailable'))
     }
 
     const flush = (beacon = false) => {
       if (!queue.length) return
       const events = queue.splice(0, 25)
+      while (events.length > 1 && new Blob([JSON.stringify({sessionKey,visitorKey,events})]).size > 55000) queue.unshift(events.pop()!)
       send({ sessionKey, visitorKey, events }, beacon)
       if (queue.length) window.setTimeout(() => flush(beacon), 20)
     }

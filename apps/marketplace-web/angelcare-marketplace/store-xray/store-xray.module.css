@@ -26,3 +26,55 @@
 .table tbody tr:hover{background:#f0f9ff}
 .cardHead h2{font-weight:900;letter-spacing:-.025em}
 .alertStrip{border-radius:14px}
+
+/* R13 dense overview: scope to this workspace, never the stable admin shell. */
+.shell[data-xray-r13]{padding:4px;min-height:0;background:#f4f7fb;font-size:12px}
+.shell[data-xray-r13] :is(.hero,.tabs,.panel,.breakdown,.kpi,.funnel,.tableWrap,.alertStrip,.errorBanner,.warningBanner,.selectControl,.speedControl,.refreshButton){border-radius:0;box-shadow:none}
+.shell[data-xray-r13] .hero{padding:5px 7px;gap:8px;background:#fff;align-items:center}
+.shell[data-xray-r13] .hero h1{font-size:22px;margin:2px 0;line-height:1.1}
+.shell[data-xray-r13] .hero p{font-size:11px;line-height:1.25}
+.shell[data-xray-r13] .eyebrow{font-size:9px;letter-spacing:.02em}
+.shell[data-xray-r13] :is(.selectControl,.refreshButton,.speedControl){min-height:30px;padding:2px 5px}
+.shell[data-xray-r13] .speedControl button{height:25px;min-width:27px;border-radius:0}
+.shell[data-xray-r13] .tabs{margin:3px 0;padding:1px;gap:1px;top:0}
+.shell[data-xray-r13] .tabs button,.shell[data-xray-r13] .tabLink{padding:6px 7px;border-radius:0;font-size:11px;box-shadow:none}
+.shell[data-xray-r13] .kpiGridMax{grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:3px}
+.shell[data-xray-r13] .kpi{min-height:65px;padding:5px;gap:5px;border-color:#d0deed;background:#fff;color:#13395d}
+.shell[data-xray-r13] .kpi[data-emphasis=true]{border-inline-start:3px solid #15966a}
+.shell[data-xray-r13] .kpi[data-risk=true]{background:#fff5f4}
+.shell[data-xray-r13] .kpiIcon{width:23px;height:23px;border-radius:0;background:#e9f2ff;color:#1462b6}
+.shell[data-xray-r13] .kpi strong,.shell[data-xray-r13] .kpi[data-emphasis=true] strong{font-size:16px;color:#123258;margin:3px 0}
+.shell[data-xray-r13] .kpi small,.shell[data-xray-r13] .kpi[data-emphasis=true] small{font-size:9px;color:#27415f;letter-spacing:0;text-transform:none}
+.shell[data-xray-r13] .kpi span,.shell[data-xray-r13] .kpi[data-emphasis=true] span{font-size:9px;color:#506d87}
+.shell[data-xray-r13] .alertStrip,.shell[data-xray-r13] :is(.errorBanner,.warningBanner){margin:3px 0;padding:4px 6px}
+.shell[data-xray-r13] :is(.panel,.breakdown,.funnel){margin:3px 0 0;padding:5px;border:1px solid #ccdbea}
+.shell[data-xray-r13] .cardHead{margin:0 0 4px;gap:4px;border-bottom:1px solid #e1e9f2;padding-bottom:3px}
+.shell[data-xray-r13] .cardHead h3,.shell[data-xray-r13] .cardHead h2{font-size:12px;display:flex;align-items:center;gap:4px}
+.shell[data-xray-r13] .cardHead small{font-size:8px;margin:0}
+.shell[data-xray-r13] .table{min-width:860px}
+.shell[data-xray-r13] .table th,.shell[data-xray-r13] .table td{padding:4px 5px;font-size:10px}
+.shell[data-xray-r13] .table td small{margin-top:1px}
+.shell[data-xray-r13] :is(.visitorToolbar,.filters,.segmentBar,.barList,.routeInsightTable){gap:3px;margin:3px 0}
+.shell[data-xray-r13] :is(.filters,.segmentBar) :is(button,select,input,label){border-radius:0;min-height:28px;padding:3px 5px}
+.shell[data-xray-r13] .r13Layout{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;align-items:start}
+.shell[data-xray-r13] .r13Main{min-width:0}
+.r13Triple{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.r13Facts>div,.r13Rows>div{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:3px;border-bottom:1px solid #e6edf5;font-size:11px}
+.r13Facts span{display:flex;align-items:center;gap:4px}
+.r13Rows span{min-width:75px}
+.r13Rows i{height:5px;background:#edf2f8;flex:1}.r13Rows b{display:block;background:#2179d5;height:100%}
+.r13Rows{max-height:155px;overflow:auto}
+.r13Empty{font-size:11px;color:#607990;margin:5px}
+.r13Trend{height:90px;display:flex;align-items:stretch;gap:3px;overflow:auto;padding:3px}
+.r13Trend>div{min-width:13px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px}
+.r13Trend b{width:80%;background:#277fdb}.r13Trend small{font-size:8px}
+.shell[data-xray-r13] .drawerHead{padding:7px;gap:4px}
+.shell[data-xray-r13] .drawerHead h2{font-size:16px}
+.shell[data-xray-r13] .drawerBody{padding:5px}
+.shell[data-xray-r13] .drawerHero{gap:3px;margin:3px 0}
+.shell[data-xray-r13] .drawerHero>div{padding:4px;border-radius:0}
+.shell[data-xray-r13] :is(.drawerActions,.drawerTabs){gap:3px;padding:4px}
+.shell[data-xray-r13] :is(.drawerActions,.drawerTabs) button{border-radius:0;padding:4px}
+@media(min-width:1350px){.shell[data-xray-r13] .r13Layout[data-inspecting=true]{grid-template-columns:minmax(0,1fr) minmax(300px,25%)}.shell[data-xray-r13] .drawerBackdrop{position:sticky;top:4px;inset:auto;background:none;backdrop-filter:none;z-index:30;display:block}.shell[data-xray-r13] .drawer{width:100%;height:min(90vh,1100px);box-shadow:none;border:1px solid #ccdbea;animation:none}}
+@media(max-width:900px){.r13Triple{grid-template-columns:repeat(2,minmax(0,1fr))}.shell[data-xray-r13] .hero{flex-wrap:wrap}}
+@media(max-width:600px){.r13Triple{grid-template-columns:1fr}.shell[data-xray-r13] .kpiGridMax{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { countryForHeaders } from '../visitor-country/lookup'
+import { countryForHeaders, requestIp as trustedRequestIp } from '../visitor-country/lookup'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { MarketplaceRequestContext } from '../domain/types'
 import { MarketplaceError } from '../server/errors'
@@ -20,6 +20,7 @@ import type {
   XrayVisitorProfile,
   XrayHistoricalFilters,
   XrayHistoricalSummary,
+  XrayHealthR13,
 } from './types'
 
 type Row = Record<string, unknown>
@@ -58,10 +59,7 @@ function header(request: Request, names: string[]) {
 }
 
 function requestIp(request: Request) {
-  const direct = header(request, ['cf-connecting-ip', 'true-client-ip', 'x-real-ip'])
-  if (direct) return direct.split(',')[0]?.trim() || ''
-  const forwarded = request.headers.get('x-forwarded-for') || ''
-  return forwarded.split(',')[0]?.trim() || ''
+  return trustedRequestIp(request.headers) || ''
 }
 
 function parseCoordinate(value: string, axis: 'latitude' | 'longitude') {
@@ -439,7 +437,7 @@ function rowsToSessions(rows: Row[], now = Date.now()): XraySession[] {
       customerAccountId: text(latest.customer_account_id) || null,
       known: Boolean(latest.customer_account_id),
       firstSeen: text(first.created_at), lastSeen: text(latest.created_at),
-      active: now - last <= 90_000,
+      active: now - last <= 90_000 && text(latest.event_type) !== 'xray_exit',
       durationSeconds: stats.durationSeconds,
       currentPage: text(latest.pathname),
       previousPage: pages.length > 1 ? pages[pages.length - 2] || null : null,
@@ -598,22 +596,29 @@ function buildAlerts(sessions: XraySession[], routeInsights: XrayRouteInsight[])
 export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, requestedMinutes = 30): Promise<XraySummary> {
   const minutes = Math.max(5, Math.min(1440, Math.round(requestedMinutes || 30)))
   const db = await createServiceClient()
-  const since = new Date(Date.now() - minutes * 60_000).toISOString()
+  const asOf = new Date().toISOString()
+  const since = new Date(Date.parse(asOf) - minutes * 60_000).toISOString()
   const limit = minutes > 180 ? 10000 : 6000
-  const { data, error } = await db
-    .from('angelcare_marketplace_live_experience_interactions')
-    .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at')
-    .like('event_type', 'xray_%')
-    .gte('created_at', since)
-    .order('created_at', { ascending: false })
-    .limit(limit)
-  if (error) {
-    if (missing(error)) {
-      return { generatedAt: new Date().toISOString(), windowMinutes: minutes, truncated: false, activeNow: 0, sessions: 0, known: 0, anonymous: 0, countries: [], devices: [], sources: [], campaigns: [], intents: [], carts: 0, checkouts: 0, bookings: 0, demos: 0, orders: 0, searches: 0, errors: 0, apiFailures: 0, resourceErrors: 0, rageClicks: 0, deadClicks: 0, revenue: 0, currency: null, avgDurationSeconds: 0, avgPageViews: 0, avgLcpMs: 0, avgInpMs: 0, avgApiMs: 0, visitorProfiles: [], routeInsights: [], transitions: [], alerts: [], commerceFunnel: [], bookingFunnel: [], sanilaFunnel: [], sessionsLive: [], feed: [] }
-    }
-    fail('charger Live Store X-Ray', error)
+  const rows: Row[] = []
+  let total: number | null = null
+  // PostgREST may cap each response. Read stable pages and label partial samples.
+  while (rows.length < limit) {
+    const offset = rows.length
+    const {data, error, count} = await db
+      .from('angelcare_marketplace_live_experience_interactions')
+      .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at', offset === 0 ? {count:'exact'} : undefined)
+      .like('event_type','xray_%').gte('created_at',since).lte('created_at',asOf)
+      .order('created_at',{ascending:false}).order('id',{ascending:false})
+      .range(offset, Math.min(limit, offset + 1000) - 1)
+    if (error) fail('charger Live Store X-Ray', error)
+    if (offset === 0) total = count
+    const page = (data || []) as Row[]
+    rows.push(...page)
+    if (!page.length || (total !== null && rows.length >= total)) break
   }
-  const rows = (data || []) as Row[]
+  const healthResult = await db.rpc('angelcare_xray_health_r13', {p_minutes: minutes})
+  const health = !healthResult.error && healthResult.data && typeof healthResult.data === 'object' ? healthResult.data as unknown as XrayHealthR13 : null
+  const coverageError = health ? undefined : 'Diagnostic R13 indisponible : vérifier migration, RPC et connexion PostgreSQL.'
   const sessions = rowsToSessions(rows)
   const active = sessions.filter((s) => s.active)
   const visitorProfiles = buildVisitorProfiles(sessions)
@@ -656,7 +661,8 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
   ], sessions)
   const alerts = buildAlerts(sessions, routeInsights)
   return {
-    generatedAt: new Date().toISOString(), windowMinutes: minutes, truncated: rows.length >= limit,
+    generatedAt: asOf, windowMinutes: minutes, truncated: total === null || total > rows.length || sessions.length > 300,
+    health, coverageError, observedEvents: rows.length,
     activeNow: active.length, sessions: sessions.length,
     known: sessions.filter((s) => s.known).length,
     anonymous: sessions.filter((s) => !s.known).length,
@@ -800,4 +806,13 @@ export async function getXrayHistoricalR6(
       return { code: text(v.code), bucket: text(v.bucket), sessions: num(v.sessions) }
     }),
   }
+}
+
+/** Increment one coarse country/minute counter. No session, visitor, IP, route or device is stored. */
+export async function recordXrayPageSignalR13(request: Request) {
+  const country = await countryForHeaders(request.headers)
+  const db = await createServiceClient()
+  const {error} = await db.rpc('angelcare_xray_page_signal_r13', {p_country: country.code || '??'})
+  if (error) fail('enregistrer le signal de page agrégé', error)
+  return {recorded: 1}
 }

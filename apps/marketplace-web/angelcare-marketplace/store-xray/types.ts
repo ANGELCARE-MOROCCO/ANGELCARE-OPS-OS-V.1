@@ -227,6 +227,9 @@ export interface XrayFunnelStage {
 }
 
 export interface XraySummary {
+  health?: XrayHealthR13 | null
+  coverageError?: string
+  observedEvents?: number
   generatedAt: string
   windowMinutes: number
   truncated: boolean
@@ -335,4 +338,13 @@ export interface XrayHistoricalSummary {
   timeline: XrayHistoricalBucket[]
   locations: XrayHistoricalLocation[]
   countryTimeline: XrayHistoricalCountryTrend[]
+}
+
+/** Exact ledger diagnostics and non-identifying page signals are separate populations. */
+export interface XrayHealthR13 {
+  events24h: number; events5m: number; eventsWindow: number; sessionsWindow: number; activeSessions: number;
+  lastEventAt: string | null; lastPageSignalAt: string | null; pageSignals: number;
+  countries: Array<{code: string; events: number; sessions: number}>;
+  pageCountries: Array<{code: string; signals: number}>;
+  timeline: Array<{bucket: string; signals: number}>;
 }
