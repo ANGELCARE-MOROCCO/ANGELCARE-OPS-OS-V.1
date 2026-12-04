@@ -85,3 +85,6 @@
 @media(max-width:550px){.solutions>a{grid-template-columns:35% 1fr}.solutions img{height:100%;min-height:70px}.roleVisual{min-height:70px}}
 
 .phone{pointer-events:none}.page[data-sanila-enterprise-page=accueil] .device,.page[data-sanila-enterprise-page=produit] .device,.page[data-sanila-enterprise-page=fonctionnalites] .device{margin-right:40px}.phone{right:-45px}@media(max-width:900px){.page[data-sanila-enterprise-page=accueil] .device,.page[data-sanila-enterprise-page=produit] .device,.page[data-sanila-enterprise-page=fonctionnalites] .device{margin-right:0}}
+
+/* Preserve commercial artwork geometry when imagery overrides are configured. */
+.solutions>a>[data-imagery-art]{width:100%;height:65px;min-height:0;aspect-ratio:auto;border-radius:6px;align-self:stretch}.rolePortrait[data-imagery-art]{display:block;width:100%;aspect-ratio:5/6}@media(max-width:550px){.solutions>a>[data-imagery-art]{height:100%;min-height:70px}}
