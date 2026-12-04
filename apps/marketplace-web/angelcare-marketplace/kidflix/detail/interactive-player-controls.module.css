@@ -19,3 +19,74 @@
 .shell[data-immersive=true] .viewport{margin-block:auto}.shell[data-immersive=true] .toolbar,.shell[data-immersive=true] .footer{flex:none}
 @media(max-width:560px){.brandText strong{font-size:12px}.controls{gap:4px}.control,.fitSelect{min-height:40px;padding:5px 7px}.fitSelect select{max-width:130px}.shell{padding:3px;gap:4px}.toolbar{padding:3px}.footerLine{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.control{transition:none}.loading i{animation:none}}
+
+
+/* R10 approved premium HTML player skin. Only host-owned chrome is styled.
+   The isolated iframe, fit math, scroll geometry, bridge and handlers are unchanged. */
+@media screen {
+  .shell[data-kf-player-r4] {
+    border-color:#a9c3e1;border-radius:0;box-shadow:none;gap:3px;
+  }
+  .shell[data-kf-player-r4]:not([data-immersive=true]):not(:fullscreen) {padding:3px}
+  .shell[data-kf-player-r4]::before {height:4px;border-radius:0}
+  .shell[data-kf-player-r4] .toolbar {padding:0;gap:0}
+  .shell[data-kf-player-r4] .brandRow {
+    padding:4px 6px;gap:6px;border-bottom:1px solid #c8d8ed;
+  }
+  .shell[data-kf-player-r4] .brandIcon {
+    width:34px;height:34px;border-radius:2px;background:#0862d3;color:white;
+  }
+  .shell[data-kf-player-r4] .brandText {gap:1px}
+  .shell[data-kf-player-r4] .brandText strong {font-size:15px;line-height:1.2;font-weight:850}
+  .shell[data-kf-player-r4] .brandText span {font-size:11px;line-height:1.2}
+  .shell[data-kf-player-r4] .status {
+    padding:4px 7px;border-radius:2px;border:1px solid #e7cf88;white-space:nowrap;
+  }
+  .shell[data-kf-player-r4] .status[data-ready=true] {border-color:#a0d6b5;background:#e6f8ec;color:#087437}
+  .shell[data-kf-player-r4] .utility {gap:3px}
+  .shell[data-kf-player-r4] .utility .control {width:34px;min-height:34px;padding:3px}
+  .shell[data-kf-player-r4] .controls {
+    padding:4px 5px;gap:4px 6px;border-top:0;border-bottom:1px solid #c8d8ed;
+  }
+  .shell[data-kf-player-r4] :is(.control,.fitSelect) {
+    border-radius:2px;box-shadow:none;font-size:12px;
+    min-height:34px;padding:4px 7px;border-color:#c1d3e9;
+  }
+  .shell[data-kf-player-r4] .controls > .control {background:#f9fbff}
+  .shell[data-kf-player-r4] .control:hover:not(:disabled),
+  .shell[data-kf-player-r4] .control[aria-pressed=true] {background:#e9f3ff;border-color:var(--player-accent)}
+  .shell[data-kf-player-r4] .fitSelect {
+    gap:5px;background:#085cd1;color:#fff;border-color:#085cd1;padding:2px 4px;
+  }
+  .shell[data-kf-player-r4] .fitSelect select {
+    border:1px solid #c8d8ed;border-radius:1px;background:#fff;color:#10234c;
+    padding:4px 5px;min-height:28px;max-width:190px;
+  }
+  .shell[data-kf-player-r4] .fitSelect > svg {flex:none}
+  .shell[data-kf-player-r4] .zoomGroup {gap:0;padding:0;border-radius:2px;border-color:#c1d3e9}
+  .shell[data-kf-player-r4] .zoomGroup .control {min-width:31px;border-radius:0;padding:3px 6px;font-size:16px}
+  .shell[data-kf-player-r4] .scale {
+    min-width:47px;padding:0 4px;border-inline:1px solid #c1d3e9;align-self:stretch;
+    display:grid;place-items:center;background:#fff;
+  }
+  .shell[data-kf-player-r4] .viewport {border-radius:0;background:#f0f5fb;outline:1px solid #d4e0ef;outline-offset:-1px}
+  .shell[data-kf-player-r4] .viewport:focus-visible {outline:2px solid var(--player-accent);outline-offset:-2px}
+  .shell[data-kf-player-r4] .footer {padding:0}
+  .shell[data-kf-player-r4] .footerLine {
+    padding:4px 6px;gap:5px 10px;border:1px solid #c8d8ed;border-radius:0;
+    background:#edf4fc;font-size:10px;
+  }
+  .shell[data-kf-player-r4] .footerLine span + span {border-inline-start:1px solid #bbcee5;padding-inline-start:7px}
+  .shell[data-kf-player-r4] .error {border-radius:0}
+  .shell[data-kf-player-r4] .message {padding:5px 6px}
+  @media(max-width:560px) {
+    .shell[data-kf-player-r4] .brandRow {padding:3px;gap:4px}
+    .shell[data-kf-player-r4] .brandText strong {font-size:12px}
+    .shell[data-kf-player-r4] .brandText span {font-size:10px}
+    .shell[data-kf-player-r4] .controls {padding:3px;gap:3px}
+    .shell[data-kf-player-r4] :is(.control,.fitSelect) {min-height:40px;font-size:11px;padding:4px 6px}
+    .shell[data-kf-player-r4] .fitSelect select {max-width:130px}
+    .shell[data-kf-player-r4] .utility .control {min-height:40px}
+    .shell[data-kf-player-r4] .footerLine {font-size:9px}
+  }
+}
