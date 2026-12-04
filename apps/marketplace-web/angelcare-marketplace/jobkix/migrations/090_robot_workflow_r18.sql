@@ -60,6 +60,7 @@ begin
        and r.current_revision=new.revision and r.active_revision=new.revision and not r.archived;
      if found then
        begin
+         if not pg_try_advisory_xact_lock(hashtextextended('jobkix-r18:'||m.source_id::text||':'||m.robot_recipe_id::text,0)) then raise exception 'PAIR_START_IN_PROGRESS'; end if;
          launched:=public.jobkix_robot_launch_once_r18(jsonb_build_object(
            'sourceId',m.source_id,'recipeId',m.robot_recipe_id,'revision',m.robot_recipe_version,
            'profileId',m.robot_profile_id,'controls',m.robot_controls,'variables',m.robot_variables,
@@ -132,6 +133,37 @@ join public.jobkix_supply_sources s on s.kind='browser' and s.archived_at is nul
 where not r.archived;
 revoke all on public.jobkix_robot_pair_candidates_r18 from public,anon,authenticated;
 grant select on public.jobkix_robot_pair_candidates_r18 to service_role;
+
+-- Preserve every source config field and rights reference on availability changes.
+create or replace function public.jobkix_robot_source_lifecycle_r18(p_id uuid,p_version integer,p_operation text,p_actor uuid)
+returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $
+declare s public.jobkix_supply_sources; new_enabled boolean; new_archived timestamptz; new_version integer;
+begin
+ if p_actor is null or p_operation not in ('enable','disable','archive','restore') then raise exception 'INVALID_INPUT'; end if;
+ select * into s from public.jobkix_supply_sources where id=p_id and kind='browser' for update;
+ if not found then raise exception 'NOT_FOUND'; end if;
+ if s.version is distinct from p_version then raise exception 'VERSION_CONFLICT'; end if;
+ new_enabled:=s.enabled;new_archived:=s.archived_at;
+ case p_operation
+ when 'enable' then
+   if s.archived_at is not null or not s.approved or nullif(btrim(s.config->>'rightsReference'),'') is null then raise exception 'SOURCE_UNAUTHORIZED'; end if;
+   new_enabled:=true;
+ when 'disable' then new_enabled:=false;
+ when 'archive' then new_enabled:=false;new_archived:=coalesce(s.archived_at,now());
+ when 'restore' then
+   if s.archived_at is not null then new_enabled:=false;new_archived:=null; end if;
+ end case;
+ if new_enabled is not distinct from s.enabled and new_archived is not distinct from s.archived_at then
+   return jsonb_build_object('ok',true,'id',s.id,'version',s.version,'enabled',s.enabled,'archived_at',s.archived_at,'unchanged',true);
+ end if;
+ update public.jobkix_supply_sources set enabled=new_enabled,archived_at=new_archived,version=version+1,updated_at=now(),updated_by=p_actor
+ where id=s.id returning version into new_version;
+ insert into public.jobkix_supply_events(actor,action,source_id,data)
+ values(p_actor::text,'robot.source.'||p_operation,s.id,jsonb_build_object('version',new_version,'enabled',new_enabled,'archived_at',new_archived));
+ return jsonb_build_object('ok',true,'id',s.id,'version',new_version,'enabled',new_enabled,'archived_at',new_archived);
+end $;
+revoke all on function public.jobkix_robot_source_lifecycle_r18(uuid,integer,text,uuid) from public,anon,authenticated;
+grant execute on function public.jobkix_robot_source_lifecycle_r18(uuid,integer,text,uuid) to service_role;
 
 notify pgrst,'reload schema';
 commit;
