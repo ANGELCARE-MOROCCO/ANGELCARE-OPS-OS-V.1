@@ -533,6 +533,10 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if (action === "source.lifecycle") {
+    return rpc("jobkix_robot_source_lifecycle_r18",{p_id:uuid(body.id),p_version:Number(body.version),
+      p_operation:str(body.operation),p_actor:user});
+  }
   if (action === "recipe.batch_start" || action === "source.batch_start") {
     if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 20)
       throw new RobotError("BATCH_INVALID");
@@ -561,7 +565,7 @@ export async function robotCommand(body: Data) {
         // plan() validates both defaults and previous variable values before launch.
         const last = (await need(await db.from("jobkix_supply_missions").select("robot_variables")
           .eq("source_id",pair.source_id).eq("robot_recipe_id",pair.recipe_id)
-          .eq("robot_recipe_version",pair.revision).in("state",["completed","partial"])
+          .eq("robot_recipe_version",pair.revision).eq("source_version",pair.source_version).in("state",["completed","partial"])
           .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
         const p = await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:pair.source_id,
           variables:record(last?.robot_variables),test});
@@ -830,6 +834,10 @@ export async function robotCommand(body: Data) {
       (s.enabled === true && s.approved !== true)
     )
       throw new RobotError("SOURCE_UNAUTHORIZED");
+    const previous = s.id ? (await need(await (await createServiceClient()).from("jobkix_supply_sources")
+      .select("*").eq("id",uuid(s.id)).single())).data : null;
+    if (previous && (previous.kind!=="browser" || previous.version!==Number(s.expectedVersion||0)))
+      throw new RobotError("VERSION_CONFLICT");
     payload = {
       source: {
         id: s.id || null,
@@ -842,6 +850,7 @@ export async function robotCommand(body: Data) {
         publicationMode: s.publicationMode,
         expectedVersion: Number(s.expectedVersion || 0),
         config: {
+          ...record(previous?.config),
           allowedDomains: domains,
           officialApplyHosts: Array.isArray(config.officialApplyHosts)
             ? config.officialApplyHosts
@@ -861,6 +870,12 @@ export async function robotCommand(body: Data) {
         },
       },
     };
+    const next=record(payload.source);
+    if(previous && previous.name===next.name && previous.endpoint===next.endpoint &&
+      str(previous.country)===str(next.country) && previous.approved===next.approved &&
+      previous.enabled===next.enabled && previous.publication_mode===next.publicationMode &&
+      canonical(previous.config)===canonical(next.config))
+      return {ok:true,id:previous.id,version:previous.version,unchanged:true};
   }
   if (action === "schedule.preview")
     return { spec: scheduleSpec(body.spec), times: previewSchedule(body.spec) };
