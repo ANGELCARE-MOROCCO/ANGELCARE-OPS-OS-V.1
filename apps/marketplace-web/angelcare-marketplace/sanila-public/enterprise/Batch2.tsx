@@ -1,4 +1,5 @@
 'use client'
+import {Artwork} from '../../sanila-admin/imagery/Runtime'
 import {useState,type ReactNode,type CSSProperties} from 'react'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import {CUSTOMER_ACCESS,getSanilaPublicPage,sanilaHref} from '../content'
@@ -18,7 +19,7 @@ function Device({route,children}:{route:Batch2Route;children?:ReactNode}){
 }
 function Hero2({route}:{route:Batch2Route}){
  const d=BATCH2_DATA[route],p=get(route)
- return <section className={b.hero} data-sanila-enterprise-hero={route}><div className={b.backdrop} style={{backgroundImage:'url('+photo(d.asset)+')'}}/><div className={b.heroCopy}><span className={s.eyebrow}>{d.tag}</span><h1>{d.title}</h1><p>{d.lead}</p><Checks items={p.features.slice(0,4)}/><div className={s.actions}><CTA>Demander une démo</CTA><CTA secondary href="#explorer-sanila">{route.startsWith('solutions')?'Explorer la solution':'Explorer le module'}</CTA></div></div><Device route={route}/></section>
+ return <section className={b.hero} data-sanila-enterprise-hero={route}><Artwork slot="opening.hero" section="Hero" label="Photographie de fond" sequence kind="sprite" className={b.backdrop} style={{backgroundImage:'url('+photo(d.asset)+')'}}/><div className={b.heroCopy}><span className={s.eyebrow}>{d.tag}</span><h1>{d.title}</h1><p>{d.lead}</p><Checks items={p.features.slice(0,4)}/><div className={s.actions}><CTA>Demander une démo</CTA><CTA secondary href="#explorer-sanila">{route.startsWith('solutions')?'Explorer la solution':'Explorer le module'}</CTA></div></div><Device route={route}/></section>
 }
 function MetricRail({route}:{route:Batch2Route}){
  const d=BATCH2_DATA[route],names=[d.icon,'users','calendar','building','chart','alert']
@@ -41,11 +42,11 @@ function Capabilities2({route}:{route:Batch2Route}){
 function Process({route}:{route:Batch2Route}){return <section className={b.process} data-sanila-b2-workflow="true"><div className={b.stageTitle}><small>UN PROCESSUS STRUCTURÉ</small><h2>De la préparation au suivi.</h2><p>{get(route).outcome}</p></div><Workflow route={route}/></section>}
 function Confidence({route}:{route:Batch2Route}){
  const d=BATCH2_DATA[route],p=get(route)
- return <section className={b.confidence}><div className={b.photo} style={{backgroundImage:'url('+photo(d.asset)+')'}}/><div><small>UNE ORGANISATION MAÎTRISÉE</small><h2>{d.banner}</h2><p>{p.outcome}</p></div><div className={b.confidencePanel}><Icon name="layers" size={56}/><Checks items={p.features.slice(-4)}/></div></section>
+ return <section className={b.confidence}><Artwork slot="confidence.photo" section="Confiance" label="Photographie commerciale" sequence kind="sprite" className={b.photo} style={{backgroundImage:'url('+photo(d.asset)+')'}}/><div><small>UNE ORGANISATION MAÎTRISÉE</small><h2>{d.banner}</h2><p>{p.outcome}</p></div><div className={b.confidencePanel}><Icon name="layers" size={56}/><Checks items={p.features.slice(-4)}/></div></section>
 }
 function RoleStrip({route}:{route:Batch2Route}){
  const d=BATCH2_DATA[route]
- return <section className={b.roleStage}><div className={b.stageTitle}><h2>Des expériences adaptées à chaque profil.</h2><p>Des espaces dédiés selon les droits et responsabilités.</p></div><div className={b.roles} style={{'--roles':d.roles.length} as CSSProperties}>{d.roles.map(i=>{const r=CUSTOMER_ACCESS[i];return <Link key={r.key} href={r.href}><span className={s.rolePortrait} aria-hidden="true" style={{backgroundPosition:(i%3)*50+'% '+Math.floor(i/3)*100+'%'}}/><div><b><Icon name={i===0?'building':'users'} size={17}/>{r.title}</b><p>{r.description}</p><span className={b.goldAction}>Accéder à l’espace <Icon name="arrow" size={13}/></span></div></Link>})}</div></section>
+ return <section className={b.roleStage}><div className={b.stageTitle}><h2>Des expériences adaptées à chaque profil.</h2><p>Des espaces dédiés selon les droits et responsabilités.</p></div><div className={b.roles} style={{'--roles':d.roles.length} as CSSProperties}>{d.roles.map(i=>{const r=CUSTOMER_ACCESS[i];return <Link key={r.key} href={r.href}><Artwork slot={"roles."+r.key} section="Espaces utilisateurs" label={r.title} kind="sprite" className={s.rolePortrait} aria-hidden="true" style={{backgroundPosition:(i%3)*50+'% '+Math.floor(i/3)*100+'%'}}/><div><b><Icon name={i===0?'building':'users'} size={17}/>{r.title}</b><p>{r.description}</p><span className={b.goldAction}>Accéder à l’espace <Icon name="arrow" size={13}/></span></div></Link>})}</div></section>
 }
 function Related2({route}:{route:Batch2Route}){
  const d=BATCH2_DATA[route]
