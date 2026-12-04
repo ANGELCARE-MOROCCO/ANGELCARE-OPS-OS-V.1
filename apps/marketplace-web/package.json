@@ -268,7 +268,10 @@
     "kidflix:home:broad:verify": "node --test scripts/kidflix-broad-home.test.cjs",
     "kidflix:home:broad:typecheck": "tsc -p tsconfig.kidflix-home-merchandising.json --pretty false",
     "product-detail:approved:verify": "node --test scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs",
-    "product-detail:approved:typecheck": "tsc -p tsconfig.product-detail-approved.json --pretty false"
+    "product-detail:approved:typecheck": "tsc -p tsconfig.product-detail-approved.json --pretty false",
+    "checkout:approved:verify": "node --test scripts/checkout-approved-r1/verify.cjs",
+    "checkout:approved:typecheck": "tsc -p tsconfig.checkout-approved-r1.json --pretty false",
+    "checkout:approved:browser": "node scripts/checkout-approved-r1/browser.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",
