@@ -3668,3 +3668,75 @@
     border-radius:0;border:1px solid #c8d8ed;padding:3px 5px;margin-top:3px;
   }
 }
+
+
+/* R11: information console below the native player; no other workspace regions. */
+@media screen {
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] {
+    border:1px solid #a9c3e1;border-radius:0;box-shadow:none;background:#fff;overflow:hidden;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailNavigation {
+    background:#f3f7fc;border-bottom:1px solid #a9c3e1;gap:0;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton {
+    flex:1 0 auto;min-width:0;min-height:38px;padding:5px 12px;gap:6px;
+    border-radius:0;border-inline-end:1px solid #c8d8ed;font-size:13px;font-weight:800;
+    color:#132c57;background:transparent;box-shadow:none;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton:last-child {border-inline-end:0}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton[aria-selected="true"] {
+    background:#073b85;color:white;box-shadow:inset 0 -3px #ffc400;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton:not([aria-selected="true"]):hover {background:#e3effc}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton:focus-visible {outline:2px solid #f0a600;outline-offset:-3px;z-index:1}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPane {
+    padding:5px;min-height:0;background:#fff;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPaneTitle {
+    gap:6px;padding:4px 5px;margin:0 0 5px!important;
+    font-size:16px;line-height:1.25;color:#102a54;font-weight:850;
+    border-bottom:1px solid #d4e1f0;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPaneTitle svg {color:#0862d3}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid {
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:3px;margin:0;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid > div {
+    display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:3px;
+    min-width:0;padding:5px 7px;border:1px solid #cbdcee;border-inline-start:3px solid #147bd1;
+    background:#f5f9ff;border-radius:0;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid > div:nth-child(4n+2) {border-inline-start-color:#1c9a68;background:#f3faf7}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid > div:nth-child(4n+3) {border-inline-start-color:#d19a14;background:#fffbef}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid > div:nth-child(4n+4) {border-inline-start-color:#7445c6;background:#f9f6ff}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid dt {
+    gap:5px;font-size:11px;font-weight:650;color:#435b7c;overflow-wrap:anywhere;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid dt svg {color:#1265bd}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid dd {
+    text-align:start;font-size:14px;line-height:1.25;font-weight:800;color:#102a54;
+    padding-inline-start:21px;overflow-wrap:anywhere;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] :is(.detailKeywords,.detailInfoLinks) {gap:3px;padding-top:5px}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] :is(.detailKeywords,.detailInfoLinks) a {
+    padding:4px 7px;min-height:28px;border-radius:0;gap:4px;background:#f1f7ff;border-color:#c8d8ed;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoLinks {margin-top:4px;border-top:1px solid #d4e1f0}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailEmbeddedDossier {margin-top:6px;padding-top:5px}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] :is(.detailGuidanceGrid,.detailObjectiveList,.detailFileList) {gap:3px}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] :is(.detailGuidanceItem,.detailFileList li,.detailObjectiveList li) {
+    padding:5px 7px;border:1px solid #d4e1f0;border-radius:0;background:#f8fbff;box-shadow:none;
+  }
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailGuidanceItem h3 {margin:0 0 3px!important}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailGuidanceItem p {line-height:1.4}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPaneHeading {gap:4px}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPaneHeading .detailPaneTitle {flex:1}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPane .indexGrid {gap:4px}
+  .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPane :is(.indexCard,.thumbArt,.search) {border-radius:0;box-shadow:none}
+  @media(max-width:610px) {
+    .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailTabButton {min-height:44px;padding:5px 9px;font-size:12px}
+    .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailPane {padding:4px}
+    .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid {grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))}
+    .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid dd {font-size:13px;padding-inline-start:0}
+  }
+}

@@ -11,7 +11,7 @@ import {
 } from "react";
 import { path, tr, world } from "../../catalogue";
 import { I } from "../../Icons";
-import { asset, capabilityFacts, readingExtent, publishedOutputHref, readyOutputs, str, type Row } from "../model";
+import { asset, capabilityFacts, readingExtent, publishedOutputHref, readyOutputs, str, rows, obj, storyProfile, type Row } from "../model";
 import { local, t } from "../copy";
 import { Modal, type PlayerProps } from "../shared";
 import { LoveButton, SocialToolbar,useCardLoveMetric } from "../Social";
@@ -60,7 +60,7 @@ export function DetailWorkspace({
     facts = capabilityFacts(m, l),
     extent = readingExtent(m),
     tags = workspaceTags(d);
-  const [tab, setTab] = useState("objectives"),
+  const [tab, setTab] = useState("info"),
     [query, setQuery] = useState(""),
     [share, setShare] = useState(false),
     [notice, setNotice] = useState(""),
@@ -113,18 +113,42 @@ export function DetailWorkspace({
       return local(row, "text", l) || local(row, "title", l) || local(row, "label", l) || "";
     }).filter(Boolean).slice(0, 4),
     objectiveLabels = learningObjectives.length ? learningObjectives : (str(d.subject) ? [str(d.subject)] : []);
-  const tabs = [
-    { id: "objectives", icon: "Target", label: tr(["Objectives", "Objectifs", "الأهداف"], l) },
-    { id: "content", icon: "List", label: tr(["Contents", "Contenu", "المحتوى"], l) },
-    { id: "advice", icon: "Lightbulb", label: tr(["Guidance", "Conseils", "نصائح"], l) },
-    { id: "activities", icon: "Puzzle", label: tr(["Activities", "Activités", "الأنشطة"], l) },
-    { id: "info", icon: "Info", label: tr(["Details", "Infos", "معلومات"], l) },
-  ];
   const guidanceItems = [
     { title: tr(["Instructions", "Consignes", "التعليمات"], l), value: local(d, "instructions", l) },
     { title: tr(["For caregivers", "Pour les accompagnants", "للمرافقين"], l), value: local(d, "caregiverGuidance", l) },
     { title: tr(["Materials", "Matériel", "المواد"], l), value: local(d, "materials", l) },
   ].filter((item) => Boolean(item.value));
+  // R11: preserve meaningful native tools; hide empty contextual sections.
+  const family = m.family;
+  const deskFields = family === "tools" ? ["assumptions", "methodology"]
+    : family === "community" ? ["source", "caregiverGuidance"]
+    : ["instructions", "materials", "caregiverGuidance"];
+  const hasDeskBrief = deskFields.some((key) => Boolean(local(d, key, l).trim()));
+  const hasDeskChapters = rows(d.detailSections).length > 0;
+  const hasCategoryTool =
+    ["documents", "learning", "video", "audio", "assessments", "forms", "bundles"].includes(family)
+    || (family === "stories" && rows(d.storyChoices).length > 0 && !storyProfile(m).narration)
+    || (family === "printables" && !p.preview && capability(m).printPack === true
+      && outputs.some((o) => ["application/pdf", "image/png", "image/jpeg"].includes(o.asset.mime)))
+    || (family === "visual-cards" && d.sortingEnabled === true && rows(d.sortRules).length > 0)
+    || (["printables", "presentations", "activities"].includes(family)
+      && local(d, "materials", l).split(/\r?\n/).some((v) => Boolean(v.replace(/^[-•]\s*/, "").trim())))
+    || (family === "tools" && rows(p.state.scenarios).length > 0)
+    || (family === "planners" && rows(d.items).length > 0)
+    || (family === "commerce" && m.audience !== "child"
+      && rows(d.offers).filter((o) => Boolean(obj(m.bindings.offers?.[o.nativeId]).url)).length > 1);
+  const hasActivities = hasCategoryTool || hasDeskBrief || hasDeskChapters;
+  const tabs = [
+    { id: "info", icon: "Info", label: tr(["Details", "Infos", "معلومات"], l), available: true },
+    { id: "content", icon: "List", label: tr(["Contents", "Contenu", "المحتوى"], l), available: entries.length > 0 || outputs.length > 0 },
+    { id: "objectives", icon: "Target", label: tr(["Objectives", "Objectifs", "الأهداف"], l), available: objectiveLabels.length > 0 },
+    { id: "advice", icon: "Lightbulb", label: tr(["Guidance", "Conseils", "نصائح"], l), available: guidanceItems.length > 0 },
+    { id: "activities", icon: "Puzzle", label: tr(["Activities", "Activités", "الأنشطة"], l), available: hasActivities },
+  ].filter((item) => item.available);
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : "info";
+  useEffect(() => {
+    if (tab !== activeTab) setTab(activeTab);
+  }, [tab, activeTab]);
   // R5: shared release-aware public engagement projection from the native provider.
   useEffect(() => {
     const r = rail.current,
@@ -165,6 +189,7 @@ export function DetailWorkspace({
     );
   }
   function changeTab(next: string) {
+    if (!tabs.some((item) => item.id === next)) return;
     if (next === "activities") setVisitedTools(true);
     setTab(next);
   }
@@ -985,8 +1010,9 @@ export function DetailWorkspace({
           type="button"
           className={s.visualMaxGuide}
           onClick={() => {
-            changeTab("activities");
-            requestAnimationFrame(() => document.getElementById(tabId + "-activities")?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+            const next = hasActivities ? "activities" : guidanceItems.length ? "advice" : "info";
+            changeTab(next);
+            requestAnimationFrame(() => document.getElementById(tabId + "-" + next)?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
           }}
         >
           <I name="Sparkles" size={25} />
@@ -998,7 +1024,7 @@ export function DetailWorkspace({
         </button>
       </aside>
         {/* KidFlix R6: exactly one horizontal navigation below the stable native player. */}
-        <section className={s.detailNavigator} data-kidflix-horizontal-experience>
+        <section className={s.detailNavigator} data-kidflix-horizontal-experience data-kidflix-resource-console-r11>
           <div
             className={s.detailNavigation}
             role="tablist"
@@ -1012,8 +1038,8 @@ export function DetailWorkspace({
                 role="tab"
                 id={tabId + "-" + v.id}
                 aria-controls={tabId + "-panel-" + v.id}
-                aria-selected={tab === v.id}
-                tabIndex={tab === v.id ? 0 : -1}
+                aria-selected={activeTab === v.id}
+                tabIndex={activeTab === v.id ? 0 : -1}
                 onClick={() => changeTab(v.id)}
                 onKeyDown={(e) => keys(e, i)}
               >
@@ -1022,12 +1048,13 @@ export function DetailWorkspace({
               </button>
             ))}
           </div>
+          {tabs.some((item) => item.id === "objectives") ? (
           <div
             className={s.detailPane}
             id={tabId + "-panel-objectives"}
             role="tabpanel"
             aria-labelledby={tabId + "-objectives"}
-            hidden={tab !== "objectives"}
+            hidden={activeTab !== "objectives"}
           >
             <h2 className={s.detailPaneTitle}>
               <I name="Target" size={20} />
@@ -1047,12 +1074,14 @@ export function DetailWorkspace({
               ], l)}</p>
             )}
           </div>
+          ) : null}
+          {tabs.some((item) => item.id === "content") ? (
           <div
             className={s.detailPane}
             id={tabId + "-panel-content"}
             role="tabpanel"
             aria-labelledby={tabId + "-content"}
-            hidden={tab !== "content"}
+            hidden={activeTab !== "content"}
           >
             <div className={s.detailPaneHeading}>
               <h2 className={s.detailPaneTitle}><I name="List" size={20} />{indexLabel}</h2>
@@ -1102,12 +1131,14 @@ export function DetailWorkspace({
               ], l)}</p>
             )}
           </div>
+          ) : null}
+          {tabs.some((item) => item.id === "advice") ? (
           <div
             className={s.detailPane}
             id={tabId + "-panel-advice"}
             role="tabpanel"
             aria-labelledby={tabId + "-advice"}
-            hidden={tab !== "advice"}
+            hidden={activeTab !== "advice"}
           >
             <h2 className={s.detailPaneTitle}>
               <I name="Lightbulb" size={20} />
@@ -1130,22 +1161,25 @@ export function DetailWorkspace({
               ], l)}</p>
             )}
           </div>
+          ) : null}
+          {tabs.some((item) => item.id === "activities") ? (
           <div
             className={s.detailPane}
             id={tabId + "-panel-activities"}
             role="tabpanel"
             aria-labelledby={tabId + "-activities"}
-            hidden={tab !== "activities"}
+            hidden={activeTab !== "activities"}
           >
             <h2 className={s.detailPaneTitle}><I name="Puzzle" size={20} />{toolsLabel}</h2>
             {visitedTools ? <CategoryDesk p={{ ...p, openPlayer }} /> : null}
           </div>
+          ) : null}
           <div
             className={s.detailPane}
             id={tabId + "-panel-info"}
             role="tabpanel"
             aria-labelledby={tabId + "-info"}
-            hidden={tab !== "info"}
+            hidden={activeTab !== "info"}
           >
             <h2 className={s.detailPaneTitle}>
               <I name="Info" size={20} />
