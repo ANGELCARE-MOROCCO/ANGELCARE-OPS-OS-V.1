@@ -101,5 +101,33 @@ begin
 end$$;
 revoke all on function public.jobkix_robot_promote_r3(uuid,integer,uuid),public.jobkix_robot_archive_r3(uuid,integer,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_promote_r3(uuid,integer,uuid),public.jobkix_robot_archive_r3(uuid,integer,uuid,boolean) to service_role;
+
+-- Proposal and duplicate review must never include other acquisition channels.
+create or replace view public.jobkix_robot_proposals_view_r3 with(security_invoker=true) as
+select p.* from public.jobkix_robot_proposals p where exists(select 1 from public.jobkix_robot_results_r3 r where r.vacancy_id=p.vacancy_id);
+create or replace view public.jobkix_robot_duplicates_view_r3 with(security_invoker=true) as
+select d.* from public.jobkix_robot_duplicates d
+where exists(select 1 from public.jobkix_robot_results_r3 r where r.vacancy_id=d.left_id)
+and exists(select 1 from public.jobkix_robot_results_r3 r where r.vacancy_id=d.right_id);
+revoke all on public.jobkix_robot_proposals_view_r3,public.jobkix_robot_duplicates_view_r3 from public,anon,authenticated;
+grant select on public.jobkix_robot_proposals_view_r3,public.jobkix_robot_duplicates_view_r3 to service_role;
+-- Existing canonical draft preparation is version-bound and does not refresh observation dates.
+create or replace function public.jobkix_robot_auto_prepare_r3(p_id uuid,p_version integer,p_actor uuid,p_normalized jsonb,p_country text,p_quality integer)
+returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $
+declare v_row public.jobkix_supply_vacancies;v_normalized jsonb;
+begin
+ select * into v_row from public.jobkix_supply_vacancies where id=p_id for update;
+ if not found or not exists(select 1 from public.jobkix_robot_results_r3 rr where rr.vacancy_id=p_id and rr.archived_at is null) then raise exception 'SOURCE_SCOPE_INVALID';end if;
+ if v_row.version<>p_version then raise exception 'VERSION_CONFLICT';end if;
+ if v_row.state not in('new','ready','needs_review','approved') then raise exception 'INVALID_TRANSITION';end if;
+ if jsonb_typeof(p_normalized)<>'object' or p_quality not between 0 and 100 then raise exception 'INVALID_INPUT';end if;
+ v_normalized:=public.jobkix_robot_merge(p_normalized,v_row.normalized,v_row.review_notes<>'' or v_row.state='approved',v_row.canonical_url);
+ if v_normalized is not distinct from v_row.normalized and p_country is not distinct from v_row.country::text and p_quality=v_row.quality_score then return jsonb_build_object('ok',true,'id',p_id,'version',v_row.version,'unchanged',true);end if;
+ update public.jobkix_supply_vacancies set normalized=v_normalized,country=nullif(p_country,''),quality_score=p_quality,state='needs_review',version=version+1,updated_at=now() where id=p_id;
+ insert into public.jobkix_supply_events(actor,action,source_id,mission_id,vacancy_id,data) values(p_actor::text,'robot.offer.auto_prepared',v_row.source_id,v_row.mission_id,p_id,jsonb_build_object('version',v_row.version+1));
+ return jsonb_build_object('ok',true,'id',p_id,'version',v_row.version+1);
+end$;
+revoke all on function public.jobkix_robot_auto_prepare_r3(uuid,integer,uuid,jsonb,text,integer) from public,anon,authenticated;
+grant execute on function public.jobkix_robot_auto_prepare_r3(uuid,integer,uuid,jsonb,text,integer) to service_role;
 notify pgrst,'reload schema';
 commit;

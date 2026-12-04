@@ -256,13 +256,13 @@ export async function robotRead(view: string, p: URLSearchParams) {
       sources: "jobkix_supply_sources",
       profiles: "jobkix_robot_profiles",
       sessions: "jobkix_robot_sessions",
-      proposals: "jobkix_robot_proposals",
+      proposals: "jobkix_robot_proposals_view_r3",
       audit: "jobkix_supply_events",
       labels: "jobkix_robot_labels",
       dictionaries: "jobkix_robot_dictionaries",
       evidence: "jobkix_robot_evidence",
       schedules: "jobkix_robot_schedules",
-      duplicates: "jobkix_robot_duplicates",
+      duplicates: "jobkix_robot_duplicates_view_r3",
       collection: "jobkix_supply_vacancies",
       publications: "jobkix_robot_publications",
     } as Record<string, string>
@@ -506,7 +506,7 @@ export async function robotCommand(body: Data) {
   delete payload.key;
   if (action === "result.batch") {
     const operation = str(body.operation);
-    if (!["dispatch","approve","reject","review","withdraw","archive","restore","promote","assess"].includes(operation) || !Array.isArray(body.items) || body.items.length<1 || body.items.length>20) throw new RobotError("BATCH_INVALID");
+    if (!["dispatch","approve","reject","review","withdraw","archive","restore","promote","assess","prepare"].includes(operation) || !Array.isArray(body.items) || body.items.length<1 || body.items.length>20) throw new RobotError("BATCH_INVALID");
     const requestKey=uuid(body.key),db=await createServiceClient();
     const outcomes:Data[]=[];
     for (const item of body.items) {
@@ -518,9 +518,10 @@ export async function robotCommand(body: Data) {
           outcomes.push({id:row.id,status:"ok"});continue;
         }
         if(row.archived_at)throw new RobotError("RESULT_ARCHIVED");
+        if(row.version!==Number(target.resultVersion))throw new RobotError("VERSION_CONFLICT");
         let id=row.vacancy_id,version=Number(target.vacancyVersion);
         if(!id){
-          if(!["promote","approve","dispatch"].includes(operation))throw new RobotError("PROMOTION_REQUIRED");
+          if(!["promote","approve","dispatch","prepare"].includes(operation))throw new RobotError("PROMOTION_REQUIRED");
           const promoted=await rpc("jobkix_robot_promote_r3",{p_id:row.id,p_version:Number(target.resultVersion),p_actor:user});
           id=promoted.id;
         }
@@ -534,7 +535,24 @@ export async function robotCommand(body: Data) {
           result=await rpc("jobkix_supply_r4_assess",{p_id:id});
           outcomes.push({id:row.id,status:result.eligible===true?"ready":"blocked",message:Array.isArray(result.reasons)?result.reasons.join(" · "):""});continue;
         }
-        if(operation==="dispatch"){
+        if(operation==="prepare"){
+          const vacancy=(await need(await db.from("jobkix_supply_vacancies").select("*").eq("id",id).single())).data;
+          if(vacancy.version!==version)throw new RobotError("VERSION_CONFLICT");
+          const taxonomy=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
+          const old=record(vacancy.normalized), raw=record(vacancy.raw);
+          const prepared=normalizeVacancy(prepareRobotSource({...raw,title:vacancy.title,company:vacancy.company,city:vacancy.city,description:vacancy.description,url:vacancy.canonical_url},taxonomy.data||[]),"");
+          if(!prepared)throw new RobotError("OFFER_INVALID");
+          const normalized={...old};
+          for(const [field,value] of Object.entries(prepared.normalized)){
+            const previous=normalized[field];
+            if(field!=="countryEvidence"&&value!==null&&value!==""&&!(Array.isArray(value)&&!value.length)&&(previous===null||previous===undefined||previous===""||previous==="unknown"||(Array.isArray(previous)&&!previous.length)))normalized[field]=value;
+          }
+          const proof=record(record(raw._provenance).country),observed=proof.observed===true&&proof.url===vacancy.canonical_url;
+          const country=observed&&prepared.country?prepared.country:vacancy.country;
+          if(observed&&prepared.country)normalized.countryEvidence="source";
+          const score=Math.min(100,(vacancy.title?25:0)+(vacancy.company?20:0)+(vacancy.city?10:0)+(str(vacancy.description).length>=120?20:0)+((Array.isArray(normalized.duties)&&normalized.duties.length)||(Array.isArray(normalized.requirements)&&normalized.requirements.length)?10:0)+(vacancy.canonical_url?10:0)+(normalized.countryEvidence==="source"?5:0));
+          result=await rpc("jobkix_robot_auto_prepare_r3",{p_id:id,p_version:version,p_actor:user,p_normalized:normalized,p_country:country,p_quality:score});
+        }else if(operation==="dispatch"){
           result=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:version,p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
         }else if(operation!=="promote"){
           const decision=({approve:"approved",reject:"rejected",review:"needs_review",withdraw:"withdrawn"} as Record<string,string>)[operation];
@@ -552,6 +570,11 @@ export async function robotCommand(body: Data) {
   }
   if (action === "result.archive" || action === "result.restore") {
     return rpc("jobkix_robot_archive_r3",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user,p_archive:action==="result.archive"});
+  }
+  if(action==="proposal.reject"||action==="duplicate.resolve"){
+    const db=await createServiceClient(),table=action==="proposal.reject"?"jobkix_robot_proposals_view_r3":"jobkix_robot_duplicates_view_r3";
+    const found=await need(await db.from(table).select("id").eq("id",uuid(body.id)).maybeSingle());
+    if(!found.data)throw new RobotError("SOURCE_SCOPE_INVALID");
   }
   if (action === "result.assess" || ["offer.decide","approve_publish","offer.prepare"].includes(action)) {
     const db = await createServiceClient();
@@ -837,8 +860,17 @@ export async function robotCommand(body: Data) {
     if (str(body.evidenceUrl) !== base.canonical_url)
       throw new RobotError("EXACT_SOURCE_EVIDENCE_REQUIRED");
     const fields = record(body.fields),
+      oldNormalized=record(base.normalized),oldCompensation=record(oldNormalized.compensation),
       raw = {
         ...record(base.raw),
+        ...oldNormalized,
+        applyUrl:oldNormalized.applicationUrl ?? record(base.raw).applyUrl,
+        salary:base.salary_text,
+        postedAt:base.posted_at,
+        compensationMinimum:oldCompensation.minimum,
+        compensationMaximum:oldCompensation.maximum,
+        currency:oldCompensation.currency,
+        compensationUnit:oldCompensation.unit,
         ...fields,
         title: fields.title ?? base.title,
         url: base.canonical_url,
@@ -851,7 +883,7 @@ export async function robotCommand(body: Data) {
     if (!n) throw new RobotError("OFFER_INVALID");
     n.normalized = {
       ...n.normalized,
-      ...withManualEnrichment(n.normalized, {
+      ...withManualEnrichment({...n.normalized,manualOverrides:oldNormalized.manualOverrides}, {
         ...fields,
         editorialVerified: true,
         nicheVerified: true,
@@ -1383,6 +1415,7 @@ export async function robotWorker(key: string, body: Data) {
         n.normalized.countryEvidence = "source_default";
       items.push({
         ...n,
+        raw: record(raw),
         country: n.country || null,
         fingerprint: createHash("sha256")
           .update(
