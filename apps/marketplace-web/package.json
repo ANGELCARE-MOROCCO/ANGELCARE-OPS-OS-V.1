@@ -266,7 +266,9 @@
     "homepage-megacommerce:r1:verify": "node --test scripts/homepage-megacommerce-r1/verify.cjs",
     "homepage-megacommerce:r1:typecheck": "tsc -p tsconfig.homepage-megacommerce-r1.json --pretty false",
     "kidflix:home:broad:verify": "node --test scripts/kidflix-broad-home.test.cjs",
-    "kidflix:home:broad:typecheck": "tsc -p tsconfig.kidflix-home-merchandising.json --pretty false"
+    "kidflix:home:broad:typecheck": "tsc -p tsconfig.kidflix-home-merchandising.json --pretty false",
+    "product-detail:approved:verify": "node --test scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs",
+    "product-detail:approved:typecheck": "tsc -p tsconfig.product-detail-approved.json --pretty false"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",
@@ -313,7 +315,8 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@electric-sql/pglite": "0.3.14"
   },
   "engines": {
     "node": "22.x"
