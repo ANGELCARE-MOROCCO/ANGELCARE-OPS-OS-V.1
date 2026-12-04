@@ -110,7 +110,7 @@ jobs:
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
           echo "=== CONSOLIDATED KIDFLIX AND MEGA-COMMERCE SOURCE GATES ==="
           node --experimental-strip-types --test scripts/verify-kidflix-native-engagement-r2.test.mjs scripts/kidflix-home-merchandising.test.mjs
-          node --test scripts/homepage-megacommerce-r1/verify.cjs
+          node --test scripts/homepage-megacommerce-r1/verify.cjs scripts/kidflix-broad-home.test.cjs scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs
           echo "=== HOMEPAGE / PUBLISHER VERIFIED SOURCE GATES ==="
           node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
           node scripts/publisher-discovery-r1.test.mjs
@@ -134,6 +134,32 @@ jobs:
           export CARD_CHROME="$(command -v google-chrome || true)"
           node scripts/approved-cards-r1/build-browser.cjs
           timeout --signal=TERM --kill-after=15s 20m node scripts/approved-cards-r1/browser.test.cjs
+      - name: Verify approved broad KidFlix home and product-detail browser contracts
+        timeout-minutes: 12
+        working-directory: apps/marketplace-web
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
+          export KIDFLIX_QA_CHROME="$(command -v google-chrome)"
+          export KIDFLIX_HOME_QA_DATA="$RUNNER_TEMP/kidflix-broad-home-fixtures"
+          export KIDFLIX_HOME_QA_EVIDENCE="$RUNNER_TEMP/kidflix-broad-home-evidence"
+          mkdir -p "$KIDFLIX_HOME_QA_DATA"
+          for locale in fr en ar; do printf '[]\n' > "$KIDFLIX_HOME_QA_DATA/catalogue-$locale-all.json"; done
+          timeout --signal=TERM --kill-after=15s 5m node scripts/kidflix-home-merchandising/verify-browser.cjs
+          export PRODUCT_DETAIL_CHROME="$KIDFLIX_QA_CHROME"
+          export PRODUCT_DETAIL_PLAYWRIGHT="playwright"
+          export PRODUCT_DETAIL_EVIDENCE="$RUNNER_TEMP/product-detail-approved-evidence"
+          timeout --signal=TERM --kill-after=15s 5m node scripts/product-detail-approved/browser.cjs
+      - name: Retain broad home and product-detail acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-home-product-detail-${{ env.TARGET_SHA }}
+          path: |
+            ${{ runner.temp }}/kidflix-broad-home-evidence
+            ${{ runner.temp }}/product-detail-approved-evidence
+          if-no-files-found: warn
       - name: Retain approved card visual acceptance
         uses: actions/upload-artifact@v4
         with:
