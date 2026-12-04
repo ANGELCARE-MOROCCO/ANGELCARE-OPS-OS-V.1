@@ -11,6 +11,7 @@ import { hasStudioAttributionSearch,studioAttributionFromSearch } from '../../st
 import { clientStudioAttribution } from '../../studio-attribution/client'
 import { readSelection, selectionFromSearch } from '../../atomic-offer-experience/selection'
 import { ATOMIC_INTENT_KEYS } from '../../atomic-offer-experience/journey-intent'
+import { verificationCurrent } from '../../customer-experience/approved-service-configurator/model'
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string; fieldErrors?: Record<string, string[]> } }
 const excludedKeys = new Set([
@@ -19,12 +20,15 @@ const excludedKeys = new Set([
   'slug','status','featured','best_pick','primary_image_reference','gallery_references','price_mode','price_amount','price_dh','starting_price_dh','territory_codes',
 ])
 
+let fallbackVisitorReference: string | undefined
 function visitorReference() {
   const key = 'angelcare-marketplace-visitor-reference'
-  const current = window.localStorage.getItem(key)
-  if (current) return current
-  const created = crypto.randomUUID()
-  window.localStorage.setItem(key, created)
+  try {
+    const current = window.localStorage.getItem(key)
+    if (current) return current
+  } catch { /* Guest requests also work when browser storage is unavailable. */ }
+  const created = fallbackVisitorReference ??= crypto.randomUUID()
+  try { window.localStorage.setItem(key, created) } catch { /* Same-tab memory fallback. */ }
   return created
 }
 
@@ -51,7 +55,7 @@ function fieldLabel(field: ExperienceFieldBlueprint, locale: AdaptiveExperienceD
   return locale === 'fr' ? field.label_fr : locale === 'ar' ? field.label_ar : field.label_en
 }
 
-function FieldControl({field,value,locale,error,onChange}:{field:ExperienceFieldBlueprint;value:unknown;locale:AdaptiveExperienceData['locale'];error?:string;onChange:(value:unknown)=>void}) {
+export function FieldControl({field,value,locale,error,onChange}:{field:ExperienceFieldBlueprint;value:unknown;locale:AdaptiveExperienceData['locale'];error?:string;onChange:(value:unknown)=>void}) {
   const label = fieldLabel(field,locale)
   const wide = ['textarea','richtext','time_ranges','list','component_list','json'].includes(field.field_type)
   if ((field.allowed_values.length && !['multiselect','territory_list'].includes(field.field_type)) || field.field_type === 'select') return <label className={styles.field} data-wide={wide}><span>{label}{field.required?<b> *</b>:null}</span><select value={typeof value==='string'?value:''} onChange={(event)=>onChange(event.target.value)}><option value="">—</option>{field.allowed_values.map((option)=><option value={option} key={option}>{option.replaceAll('_',' ')}</option>)}</select>{field.help_fr?<small>{field.help_fr}</small>:null}{error?<small className={styles.fieldError}>{error}</small>:null}</label>
@@ -62,8 +66,13 @@ function FieldControl({field,value,locale,error,onChange}:{field:ExperienceField
   return <label className={styles.field} data-wide={wide}><span>{label}{field.required?<b> *</b>:null}</span><input type={inputType} value={typeof value==='string'||typeof value==='number'?value:''} onChange={(event)=>onChange(inputType==='number'?(event.target.value===''?'':Number(event.target.value)):event.target.value)}/>{field.help_fr?<small>{field.help_fr}</small>:null}{error?<small className={styles.fieldError}>{error}</small>:null}</label>
 }
 
-export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
-  const [configuration,setConfiguration]=useState<Record<string,unknown>>(()=>initialValues(data))
+export function useExperienceConfigurator(data:AdaptiveExperienceData, customerIntent=false) {
+  const [configuration,setConfiguration]=useState<Record<string,unknown>>(()=>{
+    const values=initialValues(data)
+    // Published option lists describe the offer, not the customer's selection.
+    if(customerIntent)for(const field of customerConfigurationFields(data))values[field.field_key]=field.field_type==='boolean'?false:[]
+    return values
+  })
   const [identity,setIdentity]=useState({contactName:'',email:'',phone:''})
   const [session,setSession]=useState<CategoryNativeSession|null>(null)
   const [outcome,setOutcome]=useState<CategoryNativeCommitResult|null>(null)
@@ -75,6 +84,8 @@ export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
   const [state,setState]=useState<'idle'|'error'|'success'>('idle')
   const [verifiedSignature,setVerifiedSignature]=useState('')
   const actionLock=useRef(false)
+  const createKey=useRef<string|null>(null)
+  const [now,setNow]=useState(()=>Date.now())
   const configurationSignature=JSON.stringify({configuration,identity})
   useEffect(()=>{
     const allowed=new Set([...data.schema.fields.filter(f=>f.public_visible&&!excludedKeys.has(f.field_key)).map(f=>f.field_key),...data.variantGroups.map(g=>g.group_key),...ATOMIC_INTENT_KEYS])
@@ -88,11 +99,19 @@ export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
   const needsNonMedical=data.schema.schema_key==='non-medical-support-service'||data.schema.schema_key==='health-adjacent-programme'
   const identityReady=identity.contactName.trim().length>=2&&(identity.email.trim().includes('@')||identity.phone.trim().length>=8)
   const consentsReady=termsAccepted&&privacyAccepted&&(!needsNonMedical||nonMedicalAccepted)
+  const verified=verifiedSignature===configurationSignature&&verificationCurrent(session,now)
+  const canCommit=verified&&identityReady&&consentsReady&&!busy&&!outcome
+  useEffect(()=>{
+    if(!session||outcome)return
+    const timer=setInterval(()=>setNow(Date.now()),1000)
+    return()=>clearInterval(timer)
+  },[session,outcome])
   const summary=fields.filter((field)=>configuration[field.field_key]!==undefined&&configuration[field.field_key]!==''&&configuration[field.field_key]!==null).slice(0,12)
 
   async function ensureSession() {
     if (session) return session
-    const created=await api<CategoryNativeSession>('/api/angelcare-marketplace/conversion/category-native/session',{method:'POST',body:JSON.stringify({itemSlug:data.item.slug,locale:data.locale,visitorReference:visitorReference(),idempotencyKey:`experience:${data.item.id}:${crypto.randomUUID()}`,sourceRoute:window.location.pathname,initialConfiguration:configuration,attribution:hasStudioAttributionSearch(window.location.search)?clientStudioAttribution(studioAttributionFromSearch(window.location.search,{locale:data.locale,surface:'assigned_template'}),{interactionId:'category_native_session'}):undefined})})
+    createKey.current??=`experience:${data.item.id}:${crypto.randomUUID()}`
+    const created=await api<CategoryNativeSession>('/api/angelcare-marketplace/conversion/category-native/session',{method:'POST',body:JSON.stringify({itemSlug:data.item.slug,locale:data.locale,visitorReference:visitorReference(),idempotencyKey:createKey.current,sourceRoute:window.location.pathname,initialConfiguration:configuration,attribution:hasStudioAttributionSearch(window.location.search)?clientStudioAttribution(studioAttributionFromSearch(window.location.search,{locale:data.locale,surface:'assigned_template'}),{interactionId:'category_native_session'}):undefined})})
     setSession(created)
     return created
   }
@@ -100,14 +119,24 @@ export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
     if(actionLock.current||outcome)return
     actionLock.current=true;setVerifiedSignature('')
     setBusy(true);setMessage(null);setState('idle')
-    try{const quantity=validQuantity(configuration.quantity??1);if(quantity===null)throw Error(data.locale==='fr'?'Choisissez une quantité entière entre 1 et 99.':data.locale==='ar'?'اختر كمية صحيحة بين 1 و99.':'Choose a whole quantity between 1 and 99.');const current=await ensureSession();const updated=await api<CategoryNativeSession>(`/api/angelcare-marketplace/conversion/category-native/session/${current.sessionKey}/configuration`,{method:'PATCH',body:JSON.stringify({visitorReference:visitorReference(),configuration,identity})});setSession(updated);if(!updated.validation.valid){setState('error');setMessage(data.locale==='fr'?'Certains champs requis doivent être complétés.':data.locale==='ar'?'يجب إكمال بعض الحقول المطلوبة.':'Some required fields must be completed.');return}const validated=await api<CategoryNativeSession>(`/api/angelcare-marketplace/conversion/category-native/session/${current.sessionKey}/revalidate`,{method:'POST',body:JSON.stringify({visitorReference:visitorReference(),quantity})});setSession(validated);const ready=validated.status==='ready_for_review'&&validated.validation.valid&&validated.availability!==null&&validated.availability.status!=='unavailable';if(ready)setVerifiedSignature(configurationSignature);setState(ready?'success':'error');setMessage(!ready?(data.locale==='fr'?'Cette configuration doit encore être validée.':data.locale==='ar'?'هذا الإعداد يحتاج إلى التحقق.':'This configuration still needs validation.'):(data.locale==='fr'?'Prix et disponibilité revérifiés.':data.locale==='ar'?'تمت إعادة التحقق من السعر والتوفر.':'Price and availability revalidated.'))}catch(error){setState('error');setMessage(error instanceof Error?error.message:'Erreur de configuration.')}finally{actionLock.current=false;setBusy(false)}
+    try{const quantity=validQuantity(configuration.quantity??1);if(quantity===null)throw Error(data.locale==='fr'?'Choisissez une quantité entière entre 1 et 99.':data.locale==='ar'?'اختر كمية صحيحة بين 1 و99.':'Choose a whole quantity between 1 and 99.');const current=await ensureSession();const updated=await api<CategoryNativeSession>(`/api/angelcare-marketplace/conversion/category-native/session/${current.sessionKey}/configuration`,{method:'PATCH',body:JSON.stringify({visitorReference:visitorReference(),configuration,identity})});setSession(updated);if(!updated.validation.valid){setState('error');setMessage(data.locale==='fr'?'Certains champs requis doivent être complétés.':data.locale==='ar'?'يجب إكمال بعض الحقول المطلوبة.':'Some required fields must be completed.');return}const validated=await api<CategoryNativeSession>(`/api/angelcare-marketplace/conversion/category-native/session/${current.sessionKey}/revalidate`,{method:'POST',body:JSON.stringify({visitorReference:visitorReference(),quantity})});setSession(validated);setNow(Date.now());const ready=verificationCurrent(validated,Date.now());if(ready)setVerifiedSignature(configurationSignature);setState(ready?'success':'error');setMessage(!ready?(data.locale==='fr'?'Cette configuration doit encore être validée.':data.locale==='ar'?'هذا الإعداد يحتاج إلى التحقق.':'This configuration still needs validation.'):(data.locale==='fr'?'Prix et disponibilité revérifiés.':data.locale==='ar'?'تمت إعادة التحقق من السعر والتوفر.':'Price and availability revalidated.'))}catch(error){setState('error');setMessage(error instanceof Error?error.message:'Erreur de configuration.')}finally{actionLock.current=false;setBusy(false)}
   }
   async function commit() {
-    if(actionLock.current||outcome||!session||!['ready_for_review','unavailable'].includes(session.status)||verifiedSignature!==configurationSignature||!identityReady||!consentsReady)return
+    if(actionLock.current||outcome||!session||verifiedSignature!==configurationSignature||!verificationCurrent(session,Date.now())||!identityReady||!consentsReady)return
     actionLock.current=true
     setBusy(true);setMessage(null)
     try{const current=session;const result=await api<CategoryNativeCommitResult>(`/api/angelcare-marketplace/conversion/category-native/session/${current.sessionKey}/commit`,{method:'POST',body:JSON.stringify({visitorReference:visitorReference(),idempotencyKey:`commit:${current.sessionKey}`,consents:{terms:termsAccepted,privacy:privacyAccepted,nonMedical:nonMedicalAccepted}})});if(!result.outcome?.public_reference||!result.session)throw Error(data.locale==='fr'?'Référence de confirmation absente.':data.locale==='ar'?'مرجع التأكيد غير موجود.':'Confirmation reference missing.');setOutcome(result);setSession(result.session);setState('success');setMessage(data.locale==='fr'?`Demande créée : ${result.outcome.public_reference}`:data.locale==='ar'?`تم إنشاء الطلب: ${result.outcome.public_reference}`:`Request created: ${result.outcome.public_reference}`)}catch(error){setState('error');setMessage(error instanceof Error?error.message:'Confirmation impossible.')}finally{actionLock.current=false;setBusy(false)}
   }
+  return {configuration,setConfiguration,identity,setIdentity,session,outcome,busy,message,state,
+    termsAccepted,setTermsAccepted,privacyAccepted,setPrivacyAccepted,nonMedicalAccepted,setNonMedicalAccepted,
+    verifiedSignature,configurationSignature,fields,groups,errors,needsNonMedical,identityReady,consentsReady,summary,
+    verified,canCommit,saveAndRevalidate,commit}
+}
+export type ExperienceConfigurationController=ReturnType<typeof useExperienceConfigurator>
+export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
+  const {configuration,setConfiguration,identity,setIdentity,session,outcome,busy,message,state,
+    termsAccepted,setTermsAccepted,privacyAccepted,setPrivacyAccepted,nonMedicalAccepted,setNonMedicalAccepted,
+    fields,groups,errors,needsNonMedical,summary,canCommit,saveAndRevalidate,commit}=useExperienceConfigurator(data)
   return <div className={styles.configurator} aria-busy={busy}>
     <fieldset className={styles.configMain} style={{border:0,padding:0,margin:0}} disabled={busy||Boolean(outcome)} aria-label={data.locale==='fr'?'Votre configuration':data.locale==='ar'?'إعدادك':'Your configuration'}>
       <div className={styles.stepBar} aria-label={data.locale==='fr'?'Progression':data.locale==='ar'?'التقدم':'Progress'}><span data-active="true">01 · {data.locale==='fr'?'Configuration':data.locale==='ar'?'الإعداد':'Configuration'}</span><span data-active={session?.status==='ready_for_review'}>02 · {data.locale==='fr'?'Disponibilité':data.locale==='ar'?'التوفر':'Availability'}</span><span data-active={Boolean(outcome)}>03 · {data.locale==='fr'?'Confirmation':data.locale==='ar'?'التأكيد':'Confirmation'}</span></div>
@@ -118,6 +147,6 @@ export function ExperienceConfigurator({data}:{data:AdaptiveExperienceData}) {
       {data.variantGroups.length?<section className={styles.fieldGroup}><h3>{data.locale==='fr'?'Variantes':data.locale==='ar'?'الخيارات':'Variants'}</h3><div className={styles.fieldGrid}>{data.variantGroups.map((group)=><div className={styles.field} key={group.group_key}><span>{data.locale==='fr'?group.label_fr:data.locale==='ar'?group.label_ar:group.label_en}{group.required?<b> *</b>:null}</span><div className={styles.choiceGrid}>{group.values.map((option)=><button type="button" key={option} aria-pressed={configuration[group.group_key]===option} data-selected={configuration[group.group_key]===option} onClick={()=>setConfiguration((current)=>({...current,[group.group_key]:option}))}>{option.replaceAll('_',' ')}</button>)}</div></div>)}</div></section>:null}
       <div className={styles.fieldGroups}>{Object.entries(groups).map(([group,entries])=><section className={styles.fieldGroup} key={group}><h3>{customerSectionLabel(group,data.locale)}</h3><div className={styles.fieldGrid}>{entries.map((field)=><FieldControl key={field.field_key} field={field} value={configuration[field.field_key]} locale={data.locale} error={errors[field.field_key]} onChange={(value)=>setConfiguration((current)=>({...current,[field.field_key]:value}))}/>)}</div></section>)}</div>
     </fieldset>
-    <aside className={styles.configAside}><span>{data.locale==='fr'?'VOTRE PROJET EN DIRECT':data.locale==='ar'?'طلبك المباشر':'YOUR LIVE SELECTION'}</span><h3>{data.locale==='fr'?'Votre sélection':data.locale==='ar'?'اختيارك':'Your selection'}</h3><div className={styles.summaryRows}>{summary.length?summary.map((field)=><div className={styles.summaryRow} key={field.field_key}><span>{fieldLabel(field,data.locale)}</span><strong>{Array.isArray(configuration[field.field_key])?(configuration[field.field_key] as unknown[]).join(' · '):String(configuration[field.field_key])}</strong></div>):<div className={styles.summaryRow}><span>{data.locale==='fr'?'Commencez votre configuration':data.locale==='ar'?'ابدأ الإعداد':'Start configuring'}</span><strong>{data.item.name}</strong></div>}</div>{publicSelections(configuration).filter(value=>!fields.some(field=>field.field_key===value.key)).map(value=><div className={styles.summaryRow} key={value.key}><span>{selectionLabel(value.key,data.locale)}</span><strong>{value.value}</strong></div>)}{message?<div className={styles.configStatus} role={state==='error'?'alert':'status'} data-state={state}>{state==='success'?<CheckCircle2 size={16}/>:state==='error'?<ShieldCheck size={16}/>:null} {message}</div>:null}<div className={styles.consentPanel}><label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={termsAccepted} onChange={(event)=>setTermsAccepted(event.target.checked)}/><span>{data.locale==='fr'?'J’accepte les conditions Marketplace applicables à cette configuration.':data.locale==='ar'?'أوافق على شروط السوق المطبقة على هذا الإعداد.':'I accept the Marketplace terms applicable to this configuration.'}</span></label><label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={privacyAccepted} onChange={(event)=>setPrivacyAccepted(event.target.checked)}/><span>{data.locale==='fr'?'J’ai lu l’information relative à la confidentialité.':data.locale==='ar'?'اطلعت على إشعار الخصوصية.':'I have read the privacy notice.'}</span></label>{needsNonMedical?<label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={nonMedicalAccepted} onChange={(event)=>setNonMedicalAccepted(event.target.checked)}/><span>{data.locale==='fr'?'Je comprends que cette offre est strictement non médicale.':data.locale==='ar'?'أفهم أن هذه الخدمة غير طبية تماماً.':'I understand that this offer is strictly non-medical.'}</span></label>:null}</div><div className={styles.configButtons}><button type="button" onClick={saveAndRevalidate} disabled={busy||Boolean(outcome)}>{busy?<LoaderCircle size={18}/>:<RotateCcw size={18}/>} {data.locale==='fr'?'Revérifier prix et disponibilité':data.locale==='ar'?'إعادة التحقق من السعر والتوفر':'Revalidate price and availability'}</button><button type="button" onClick={commit} disabled={busy||!session||!['ready_for_review','unavailable'].includes(session.status)||verifiedSignature!==configurationSignature||!identityReady||!consentsReady||Boolean(outcome)}>{data.locale==='fr'?'Confirmer cette configuration':data.locale==='ar'?'تأكيد هذا الإعداد':'Confirm this configuration'} <ArrowRight size={17}/></button></div></aside>
+    <aside className={styles.configAside}><span>{data.locale==='fr'?'VOTRE PROJET EN DIRECT':data.locale==='ar'?'طلبك المباشر':'YOUR LIVE SELECTION'}</span><h3>{data.locale==='fr'?'Votre sélection':data.locale==='ar'?'اختيارك':'Your selection'}</h3><div className={styles.summaryRows}>{summary.length?summary.map((field)=><div className={styles.summaryRow} key={field.field_key}><span>{fieldLabel(field,data.locale)}</span><strong>{Array.isArray(configuration[field.field_key])?(configuration[field.field_key] as unknown[]).join(' · '):String(configuration[field.field_key])}</strong></div>):<div className={styles.summaryRow}><span>{data.locale==='fr'?'Commencez votre configuration':data.locale==='ar'?'ابدأ الإعداد':'Start configuring'}</span><strong>{data.item.name}</strong></div>}</div>{publicSelections(configuration).filter(value=>!fields.some(field=>field.field_key===value.key)).map(value=><div className={styles.summaryRow} key={value.key}><span>{selectionLabel(value.key,data.locale)}</span><strong>{value.value}</strong></div>)}{message?<div className={styles.configStatus} role={state==='error'?'alert':'status'} data-state={state}>{state==='success'?<CheckCircle2 size={16}/>:state==='error'?<ShieldCheck size={16}/>:null} {message}</div>:null}<div className={styles.consentPanel}><label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={termsAccepted} onChange={(event)=>setTermsAccepted(event.target.checked)}/><span>{data.locale==='fr'?'J’accepte les conditions Marketplace applicables à cette configuration.':data.locale==='ar'?'أوافق على شروط السوق المطبقة على هذا الإعداد.':'I accept the Marketplace terms applicable to this configuration.'}</span></label><label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={privacyAccepted} onChange={(event)=>setPrivacyAccepted(event.target.checked)}/><span>{data.locale==='fr'?'J’ai lu l’information relative à la confidentialité.':data.locale==='ar'?'اطلعت على إشعار الخصوصية.':'I have read the privacy notice.'}</span></label>{needsNonMedical?<label><input type="checkbox" disabled={busy||Boolean(outcome)} checked={nonMedicalAccepted} onChange={(event)=>setNonMedicalAccepted(event.target.checked)}/><span>{data.locale==='fr'?'Je comprends que cette offre est strictement non médicale.':data.locale==='ar'?'أفهم أن هذه الخدمة غير طبية تماماً.':'I understand that this offer is strictly non-medical.'}</span></label>:null}</div><div className={styles.configButtons}><button type="button" onClick={saveAndRevalidate} disabled={busy||Boolean(outcome)}>{busy?<LoaderCircle size={18}/>:<RotateCcw size={18}/>} {data.locale==='fr'?'Revérifier prix et disponibilité':data.locale==='ar'?'إعادة التحقق من السعر والتوفر':'Revalidate price and availability'}</button><button type="button" onClick={commit} disabled={!canCommit}>{data.locale==='fr'?'Confirmer cette configuration':data.locale==='ar'?'تأكيد هذا الإعداد':'Confirm this configuration'} <ArrowRight size={17}/></button></div></aside>
   </div>
 }

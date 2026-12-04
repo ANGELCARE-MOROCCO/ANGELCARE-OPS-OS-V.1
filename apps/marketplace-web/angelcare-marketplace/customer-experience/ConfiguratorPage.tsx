@@ -3,6 +3,7 @@ import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import {ArrowRight,Building2,CalendarDays,CheckCircle2,GraduationCap,ShoppingBag,Sparkles} from 'lucide-react'
 import type {AdaptiveExperienceData} from '../category-native-experience/types'
 import {ExperienceConfigurator} from '../category-native-experience/components/ExperienceConfigurator'
+import {ServiceConfiguratorPage} from './approved-service-configurator/ServiceConfiguratorPage'
 import {ConfigurationMedia} from './ConfigurationMedia'
 import styles from './commerce.module.css'
 import {experienceWorld} from './contracts'
@@ -14,6 +15,7 @@ ar:{product:{title:'اختيارات تعكس ما يناسبك.',body:'راجع
 export function ConfiguratorPage({data}:{data:AdaptiveExperienceData}) {
  const {locale}=data,base=`/angelcare-marketplace/${locale}`,family=String(data.schema.configuration.base_family)
  const world=experienceWorld(family,data.definition.family)
+ if(world==='service'&&family==='service')return <ServiceConfiguratorPage data={data}/>
  const t=copy[locale][world],Icon=world==='product'?ShoppingBag:world==='service'?CalendarDays:world==='academy'?GraduationCap:Building2
  const values=data.fieldValues.filter(value=>value.field.public_visible&&!['identity','publication','seo'].includes(value.field.section_key)&&value.value!=null&&value.value!==''&&(!Array.isArray(value.value)||value.value.length)&&value.formatted&&value.formatted!=='—')
  const grouped=Object.entries(values.reduce<Record<string,typeof values>>((groups,value)=>{(groups[value.field.section_key]??=[]).push(value);return groups},{}))
