@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/kidflix/home-merchandising/**/*.ts",
+    "angelcare-marketplace/kidflix/home-merchandising/**/*.tsx",
+    "angelcare-marketplace/kidflix/imagery/registry.ts",
+    "angelcare-marketplace/css-modules.d.ts",
+    "angelcare-marketplace/kidflix/server.ts",
+    "angelcare-marketplace/kidflix/HomeStudio.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

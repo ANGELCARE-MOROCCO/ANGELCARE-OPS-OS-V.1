@@ -29,9 +29,9 @@ test("Exactly one accessible contextual bar follows the player workspace", () =>
   assert.equal((workspace.match(/data-kidflix-horizontal-experience/g) || []).length, 1);
   assert.equal((workspace.match(/role="tablist"/g) || []).length, 1);
   assert.deepEqual([...workspace.matchAll(/id: "(objectives|content|advice|activities|info)"/g)].map((m) => m[1]),
-    ["objectives","content","advice","activities","info"]);
+    ["info","content","objectives","advice","activities"]);
   assert.match(workspace, /aria-controls=\{tabId \+ "-panel-" \+ v\.id\}/);
-  assert.match(workspace, /aria-selected=\{tab === v\.id\}/);
+  assert.match(workspace, /aria-selected=\{activeTab === v\.id\}/);
   assert.match(workspace, /aria-labelledby=\{tabId \+ "-objectives"\}/);
   assert.ok(workspace.indexOf("{/* KidFlix R6:") > workspace.indexOf("data-native-player-persistent"));
   assert.ok(workspace.indexOf("{/* KidFlix R6:") > workspace.indexOf("</aside>"));
@@ -81,4 +81,14 @@ test("Tab layout supports mobile horizontal scrolling, RTL and reduced motion", 
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(workspace, /\(l === "ar" \? -1 : 1\)/);
   assert.match(workspace, /data-kidflix-navigation="r6"/);
+});
+
+ test("R11 information-first selection and applicable panels remain accessible", () => {
+  assert.match(workspace, /useState\("info"\)/);
+  assert.match(workspace, /\.filter\(\(item\) => item\.available\)/);
+  assert.match(workspace, /available: entries\.length > 0 \|\| outputs\.length > 0/);
+  assert.match(workspace, /available: objectiveLabels\.length > 0/);
+  assert.match(workspace, /available: guidanceItems\.length > 0/);
+  assert.match(workspace, /available: hasActivities/);
+  assert.match(workspace, /const activeTab = tabs\.some/);
 });

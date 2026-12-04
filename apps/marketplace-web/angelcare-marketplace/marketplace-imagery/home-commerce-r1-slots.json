@@ -1,0 +1,346 @@
+[
+  {
+    "id": "home.visual.living-commerce-homepage.1.families",
+    "section": "Accueil commerce R1 · hero",
+    "label": "Tout un monde pour les enfants. Tout un relais pour les familles.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/hero.jpg"
+  },
+  {
+    "id": "home.commerce.r1.heroKits",
+    "section": "Accueil commerce R1 · heroKits",
+    "label": "Leur prochaine découverte est ici.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/kits.jpg"
+  },
+  {
+    "id": "home.commerce.r1.heroCare",
+    "section": "Accueil commerce R1 · heroCare",
+    "label": "Votre quotidien mérite un vrai relais.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/care.jpg"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.7",
+    "section": "Accueil commerce R1 · care",
+    "label": "La bonne présence. Au bon moment.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/care-editorial.jpg"
+  },
+  {
+    "id": "home.commerce.r1.homework",
+    "section": "Accueil commerce R1 · homework",
+    "label": "Après l’école, place à l’équilibre.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/homework.jpg"
+  },
+  {
+    "id": "home.commerce.r1.baby",
+    "section": "Accueil commerce R1 · baby",
+    "label": "Mère & bébé. Du soutien dès le retour.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/newborn-editorial-r4.jpg"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.8",
+    "section": "Accueil commerce R1 · development",
+    "label": "Grandir à son rythme.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/development-editorial.jpg"
+  },
+  {
+    "id": "home.commerce.r1.flashcards",
+    "section": "Accueil commerce R1 · flashcards",
+    "label": "Des cartes à observer. Des mots à découvrir.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/flashcards-editorial-r4.jpg"
+  },
+  {
+    "id": "home.commerce.r1.kits",
+    "section": "Accueil commerce R1 · kits",
+    "label": "De l’idée au geste.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/products-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.events",
+    "section": "Accueil commerce R1 · events",
+    "label": "Les moments qui rassemblent.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/hospitality.jpg"
+  },
+  {
+    "id": "home.commerce.r1.holidays",
+    "section": "Accueil commerce R1 · holidays",
+    "label": "Les vacances ouvrent le champ des possibles.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/families-world-r2/holidays.jpg"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.11",
+    "section": "Accueil commerce R1 · academy",
+    "label": "Academy. Des savoir-faire qui prennent vie sur le terrain.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/academy-editorial.jpg"
+  },
+  {
+    "id": "home.commerce.r1.professional",
+    "section": "Accueil commerce R1 · professional",
+    "label": "Votre établissement mérite plus qu’un catalogue.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/welcome-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.welcome",
+    "section": "Accueil commerce R1 · welcome",
+    "label": "L’accueil commence dans les détails.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/welcome-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.furniture",
+    "section": "Accueil commerce R1 · furniture",
+    "label": "Aménagez des espaces qui donnent envie d’apprendre.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/classroom-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.merchandise",
+    "section": "Accueil commerce R1 · merchandise",
+    "label": "La signature de votre école, jusque dans les objets.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/team-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.meals",
+    "section": "Accueil commerce R1 · meals",
+    "label": "Des repas mieux organisés, des routines plus lisibles.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/operations-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.seasonal",
+    "section": "Accueil commerce R1 · seasonal",
+    "label": "Une année de découvertes à préparer.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/eduplay-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.progress",
+    "section": "Accueil commerce R1 · progress",
+    "label": "Observer. Accompagner. Valoriser les progrès.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/academy-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.parenttrust",
+    "section": "Accueil commerce R1 · parenttrust",
+    "label": "ParentTrust. La relation famille se construit chaque jour.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/parents-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.parenttrustBreak",
+    "section": "Accueil commerce R1 · parenttrustBreak",
+    "label": "Des échanges clairs. Des supports cohérents.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/establishments-r4/parents-campaign-960.png"
+  },
+  {
+    "id": "home.commerce.r1.hospitality",
+    "section": "Accueil commerce R1 · hospitality",
+    "label": "Hospitality : faites une place aux familles.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/hospitality-editorial-r4.jpg"
+  },
+  {
+    "id": "home.commerce.r1.corporate",
+    "section": "Accueil commerce R1 · corporate",
+    "label": "Parents au travail. Familles accompagnées.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/corporate-editorial-r4.jpg"
+  },
+  {
+    "id": "home.commerce.r1.health",
+    "section": "Accueil commerce R1 · health",
+    "label": "La continuité familiale, autour de vos parcours.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/living-world-02/health-editorial-r4.jpg"
+  },
+  {
+    "id": "home.commerce.r1.os",
+    "section": "Accueil commerce R1 · os",
+    "label": "Partner OS",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/partner-os.webp"
+  },
+  {
+    "id": "home.commerce.r1.quality",
+    "section": "Accueil commerce R1 · quality",
+    "label": "Quality Check 360",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/quality-check.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.0",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "families",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/families.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.1",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "home-services",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/home-services.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.2",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "development",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/development.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.3",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "kits",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/kits.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.4",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/academy.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.5",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "establishments",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/establishments.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.6",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "hospitality",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/hospitality.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.7",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "health-partners",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/health-partners.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.8",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "corporates",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/corporates.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.9",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "partner-os",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/partner-os.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.10",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "quality-check",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/quality-check.webp"
+  },
+  {
+    "id": "home.visual.living-commerce-homepage.3.11",
+    "section": "Accueil commerce R1 · Univers",
+    "label": "professionals",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/professionals.webp"
+  },
+  {
+    "id": "home.commerce.r1.closing-families",
+    "section": "Accueil commerce R1 · Continuer",
+    "label": "families",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/families.webp"
+  },
+  {
+    "id": "home.commerce.r1.closing-home-services",
+    "section": "Accueil commerce R1 · Continuer",
+    "label": "home-services",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/home-services.webp"
+  },
+  {
+    "id": "home.commerce.r1.closing-development",
+    "section": "Accueil commerce R1 · Continuer",
+    "label": "development",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/development.webp"
+  },
+  {
+    "id": "home.commerce.r1.closing-kits",
+    "section": "Accueil commerce R1 · Continuer",
+    "label": "kits",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/kits.webp"
+  },
+  {
+    "id": "home.commerce.r1.closing-academy",
+    "section": "Accueil commerce R1 · Continuer",
+    "label": "academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/discovery-r1/academy.webp"
+  }
+]

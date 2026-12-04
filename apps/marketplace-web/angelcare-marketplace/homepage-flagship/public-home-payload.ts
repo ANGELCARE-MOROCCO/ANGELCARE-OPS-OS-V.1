@@ -18,10 +18,13 @@ const METADATA_KEYS = [
   'family_sellable_type',
   'family_service_capability',
   'home_service_capability',
+  'provider_capability',
 ] as const
 
 // Immersive contract: ageRanges, matchesGoal, and kit components display.
 const CONFIG_KEYS = [
+  // Homepage commerce R1: native SKU prefixes identify the published B2B ranges.
+  'sku',
   'age_min', 'age_max', 'age_unit',
   'age_bands', 'age_range', 'child_age_bands',
   'competency_areas', 'competency_domains', 'learning_domains',

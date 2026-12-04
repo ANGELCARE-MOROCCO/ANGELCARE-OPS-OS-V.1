@@ -17,48 +17,23 @@ export function RuntimeJourney({
   state: Row;
 }) {
   const personal = usePersonal(),
-    sent = useRef(new Set<string>());
+    sent = useRef(new Set<string>()), inflight = useRef(new Set<string>()), eventIds = useRef(new Map<string,string>());
   useEffect(() => {
     if (!personal.ready || !personal.data.preferences.measurement) return;
-    const send = (name: string) => {
-      if (sent.current.has(name)) return;
-      sent.current.add(name);
-      emitVisitor(m.key, locale, m.releaseId, name);
+    const send = (name:string,receipt?:string)=>{
+      const id=m.releaseId+":"+locale+":"+name+":"+(receipt||"");
+      if(sent.current.has(id)||inflight.current.has(id))return;
+      let eventId=eventIds.current.get(id);if(!eventId){try{eventId=crypto.randomUUID();eventIds.current.set(id,eventId)}catch{return}}
+      inflight.current.add(id);
+      void emitVisitor(m.key,locale,m.releaseId,name,receipt,eventId).then(ok=>{if(ok)sent.current.add(id)}).finally(()=>inflight.current.delete(id));
     };
     send("discover");
-    if (state.updatedAt && Date.now() - state.updatedAt > 60000) send("return");
-    if (hasStarted(state)) send("start");
-    if (state.complete && !state.completionReceipt) send("completion_reported");
-    if (state.index > 0 || (Array.isArray(state.known) && state.known.length))
-      send("checkpoint");
-    if (
-      state.completionReceipt &&
-      state.complete &&
-      !sent.current.has(state.completionReceipt)
-    ) {
-      sent.current.add(state.completionReceipt);
-      emitVisitor(
-        m.key,
-        locale,
-        m.releaseId,
-        "complete",
-        state.completionReceipt,
-      );
-    }
-    if (
-      state.outcomeReceipt &&
-      state.grade &&
-      !sent.current.has(state.outcomeReceipt)
-    ) {
-      sent.current.add(state.outcomeReceipt);
-      emitVisitor(
-        m.key,
-        locale,
-        m.releaseId,
-        "result_view",
-        state.outcomeReceipt,
-      );
-    }
+    if(state.updatedAt&&Date.now()-state.updatedAt>60000)send("return");
+    if(hasStarted(state))send("start");
+    if(state.complete&&!state.completionReceipt)send("completion_reported");
+    if(state.index>0||(Array.isArray(state.known)&&state.known.length))send("checkpoint");
+    if(state.completionReceipt&&state.complete)send("complete",state.completionReceipt);
+    if(state.outcomeReceipt&&state.grade)send("result_view",state.outcomeReceipt);
   }, [
     personal.ready,
     personal.data.preferences.measurement,
@@ -68,6 +43,9 @@ export function RuntimeJourney({
     state.positions,
     state.answers,
     state.known?.length,
+    state.selected?.length,
+    state.checked?.length,
+    state.completed?.length,
     state.outcomeReceipt,
     state.completionReceipt,
     state.grade,

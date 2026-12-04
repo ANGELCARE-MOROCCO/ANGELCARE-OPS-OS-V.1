@@ -348,33 +348,22 @@ export function DetailWorkspace({
                 <>
                   <span
                     className={`${s.engagementBadge} ${s.engagementViews}`}
-                    title={displayViews.estimated?tr(["Includes allocated historical estimates, not a measured total; native counts below five are omitted.","Inclut des estimations réparties, non un total mesuré ; les valeurs natives inférieures à cinq sont omises.","يشمل تقديرات موزعة وليس إجمالياً مقاساً؛ تُستبعد الأعداد الأصلية دون خمسة."],l):tr([
-                      "Unique visitors who allowed measurement and viewed this experience. Counts below five are suppressed.",
-                      "Visiteurs uniques ayant accepté la mesure et consulté cette expérience. Les valeurs inférieures à cinq sont masquées.",
-                      "زوار فريدون وافقوا على القياس وشاهدوا التجربة. تُخفى الأعداد الأقل من خمسة."
-                    ], l)}
+                    title={tr(["Recorded origin page requests; not unique visitors","Requêtes de pages enregistrées à l’origine ; pas des visiteurs uniques","طلبات الصفحات المسجلة؛ وليست زوارًا فريدين"],l)}
                   >
-                    <Eye size={13} aria-hidden="true" />
-                    <span>{tr(["Views", "Vues", "المشاهدات"], l)}{displayViews.estimated?" · "+estimateLabel:""}</span>
-                    <strong aria-live="polite">
-                      {!engagement ? "—" : displayViews.total === null ? "<5" : new Intl.NumberFormat(l).format(displayViews.total)}
-                    </strong>
+                    <Eye size={13} aria-hidden="true"/>
+                    <span>{tr(["Page views","Vues de page","مشاهدات الصفحة"],l)}</span>
+                    <strong aria-live="polite">{engagement?.pageRequests===undefined?"—":new Intl.NumberFormat(l).format(engagement.pageRequests)}</strong>
                   </span>
-                  <span
-                    className={`${s.engagementBadge} ${s.engagementClicks}`}
-                    title={tr([
-                      "Unique visitors who allowed measurement and started this experience. The click metric represents learning starts; counts below five are suppressed.",
-                      "Visiteurs uniques ayant accepté la mesure et commencé cette expérience. Les clics correspondent aux démarrages; moins de cinq sont masqués.",
-                      "زوار فريدون وافقوا على القياس وبدأوا هذه التجربة. تعبّر النقرات عن بدء التعلم وتُخفى الأعداد الأقل من خمسة."
-                    ], l)}
-                  >
-                    <MousePointerClick size={13} aria-hidden="true" />
-                    <span>{tr(["Clicks", "Clics", "النقرات"], l)}</span>
-                    <strong aria-live="polite">
-                      {!engagement ? "—" : engagement.clicks === null ? "<5" :
-                        new Intl.NumberFormat(l).format(engagement.clicks)}
-                    </strong>
+                  <span className={`${s.engagementBadge} ${s.engagementClicks}`} title={tr(["Actual consented card-open events; hidden below five distinct subjects","Ouvertures réelles mesurées des cartes ; masquées sous cinq sujets distincts","فتح البطاقات بعد الموافقة؛ مخفي دون خمسة أشخاص"],l)}>
+                    <MousePointerClick size={13} aria-hidden="true"/>
+                    <span>{tr(["Measured clicks","Clics mesurés","النقرات المقاسة"],l)}</span>
+                    <strong aria-live="polite">{engagement?.cardClicks==null?"—":new Intl.NumberFormat(l).format(engagement.cardClicks)}</strong>
                   </span>
+                  <span className={s.engagementBadge} title={tr(["Unique consenting subjects who started learning","Sujets distincts ayant accepté la mesure et commencé","أشخاص وافقوا على القياس وبدأوا التعلم"],l)}>
+                    <span>{tr(["Starts","Démarrages","البدايات"],l)}</span>
+                    <strong>{!engagement||engagement.nativeAvailable===false?"—":engagement.clicks===null?"<5":new Intl.NumberFormat(l).format(engagement.clicks)}</strong>
+                  </span>
+                  {displayViews.estimated?<span className={s.engagementBadge} title={tr(["Allocated historical estimate plus disclosed measured subjects, not page requests","Estimation historique répartie et sujets mesurés publiables, pas des requêtes de pages","تقدير تاريخي موزع وأشخاص مقاسون قابلون للنشر، وليس طلبات الصفحات"],l)}><span>{estimateLabel}</span><strong>{displayViews.total===null?"—":new Intl.NumberFormat(l).format(displayViews.total)}</strong></span>:null}
                 </>
               ) : null}
             </div>
@@ -617,9 +606,9 @@ export function DetailWorkspace({
           l,
         )}
       >
-        <section className={r8.acquisition} id="r5-published-files" data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
+        <section className={r8.acquisition} id="r5-published-files" data-kidflix-resource-console="r9" data-paired-actions={!outputs.length && classroomEnabled ? "true" : "false"} data-vm-format-count={outputs.length} data-vm-first-format={outputs[0]?.mime === "application/pdf" ? "pdf" : "other"}>
           <header className={r8.resourceHeader}>
-            <span className={r8.headerIcon}><I name={profile.icon} size={25} /></span>
+            <span className={r8.headerIcon} aria-hidden="true"><I name={profile.icon} size={25} /></span>
             <div className={r8.headerCopy}>
               <h2>{tr(["Your resource", "Votre ressource", "موردك"], l)}</h2>
               <p>{tr(["Files, tools and actions for this resource", "Fichiers, outils et actions pour cette ressource", "ملفات وأدوات وإجراءات هذا المورد"], l)}</p>
@@ -699,8 +688,8 @@ export function DetailWorkspace({
               onClick={() => openPlayer()}
             >
               <I name={profile.icon} size={22} />
-              {primary}
-              <I name="ArrowUpRight" size={18} />
+              <span className={r8.openResourceCopy}>{primary}</span>
+              <span className={r8.openResourceArrow} aria-hidden="true"><I name={l === "ar" ? "ArrowLeft" : "ArrowRight"} size={18} /></span>
             </a>
           )}
           {outputs.length > 2 ? (

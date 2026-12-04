@@ -1,0 +1,33 @@
+{
+  "purpose": "Photographic backgrounds reconstructed from the user-approved KidFlix homepage projection; no embedded product facts or UI text.",
+  "approved_projection_sha256": "39cc8c3711b4880fac5c69dd94ea1058083caface8de9abe359145d03b158e74",
+  "generator": "Built-in image generation, reference-guided",
+  "export": "WebP, original dimensions, quality 87",
+  "assets": [
+    {
+      "file": "animals.webp",
+      "sha256": "bf8bb1a8948a5abd5fad3023ecfa741729bb293037dfa2786f9c6c756fe2658a",
+      "bytes": 348732
+    },
+    {
+      "file": "fruits.webp",
+      "sha256": "15bead094df9686566a17d90c5c0f82f9c1d42600d9c977ddbcf66af3e7a86a5",
+      "bytes": 162298
+    },
+    {
+      "file": "hero.webp",
+      "sha256": "caef5a9dac730a6691bc250402a7870ccf3b105f7b6a3aec224039fc39af8366",
+      "bytes": 124136
+    },
+    {
+      "file": "vegetables.webp",
+      "sha256": "5fa1cc579a64fc3226c54da01d031a6015eab5216854dcd6a305bbaf74377364",
+      "bytes": 187296
+    },
+    {
+      "file": "world.webp",
+      "sha256": "6f2560906b177633ab97728a507a221cf9dbd305598f792d403f655a4b168c74",
+      "bytes": 152268
+    }
+  ]
+}

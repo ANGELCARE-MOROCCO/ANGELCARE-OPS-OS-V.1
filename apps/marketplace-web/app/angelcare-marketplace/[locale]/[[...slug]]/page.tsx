@@ -3,7 +3,7 @@ import { seoMetadata } from '@/angelcare-marketplace/seo-power/public'
 import type { Metadata } from 'next'
 import { notFound, permanentRedirect } from 'next/navigation'
 
-import { HomepageFlagship } from '@/angelcare-marketplace/homepage-flagship/components/HomepageFlagship'
+import { MegaCommerceHomepage as HomepageFlagship } from '@/angelcare-marketplace/homepage-megacommerce/MegaCommerceHomepage'
 import { getHomepageExperience } from '@/angelcare-marketplace/homepage-flagship/repository'
 import type { HomepageLocale } from '@/angelcare-marketplace/homepage-flagship/types'
 import { MarketplaceIndex } from '@/angelcare-marketplace/catalog-discovery/components/MarketplaceIndex'

@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-04",
+  "base_commit": "dd99567c4e895e032f384c77b725ce45c5481a38",
+  "production_build_triggered": false,
+  "database_writes": false,
+  "scope": "homepage body only",
+  "contract_tests_passed": 48,
+  "focused_typecheck": "passed",
+  "browser_note": "Real published FR catalogue snapshot; UI exercised in FR/EN/AR. Local engagement responses and cached/fallback image delivery are QA-only. Existing product media URLs are unchanged.",
+  "browser_checks": [
+    {
+      "locale": "fr",
+      "metrics": {
+        "width": 1440,
+        "viewport": 1440,
+        "height": 11415,
+        "cards": 302,
+        "cardWidth": 150,
+        "scaleWidth": 150,
+        "families": 31,
+        "ranges": 15,
+        "babyOffers": 10,
+        "gateways": 12,
+        "maxRail": 20,
+        "badLinks": 0,
+        "registeredImages": 43,
+        "missingPublicImages": []
+      },
+      "mobile": {
+        "width": 390,
+        "viewport": 390,
+        "height": 17229,
+        "cardWidth": 150
+      },
+      "interactions": "save/compare/preview/focus/filter/pagination/empty passed"
+    },
+    {
+      "locale": "en",
+      "metrics": {
+        "width": 1440,
+        "viewport": 1440,
+        "height": 11399,
+        "cards": 302,
+        "cardWidth": 150,
+        "scaleWidth": 150,
+        "families": 31,
+        "ranges": 15,
+        "babyOffers": 10,
+        "gateways": 12,
+        "maxRail": 20,
+        "badLinks": 0,
+        "registeredImages": 43,
+        "missingPublicImages": []
+      },
+      "mobile": {
+        "width": 390,
+        "viewport": 390,
+        "height": 16899,
+        "cardWidth": 150
+      },
+      "interactions": "save/compare/preview/focus/filter/pagination/empty passed"
+    },
+    {
+      "locale": "ar",
+      "metrics": {
+        "width": 1440,
+        "viewport": 1440,
+        "height": 11516,
+        "cards": 302,
+        "cardWidth": 150,
+        "scaleWidth": 150,
+        "families": 31,
+        "ranges": 15,
+        "babyOffers": 10,
+        "gateways": 12,
+        "maxRail": 20,
+        "badLinks": 0,
+        "registeredImages": 43,
+        "missingPublicImages": []
+      },
+      "mobile": {
+        "width": 390,
+        "viewport": 390,
+        "height": 17006,
+        "cardWidth": 150
+      },
+      "interactions": "save/compare/preview/focus/filter/pagination/empty passed"
+    },
+    {
+      "studioOverride": true,
+      "slowFeedMoved": 24,
+      "focusPaused": true
+    }
+  ],
+  "mouse_drag": "passed; accidental link navigation prevented",
+  "protected_sources": "No header, footer, navigation, shared card implementation or shared card CSS changes.",
+  "approved_reference_sha256": {
+    "exec-a4961bf5-8537-414a-bc5d-8a0cc3a3785b.png": "a7e1b06142f8632b1b10eb79dcde13a322aa8090eef1050647d54b62f087935b",
+    "exec-6e56d2c3-f080-4969-a849-53c343951039.png": "0f72bb6f0497e56eb63b5e1dd6cb8d5ed106da20ceee14ca9c79fa41168dbd3b"
+  }
+}

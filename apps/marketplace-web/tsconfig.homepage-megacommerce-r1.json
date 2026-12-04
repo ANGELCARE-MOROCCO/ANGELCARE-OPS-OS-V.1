@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/homepage-megacommerce/**/*.ts",
+    "angelcare-marketplace/homepage-megacommerce/**/*.tsx",
+    "angelcare-marketplace/homepage-living-marketplace/components/LivingMarketplaceHomepage.tsx"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

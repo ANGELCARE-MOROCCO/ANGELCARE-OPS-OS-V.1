@@ -26,7 +26,8 @@ function point(v: unknown): Point {
   return { x: p.x, y: p.y };
 }
 export function validateGallery(value: unknown, maxScenes: 6 | 12 = 6): Scene[] {
-  if (!Array.isArray(value) || value.length < 3 || value.length > maxScenes) throw Error(`Choose three to ${maxScenes} distinct gallery scenes.`);
+  const minimum = maxScenes === 12 ? 1 : 3;
+  if (!Array.isArray(value) || value.length < minimum || value.length > maxScenes) throw Error(`Choose ${minimum} to ${maxScenes} distinct gallery scenes.`);
   const ids = new Set<string>(), sources = new Set<string>();
   return value.map(v => {
     const x = record(v), descriptions = record(x.descriptions);

@@ -17,9 +17,9 @@ export function useEngagementProjection(key:string,locale:Locale,releaseId:strin
   let active=true;
   const refresh=async()=>{if(document.visibilityState==="hidden")return;const value=await load(key,locale,releaseId);if(active)setState({identity,value})};
   const storage=(e:StorageEvent)=>{if(e.key==="kidflix.estimate.changed")void refresh()};
-  void refresh();const timer=window.setInterval(refresh,15000);
-  window.addEventListener("focus",refresh);window.addEventListener("storage",storage);window.addEventListener("kidflix:estimate:changed",refresh);document.addEventListener("visibilitychange",refresh);
-  return()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh);window.removeEventListener("storage",storage);window.removeEventListener("kidflix:estimate:changed",refresh);document.removeEventListener("visibilitychange",refresh)};
+  void refresh();const timer=window.setInterval(refresh,10000);
+  window.addEventListener("focus",refresh);window.addEventListener("storage",storage);window.addEventListener("kidflix:estimate:changed",refresh);window.addEventListener("kidflix:engagement:changed",refresh);document.addEventListener("visibilitychange",refresh);
+  return()=>{active=false;clearInterval(timer);window.removeEventListener("focus",refresh);window.removeEventListener("storage",storage);window.removeEventListener("kidflix:estimate:changed",refresh);window.removeEventListener("kidflix:engagement:changed",refresh);document.removeEventListener("visibilitychange",refresh)};
  },[key,locale,releaseId,enabled,identity]);
  return state?.identity===identity?state.value:null;
 }

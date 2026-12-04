@@ -262,7 +262,9 @@
     "orders360:test": "node scripts/orders360/verify.cjs && node scripts/orders360/verify-authorities.cjs",
     "orders360:typecheck": "NODE_OPTIONS=--max-old-space-size=8192 tsc -p tsconfig.orders360.json --pretty false",
     "storefront-placement:verify": "node scripts/storefront-placement/verify.cjs",
-    "storefront-placement:typecheck": "tsc -p tsconfig.storefront-placement.json --pretty false"
+    "storefront-placement:typecheck": "tsc -p tsconfig.storefront-placement.json --pretty false",
+    "homepage-megacommerce:r1:verify": "node --test scripts/homepage-megacommerce-r1/verify.cjs",
+    "homepage-megacommerce:r1:typecheck": "tsc -p tsconfig.homepage-megacommerce-r1.json --pretty false"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",
