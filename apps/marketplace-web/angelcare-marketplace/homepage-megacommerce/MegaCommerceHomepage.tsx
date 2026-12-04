@@ -9,7 +9,7 @@ import { useCommerce, type CommerceState } from '../homepage-living-marketplace/
 import { canonicalCollections, safeHref, schema } from '../homepage-living-marketplace/immersive/contract';
 import { C, translate } from '../homepage-living-marketplace/immersive/content';
 import { BUSINESS_RANGES, NATIVE_FAMILIES, RAIL_LIMIT, homeInventory, homePath, nativeItems, rangeItems, text, unique, type Copy } from './catalogue';
-import { BANNERS, COPY } from './content';
+import { BANNERS, COPY, campaignAccessLabel } from './content';
 import s from './megacommerce.module.css';
 import { LIVING_MARKETPLACE_WORLD_ID } from '../homepage-living-marketplace/world';
 import { LEGACY_HOME_SLOTS } from './imagery';
@@ -77,6 +77,48 @@ export function CompactOfferRail({ items, locale, commerce, label, id }: {
   <div className={s.railControls}><button type="button" aria-label={`${translate(C.previous, locale)} · ${label}`} aria-controls={id} onClick={() => move(-1)}><ArrowLeft /></button><button type="button" aria-label={`${translate(C.next, locale)} · ${label}`} aria-controls={id} onClick={() => move(1)}><ArrowRight /></button></div>
  </div>;
 }
+/** The twelve native gateways remain one row on desktop and two rows on mobile.
+ * The mobile viewport scrolls actual links, without duplicate destinations. */
+function WorldAccess({ worlds, locale, label, photoForWorld }: {
+    worlds: ReturnType<typeof getPublicStorefrontNavigation>;
+    locale: HomepageLocale;
+    label: string;
+    photoForWorld: (world: string) => string;
+}) {
+    const viewport = useRef<HTMLDivElement>(null), pausedUntil = useRef(0);
+    const pause = () => { pausedUntil.current = performance.now() + 3000; };
+    useEffect(() => {
+        const node = viewport.current;
+        if (!node) return;
+        const mobile = matchMedia('(max-width: 767px)'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        let visible = false, frame = 0, last = 0, offset = 0;
+        const observer = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; });
+        observer.observe(node);
+        const tick = (now: number) => {
+            const dt = last ? Math.min(now - last, 64) : 0;
+            last = now;
+            const keyboardFocus = node.matches(':focus-visible') || Boolean(node.querySelector(':focus-visible'));
+            if (mobile.matches && !reduced.matches && visible && !document.hidden && now > pausedUntil.current && !keyboardFocus) {
+                const max = node.scrollWidth - node.clientWidth;
+                if (max > 1) {
+                    if (Math.abs(node.scrollLeft - offset) > 2) offset = node.scrollLeft;
+                    offset += dt * .008;
+                    if (offset > max) offset = 0;
+                    node.scrollLeft = offset;
+                }
+            }
+            frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+    }, []);
+    return <div ref={viewport} className={s.worldFeed} data-home-world-feed dir="ltr" role="region" aria-label={label} tabIndex={0} onPointerDown={pause} onWheel={pause} onFocusCapture={pause} onKeyDown={event => {
+        if (event.target !== event.currentTarget || !['ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+        event.preventDefault(); pause();
+        event.currentTarget.scrollBy({ left: (event.key === 'ArrowRight' ? 1 : -1) * event.currentTarget.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    }}><div className={s.worldLinks} data-home-world-links>{worlds.map((world, index) => <Link key={world.key} href={world.href} data-storefront-gateway={world.key} dir={locale === 'ar' ? 'rtl' : 'ltr'} title={world.label}><Photo slot={`visual.living-commerce-homepage.3.${index}`} src={photoForWorld(world.key)} alt=""/><b>{world.label}</b></Link>)}</div></div>;
+}
+
 type HomeScope = {
     locale: HomepageLocale;
     t: (copy: Copy) => string;
@@ -142,15 +184,15 @@ export function MegaCommerceHomepage({ experience }: {
     const selections = (ids: readonly string[]) => ids.flatMap(id => inventory.items.find(item => item.id === id) || []);
     return <HomeContext.Provider value={{ locale, t, link, reveal, selectFamily, items: inventory.items, commerce }}><div className={s.page} dir={locale === 'ar' ? 'rtl' : 'ltr'} lang={locale} data-ac-homepage-world={LIVING_MARKETPLACE_WORLD_ID} data-home-body="megacommerce-r1" data-home-card-scale="0.5">
   <div className={s.hero} data-home-module="hero"><Banner name="hero"/><div className={s.heroStack}><Banner name="heroKits" small/><Banner name="heroCare" small/></div></div>
-  <section className={s.worlds} data-home-module="worlds"><h2>{t(COPY.worlds)}</h2><div>{worlds.map(world => <Link key={world.key} href={world.href} data-storefront-gateway={world.key}><Photo slot={`visual.living-commerce-homepage.3.${worlds.indexOf(world)}`} src={photoForWorld(world.key)} alt=""/><b>{world.label}</b><ArrowRight /></Link>)}</div></section>
-  {experience.campaigns.length ? <section className={s.campaigns} aria-label={t(COPY.campaigns)}>{experience.campaigns.map(campaign => <Link key={campaign.id} href={safeHref(campaign.primary_cta_href, link('marketplace'))}><span>{campaign.eyebrow || t(COPY.campaigns)}</span><b>{campaign.title}</b><ArrowRight /></Link>)}</section> : null}
+  <section className={s.worlds} data-home-module="worlds"><h2>{t(COPY.worlds)}</h2><WorldAccess worlds={worlds} locale={locale} label={t(COPY.worlds)} photoForWorld={photoForWorld}/></section>
+  {experience.campaigns.length ? <section className={s.campaigns} aria-label={t(COPY.campaigns)}>{experience.campaigns.map(campaign => <Link key={campaign.id} href={safeHref(campaign.primary_cta_href, link('marketplace'))} data-home-campaign={campaign.campaign_key} title={campaign.title} aria-label={campaign.title}><b>{campaignAccessLabel(campaign.campaign_key, campaign.title, locale)}</b><ArrowRight /></Link>)}</section> : null}
   <div className={s.finder} id="home-discovery" ref={familyRef}><label><Search aria-hidden="true"/><input type="search" value={query} onChange={event => { setFocused(null); setQuery(event.target.value); }} placeholder={t(COPY.search)} aria-label={t(COPY.search)}/></label><select value={family} aria-label={t(COPY.familyDirectory)} onChange={event => { setFocused(null); setFamily(event.target.value); }}><option value="">{t(COPY.familyDirectory)}</option>{NATIVE_FAMILIES.map(value => <option key={value.key} value={value.key}>{t(value.label)}</option>)}</select>{family || query || focused ? <button type="button" onClick={() => { setFamily(''); setQuery(''); setFocused(null); }}>{t(COPY.reset)}<X /></button> : null}</div>
   {family || query || focused ? <div className={s.results} role="region" aria-live="polite" aria-label={t(COPY.results)}><Shelf id="search-results" title={focused ? text(focused.title, focused.title, focused.title) : selectedFamily?.label || COPY.results} items={filtered.slice(resultPage * RAIL_LIMIT, (resultPage + 1) * RAIL_LIMIT)} world={selectedFamily?.world || 'marketplace'} inspectable={false}/>{filtered.length > RAIL_LIMIT ? <div className={s.pagination}><button type="button" disabled={resultPage === 0} onClick={() => setResultPage(page => page - 1)}>{translate(C.previous, locale)}</button><span>{resultPage + 1} / {Math.ceil(filtered.length / RAIL_LIMIT)}</span><button type="button" disabled={(resultPage + 1) * RAIL_LIMIT >= filtered.length} onClick={() => setResultPage(page => page + 1)}>{translate(C.next, locale)}</button></div> : null}</div> : null}
   <Shelf id="selections" title={COPY.picks} items={inventory.picks}/>
   <Banner name="care"><Families keys={NATIVE_FAMILIES.slice(0, 6).map(f => f.key)}/></Banner>
   <Shelf id="care" title={COPY.care} items={inventory.care} world="home-services"/>
   <div className={s.split}><Banner name="homework" small/><Banner name="baby" small/></div>
-  <div className={s.split}><Shelf id="homework" title={COPY.homework} items={children} world="home-services"/><Shelf id="baby" title={COPY.baby} items={inventory.baby} world="families"/></div>
+  <div className={s.split} data-home-rail-group="2"><Shelf id="homework" title={COPY.homework} items={children} world="home-services"/><Shelf id="baby" title={COPY.baby} items={inventory.baby} world="families"/></div>
   <Banner name="development"/>
   <Families keys={['montessori-home-service', 'learning-homework-support', 'non-medical-support-service']}/>
   <Shelf id="development" title={COPY.development} items={development} world="development"/>
@@ -170,20 +212,20 @@ export function MegaCommerceHomepage({ experience }: {
   <Banner name="welcome"/>
   <Range name="welcome"/>
   <div className={s.split}><Banner name="furniture" small/><Banner name="merchandise" small/></div>
-  <div className={s.split}><Range name="furniture"/><Range name="gifts"/></div>
+  <div className={s.split} data-home-rail-group="2"><Range name="furniture"/><Range name="gifts"/></div>
   <Range name="merchandise"/>
   <Banner name="meals"/><Range name="meals"/>
-  <div className={s.department}><Banner name="seasonal" small/><div className={s.split}><Range name="seasonal"/><Range name="events"/></div></div>
+  <div className={s.department}><Banner name="seasonal" small/><div className={s.split} data-home-rail-group="2"><Range name="seasonal"/><Range name="events"/></div></div>
   <Banner name="progress"/>
-  <div className={s.thirds}><Range name="writing"/><Range name="progress"/><Range name="observation"/></div>
+  <div className={s.thirds} data-home-rail-group="3"><Range name="writing"/><Range name="progress"/><Range name="observation"/></div>
   <Banner name="parenttrust"/>
-  <div className={s.thirds}><Range name="messages"/><Range name="reports"/><Range name="engagement"/></div>
+  <div className={s.thirds} data-home-rail-group="3"><Range name="messages"/><Range name="reports"/><Range name="engagement"/></div>
   <Banner name="parenttrustBreak" small/>
-  <div className={s.split}><Range name="relationships"/><Range name="privacy"/></div>
+  <div className={s.split} data-home-rail-group="2"><Range name="relationships"/><Range name="privacy"/></div>
   <div className={s.department}><Banner name="hospitality" small/><Shelf id="hospitality" title={COPY.hospitality} items={nativeItems(inventory.items, ['hospitality-kids-programme'])} world="hospitality"/></div>
   <Families keys={['hospitality-kids-programme']}/>
   <div className={s.split}><Banner name="corporate" small/><Banner name="health" small/></div>
-  <div className={s.split}><Shelf id="corporate" title={COPY.corporate} items={nativeItems(inventory.items, ['corporate-childcare-benefit'])} world="corporates"/><Shelf id="health" title={COPY.health} items={nativeItems(inventory.items, ['health-adjacent-programme'])} world="health-partners"/></div>
+  <div className={s.split} data-home-rail-group="2"><Shelf id="corporate" title={COPY.corporate} items={nativeItems(inventory.items, ['corporate-childcare-benefit'])} world="corporates"/><Shelf id="health" title={COPY.health} items={nativeItems(inventory.items, ['health-adjacent-programme'])} world="health-partners"/></div>
   <Families keys={['corporate-childcare-benefit', 'health-adjacent-programme']}/>
   <div className={s.split}><div><Banner name="os" small/>{experience.partnerPlans.length ? <div className={s.plans}>{experience.partnerPlans.map(plan => <Link key={plan.id} href={link('partner-os')}><b>{plan.name}</b><span>{t(COPY.plans)}</span><ArrowRight /></Link>)}</div> : null}</div><Banner name="quality" small/></div>
   <Families keys={['partner-os-plan', 'quality-check-assessment']}/>
@@ -193,7 +235,7 @@ export function MegaCommerceHomepage({ experience }: {
   {commerce.saved.length ? <Shelf id="saved" title={COPY.saved} items={selections(commerce.saved)}/> : null}
   {commerce.recent.length ? <><Shelf id="continue" title={COPY.recent} items={selections(commerce.recent)}/><button className={s.textButton} type="button" onClick={commerce.clearRecent}>{t(COPY.clear)}</button></> : null}
   {commerce.compared.length ? <section className={s.comparison} data-home-module="comparison"><div className={s.sectionHead}><h2>{t(COPY.compare)}</h2><Link href={`${base}/marketplace/compare`}>{t(COPY.compare)}<ArrowRight /></Link></div><div>{selections(commerce.compared).map(item => <article key={item.id}><Link href={`${base}/marketplace/item/${encodeURIComponent(item.slug)}`}>{item.name}</Link><strong>{price(item, locale)}</strong><span>{availability(item, locale)}</span><button type="button" disabled={commerce.pending.some(key => key.startsWith('compare:'))} aria-label={`${t(COPY.close)} · ${item.name}`} onClick={() => void commerce.select(item.id, 'compare')}><X /></button></article>)}</div></section> : null}
-  <section className={s.ecosystem}>{[{ key: 'kidflix', src: '/kidflix/kidflix-official-optimized.webp', href: link('kidflix') }, { key: 'JobKix', src: '/jobkix/brand/jobkix-logo-color.png', href: link('jobkix') }, { key: 'SANILA', src: '/sanila/sanila-operating-system-logo.png', href: link('sanila') }].map(world => <Link key={world.key} href={world.href}><img src={world.src} alt={world.key} loading="lazy" width="140" height="45"/><ArrowRight /></Link>)}</section>
+
   <section className={s.transition} data-home-module="finale"><h2>{t(COPY.finder)}</h2><div>{worlds.filter(w => ['families', 'establishments', 'academy', 'professionals'].includes(w.key)).map(w => <Link key={w.key} href={w.href}>{w.label}<ArrowRight /></Link>)}</div></section>
   {commerce.error ? <div className={s.toast} role="alert"><p>{translate(C[commerce.error], locale)}</p><button type="button" onClick={commerce.dismissError} aria-label={t(COPY.close)}><X /></button></div> : null}
  </div></HomeContext.Provider>;

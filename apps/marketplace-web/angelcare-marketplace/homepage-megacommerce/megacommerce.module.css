@@ -225,7 +225,7 @@
 .familyLinks button:nth-child(4n) svg {
   color: #dba421;
 }
-.worlds > div {
+.worldLinks {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 4px;
@@ -502,25 +502,6 @@
 .collections b {
   flex: 1;
 }
-.ecosystem {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-}
-.ecosystem a {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  border: 1px solid var(--line);
-  padding: 8px;
-  background: #fff;
-}
-.ecosystem img {
-  width: 140px;
-  max-width: 70%;
-  height: 42px;
-  object-fit: contain;
-}
 .finder {
   display: flex;
   gap: 5px;
@@ -672,7 +653,7 @@
   }
 }
 @media (max-width: 1000px) {
-  .worlds > div {
+  .worldLinks {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .worlds a {
@@ -769,7 +750,7 @@
     font-size: 10px;
     padding: 5px;
   }
-  .worlds > div {
+  .worldLinks {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 3px;
   }
@@ -887,16 +868,6 @@
   .collections a,
   .collections button {
     flex-basis: 160px;
-  }
-  .ecosystem img {
-    width: 90px;
-    height: 32px;
-  }
-  .ecosystem a {
-    padding: 5px;
-  }
-  .ecosystem svg {
-    width: 12px;
   }
   .campaigns a {
     flex-basis: 230px;
@@ -1017,4 +988,165 @@
 .campaigns a > svg {
   grid-column: 2;
   grid-row: 2;
+}
+
+/* R2: homepage-only rail texture and compact commercial access. */
+.railShell {
+  isolation: isolate;
+  background-color: #fbfdfd;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='248' height='164' viewBox='0 0 248 164' fill='none'%3E%3Cg stroke-width='1.2'%3E%3Ccircle cx='28' cy='30' r='13' stroke='%2336a6e1' stroke-opacity='.13'/%3E%3Cpath d='m112 20 10 17-20 0z' stroke='%23e84987' stroke-opacity='.10'/%3E%3Crect x='188' y='40' width='16' height='16' transform='rotate(22 196 48)' stroke='%2348aa6c' stroke-opacity='.12'/%3E%3Cpath d='M62 104h22m-11-11v22' stroke='%23eebc35' stroke-opacity='.16'/%3E%3Cpath d='m165 111 4-8 4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6z' stroke='%2336a6e1' stroke-opacity='.10'/%3E%3Cpath d='M221 142c-9-14-23-3-12 6l12 8 12-8c11-9-3-20-12-6Z' stroke='%23e84987' stroke-opacity='.07'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 248px 164px;
+  background-repeat: repeat;
+}
+/* Only the seven explicitly paired/tripled offer departments get a divider. */
+@media (min-width: 1024px) {
+  .page [data-home-rail-group] > * { position: relative; }
+  .page [data-home-rail-group] > :not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: -4px;
+    width: 1px;
+    background: #bfd1dc94;
+    pointer-events: none;
+  }
+}
+.worlds h2 { font-size: 16px; line-height: 1.2; margin-bottom: 5px; }
+.worldFeed { min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.worldFeed::-webkit-scrollbar { display: none; }
+.worldFeed:focus-visible { outline-offset: -2px; }
+.worldLinks {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+}
+.worlds .worldLinks a {
+  min-width: 0;
+  min-height: 31px;
+  gap: 4px;
+  padding: 3px 4px;
+  font-size: 10px;
+  line-height: 1.15;
+  border-width: 1px;
+  border-radius: 2px;
+  background: #f8fbfce6;
+}
+.worlds .worldLinks a > div { width: 19px; height: 19px; overflow: hidden; }
+.worlds .worldLinks b { overflow-wrap: anywhere; font-weight: 700; }
+.campaigns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: -4px;
+  overflow: visible;
+}
+.campaigns a {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 22px;
+  padding: 3px 7px;
+  border-radius: 2px;
+  border: 1px solid #d3e3e9;
+  border-inline-start: 2px solid #008c86;
+  background: #f3f9fbe6;
+  font-size: 10px;
+}
+.campaigns a > b { display: block; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.campaigns a > svg { width: 11px; height: 11px; }
+.familyLinks { width: fit-content; max-width: 100%; gap: 3px; align-items: center; }
+.page > .familyLinks { margin-block: -3px; }
+.familyLinks button,
+.banner > .familyLinks button {
+  flex: 0 1 auto;
+  min-height: 23px;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 2px;
+  background: #ffffffde;
+  border-color: #cfdfe8;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.familyLinks button svg { width: 11px; height: 11px; }
+.banner:has(> .familyLinks) {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 236px;
+  padding-bottom: 0;
+}
+.banner > .familyLinks { position: relative; inset: auto; align-self: end; margin: 0 8px 6px; }
+.transition { padding: 6px 8px; gap: 6px; align-items: center; }
+.transition h2 { font-size: 16px; line-height: 1.2; max-width: 340px; margin: 0; }
+.transition > div { gap: 3px; }
+.transition a { flex: 0 1 auto; min-width: 0; min-height: 24px; padding: 3px 6px; gap: 6px; font-size: 10px; line-height: 1.2; border-radius: 2px; }
+.transition a svg { width: 11px; height: 11px; }
+.custom {
+  display: inline-flex;
+  justify-self: start;
+  justify-content: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 24px;
+  padding: 4px 7px;
+  gap: 6px;
+  border: 1px solid #d3e3e9;
+  border-inline-start: 2px solid #008c86;
+  border-radius: 2px;
+  background: #f7fbfc;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.custom svg { width: 12px; height: 12px; }
+.collections { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px; min-width: 0; }
+.collections h2 { margin: 0; font-size: 16px; line-height: 1.2; }
+.collections > div { display: flex; flex: 1; flex-wrap: wrap; gap: 3px; margin: 0; overflow: visible; min-width: 0; }
+.collections a, .collections button {
+  flex: 0 1 auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 5px;
+  gap: 5px;
+  border-radius: 2px;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.collections a > div, .collections button > div { width: 21px; height: 21px; }
+.collections svg { width: 11px; height: 11px; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .worlds .worldLinks a > div { display: none; }
+  .worlds .worldLinks a { font-size: 9px; gap: 0; justify-content: center; }
+}
+@media (max-width: 767px) {
+  .worlds h2 { font-size: 15px; }
+  .worldLinks {
+    width: max-content;
+    min-width: 100%;
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, 29px);
+    grid-auto-flow: column;
+    grid-auto-columns: 116px;
+    gap: 3px;
+  }
+  .worlds .worldLinks a { min-height: 29px; font-size: 10px; }
+  .campaigns { gap: 3px; }
+  .campaigns a { min-height: 22px; padding: 3px 6px; font-size: 10px; }
+  .campaigns a > b { max-width: 145px; }
+  .familyLinks button, .banner > .familyLinks button { padding: 3px 5px; font-size: 10px; }
+  .banner:has(> .familyLinks) { min-height: 236px; }
+  .transition { display: flex; flex-wrap: wrap; padding: 6px; }
+  .transition h2 { font-size: 15px; max-width: none; margin: 0; }
+  .transition > div { flex: 1 1 100%; justify-content: flex-start; }
+  .transition a { flex: 0 1 auto; min-width: 0; padding: 3px 6px; }
+  .custom { font-size: 10px; }
+  .collections { gap: 4px; }
+  .collections h2 { font-size: 15px; flex-basis: 100%; }
+  .collections > div { flex-basis: 100%; }
 }

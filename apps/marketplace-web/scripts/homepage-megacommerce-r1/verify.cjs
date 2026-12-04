@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const root=path.resolve(__dirname,'../..')
 require.extensions['.ts']=(module,file)=>module._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,resolveJsonModule:true}}).outputText,file)
 const {NATIVE_FAMILIES,BUSINESS_RANGES,rangeItems,homeInventory,unique,RAIL_LIMIT}=require('../../angelcare-marketplace/homepage-megacommerce/catalogue.ts')
-const {BANNERS,COPY}=require('../../angelcare-marketplace/homepage-megacommerce/content.ts')
+const {BANNERS,COPY,campaignAccessLabel}=require('../../angelcare-marketplace/homepage-megacommerce/content.ts')
 const {resolveSlot,pageSlots}=require('../../angelcare-marketplace/marketplace-imagery/registry.ts')
 const {LEGACY_HOME_SLOTS}=require('../../angelcare-marketplace/homepage-megacommerce/imagery.ts')
 const {projectLivingHomepageExperience}=require('../../angelcare-marketplace/homepage-flagship/public-home-payload.ts')
@@ -22,3 +22,12 @@ test('opt-in lightweight payload retains native B2B SKU range routing',()=>{for(
 test('B2B historical numbers remain quote-only through the unmodified native card',()=>{for(const locale of ['fr','en','ar']){const view=buildCardView(item('pro',{experience_schema_key:'custom-managed-solution',price_mode:'quote_only',price_amount:3490}),locale);assert.equal(view.domain,'b2b');assert.ok(!view.price.includes('3490'));assert.ok(!view.price.includes('3 490'))}})
 test('every new commercial image has an exact editable Studio descriptor and existing assets',()=>{for(const [key,banner] of Object.entries(BANNERS)){const id='home.'+(LEGACY_HOME_SLOTS[key]||'commerce.r1.'+key),slot=resolveSlot('home',id);assert.equal(slot?.source,banner.image,id);assert.equal(slot?.owner,'editable');assert.ok(fs.existsSync(path.join(root,'public',banner.image)),banner.image);for(const locale of ['fr','en','ar'])assert.ok(banner.title[locale]&&banner.lead[locale])}assert.equal(resolveSlot('families','home.commerce.r1.heroKits'),undefined);assert.equal(new Set(pageSlots('home').map(v=>v.id)).size,pageSlots('home').length)})
 test('every interface phrase has FR, EN and AR text',()=>{Object.values(COPY).forEach(copy=>['fr','en','ar'].forEach(locale=>assert.ok(copy[locale]?.trim())));assert.ok(source.includes('OfferCard item={item}'));assert.ok(!source.includes('<header'));assert.ok(!source.includes('<footer'))})
+
+test('compact campaign labels remain localized while unknown published campaigns keep their real title',()=>{
+ assert.equal(campaignAccessLabel('flagship-family','Long published title','fr'),'Marketplace');
+ assert.equal(campaignAccessLabel('flagship-academy','Long published title','en'),'Academy');
+ assert.equal(campaignAccessLabel('flagship-academy','Long published title','ar'),'الأكاديمية');
+ assert.equal(campaignAccessLabel('flagship-partner-os','Long published title','fr'),'Partner OS');
+ assert.equal(campaignAccessLabel('new-campaign','Real new campaign','en'),'Real new campaign');
+ assert.equal(campaignAccessLabel('__proto__','Real title','fr'),'Real title');
+});
