@@ -39,6 +39,7 @@ source += `
  await test('unprivileged users cannot invoke robot commands',async()=>{assert.equal(await scalar("select has_function_privilege('anon','public.jobkix_robot_command(text,jsonb,uuid,uuid)','execute')"),false);assert.equal(await scalar("select has_table_privilege('authenticated','public.jobkix_robot_profiles','select')"),false);});
  await test('combined robot installer reapplies as one complete transaction',async()=>{await db.exec(require('../jobkix-supply-robot-r1/build-installer.cjs').output);});
  await require('../jobkix-supply-robot-r1/sql-cases.cjs')({db,test,actor,src,recipe,command,scalar});
+ await require('../jobkix-supply-robot-r1/sql-cases-r3.cjs')({db,test,actor,src,recipe,command,scalar});
  console.log('ROBOT_SQL_ACCEPTANCE='+checks);
  }finally{await db.close();}})().catch(e=>{console.error(e);process.exitCode=1;});`;
 const m = new Module(original);

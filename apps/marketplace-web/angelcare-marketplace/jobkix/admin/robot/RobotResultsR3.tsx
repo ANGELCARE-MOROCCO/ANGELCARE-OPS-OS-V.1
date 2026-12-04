@@ -14,7 +14,7 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  const t=(en:string,fr:string,ar:string)=>copy(locale,en,fr,ar);
  const label=(key:string)=>locale==="fr"?labels[key]||key:english[key]||key;
  const [state,setState]=useState(initialState),[q,setQ]=useState(""),[country,setCountry]=useState(""),[occupation,setOccupation]=useState(""),[since,setSince]=useState(""),[source,setSource]=useState("");
- const [size,setSize]=useState(50),[page,setPage]=useState(1),[data,setData]=useState<Data>({}),[counts,setCounts]=useState<Data>({}),[sources,setSources]=useState<Data[]>([]);
+ const [size,setSize]=useState(50),[page,setPage]=useState(1),[data,setData]=useState<Data>({}),[counts,setCounts]=useState<Data>({}),[sources,setSources]=useState<Data[]>([]),[countries,setCountries]=useState<Data[]>([]),[occupations,setOccupations]=useState<Data[]>([]);
  const [selected,setSelected]=useState<Data[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState<unknown>(),[outcomes,setOutcomes]=useState<Data[]>([]),[inspection,setInspection]=useState<Data|null>(null),[confirm,setConfirm]=useState<Operation|null>(null),[revision,setRevision]=useState(0);
  const [compact,setCompact]=useState(true),[showFields,setShowFields]=useState(true);
  const [bulkEdit,setBulkEdit]=useState(false),[editField,setEditField]=useState("workSchedule"),[editValue,setEditValue]=useState(""),[fillMissing,setFillMissing]=useState(true),[editConfirmed,setEditConfirmed]=useState(false);
@@ -23,10 +23,10 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  const rows=entries(data.rows),total=Number(data.count||0),pages=Math.max(1,Math.ceil(total/size));
  useEffect(()=>{setState(initialState);setPage(1);setSelected([])},[initialState,missionId]);
  useEffect(()=>{setPage(1);setSelected([])},[q,country,occupation,since,source,state,size]);
- useEffect(()=>{const c=new AbortController();void read("sources",{},c.signal).then(r=>setSources(entries(r.rows))).catch(()=>{});return()=>c.abort()},[]);
+ useEffect(()=>{const c=new AbortController();void read("result_facets_r3",{},c.signal).then(r=>{setSources(entries(r.sources));setCountries(entries(r.countries));setOccupations(entries(r.occupations))}).catch(e=>{if(!c.signal.aborted)setError(e)});return()=>c.abort()},[]);
  useEffect(()=>{
  const gen=++generation.current,c=new AbortController();setLoading(true);
- const timer=setTimeout(()=>{void Promise.all([read("results_r3",{...filter,page},c.signal),read("result_summary_r3",{missionId},c.signal)]).then(([r,s])=>{if(gen!==generation.current)return;setData(r);setCounts(record(s.counts));setError(undefined)}).catch(e=>{if(!c.signal.aborted&&gen===generation.current)setError(e)}).finally(()=>{if(gen===generation.current)setLoading(false)})},180);
+ const timer=setTimeout(()=>{void Promise.all([read("results_r3",{...filter,page},c.signal),read("result_summary_r3",{...filter,state:""},c.signal)]).then(([r,s])=>{if(gen!==generation.current)return;setData(r);setCounts(record(s.counts));setError(undefined)}).catch(e=>{if(!c.signal.aborted&&gen===generation.current)setError(e)}).finally(()=>{if(gen===generation.current)setLoading(false)})},180);
  return()=>{clearTimeout(timer);c.abort()};
  },[missionId,source,country,occupation,since,state,q,size,page,refresh,revision]);
  function toggle(r:Data){setSelected(old=>old.some(x=>x.id===r.id)?old.filter(x=>x.id!==r.id):[...old,r])}
@@ -62,7 +62,7 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  }
  async function open(r:Data){
  if(r.vacancy_id){onOpen(text(r.vacancy_id));return}
- setInspection(r);
+ try{const result=await read("result_r3",{id:r.id});setInspection(record(result.record))}catch(e){setError(e)}
  }
  async function applyBulkEdit(){
   setBulkEdit(false);setBusy(true);setOutcomes([]);setError(undefined);
@@ -93,10 +93,10 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  {missionId&&<div className={css.context}><Activity size={15}/><b>{t("Mission results","Résultats de mission","نتائج المهمة")}</b><bdi>{missionId}</bdi><button onClick={onClearMission}><X size={12}/>{t("All missions","Toutes les missions","كل المهام")}</button></div>}
  <div className={css.kpis}>{kpis.map(([key,title,count])=><button key={String(key)} aria-pressed={state===key} onClick={()=>setState(String(key))} disabled={busy}><span>{title}</span><strong>{number(count)}</strong><ArrowRight size={12}/></button>)}</div>
  <div className={css.tools}><label className={css.search}><Search size={14}/><input placeholder={t("Search title","Rechercher un titre","بحث عن عنوان")} value={q} onChange={e=>setQ(e.target.value)} disabled={busy}/></label>
- <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)} disabled={busy}><option value="">{t("All sources","Toutes les sources","كل المصادر")}</option>{sources.map(r=><option key={text(r.id)} value={text(r.id)}>{text(r.name)}</option>)}</select>
+ <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)} disabled={busy}><option value="">{t("All sources","Toutes les sources","كل المصادر")}</option>{sources.map(r=><option key={text(r.source_id)} value={text(r.source_id)}>{text(r.source_name)}</option>)}</select>
  <select aria-label="Status" value={state} onChange={e=>setState(e.target.value)} disabled={busy}><option value="">{t("All statuses","Tous les états","كل الحالات")}</option><option value="review">{t("Review queue","File de révision","قائمة المراجعة")}</option>{states.map(x=><option key={x} value={x}>{label(x)}</option>)}</select>
- <input aria-label="Country ISO" placeholder="ISO" maxLength={2} value={country} onChange={e=>setCountry(e.target.value.toUpperCase())} disabled={busy}/>
- <input aria-label="Occupation key" placeholder={t("Occupation key","Clé métier","رمز المهنة")} value={occupation} onChange={e=>setOccupation(e.target.value)} disabled={busy}/>
+ <select aria-label="Country" value={country} onChange={e=>setCountry(e.target.value)} disabled={busy}><option value="">{t("All countries","Tous pays","كل البلدان")}</option>{countries.map(r=><option key={text(r.country)}>{text(r.country)}</option>)}</select>
+ <select aria-label="Occupation" value={occupation} onChange={e=>setOccupation(e.target.value)} disabled={busy}><option value="">{t("All occupations","Tous métiers","كل المهن")}</option>{occupations.map(r=><option key={text(r.key)} value={text(r.key)}>{text(record(r.localized_names)[locale]||r.source_name_en||r.key)}</option>)}</select>
  <input type="date" aria-label="Observed since" value={since} onChange={e=>setSince(e.target.value)} disabled={busy}/>
  <button onClick={()=>{setQ("");setSource("");setCountry("");setOccupation("");setSince("");setState("")}} disabled={busy}><Filter size={13}/>{t("Reset","Réinitialiser","إعادة ضبط")}</button></div>
  <div className={css.bar}><button onClick={selectPage} disabled={busy||loading||!rows.length}><CheckSquare size={13}/>{t("Page","Page","صفحة")}</button><button onClick={()=>void selectMatching()} disabled={busy||loading||!total}>{t("All matching","Tous les résultats","كل النتائج")}</button><strong>{number(selected.length)} / {number(total)}</strong><button onClick={()=>setSelected([])} disabled={busy||loading||!selected.length}><X size={12}/></button><span className={css.spacer}/>

@@ -95,13 +95,17 @@ begin
  if not found then raise exception 'NOT_FOUND';end if;
  if v_row.version<>p_version then raise exception 'VERSION_CONFLICT';end if;
  if p_archive and exists(select 1 from public.jobkix_supply_vacancies cv where cv.id=v_row.vacancy_id and cv.state='published') then raise exception 'WITHDRAW_BEFORE_ARCHIVE';end if;
- update public.jobkix_robot_results_r3 set archived_at=case when p_archive then now() else null end,version=version+1 where id=p_id;
+ update public.jobkix_robot_results_r3 set archived_at=case when p_archive then now() else null end,version=version+1 where id=p_id or (v_row.vacancy_id is not null and vacancy_id=v_row.vacancy_id);
  insert into public.jobkix_supply_events(actor,action,source_id,mission_id,vacancy_id,data) values(p_actor::text,case when p_archive then 'robot.result.archived' else 'robot.result.restored' end,v_row.source_id,v_row.mission_id,v_row.vacancy_id,jsonb_build_object('resultId',p_id));
  return jsonb_build_object('ok',true);
 end$$;
 revoke all on function public.jobkix_robot_promote_r3(uuid,integer,uuid),public.jobkix_robot_archive_r3(uuid,integer,uuid,boolean) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_promote_r3(uuid,integer,uuid),public.jobkix_robot_archive_r3(uuid,integer,uuid,boolean) to service_role;
 
+create or replace view public.jobkix_robot_sources_view_r3 with(security_invoker=true) as select distinct source_id,source_name from public.jobkix_robot_results_view_r3;
+create or replace view public.jobkix_robot_countries_view_r3 with(security_invoker=true) as select distinct country from public.jobkix_robot_results_view_r3 where country<>'';
+revoke all on public.jobkix_robot_sources_view_r3,public.jobkix_robot_countries_view_r3 from public,anon,authenticated;
+grant select on public.jobkix_robot_sources_view_r3,public.jobkix_robot_countries_view_r3 to service_role;
 -- Proposal and duplicate review must never include other acquisition channels.
 create or replace view public.jobkix_robot_proposals_view_r3 with(security_invoker=true) as
 select p.* from public.jobkix_robot_proposals p where exists(select 1 from public.jobkix_robot_results_r3 r where r.vacancy_id=p.vacancy_id);

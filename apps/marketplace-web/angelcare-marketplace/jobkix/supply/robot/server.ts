@@ -82,10 +82,22 @@ export async function robotRead(view: string, p: URLSearchParams) {
     size = 50,
     q = str(p.get("q")).slice(0, 150),
     state = str(p.get("state"));
+  if(view==="result_r3"){
+    const r=await need(await db.from("jobkix_robot_results_view_r3").select("*").eq("id",uuid(p.get("id"))).single());
+    return {record:r.data};
+  }
+  if(view==="result_facets_r3"){
+    const [sources,countries,taxonomy]=await Promise.all([
+      need(await db.from("jobkix_robot_sources_view_r3").select("*").order("source_name")),
+      need(await db.from("jobkix_robot_countries_view_r3").select("*").order("country")),
+      need(await db.from("jobkix_taxonomy").select("key,source_name_en,localized_names").eq("kind","occupation").eq("status","published").order("source_name_en"))
+    ]);
+    return {sources:sources.data||[],countries:countries.data||[],occupations:taxonomy.data||[]};
+  }
   if (view === "results_r3") {
     const size = Math.min(1000, Math.max(25, Math.floor(Number(p.get("size")) || 50)));
     const missionId = p.get("missionId");
-    let query = db.from(missionId ? "jobkix_robot_results_view_r3" : "jobkix_robot_inventory_r3").select("*", { count: "exact" });
+    let query = db.from(missionId ? "jobkix_robot_results_view_r3" : "jobkix_robot_inventory_r3").select("id,mission_id,source_id,vacancy_id,verification,observed_at,result_version,archived_at,source_name,mission_state,robot_recipe_id,title,company,country,city,canonical_url,quality_score,vacancy_version,publication_mode,state", { count: "exact" });
     if (missionId) query = query.eq("mission_id", uuid(missionId));
     if (p.get("sourceId")) query = query.eq("source_id", uuid(p.get("sourceId")));
     if (p.get("country")) query = query.eq("country", str(p.get("country")).slice(0,2).toUpperCase());
@@ -103,6 +115,11 @@ export async function robotRead(view: string, p: URLSearchParams) {
     const counts = await Promise.all(states.map(async state => {
       let query = db.from(p.get("missionId") ? "jobkix_robot_results_view_r3" : "jobkix_robot_inventory_r3").select("id",{count:"exact",head:true}).eq("state",state);
       if (p.get("missionId")) query = query.eq("mission_id",uuid(p.get("missionId")));
+      if (p.get("sourceId")) query=query.eq("source_id",uuid(p.get("sourceId")));
+      if (p.get("country")) query=query.eq("country",str(p.get("country")).slice(0,2).toUpperCase());
+      if (p.get("occupation")) query=query.eq("normalized->>occupationId",str(p.get("occupation")).slice(0,100));
+      if (p.get("since")) query=query.gte("observed_at",str(p.get("since")));
+      if(q)query=query.ilike("title","%"+q.replaceAll("%","\\%").replaceAll("_","\\_")+"%");
       return [state,(await need(await query)).count || 0] as const;
     }));
     return { counts: Object.fromEntries(counts) };
@@ -535,9 +552,11 @@ export async function robotCommand(body: Data) {
           result=await rpc("jobkix_supply_r4_assess",{p_id:id});
           outcomes.push({id:row.id,status:result.eligible===true?"ready":"blocked",message:Array.isArray(result.reasons)?result.reasons.join(" · "):""});continue;
         }
-        if(operation==="prepare"){
+        if(operation==="prepare"||operation==="dispatch"){
           const vacancy=(await need(await db.from("jobkix_supply_vacancies").select("*").eq("id",id).single())).data;
           if(vacancy.version!==version)throw new RobotError("VERSION_CONFLICT");
+          if(operation==="dispatch"&&vacancy.state==="published"){outcomes.push({id:row.id,status:"skipped",message:"ALREADY_PUBLISHED"});continue;}
+          if(!["new","ready","needs_review","approved"].includes(vacancy.state))throw new RobotError("INVALID_TRANSITION");
           const taxonomy=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
           const old=record(vacancy.normalized), raw=record(vacancy.raw);
           const prepared=normalizeVacancy(prepareRobotSource({...raw,title:vacancy.title,company:vacancy.company,city:vacancy.city,description:vacancy.description,url:vacancy.canonical_url},taxonomy.data||[]),"");
@@ -552,15 +571,18 @@ export async function robotCommand(body: Data) {
           if(observed&&prepared.country)normalized.countryEvidence="source";
           const score=Math.min(100,(vacancy.title?25:0)+(vacancy.company?20:0)+(vacancy.city?10:0)+(str(vacancy.description).length>=120?20:0)+((Array.isArray(normalized.duties)&&normalized.duties.length)||(Array.isArray(normalized.requirements)&&normalized.requirements.length)?10:0)+(vacancy.canonical_url?10:0)+(normalized.countryEvidence==="source"?5:0));
           result=await rpc("jobkix_robot_auto_prepare_r3",{p_id:id,p_version:version,p_actor:user,p_normalized:normalized,p_country:country,p_quality:score});
-        }else if(operation==="dispatch"){
+          version=Number(result.version);
+        }
+        if(operation==="dispatch"){
           result=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:version,p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
-        }else if(operation!=="promote"){
+        }else if(operation!=="promote"&&operation!=="prepare"){
           const decision=({approve:"approved",reject:"rejected",review:"needs_review",withdraw:"withdrawn"} as Record<string,string>)[operation];
           result=await rpc("jobkix_supply_r4_decide",{p_id:id,p_version:version,p_action:decision,p_actor:user,p_key:key,p_automatic:false});
         }
         outcomes.push({id:row.id,status:"ok",message:result.state||id});
       }catch(error){
-        outcomes.push({id:target.id,status:"blocked",message:error instanceof Error?error.message:str(record(error).code)||"COMMAND_FAILED"});
+        const detail=record(error),issues=Array.isArray(detail.issues)?detail.issues.map(x=>str(record(x).code)||str(record(x).message)).filter(Boolean):[];
+        outcomes.push({id:target.id,status:"blocked",message:[error instanceof Error?error.message:str(detail.code)||"COMMAND_FAILED",...issues].join(" · ")});
       }
     }
     return {outcomes};
