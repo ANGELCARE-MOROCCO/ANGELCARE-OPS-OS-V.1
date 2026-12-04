@@ -64,6 +64,22 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  if(r.vacancy_id){onOpen(text(r.vacancy_id));return}
  try{const result=await read("result_r3",{id:r.id});setInspection(record(result.record))}catch(e){setError(e)}
  }
+ async function promoteInspection(){
+  const target=inspection;
+  if(!target||!canEdit||busy)return;
+  setBusy(true);
+  setError(undefined);
+  try {
+   const result=await command({action:"result.promote",id:target.id,version:target.result_version});
+   setInspection(null);
+   setRevision(v=>v+1);
+   onOpen(text(result.id));
+  } catch(error) {
+   setError(error);
+  } finally {
+   setBusy(false);
+  }
+ }
  async function applyBulkEdit(){
   setBulkEdit(false);setBusy(true);setOutcomes([]);setError(undefined);
   const targets=selected,done:Data[]=[],seen=new Set<string>();
@@ -109,6 +125,6 @@ export function RobotResultsR3({locale,canEdit,missionId,onClearMission,initialS
  {!!outcomes.length&&<section className={css.receipts}><h3>{t("Operation results","Résultats de l’opération","نتائج العملية")} · {outcomes.length} · {outcomes.filter(x=>x.status==="ok"||x.status==="ready").length} OK</h3>{outcomes.map((r,i)=><div key={i}><Status value={r.status}/><b>{text(r.title)}</b><small>{text(r.message)}</small></div>)}</section>}
  {bulkEdit&&<Modal title={t("Bulk editorial fields","Champs éditoriaux groupés","حقول تحرير جماعية")} subtitle={number(selected.length)+" "+t("selected","sélectionnés","محددة")} onClose={()=>setBulkEdit(false)} footer={<><button onClick={()=>setBulkEdit(false)}>{t("Cancel","Annuler","إلغاء")}</button><button className={css.primary} disabled={!editConfirmed||!editValue.trim()} onClick={()=>void applyBulkEdit()}>{t("Apply to selection","Appliquer à la sélection","تطبيق على المحدد")}</button></>}><div className={css.tools}><label>{t("Field","Champ","الحقل")} <select value={editField} onChange={e=>{setEditField(e.target.value);setEditValue("");setEditConfirmed(false)}}>{["country","city","region","settingId","occupationId","workSchedule","contractType","sponsorship","relocation","workLocation","originalLocale"].map(k=><option key={k}>{k}</option>)}</select></label><label>{t("Value","Valeur","القيمة")} <input value={editValue} onChange={e=>{setEditValue(e.target.value);setEditConfirmed(false)}}/></label><label><input type="checkbox" checked={fillMissing} onChange={e=>setFillMissing(e.target.checked)}/> {t("Fill missing only","Compléter les champs vides","ملء الحقول الناقصة فقط")}</label><label><input type="checkbox" checked={editConfirmed} onChange={e=>setEditConfirmed(e.target.checked)}/> {t("I checked the information against each original source.","J’ai vérifié ces informations sur chaque source originale.","تحققت من المعلومات في كل مصدر أصلي.")}</label></div></Modal>}
  {confirm&&<Modal title={actionNames[confirm]} subtitle={number(selected.length)+" "+t("selected records","enregistrements sélectionnés","سجلات محددة")} onClose={()=>setConfirm(null)} footer={<><button onClick={()=>setConfirm(null)}>{t("Cancel","Annuler","إلغاء")}</button><button className={css.primary} onClick={()=>void run(confirm,selected)}><Check size={14}/>{t("Confirm operation","Confirmer l’opération","تأكيد العملية")}</button></>}><p>{confirm==="dispatch"?t("Eligible revisions will be approved and published. Exceptions remain private, with individual receipts.","Les versions éligibles seront approuvées et publiées. Les exceptions restent privées avec un résultat individuel.","تنشر النسخ المؤهلة وتبقى الاستثناءات خاصة."):t("Apply this operation to the exact selected revisions.","Appliquer cette opération aux versions sélectionnées.","تطبيق العملية على النسخ المحددة.")}</p></Modal>}
- {inspection&&<Modal wide title={text(inspection.title)} subtitle={text(inspection.source_name)+" · "+text(inspection.mission_id)} onClose={()=>setInspection(null)} footer={canEdit?<button className={css.primary} disabled={busy} onClick={async()=>{setBusy(true);try{const r=await command({action:"result.promote",id:inspection.id,version:inspection.result_version});setInspection(null);setRevision(v=>v+1);onOpen(text(r.id))}catch(e){setError(e)}finally{setBusy(false)}}>{t("Open editorial studio","Ouvrir le studio éditorial","فتح استوديو التحرير")}</button>:undefined}><Notice error={error}/><div className={css.raw}><p>{text(record(inspection.payload).description)}</p><a href={text(inspection.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original offer","Offre originale","الوظيفة الأصلية")}</a><details><summary>{t("Captured source payload","Données source collectées","البيانات الملتقطة")}</summary><pre>{JSON.stringify(inspection.payload,null,2)}</pre></details></div></Modal>}
+ {inspection&&<Modal wide title={text(inspection.title)} subtitle={text(inspection.source_name)+" · "+text(inspection.mission_id)} onClose={()=>setInspection(null)} footer={canEdit?<button className={css.primary} disabled={busy} onClick={()=>void promoteInspection()}>{t("Open editorial studio","Ouvrir le studio éditorial","فتح استوديو التحرير")}</button>:undefined}><Notice error={error}/><div className={css.raw}><p>{text(record(inspection.payload).description)}</p><a href={text(inspection.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original offer","Offre originale","الوظيفة الأصلية")}</a><details><summary>{t("Captured source payload","Données source collectées","البيانات الملتقطة")}</summary><pre>{JSON.stringify(inspection.payload,null,2)}</pre></details></div></Modal>}
  </section>
 }
