@@ -368,11 +368,9 @@ export async function robotRead(view: string, p: URLSearchParams) {
           : ["publications","collection"].includes(view)
             ? "observed_at"
             : "updated_at";
-  const r = await need(
-    await query
-      .order(sort, { ascending: sort === "name" })
-      .range((page - 1) * size, page * size - 1),
-  );
+  query=query.order(sort,{ascending:sort==="name"});
+  if (["sources","recipes","profiles"].includes(view)) query=query.order("id",{ascending:true});
+  const r=await need(await query.range((page-1)*size,page*size-1));
   const pageRows = r.data || [];
   if ((view === "recipes" || view === "sources") && pageRows.length) {
     const field = view === "recipes" ? "recipe_id" : "source_id";
@@ -870,6 +868,7 @@ export async function robotCommand(body: Data) {
         },
       },
     };
+    if(previous?.archived_at && s.enabled===true)throw new RobotError("SOURCE_ARCHIVED");
     const next=record(payload.source);
     if(previous && previous.name===next.name && previous.endpoint===next.endpoint &&
       str(previous.country)===str(next.country) && previous.approved===next.approved &&
