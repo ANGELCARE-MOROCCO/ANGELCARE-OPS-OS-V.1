@@ -15,10 +15,12 @@ import {
   updatePublicConversionSession,
 } from '../conversion-universe/repository'
 import type { ConversionAvailabilityDecision, ConversionJourney } from '../conversion-universe/types'
+import {verificationCurrent} from '../customer-experience/approved-service-configurator/model'
+import {serviceRequestValidation,sourceValues} from './service-request'
 import { categoryNativeExperienceDefinition } from './registry'
 import { atomicJourneyIntent, assertAtomicCohortBelongsToOffer } from '../atomic-offer-experience/journey-intent'
 import { loadAcademyPublicProjection } from '../public-experience-authority/public-safe-projections'
-import { assertValidCategoryNativeConfiguration, formatCategoryNativeValue, validateCategoryNativeConfiguration } from './validation'
+import { formatCategoryNativeValue, validateCategoryNativeConfiguration } from './validation'
 import type {
   AdaptiveExperienceData,
   CategoryNativeAvailability,
@@ -295,7 +297,7 @@ function availabilityFromRow(row: Row, schema: ExperienceSchemaBlueprint, territ
     : { status: schema.pricing_modes.includes('quote_only') ? 'configuration_required' : 'unavailable', authority: schema.availability_authority, availableQuantity: null, startsAt: null, endsAt: null, reason: null }
 }
 
-function valueSources(row: Row, item: AdaptiveExperienceData['item']): Record<string, unknown> {
+function valueSources(row: Row, item: Pick<AdaptiveExperienceData['item'],'experience_configuration'|'item_key'|'price_mode'|'price_amount'|'metadata'|'featured'>): Record<string, unknown> {
   return {
     ...object(row.commercial_metadata),
     ...object(row.attributes),
@@ -434,20 +436,39 @@ function sessionRecord(row: Row, conversionSession: Awaited<ReturnType<typeof ge
   }
 }
 
+async function customerValidation(schema:ExperienceSchemaBlueprint,configuration:Record<string,unknown>,catalogItemId:string) {
+  if(schema.configuration.base_family!=='service')return validateCategoryNativeConfiguration(schema,configuration)
+  const published=await catalogExperienceRow(catalogItemId)
+  const source=valueSources(published,{experience_configuration:object(published.experience_configuration),item_key:text(published.item_key),price_mode:text(published.price_mode),price_amount:numberOrNull(published.price_amount),metadata:object(published.metadata),featured:published.featured===true})
+  return serviceRequestValidation(schema,source,schema.variant_groups,variantsFromRow(published,'fr'),configuration)
+}
+function assertCustomerValidation(result:CategoryNativeConfigurationValidation){
+  if(!result.valid)throw new MarketplaceError('VALIDATION_ERROR','Vérifiez les préférences de votre demande.',{fieldErrors:Object.fromEntries(Object.entries(result.errors).map(([key,message])=>[key,[message]]))})
+}
+
 export async function createCategoryNativeSession(input: CategoryNativeSessionCreateInput): Promise<CategoryNativeSession> {
   const experience = await getAdaptiveExperience({ locale: input.locale, slug: input.itemSlug, territoryCode: input.territoryCode })
   if (!experience) throw new MarketplaceError('NOT_FOUND', 'Offre category-native introuvable.')
-  const validation = validateCategoryNativeConfiguration(experience.schema, input.initialConfiguration || {})
-  const intent=atomicJourneyIntent(experience.schema,input.initialConfiguration||{})
+  const validation = experience.schema.configuration.base_family==='service'?serviceRequestValidation(experience.schema,sourceValues(experience),experience.variantGroups,experience.variants,input.initialConfiguration||{}):validateCategoryNativeConfiguration(experience.schema, input.initialConfiguration || {})
+  const intent=atomicJourneyIntent(experience.schema,experience.schema.configuration.base_family==='service'?{...input.initialConfiguration,...validation.normalized}:input.initialConfiguration||{})
   try{await assertAtomicCohortBelongsToOffer(intent,experience.item.id,loadAcademyPublicProjection)}catch{throw new MarketplaceError('VALIDATION_ERROR','La session choisie n’est pas ouverte pour cette offre.')}
   validation.normalized={...validation.normalized,...intent}
+  const db = await createServiceClient()
+  const recover=async()=>{
+    const existing=await db.from('angelcare_marketplace_experience_sessions').select('*').eq('visitor_reference_hash',visitorHash(input.visitorReference)).eq('idempotency_key',input.idempotencyKey).maybeSingle()
+    if(existing.error)throw fail('retrouver la session category-native',existing.error)
+    if(!existing.data)return null
+    if(text(existing.data.catalog_item_id)!==experience.item.id)throw new MarketplaceError('CONFLICT','La référence de session appartient à une autre offre.')
+    return sessionRecord(existing.data as Row,await getPublicConversionSession(text(existing.data.conversion_session_key),input.visitorReference))
+  }
+  const recovered=await recover()
+  if(recovered)return recovered
   const conversion = await createPublicConversionSession({
     itemSlug: input.itemSlug, locale: input.locale, journey: journeyForSchema(experience.schema), visitorReference: input.visitorReference,
     sourceRoute: input.sourceRoute, territoryCode: input.territoryCode, idempotencyKey: input.idempotencyKey,
     initialConfiguration: { ...validation.normalized, experienceSchemaKey: experience.schema.schema_key, experienceSchemaVersion: experience.schema.version, operationsHandoverType: experience.schema.operations_handover_type },
     attribution: input.attribution,
   })
-  const db = await createServiceClient()
   const sessionKey = randomUUID()
   const { data, error } = await db.from('angelcare_marketplace_experience_sessions').insert({
     session_key: sessionKey, visitor_reference_hash: visitorHash(input.visitorReference), schema_key: experience.schema.schema_key,
@@ -456,6 +477,7 @@ export async function createCategoryNativeSession(input: CategoryNativeSessionCr
     configuration: validation.normalized, validation_result: validation, source_route: input.sourceRoute || null,
     idempotency_key: input.idempotencyKey, expires_at: conversion.expires_at,
   }).select('*').single()
+  if(error?.code==='23505'){const recovered=await recover();if(recovered)return recovered}
   if (error || !data) throw fail('créer la session category-native', error)
   return sessionRecord(data as Row, conversion)
 }
@@ -471,8 +493,8 @@ export async function updateCategoryNativeConfiguration(input: { sessionKey: str
   const row = await categoryNativeSessionRow(input.sessionKey, input.visitorReference)
   if (!row) throw new MarketplaceError('NOT_FOUND', 'Session category-native introuvable.')
   const schema = await publishedSchema(text(row.schema_key))
-  const validation = validateCategoryNativeConfiguration(schema, { ...object(row.configuration), ...input.configuration })
-  const intent=atomicJourneyIntent(schema,{...object(row.configuration),...input.configuration})
+  const validation = await customerValidation(schema, { ...object(row.configuration), ...input.configuration },text(row.catalog_item_id))
+  const intent=atomicJourneyIntent(schema,schema.configuration.base_family==='service'?{...input.configuration,...validation.normalized}:{...object(row.configuration),...input.configuration})
   try{await assertAtomicCohortBelongsToOffer(intent,text(row.catalog_item_id),loadAcademyPublicProjection)}catch{throw new MarketplaceError('VALIDATION_ERROR','La session choisie n’est pas ouverte pour cette offre.')}
   validation.normalized={...validation.normalized,...intent}
   const conversionSessionKey = text(row.conversion_session_key)
@@ -496,7 +518,7 @@ export async function revalidateCategoryNativeSession(input: { sessionKey: strin
   const row = await categoryNativeSessionRow(input.sessionKey, input.visitorReference)
   if (!row) throw new MarketplaceError('NOT_FOUND', 'Session category-native introuvable.')
   const schema = await publishedSchema(text(row.schema_key))
-  assertValidCategoryNativeConfiguration(schema, object(row.configuration))
+  assertCustomerValidation(await customerValidation(schema,object(row.configuration),text(row.catalog_item_id)))
   try{await assertAtomicCohortBelongsToOffer(atomicJourneyIntent(schema,object(row.configuration)),text(row.catalog_item_id),loadAcademyPublicProjection)}catch{throw new MarketplaceError('VALIDATION_ERROR','La session choisie n’est plus ouverte pour cette offre.')}
   const conversionSessionKey = text(row.conversion_session_key)
   if (!conversionSessionKey) throw new MarketplaceError('CONFIGURATION_ERROR', 'La session de conversion liée est absente.')
@@ -519,7 +541,11 @@ export async function commitCategoryNativeSession(input: { sessionKey: string; v
   const row = await categoryNativeSessionRow(input.sessionKey, input.visitorReference)
   if (!row) throw new MarketplaceError('NOT_FOUND', 'Session category-native introuvable.')
   const schema = await publishedSchema(text(row.schema_key))
-  assertValidCategoryNativeConfiguration(schema, object(row.configuration))
+  if(schema.configuration.base_family==='service'&&text(row.status)!=='committed'){
+    const conversion=await getPublicConversionSession(text(row.conversion_session_key),input.visitorReference)
+    if(!verificationCurrent(sessionRecord(row,conversion)))throw new MarketplaceError('CONFLICT','Revérifiez le prix et la disponibilité de cette configuration avant de confirmer.')
+  }
+  assertCustomerValidation(await customerValidation(schema,object(row.configuration),text(row.catalog_item_id)))
   try{await assertAtomicCohortBelongsToOffer(atomicJourneyIntent(schema,object(row.configuration)),text(row.catalog_item_id),loadAcademyPublicProjection)}catch{throw new MarketplaceError('VALIDATION_ERROR','La session choisie n’est plus ouverte pour cette offre.')}
   if (!input.consents.terms || !input.consents.privacy) throw new MarketplaceError('VALIDATION_ERROR', 'Les consentements obligatoires doivent être acceptés explicitement.')
   if ((schema.schema_key === 'non-medical-support-service' || schema.schema_key === 'health-adjacent-programme') && !input.consents.nonMedical) throw new MarketplaceError('VALIDATION_ERROR', 'La limite strictement non médicale doit être reconnue explicitement.')
