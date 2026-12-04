@@ -16,7 +16,7 @@ import {
   type Data,
   type Recipe,
 } from "../../supply/robot/contracts";
-import { read, command, text, copy, entries, lines, list } from "./api";
+import { read, readCatalogue, command, text, copy, entries, lines, list } from "./api";
 import { Modal, Notice, Field, Status, css } from "./shared";
 import { VariableInputs } from "./RecipeStudio";
 import { ControlsPanel } from "./ControlsPanel";
@@ -86,7 +86,7 @@ export function MissionPlanner({
     [catalogue, setCatalogue] = useState(recipes);
   useEffect(() => {
     const c = new AbortController();
-    void read("sources", {}, c.signal)
+    void readCatalogue("sources", {}, c.signal)
       .then((r) => setSources(entries(r.rows)))
       .catch((e) => {
         if (!c.signal.aborted) setError(e);
@@ -115,7 +115,7 @@ export function MissionPlanner({
   useEffect(() => {
     if (!sourceId) return;
     const c = new AbortController();
-    void read("profiles", { sourceId }, c.signal)
+    void readCatalogue("profiles", { sourceId }, c.signal)
       .then((r) => setProfiles(entries(r.rows)))
       .catch((e) => {
         if (!c.signal.aborted) setError(e);
@@ -708,7 +708,7 @@ export function MissionPlanner({
                     <button
                       className={css.mini}
                       onClick={() =>
-                        void read("recipes", { q: recipeSearch })
+                        void readCatalogue("recipes", { q: recipeSearch })
                           .then((r) =>
                             setCatalogue([
                               ...entries(r.rows),
@@ -838,7 +838,7 @@ export function MissionPlanner({
                       onChange={(e) => setSearch(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter")
-                          void read("sources", { q: search })
+                          void readCatalogue("sources", { q: search })
                             .then((r) => setSources(entries(r.rows)))
                             .catch(setError);
                       }}
@@ -846,7 +846,7 @@ export function MissionPlanner({
                     <button
                       className={css.mini}
                       onClick={() =>
-                        void read("sources", { q: search })
+                        void readCatalogue("sources", { q: search })
                           .then((r) => setSources(entries(r.rows)))
                           .catch(setError)
                       }
