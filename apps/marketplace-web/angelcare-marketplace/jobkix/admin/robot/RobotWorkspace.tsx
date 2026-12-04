@@ -31,7 +31,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { record, canonical, type Data } from "../../supply/robot/contracts";
-import { read, command, text, number, copy, entries } from "./api";
+import { read, readCatalogue, command, text, number, copy, entries } from "./api";
 import { Modal, Notice, Field, Status, Busy, Empty, css } from "./shared";
 import { RecipeStudio } from "./RecipeStudio";
 import { RecipeImport } from "./RecipeImport";
@@ -194,7 +194,7 @@ export function RobotWorkspace({
   }, [density, columns, operatorId]);
   const catalogue = useCallback(async () => {
     try {
-      const [r, s] = await Promise.all([read("recipes"), read("sources")]);
+      const [r, s] = await Promise.all([readCatalogue("recipes"), readCatalogue("sources")]);
       setRecipes(entries(r.rows));
       setSources(entries(s.rows));
     } catch {}
@@ -449,6 +449,7 @@ export function RobotWorkspace({
           command(
             action === "approve_publish"
               ? { action, id: r.id, version: r.version }
+              : action.startsWith("source.") ? {action:"source.lifecycle",id:r.id,version:r.version,operation:action.split(".")[1]}
               : { action, id: r.id, version: action.startsWith("recipe.") ? r.version : r.robot_version },
           ),
         ),
@@ -575,6 +576,14 @@ export function RobotWorkspace({
           {canEdit && r.kind==="browser" && !r.archived_at && <button className={css.primary} disabled={!!busy} onClick={()=>void startPairs([r])}>
             <Play size={11}/>{copy(locale,"Start","Démarrer","بدء")}
           </button>}
+          {canEdit && r.kind==="browser" && <>
+            {!r.archived_at && <button className={css.mini} disabled={!!busy || (!r.enabled&&!r.approved)} onClick={()=>void act({action:"source.lifecycle",id:r.id,version:r.version,operation:r.enabled?"disable":"enable"})}>
+              {r.enabled?copy(locale,"Disable","Désactiver","تعطيل"):copy(locale,"Enable","Activer","تفعيل")}
+            </button>}
+            <button className={css.mini} disabled={!!busy} onClick={()=>{if(r.archived_at || window.confirm(copy(locale,"Archive this source and disable collection?","Archiver cette source et désactiver la collecte ?","أرشفة المصدر وإيقاف الجمع؟")))void act({action:"source.lifecycle",id:r.id,version:r.version,operation:r.archived_at?"restore":"archive"})}}>
+              {r.archived_at?copy(locale,"Restore","Restaurer","استعادة"):copy(locale,"Archive","Archiver","أرشفة")}
+            </button>
+          </>}
         </>
       );
     if (view === "schedules")
@@ -1467,6 +1476,12 @@ export function RobotWorkspace({
                     <button className={css.primary} disabled={!!busy} onClick={()=>void startPairs(rows.filter(r=>selected.includes(idOf(r))))}>
                       <Play size={12}/>{copy(locale,"Start selected","Démarrer la sélection","بدء المحدد")}
                     </button>
+                    {view==="sources"&&<>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.enable")}>{copy(locale,"Enable selected","Activer la sélection","تفعيل المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.disable")}>{copy(locale,"Disable selected","Désactiver la sélection","تعطيل المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>{if(window.confirm(copy(locale,"Archive selected sources?","Archiver les sources sélectionnées ?","أرشفة المصادر المحددة؟")))void bulkAction("source.archive")}}>{copy(locale,"Archive selected","Archiver la sélection","أرشفة المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.restore")}>{copy(locale,"Restore selected","Restaurer la sélection","استعادة المحدد")}</button>
+                    </>}
                     {view==="recipes"&&<>
                       <button className={css.mini} disabled={!!busy} onClick={()=>{if(window.confirm(copy(locale,"Archive selected recipes?","Archiver les recettes sélectionnées ?","أرشفة الوصفات المحددة؟")))void bulkAction("recipe.archive")}}>{copy(locale,"Archive selected","Archiver la sélection","أرشفة المحدد")}</button>
                       <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("recipe.restore")}>{copy(locale,"Restore selected","Restaurer la sélection","استعادة المحدد")}</button>
@@ -1683,7 +1698,7 @@ export function RobotWorkspace({
                                         ? "verified"
                                         : "draft"
                                   : view === "sources"
-                                    ? r.enabled
+                                    ? r.archived_at ? "archived" : r.enabled
                                       ? "active"
                                       : "paused"
                                     : view === "schedules"
