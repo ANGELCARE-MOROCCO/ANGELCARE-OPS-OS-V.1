@@ -32,14 +32,14 @@ export async function POST(request: NextRequest) {
       const state = body.action === 'approve' ? 'approved' : body.action
       const current = await db.from('sanila_demo_access_grants').select('*').eq('id', body.grantId).eq('config_id', config.id).maybeSingle()
       if (!current.data) return NextResponse.json({ ok: false, error: 'Grant introuvable.' }, { status: 404 })
-      const { data, error } = await db.from('sanila_demo_access_grants').update({ approval_state: state, status: nextGrantApprovalStatus(current.data, state), updated_at: new Date().toISOString() }).eq('id', body.grantId).eq('config_id', config.id).select('*').single()
+      const { data, error } = await db.from('sanila_demo_access_grants').update({ approval_state: state, status: nextGrantApprovalStatus(current.data, state), updated_at: new Date().toISOString() }).eq('id', body.grantId).eq('config_id', config.id).select('id,config_id,public_inquiry_id,requester_name,requester_email,requester_phone,approval_state,policy_type,max_uses,activation_duration_minutes,absolute_expires_at,status,pin_last4,used_count,activated_at,effective_expires_at,last_access_at,notes,created_at,updated_at').single()
       if (error) throw error
       await recordDemoEvent({ configId: config.id, grantId: body.grantId, actorUserId: context.actor.id, eventType: 'approval_changed', metadata: { state } })
       return NextResponse.json({ ok: true, grant: data })
     }
     if (body.action === 'create_grant') {
       const inquiryId = String(body.publicInquiryId || '')
-      const inquiry = await db.from('angelcare_marketplace_public_inquiries').select('id,full_name,email,phone').eq('id', inquiryId).maybeSingle()
+      const inquiry = await db.from('angelcare_marketplace_public_inquiries').select('id,full_name,email,phone').eq('id', inquiryId).eq('source_route','/angelcare-marketplace/fr/sanila/demonstration').maybeSingle()
       if (!inquiry.data) return NextResponse.json({ ok: false, error: 'Demande introuvable.' }, { status: 404 })
       const pin = generateDemoPin()
       const policyType = ['single_use','n_uses','unlimited'].includes(body.policyType) ? body.policyType : 'single_use'
@@ -51,12 +51,13 @@ export async function POST(request: NextRequest) {
       await recordDemoEvent({ configId: config.id, grantId: data.id, inquiryId, actorUserId: context.actor.id, eventType: 'grant_created', metadata: { policy_type: policyType } })
       return NextResponse.json({ ok: true, grant: data, pin }, { status: 201 })
     }
+    if(body.action==='revoke_session'){const {data,error}=await db.from('sanila_demo_sessions').update({revoked_at:new Date().toISOString()}).eq('config_id',config.id).eq('id',body.sessionId).is('revoked_at',null).select('id,grant_id').maybeSingle();if(error)throw error;if(!data)return NextResponse.json({ok:false,error:'Session introuvable ou déjà révoquée.'},{status:404});await recordDemoEvent({configId:config.id,grantId:data.grant_id,actorUserId:context.actor.id,eventType:'session_revoked',severity:'notice'});return NextResponse.json({ok:true,session:data})}
     const lifecycle: Record<string, string> = { suspend: 'suspended', reactivate: 'ready', revoke: 'revoked' }
     if (body.action === 'regenerate_pin') {
       const current = await db.from('sanila_demo_access_grants').select('*').eq('id', body.grantId).eq('config_id', config.id).neq('status', 'revoked').maybeSingle()
       if (!current.data) return NextResponse.json({ ok: false, error: 'Grant introuvable ou révoqué.' }, { status: 404 })
       const pin = generateDemoPin()
-      const { data, error } = await db.from('sanila_demo_access_grants').update({ pin_hash: await hashDemoPin(pin), pin_lookup_digest: pinLookupDigest(pin), pin_last4: pin.slice(-4), failed_attempts: 0, locked_until: null, ...nextGrantRegenerationState(current.data), updated_at: new Date().toISOString() }).eq('id', body.grantId).eq('config_id', config.id).neq('status', 'revoked').select('*').single()
+      const { data, error } = await db.from('sanila_demo_access_grants').update({ pin_hash: await hashDemoPin(pin), pin_lookup_digest: pinLookupDigest(pin), pin_last4: pin.slice(-4), failed_attempts: 0, locked_until: null, ...nextGrantRegenerationState(current.data), updated_at: new Date().toISOString() }).eq('id', body.grantId).eq('config_id', config.id).neq('status', 'revoked').select('id,config_id,public_inquiry_id,requester_name,requester_email,requester_phone,approval_state,policy_type,max_uses,activation_duration_minutes,absolute_expires_at,status,pin_last4,used_count,activated_at,effective_expires_at,last_access_at,notes,created_at,updated_at').single()
       if (error) throw error
       await db.from('sanila_demo_sessions').update({ revoked_at: new Date().toISOString() }).eq('grant_id', body.grantId).is('revoked_at', null)
       await recordDemoEvent({ configId: config.id, grantId: body.grantId, actorUserId: context.actor.id, eventType: 'grant_pin_regenerated', severity: 'warning' })
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
       const current = await db.from('sanila_demo_access_grants').select('*').eq('id', body.grantId).eq('config_id', config.id).neq('status', 'revoked').maybeSingle()
       if (!current.data) return NextResponse.json({ ok: false, error: 'Grant introuvable ou révoqué.' }, { status: 404 })
       const effectiveExpiresAt = current.data.activated_at ? policyExpiry({ ...current.data, absolute_expires_at: absoluteExpiresAt.toISOString() })?.toISOString() : null
-      const { data, error } = await db.from('sanila_demo_access_grants').update({ absolute_expires_at: absoluteExpiresAt.toISOString(), effective_expires_at: effectiveExpiresAt, updated_at: new Date().toISOString() }).eq('id', current.data.id).select('*').single()
+      const { data, error } = await db.from('sanila_demo_access_grants').update({ absolute_expires_at: absoluteExpiresAt.toISOString(), effective_expires_at: effectiveExpiresAt, updated_at: new Date().toISOString() }).eq('id', current.data.id).select('id,config_id,public_inquiry_id,requester_name,requester_email,requester_phone,approval_state,policy_type,max_uses,activation_duration_minutes,absolute_expires_at,status,pin_last4,used_count,activated_at,effective_expires_at,last_access_at,notes,created_at,updated_at').single()
       if (error) throw error
       await recordDemoEvent({ configId: config.id, grantId: data.id, inquiryId: data.public_inquiry_id, actorUserId: context.actor.id, eventType: 'grant_extended', severity: 'notice', metadata: { absolute_expires_at: absoluteExpiresAt.toISOString(), effective_expires_at: effectiveExpiresAt } })
       return NextResponse.json({ ok: true, grant: data })
@@ -77,9 +78,10 @@ export async function POST(request: NextRequest) {
     if (!nextStatus) return NextResponse.json({ ok: false, error: 'Action de grant inconnue.' }, { status: 400 })
     const current = await db.from('sanila_demo_access_grants').select('*').eq('id', body.grantId).eq('config_id', config.id).maybeSingle()
     if (!current.data) return NextResponse.json({ ok: false, error: 'Grant introuvable.' }, { status: 404 })
+    if (current.data.revoked_at || current.data.status==='revoked') return NextResponse.json({ok:false,error:'Grant définitivement révoqué.'},{status:409})
     if (body.action === 'reactivate' && (!grantIsUsable({ ...current.data, status: 'ready', suspended_at: null }) || current.data.approval_state !== 'approved')) return NextResponse.json({ ok: false, error: 'Ce grant est expiré, épuisé, révoqué ou non approuvé.' }, { status: 409 })
     const patch = { status: nextStatus, suspended_at: nextStatus === 'suspended' ? new Date().toISOString() : null, revoked_at: nextStatus === 'revoked' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
-    const { data, error } = await db.from('sanila_demo_access_grants').update(patch).eq('id', body.grantId).eq('config_id', config.id).select('*').single()
+    const { data, error } = await db.from('sanila_demo_access_grants').update(patch).eq('id', body.grantId).eq('config_id', config.id).select('id,config_id,public_inquiry_id,requester_name,requester_email,requester_phone,approval_state,policy_type,max_uses,activation_duration_minutes,absolute_expires_at,status,pin_last4,used_count,activated_at,effective_expires_at,last_access_at,notes,created_at,updated_at').single()
     if (error) throw error
     if (nextStatus === 'revoked') await db.from('sanila_demo_sessions').update({ revoked_at: new Date().toISOString() }).eq('grant_id', body.grantId).is('revoked_at', null)
     await recordDemoEvent({ configId: config.id, grantId: body.grantId, actorUserId: context.actor.id, eventType: `grant_${nextStatus}`, severity: nextStatus === 'revoked' ? 'warning' : 'notice' })
