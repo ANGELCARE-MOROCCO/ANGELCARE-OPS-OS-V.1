@@ -40,7 +40,7 @@ import {
   type Problem,
 } from "../../supply/robot/contracts";
 import {
-  read,
+  read, readCatalogue,
   command,
   download,
   text,
@@ -312,8 +312,8 @@ export function RecipeStudio({
     const load = async () => {
       try {
         const [s, p, d, t] = await Promise.all([
-          read("sources"),
-          read("profiles"),
+          readCatalogue("sources"),
+          readCatalogue("profiles"),
           read("dictionaries"),
           read("taxonomy"),
         ]);
@@ -677,7 +677,7 @@ export function RecipeStudio({
   }
   async function searchSources() {
     try {
-      const r = await read("sources", { q: sourceSearch });
+      const r = await readCatalogue("sources", { q: sourceSearch });
       setSources(entries(r.rows));
     } catch (e) {
       setError(e);
