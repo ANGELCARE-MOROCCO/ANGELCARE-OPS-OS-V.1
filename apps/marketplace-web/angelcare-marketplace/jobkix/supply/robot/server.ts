@@ -81,6 +81,31 @@ export async function robotRead(view: string, p: URLSearchParams) {
     size = 50,
     q = str(p.get("q")).slice(0, 150),
     state = str(p.get("state"));
+  if (view === "results_r3") {
+    const size = Math.min(1000, Math.max(25, Math.floor(Number(p.get("size")) || 50)));
+    const missionId = p.get("missionId");
+    let query = db.from(missionId ? "jobkix_robot_results_view_r3" : "jobkix_robot_inventory_r3").select("*", { count: "exact" });
+    if (missionId) query = query.eq("mission_id", uuid(missionId));
+    if (p.get("sourceId")) query = query.eq("source_id", uuid(p.get("sourceId")));
+    if (p.get("country")) query = query.eq("country", str(p.get("country")).slice(0,2).toUpperCase());
+    if (p.get("occupation")) query = query.eq("normalized->>occupationId", str(p.get("occupation")).slice(0,100));
+    if (p.get("since")) query = query.gte("observed_at", str(p.get("since")));
+    if (state === "review") query = query.in("state", ["new","ready","needs_review","approved"]);
+    else if (state) query = query.eq("state", state);
+    else query = query.neq("state","archived");
+    if (q) query = query.ilike("title", "%" + q.replaceAll("%","\\%").replaceAll("_","\\_") + "%");
+    const result = await need(await query.order("observed_at",{ascending:false}).order("id",{ascending:false}).range((page-1)*size,page*size-1));
+    return { rows: result.data || [], count: result.count || 0, page, size };
+  }
+  if (view === "result_summary_r3") {
+    const states = ["verification","new","ready","needs_review","approved","published","rejected","withdrawn","archived"];
+    const counts = await Promise.all(states.map(async state => {
+      let query = db.from(p.get("missionId") ? "jobkix_robot_results_view_r3" : "jobkix_robot_inventory_r3").select("id",{count:"exact",head:true}).eq("state",state);
+      if (p.get("missionId")) query = query.eq("mission_id",uuid(p.get("missionId")));
+      return [state,(await need(await query)).count || 0] as const;
+    }));
+    return { counts: Object.fromEntries(counts) };
+  }
   if (view === "registry") return { registry, defaults: defaults() };
   if (view === "controls") {
     const r = await need(
@@ -142,11 +167,11 @@ export async function robotRead(view: string, p: URLSearchParams) {
       recent,
     ] = await Promise.all([
       count("jobkix_robot_recipes"),
-      count("jobkix_supply_missions", "state", "queued"),
-      count("jobkix_supply_missions", "state", "running"),
-      count("jobkix_supply_vacancies", "state", "needs_review"),
-      count("jobkix_supply_vacancies", "state", "published"),
-      count("jobkix_supply_missions", "state", "blocked"),
+      need(await db.from("jobkix_supply_missions").select("id",{count:"exact",head:true}).not("robot_recipe_id","is",null).eq("state","queued")).then(r=>r.count||0),
+      need(await db.from("jobkix_supply_missions").select("id",{count:"exact",head:true}).not("robot_recipe_id","is",null).eq("state","running")).then(r=>r.count||0),
+      count("jobkix_robot_inventory_r3", "state", "needs_review"),
+      count("jobkix_robot_inventory_r3", "state", "published"),
+      need(await db.from("jobkix_supply_missions").select("id",{count:"exact",head:true}).not("robot_recipe_id","is",null).eq("state","blocked")).then(r=>r.count||0),
       need(
         await db.from("jobkix_robot_control").select("*").eq("id", 1).single(),
       ),
@@ -190,6 +215,8 @@ export async function robotRead(view: string, p: URLSearchParams) {
     }
   }
   if (view === "offer") {
+    const scoped = await need(await db.from("jobkix_robot_results_r3").select("id").eq("vacancy_id",uuid(p.get("id"))).limit(1).maybeSingle());
+    if (!scoped.data) throw new RobotError("SOURCE_SCOPE_INVALID");
     const r = await need(
         await db
           .from("jobkix_supply_vacancies")
@@ -249,6 +276,12 @@ export async function robotRead(view: string, p: URLSearchParams) {
           ? "id,name,source_id,version,config,updated_at"
           : "*";
   let query = db.from(table).select(columns, { count: "exact" });
+  if (view === "collection") {
+    query = db.from("jobkix_robot_inventory_r3").select("*",{count:"exact"});
+  }
+  if (view === "publications") {
+    query = db.from("jobkix_robot_inventory_r3").select("*",{count:"exact"}).in("state",["published","withdrawn"]);
+  }
   if (view === "missions") query = query.not("robot_recipe_id", "is", null);
   if (view === "sessions") query = query.eq("actor", a.actor.id);
   if (
@@ -286,7 +319,7 @@ export async function robotRead(view: string, p: URLSearchParams) {
     missions: "robot_progress->>label",
     audit: "action",
     proposals: "payload->>title",
-    publications: "snapshot->>title",
+    publications: "title",
     duplicates: "reason->>match",
   };
   if (q && searches[view])
@@ -306,14 +339,14 @@ export async function robotRead(view: string, p: URLSearchParams) {
       view,
     )
       ? "name"
-      : requestedSort === "created_at" && view !== "publications"
+      : requestedSort === "created_at" && !["publications","collection"].includes(view)
         ? "created_at"
         : ["audit", "evidence", "proposals", "labels", "duplicates"].includes(
               view,
             )
           ? "created_at"
-          : view === "publications"
-            ? "approved_at"
+          : ["publications","collection"].includes(view)
+            ? "observed_at"
             : "updated_at";
   const r = await need(
     await query
@@ -470,6 +503,18 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if (action === "result.promote") {
+    return rpc("jobkix_robot_promote_r3",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user});
+  }
+  if (action === "result.archive" || action === "result.restore") {
+    return rpc("jobkix_robot_archive_r3",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user,p_archive:action==="result.archive"});
+  }
+  if (action === "result.assess" || ["offer.decide","approve_publish","offer.prepare"].includes(action)) {
+    const db = await createServiceClient();
+    const found = await need(await db.from("jobkix_robot_results_r3").select("id").eq("vacancy_id",uuid(body.id)).is("archived_at",null).limit(1).maybeSingle());
+    if (!found.data) throw new RobotError("SOURCE_SCOPE_INVALID");
+    if (action === "result.assess") return rpc("jobkix_supply_r4_assess",{p_id:uuid(body.id)});
+  }
   if (action === "recipe.validate") return validateRecipe(body.definition);
   if (action === "csv.preview") {
     const r = importRecipe(str(body.csv));
@@ -693,7 +738,7 @@ export async function robotCommand(body: Data) {
     };
   }
   if (action === "offer.decide") {
-    if (!["rejected", "withdrawn", "needs_review"].includes(str(body.decision)))
+    if (!["approved", "published", "rejected", "withdrawn", "needs_review"].includes(str(body.decision)))
       throw new RobotError("INVALID_TRANSITION");
     return rpc("jobkix_supply_r4_decide", {
       p_id: uuid(body.id),
@@ -1281,7 +1326,12 @@ export async function robotWorker(key: string, body: Data) {
     const items: Data[] = [];
     let rejected = 0;
     for (const raw of body.items) {
-      const n = normalizeVacancy(raw, "");
+      const input = {...record(raw)};
+      // Normalize explicitly captured list sections; never generate missing facts.
+      for (const field of ["duties","requirements","benefits","languages","ageCohorts"]) {
+        if (typeof input[field] === "string") input[field] = String(input[field]).split(/\\r?\\n/).map(v=>v.trim()).filter(Boolean);
+      }
+      const n = normalizeVacancy(input, "");
       if (!n) {
         rejected++;
         continue;

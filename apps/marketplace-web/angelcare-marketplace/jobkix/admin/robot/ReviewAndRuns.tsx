@@ -33,12 +33,14 @@ export function MissionInspector({
   canEdit,
   onClose,
   onChanged,
+  onResults,
 }: {
   id: string;
   locale: string;
   canEdit: boolean;
   onClose: () => void;
   onChanged: () => void;
+  onResults?: () => void;
 }) {
   const [data, setData] = useState<Data>({}),
     [error, setError] = useState<unknown>(),
@@ -190,7 +192,7 @@ export function MissionInspector({
             ].map(([k, en, fr, ar]) => (
               <div className={css.metric} key={k}>
                 <span>{copy(locale, en, fr, ar)}</span>
-                <strong>{number(m[k])}</strong>
+                {k==="accepted"&&onResults?<button className={css.mini} onClick={onResults}><strong>{number(m[k])}</strong> {copy(locale,"View results","Voir les résultats","عرض النتائج")}</button>:<strong>{number(m[k])}</strong>}
               </div>
             ))}
             <div className={css.metric}>
@@ -209,6 +211,7 @@ export function MissionInspector({
             </div>
           </div>
           <nav className={css.sectionList}>
+            {onResults&&<button onClick={onResults}>{copy(locale,"Collected results","Résultats collectés","النتائج المجموعة")}</button>}
             {[
               [
                 "live",
@@ -462,6 +465,11 @@ function fieldsOf(row: Data): Data {
     country: row.country,
     city: row.city,
     description: row.description,
+    applyUrl: n.applicationUrl ?? raw.applyUrl,
+    compensationMinimum: record(n.compensation).minimum ?? raw.compensationMinimum,
+    compensationMaximum: record(n.compensation).maximum ?? raw.compensationMaximum,
+    currency: record(n.compensation).currency ?? raw.currency,
+    compensationUnit: record(n.compensation).unit ?? raw.compensationUnit,
     ...Object.fromEntries(
       multiple.map((k) => [
         k,
@@ -639,7 +647,7 @@ export function OfferReview({
       wide
       title={
         text(r.title) ||
-        copy(locale, "Offer dossier", "Dossier d’offre", "ملف الوظيفة")
+        copy(locale, "Robot Editorial Studio 360", "Studio éditorial robot 360", "استوديو تحرير الروبوت 360")
       }
       subtitle={text(source.name) + " · " + id}
       onClose={close}
@@ -660,6 +668,9 @@ export function OfferReview({
           </span>
           {canEdit && r.id ? (
             <>
+              {dirty && editable && <button className={css.secondary} disabled={busy} onClick={()=>{const f=fieldsOf(current);setFields(f);setSaved(canonical(f));setConfirmed(false)}}>{copy(locale,"Reset edits","Réinitialiser","إعادة ضبط")}</button>}
+              {!dirty && !proposal && ["new","ready","needs_review"].includes(text(r.state)) && <button className={css.secondary} disabled={busy||conflict||r.state==="new"} onClick={()=>void decide("approved")}>{copy(locale,"Approve","Approuver","اعتماد")}</button>}
+              {!dirty && !proposal && r.state==="approved" && <button className={css.primary} disabled={busy||conflict} onClick={()=>{if(window.confirm(copy(locale,"Publish this approved revision?","Publier cette version approuvée ?","نشر هذه النسخة المعتمدة؟")))void decide("published")}}>{copy(locale,"Publish","Publier","نشر")}</button>}
               {proposal ? (
                 <button
                   className={css.secondary}
@@ -900,6 +911,7 @@ export function OfferReview({
                 className={css.form}
                 style={{ border: 0, padding: 0 }}
               >
+                <h3 className={css.span}>{copy(locale,"01 — Identity, employment & distribution","01 — Identité, emploi et diffusion","01 — الهوية والعمل والتوزيع")}</h3>
                 {scalar.map((k) => (
                   <Field key={k} label={k}>
                     <input
@@ -921,6 +933,7 @@ export function OfferReview({
                     />
                   </Field>
                 ))}
+                <h3 className={css.span}>{copy(locale,"02 — Native classification","02 — Classification native","02 — التصنيف الأصلي")}</h3>
                 <div className={css.span}>
                   <TaxonomySelect
                     locale={locale as Locale}
@@ -948,6 +961,7 @@ export function OfferReview({
                     }}
                   />
                 </div>
+                <h3 className={css.span}>{copy(locale,"03 — Editorial content","03 — Contenu éditorial","03 — المحتوى التحريري")}</h3>
                 <Field
                   span
                   label={copy(

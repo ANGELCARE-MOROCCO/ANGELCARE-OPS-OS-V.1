@@ -39,6 +39,7 @@ import { SourceForm } from "./SourceForm";
 import { ControlsPanel } from "./ControlsPanel";
 import { MissionPlanner, ProfileForm, DictionaryForm } from "./OperationForms";
 import { MissionInspector, OfferReview } from "./ReviewAndRuns";
+import { RobotResultsR3 } from "./RobotResultsR3";
 
 const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
 const tabs = [
@@ -169,6 +170,7 @@ export function RobotWorkspace({
     [showColumns, setShowColumns] = useState(false),
     [columns, setColumns] = useState(["name", "status", "details", "updated"]),
     [sort, setSort] = useState("default");
+  const [resultMission,setResultMission] = useState<string | undefined>();
   const requestId = useRef(0),
     current = useRef({ view, page, query, state, reviewPane });
   current.current = { view, page, query, state, reviewPane };
@@ -311,6 +313,7 @@ export function RobotWorkspace({
     )
       return;
     setView(next);
+    setResultMission(undefined);
     setQuery("");
     setState("");
     setPage(1);
@@ -322,6 +325,11 @@ export function RobotWorkspace({
     u.searchParams.set("view", next);
     u.searchParams.delete("recipe");
     window.history.pushState({}, "", u);
+  }
+  function openMissionResults(id: string) {
+    closeDialog();
+    navigate("collection");
+    setResultMission(id);
   }
   function openRecipe(id?: string) {
     setDialog({ kind: "recipe", id });
@@ -466,6 +474,9 @@ export function RobotWorkspace({
             onClick={() => setDialog({ kind: "missionInspector", id: idOf(r) })}
           >
             {copy(locale, "Inspect", "Inspecter", "فحص")}
+          </button>
+          <button className={css.mini} onClick={()=>openMissionResults(idOf(r))}>
+            {copy(locale,"Results","Résultats","النتائج")} · {number(r.accepted)}
           </button>
           {canEdit && ["running", "queued"].includes(text(r.state)) ? (
             <button
@@ -669,8 +680,8 @@ export function RobotWorkspace({
             <h1>
               {copy(
                 locale,
-                "Supply Robot Command",
-                "Pilotage des robots de collecte",
+                "Robot Operations & Approval Center",
+                "Centre des opérations et validations robot",
                 "قيادة روبوتات الجمع",
               )}
             </h1>
@@ -899,7 +910,7 @@ export function RobotWorkspace({
                                   ) || "—"}
                                 </td>
                                 <td>
-                                  <bdi>{number(r.accepted)}</bdi>
+                                  <button className={css.mini} onClick={()=>openMissionResults(idOf(r))}><bdi>{number(r.accepted)}</bdi><ArrowRight size={12}/></button>
                                 </td>
                                 <td>
                                   <Status value={r.state} />
@@ -1035,6 +1046,8 @@ export function RobotWorkspace({
               </>
             )}
           </>
+        ) : ["collection","review","publications"].includes(view) ? (
+          <RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":view==="publications"?"published":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>
         ) : view === "controls" ? (
           <>
             <div className={css.titlebar}>
@@ -1943,6 +1956,7 @@ export function RobotWorkspace({
           canEdit={canEdit}
           onClose={closeDialog}
           onChanged={changed}
+          onResults={()=>openMissionResults(dialog.id!)}
         />
       ) : null}
       {dialog?.kind === "offer" && dialog.id ? (
