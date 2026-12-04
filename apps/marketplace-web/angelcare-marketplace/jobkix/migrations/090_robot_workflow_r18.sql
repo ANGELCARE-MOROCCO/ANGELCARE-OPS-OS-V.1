@@ -75,5 +75,25 @@ begin
 end $$;
 revoke all on function public.jobkix_robot_launch_once_r18(jsonb,uuid,uuid) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_launch_once_r18(jsonb,uuid,uuid) to service_role;
+-- Explicit association read model: exact current primary-domain candidates, never guesses.
+create or replace view public.jobkix_robot_pair_candidates_r18 with(security_invoker=true) as
+select s.id as source_id,s.name as source_name,s.version as source_version,
+ r.id as recipe_id,r.key as recipe_key,r.name as recipe_name,v.revision,r.version as recipe_version,r.active_revision,
+ case when not s.approved or not s.enabled then 'source_disabled'
+ when v.verified_at is null then 'verification_required'
+ when coalesce(v.verification->'sources'->s.id::text,v.verification)->>'sourceId' is distinct from s.id::text
+ or coalesce(v.verification->'sources'->s.id::text,v.verification)->>'sourceVersion' is distinct from s.version::text
+ or coalesce(v.verification->'sources'->s.id::text,v.verification)->>'hash' is distinct from v.hash then 'reverification_required'
+ when r.active_revision is distinct from v.revision then 'verified_draft'
+ else 'production_ready' end as lifecycle
+from public.jobkix_robot_recipes r
+join public.jobkix_robot_recipe_versions v on v.recipe_id=r.id and v.revision=r.current_revision
+cross join lateral(select x->'data'->'allowedDomains'->>0 as host from jsonb_array_elements(v.definition->'rows') x where x->>'type'='recipe' limit 1) meta
+join public.jobkix_supply_sources s on s.kind='browser' and s.archived_at is null and
+ lower(substring(s.endpoint from '^https?://([^/:?#]+)'))=lower(meta.host)
+where not r.archived;
+revoke all on public.jobkix_robot_pair_candidates_r18 from public,anon,authenticated;
+grant select on public.jobkix_robot_pair_candidates_r18 to service_role;
+
 notify pgrst,'reload schema';
 commit;
