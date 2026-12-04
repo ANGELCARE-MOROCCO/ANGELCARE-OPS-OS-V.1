@@ -1,1 +1,17 @@
-{"extends":"./tsconfig.json","compilerOptions":{"noEmit":true,"skipLibCheck":true,"incremental":false},"include":["next-env.d.ts","angelcare-marketplace/css-modules.d.ts","angelcare-marketplace/customer-experience/approved-service-configurator/**/*.ts","angelcare-marketplace/customer-experience/approved-service-configurator/**/*.tsx","angelcare-marketplace/customer-experience/ConfiguratorPage.tsx","angelcare-marketplace/category-native-experience/components/ExperienceConfigurator.tsx"],"exclude":["node_modules",".next"]}
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/css-modules.d.ts",
+    "angelcare-marketplace/customer-experience/approved-service-configurator/**/*.ts",
+    "angelcare-marketplace/customer-experience/approved-service-configurator/**/*.tsx",
+    "angelcare-marketplace/customer-experience/ConfiguratorPage.tsx",
+    "angelcare-marketplace/category-native-experience/components/ExperienceConfigurator.tsx"
+  ],
+  "exclude": ["node_modules", ".next"]
+}

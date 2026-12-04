@@ -19,7 +19,7 @@ The supporting content uses the **same public dossier authority** as service det
 | Availability | Actual native decisions; manual review and hold-required responses are labelled pending. Requested slots are not guaranteed bookings. |
 | Verification | Native create → configuration PATCH → revalidate. Changes to contact or configuration invalidate the check. Expired checks immediately disable confirmation. Expired journeys create a new session with the current draft. |
 | Confirmation | Fresh server snapshot/session, explicit terms/privacy and conditional non-medical agreement required. The backend enforces fresh service verification, not only the UI. |
-| Retry | Same create key survives lost responses. Server lookup recovers an existing owned session, including a uniqueness race. Native stable confirmation key and action lock remain. Storage-disabled guests retain one visitor identity in memory for the tab. |
+| Retry | Same create key survives lost responses. Server lookup recovers an existing owned session, including a uniqueness race. Native stable confirmation key and action lock remain. Storage-disabled guests retain one visitor identity in memory for the tab. Completed receipts recover without creating another handover; cleared preferences explicitly replace earlier merged values. |
 | Receipt | Actual returned `public_reference` only. Inputs lock after recording; copy/account/support actions remain. Receipt explicitly awaits operational validation and makes no delivery/payment claim. |
 
 ## SQL
@@ -35,10 +35,10 @@ They are not service-request migrations. Do not infer that either is installed i
 
 ## Verification
 
-Run `node node_modules/typescript/bin/tsc -p tsconfig.service-configurator-approved.json --pretty false`, `node --test scripts/service-configurator-approved/verify.cjs`, and `node scripts/service-configurator-approved/browser.cjs` from `apps/marketplace-web`. Browser validation uses actual React components and native service validation with explicitly synthetic local API responses. It is not a live booking/payment test.
+Run `npm run service:request:typecheck`, `npm run service:request:verify`, and `npm run service:request:browser` from `apps/marketplace-web`. Browser validation uses actual React components and native service validation with explicitly synthetic local API responses. It is not a live booking/payment test.
 
 The browser runner accepts `SERVICE_CONFIGURATOR_CHROME`, `SERVICE_CONFIGURATOR_PLAYWRIGHT` and `SERVICE_CONFIGURATOR_EVIDENCE`. It checks FR/EN/AR at 1440/1024/768/390/320px, transferred choices, contact, verification freshness, unavailable/quoted/held results, conditional consents, storage failure, retry idempotency, receipt locking and editorial image overrides. Contract tests also protect shared shell, cards, details, checkout and unchanged route/API wrappers by hash.
 
-The read-only audit is exercised against empty and installed fixtures with PGlite; repository handlers are checked with an isolated service-client fixture. See `verification.json` for recorded local results and practical limits.
+The read-only audit is exercised against empty and installed fixtures with PGlite; repository handlers are checked with an isolated service-client fixture. Final validation passed TypeScript, 20 contract/backend/database tests and 31 browser checks. See `verification.json` for recorded local results and practical limits.
 
 Source delivery: `staging/service-configurator-approved-r1-no-build-20261204`. Build, image publication, deployment and production database writes remain untriggered.

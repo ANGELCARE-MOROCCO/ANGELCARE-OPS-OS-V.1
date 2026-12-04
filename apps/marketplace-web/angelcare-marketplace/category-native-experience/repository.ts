@@ -540,6 +540,10 @@ export async function revalidateCategoryNativeSession(input: { sessionKey: strin
 export async function commitCategoryNativeSession(input: { sessionKey: string; visitorReference: string; idempotencyKey: string; consents: { terms: boolean; privacy: boolean; nonMedical?: boolean } }): Promise<CategoryNativeCommitResult> {
   const row = await categoryNativeSessionRow(input.sessionKey, input.visitorReference)
   if (!row) throw new MarketplaceError('NOT_FOUND', 'Session category-native introuvable.')
+  if(text(row.status)==='committed'){
+    const conversion=await getPublicConversionSession(text(row.conversion_session_key),input.visitorReference)
+    if(conversion?.outcome?.public_reference)return {session:sessionRecord(row,conversion),outcome:conversion.outcome,handoverType:categoryNativeExperienceDefinition(text(row.schema_key))?.operationsHandoverType||conversion.outcome.outcome_type,journeyReference:conversion.outcome.public_reference}
+  }
   const schema = await publishedSchema(text(row.schema_key))
   if(schema.configuration.base_family==='service'&&text(row.status)!=='committed'){
     const conversion=await getPublicConversionSession(text(row.conversion_session_key),input.visitorReference)
