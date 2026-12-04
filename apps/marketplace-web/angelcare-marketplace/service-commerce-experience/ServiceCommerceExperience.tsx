@@ -1,26 +1,22 @@
 'use client'
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
-import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import {careOrbitLocation} from '@/angelcare-marketplace/navigation-care-orbit/client-controller'
-import {ArrowRight,ArrowUpRight,CalendarDays,Check,Clock3,Headphones,MapPin,Minus,Plus,ShieldCheck,SlidersHorizontal,Users} from 'lucide-react'
+import {ArrowRight,Check,Plus,SlidersHorizontal,Users} from 'lucide-react'
 import {formatPrice,readable,validChoices,visible,type ServiceView,type ServiceSection} from './model'
-import {heading,optionLabel,t} from './copy'
+import {optionLabel,t} from './copy'
 import {serviceRequest} from './transport'
 import {ServiceDetailBody} from './approved-detail/ServiceDetailBody'
 import {announcedFormats,practicalQuestions} from './approved-detail/projection'
 import {ServiceAdvice} from './ServiceAdvice'
 import {readSelection,saveSelection,selectionHref} from '../atomic-offer-experience/selection'
-import {nativeDetailPath,journeyLabel,schemaLabel} from '../atomic-dossier/contract'
-import {EditorialExperience} from '../atomic-merchandising/EditorialExperience'
-import {Dossier,DossierSummary} from '../atomic-dossier/Dossier'
-import {Gallery,Description,DetailFacts,Included,InformationAccordion,ProofStrip,ReviewSummary,SupportBand,SelectionRecap,UtilityActions,FieldSymbol,ui,commerceStyle as s} from '../atomic-dossier/CommerceDesign'
-import {OfferDiscovery} from '../offer-discovery/OfferDiscovery'
+import {nativeDetailPath} from '../atomic-dossier/contract'
+import {Description,DetailFacts,Included,InformationAccordion,ReviewSummary,FieldSymbol,ui,commerceStyle as s} from '../atomic-dossier/CommerceDesign'
 import type {DiscoverySelection} from '../offer-discovery/model'
 const DAYS=['monday','tuesday','wednesday','thursday','friday','saturday','sunday']
 export function ServiceCommerceExperience({view,previewOnly=false,previewDiscovery}:{view:ServiceView;previewOnly?:boolean;previewDiscovery?:DiscoverySelection}){
  const l=view.locale,prefix='service-'+useId().replaceAll(':',''),booking=useRef<HTMLElement>(null),action=useRef<HTMLButtonElement>(null),saveLock=useRef(false),revision=useRef(0)
  const [selection,setSelection]=useState<Record<string,unknown>>({}),[stage,setStage]=useState(1),[error,setError]=useState(''),[advice,setAdvice]=useState(false),[saved,setSaved]=useState(false),[saveBusy,setSaveBusy]=useState(false),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[footer,setFooter]=useState(false)
- const configs=view.sections.filter(config=>!config.hidden&&(visible(view,config.role)||config.role==='plans'&&announcedFormats(view).length>0||config.role==='faq'&&practicalQuestions(view).length>0)),roles=new Set(configs.map(config=>config.role)),price=formatPrice(view),signature=view.choices.map(choice=>choice.key+':'+choice.values.join('|')).join(';'),durationChoice=view.choices.find(choice=>['duration','duration_hours','duration_option','format'].includes(choice.key)),hasDuration=view.duration.values.length>0||view.duration.min!==null&&view.duration.min>=0&&(view.duration.max===null||view.duration.max>=view.duration.min),days=Array.isArray(selection.available_days)?selection.available_days as string[]:[],rhythms=Array.isArray(selection.recurrence_types)?selection.recurrence_types as string[]:[]
+ const configs=view.sections.filter(config=>!config.hidden&&(visible(view,config.role)||config.role==='plans'&&announcedFormats(view).length>0||config.role==='faq'&&practicalQuestions(view).length>0)),signature=view.choices.map(choice=>choice.key+':'+choice.values.join('|')).join(';'),durationChoice=view.choices.find(choice=>['duration','duration_hours','duration_option','format'].includes(choice.key)),hasDuration=view.duration.values.length>0||view.duration.min!==null&&view.duration.min>=0&&(view.duration.max===null||view.duration.max>=view.duration.min),days=Array.isArray(selection.available_days)?selection.available_days as string[]:[],rhythms=Array.isArray(selection.recurrence_types)?selection.recurrence_types as string[]:[]
  const allowed=new Set([...view.choices.map(choice=>choice.key),'requestedDate','requestedTime','city','duration','childrenCount',...(view.recurring?['available_days','recurrence_types']:[])])
  useEffect(()=>{const defaults:Record<string,unknown>=Object.fromEntries(view.choices.filter(choice=>choice.values.length===1&&!choice.multiple).map(choice=>[choice.key,choice.values[0]]));if(view.duration.values.length===1)defaults.duration=view.duration.values[0];else if(hasDuration&&view.duration.min!==null)defaults.duration=view.duration.min+'h';if(view.children)defaults.childrenCount=view.children.min;if(view.recurring&&view.rhythms.length===1)defaults.recurrence_types=[view.rhythms[0]];const restored=previewOnly?{}:readSelection(view.slug,l,allowed),next={...defaults,...restored};for(const choice of view.choices){if(choice.multiple&&Array.isArray(next[choice.key]))next[choice.key]=(next[choice.key] as unknown[]).filter(value=>typeof value==='string'&&choice.values.includes(value));else if(choice.kind==='option'&&next[choice.key]&&!choice.values.includes(String(next[choice.key])))delete next[choice.key]}if(Array.isArray(next.available_days))next.available_days=(next.available_days as string[]).filter(day=>view.days.includes(day));if(Array.isArray(next.recurrence_types))next.recurrence_types=(next.recurrence_types as string[]).filter(value=>view.rhythms.includes(value));if(view.children&&typeof next.childrenCount==='number')next.childrenCount=Math.min(view.children.max,Math.max(view.children.min,next.childrenCount));setSelection(next);setStage(1);setError('');setSaved(false);setNotice('');setQuery('')},[view.id,l,signature,previewOnly])
  useEffect(()=>{if(previewOnly)return;const controller=new AbortController(),at=revision.current;serviceRequest<Array<{catalog_item_id?:string;selection_type?:string}>>('/api/angelcare-marketplace/homepage/engagement',{signal:controller.signal}).then(rows=>{if(!controller.signal.aborted&&revision.current===at&&Array.isArray(rows))setSaved(rows.some(row=>row.catalog_item_id===view.id&&row.selection_type==='saved'))}).catch(()=>{});return()=>controller.abort()},[view.id,previewOnly])

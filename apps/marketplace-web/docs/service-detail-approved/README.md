@@ -23,3 +23,9 @@ The existing compact review component now supports a service subject while prese
 The browser harness renders actual service, gallery, reviews, enquiry and discovery components against explicitly isolated fixtures. It does not certify live database installation, real booking capacity or production payment handling. No Next build or deployment is invoked.
 
 Delivery branch: `staging/service-detail-approved-r1-no-build-20261204`.
+
+## Final validation
+
+Targeted service and product TypeScript checks passed. Service validation: 13 contract/API/database tests and 24 browser checks, including Studio media overrides, one help-image placement, section visibility, all eleven native service destinations, 320–1440px geometry, real review POST/retry, saved selections, recurrence, duration ranges, priced plans and native card preview/comparison. Product regressions: 14 tests and 14 browser checks passed with the product review default unchanged.
+
+Source photos and offer content remain authored data; UI labels cover FR/EN/AR and catalogue copy retains the existing locale fallback. No invented translations of missing catalogue content, age limits, service areas, caregiver identities, format prices or reviews were inserted.
