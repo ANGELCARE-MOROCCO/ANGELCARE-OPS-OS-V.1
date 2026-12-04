@@ -599,9 +599,10 @@ export function OfferReview({
     if(!window.confirm(copy(locale,"Save these source-verified corrections and publish this revision?","Enregistrer ces corrections vérifiées et publier cette version ?","حفظ التصحيحات المتحققة ونشر النسخة؟")))return;
     setBusy(true);setError(undefined);setNotice("");
     try{
-      await command({action:"offer.prepare",id,version:r.version,proposalId:proposalId||null,proposalVersion:proposal?.version,fields,confirmed:true,evidenceUrl:current.canonical_url});
+      const savedRevision=await command({action:"offer.prepare",id,version:r.version,proposalId:proposalId||null,proposalVersion:proposal?.version,fields,confirmed:true,evidenceUrl:current.canonical_url});
       const refreshed=await read("offer",{id}),next=record(refreshed.record),nextProposal=entries(refreshed.proposals).find(p=>p.id===proposalId);
       if(proposalId&&!nextProposal)throw new Error("PROPOSAL_UNAVAILABLE");
+      if(proposalId?(Number(next.version)!==Number(r.version)||Number(nextProposal?.version)!==Number(savedRevision.version)):(Number(next.version)!==Number(savedRevision.version)))throw new Error("VERSION_CONFLICT");
       await command({action:"approve_publish",id,version:next.version,proposalId:proposalId||null,proposalVersion:nextProposal?.version});
       await load(true);onChanged();setNotice(copy(locale,"Published through the native storefront engine.","Publiée via le moteur natif.","نشر عبر المحرك الأصلي."));
     }catch(e){setError(e);await load(true).catch(()=>{});onChanged()}finally{setBusy(false)}
