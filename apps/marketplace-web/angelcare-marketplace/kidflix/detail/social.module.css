@@ -301,3 +301,60 @@
 }
 
 .estimateLabel{font-size:inherit!important;font-weight:750;line-height:1.2;white-space:normal;color:inherit}
+
+
+/* R12 approved lower sharing console. No global social/modal/card changes.
+   Decorative vector motifs are background-only, transparent and non-interactive. */
+@media screen {
+  .toolbar.lower {
+    position:relative;isolation:isolate;min-width:0;
+    margin:3px 0 0;padding:6px 7px;padding-inline-start:13px;
+    border:1px solid #9eb9dd;border-radius:0;box-shadow:none;
+    background:#f6faff;
+    background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20900%20145%22%20fill%3D%22none%22%3E%3Cg%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cg%20stroke%3D%22%239062d4%22%20stroke-width%3D%223%22%20opacity%3D%22.14%22%20transform%3D%22translate(15%2077)%20rotate(-12)%22%3E%3Cpath%20d%3D%22M0%200Q25-11%2048%203Q72-11%2096%200V49Q72%2040%2048%2053Q25%2040%200%2049Z%20M48%203V53%20M-7%207V56Q22%2047%2048%2061Q74%2047%20103%2056V7%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23f8c449%22%20opacity%3D%22.21%22%3E%3Cpath%20d%3D%22M140%2013l6%2013%2015%202-11%2010%203%2015-13-7-13%207%203-15-11-10%2015-2z%22%2F%3E%3Cpath%20d%3D%22M635%2019l5%2011%2012%202-9%208%202%2012-10-6-10%206%202-12-9-8%2012-2z%22%2F%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%2344a6e8%22%20stroke-width%3D%223%22%20opacity%3D%22.17%22%3E%3Cpath%20d%3D%22M242%2012l79%207-46%2036-10-18z%20M265%2037l56-18-41%2026%22%2F%3E%3Cpath%20stroke-dasharray%3D%226%209%22%20d%3D%22M254%2043c-15%2043-75%2048-68%2015%206-29%2034-8%2019%2015-11%2016-31%2021-55%2023%22%2F%3E%3C%2Fg%3E%3Cg%20stroke-width%3D%223%22%20font-family%3D%22Arial%2Csans-serif%22%20font-weight%3D%22bold%22%20font-size%3D%2225%22%20text-anchor%3D%22middle%22%20opacity%3D%22.16%22%3E%3Cg%20stroke%3D%22%23ef6599%22%20fill%3D%22%23ef6599%22%3E%3Crect%20x%3D%22449%22%20y%3D%229%22%20width%3D%2238%22%20height%3D%2238%22%20fill%3D%22none%22%2F%3E%3Ctext%20x%3D%22468%22%20y%3D%2237%22%20stroke%3D%22none%22%3EA%3C%2Ftext%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%23419fe4%22%20fill%3D%22%23419fe4%22%3E%3Crect%20x%3D%22429%22%20y%3D%2249%22%20width%3D%2238%22%20height%3D%2238%22%20fill%3D%22none%22%2F%3E%3Ctext%20x%3D%22448%22%20y%3D%2277%22%20stroke%3D%22none%22%3EB%3C%2Ftext%3E%3C%2Fg%3E%3Cg%20stroke%3D%22%2339b891%22%20fill%3D%22%2339b891%22%3E%3Crect%20x%3D%22469%22%20y%3D%2249%22%20width%3D%2238%22%20height%3D%2238%22%20fill%3D%22none%22%2F%3E%3Ctext%20x%3D%22488%22%20y%3D%2277%22%20stroke%3D%22none%22%3EC%3C%2Ftext%3E%3C%2Fg%3E%3C%2Fg%3E%3Cg%20stroke-width%3D%227%22%20opacity%3D%22.13%22%20transform%3D%22translate(738%2017)%22%3E%3Cpath%20stroke%3D%22%23ef72a1%22%20d%3D%22M0%2090A79%2079%200%200%201%20158%2090%22%2F%3E%3Cpath%20stroke%3D%22%23edc050%22%20d%3D%22M10%2090A69%2069%200%200%201%20148%2090%22%2F%3E%3Cpath%20stroke%3D%22%236cc99c%22%20d%3D%22M20%2090A59%2059%200%200%201%20138%2090%22%2F%3E%3Cpath%20stroke%3D%22%235caee9%22%20d%3D%22M30%2090A49%2049%200%200%201%20128%2090%22%2F%3E%3Cpath%20stroke%3D%22%239e83d7%22%20d%3D%22M40%2090A39%2039%200%200%201%20118%2090%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E"),linear-gradient(105deg,#fff8fa 0%,#f8fbff 55%,#edf7ff 100%);
+    background-repeat:no-repeat;background-position:right center,center;
+    background-size:min(70%,900px) auto,100% 100%;
+  }
+  .toolbar.lower::before {
+    content:"";position:absolute;inset-block:0;inset-inline-start:0;width:5px;
+    background:linear-gradient(180deg,#f70b83 0 25%,#139ce9 25% 50%,#37bd70 50% 75%,#ffcb30 75% 100%);
+    pointer-events:none;
+  }
+  .toolbar.lower .invitation {position:relative;margin:0 0 5px}
+  .toolbar.lower .invitation strong {
+    font-size:clamp(17px,1.5vw,23px);font-weight:850;line-height:1.2;
+    letter-spacing:-.025em;color:#10285c;
+  }
+  .toolbar.lower .invitation p {margin:3px 0 0;color:#3d5478;font-size:12px;line-height:1.35}
+  .toolbar.lower .row {gap:4px 8px;align-items:center}
+  .toolbar.lower .shareControls {gap:4px}
+  .toolbar.lower .row button,.toolbar.lower .shareControls > a {
+    min-height:34px;padding:4px 9px;gap:5px;
+    border-radius:0;box-shadow:none;font-size:12px;font-weight:800;
+    background:#fff;border-color:#b0c6e0;color:#183862;
+  }
+  .toolbar.lower .row :is(button,a):hover {transform:none;box-shadow:none;filter:brightness(.96)}
+  .toolbar.lower .row .love {
+    min-width:0;flex:0 1 auto;color:#fff;background:#d90061;border-color:#d90061;
+    padding-inline:9px;box-shadow:none;
+  }
+  .toolbar.lower .row .love[aria-pressed=true] {background:#c90058;border-color:#b7004f}
+  .toolbar.lower .love svg {stroke:#fff}
+  .toolbar.lower .love svg.filled {fill:#fff;stroke:#fff}
+  .toolbar.lower .love strong {border-inline-start-color:#ffffff88;padding-inline-start:7px}
+  .toolbar.lower .shareControls .whatsapp {background:#effcf4;border-color:#8dd9ae;color:#11643b}
+  .toolbar.lower .shareControls .facebook {background:#eef5ff;border-color:#9ebff0;color:#1258bb}
+  .toolbar.lower .row :is(button,a,input):focus-visible {outline-offset:-2px}
+  .toolbar.lower .feedback {border-radius:0;padding:4px 7px;box-shadow:none}
+  .toolbar.lower .manual {gap:4px}
+  .toolbar.lower .manual input {border-radius:0;padding:5px}
+  .toolbar.lower .error {margin:4px 0 0;gap:5px}
+  @media(max-width:700px) {
+    .toolbar.lower {padding:5px 5px 5px 5px;padding-inline-start:11px;background-size:100% auto,100% 100%}
+    .toolbar.lower .invitation strong {font-size:17px}
+    .toolbar.lower .row .love {flex:1 1 100%}
+    .toolbar.lower .row button,.toolbar.lower .shareControls > a {min-height:44px;padding:4px 6px}
+    .toolbar.lower .shareControls > :is(a,button) {flex:1 1 calc(50% - 4px);min-width:0}
+    .toolbar.lower .shareControls .manual > button {flex:none}
+  }
+}

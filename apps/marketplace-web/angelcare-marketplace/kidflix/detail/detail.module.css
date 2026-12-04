@@ -3275,3 +3275,35 @@
 .reference .studyCard[data-kf-r4-visual]>div{display:flex!important;flex-direction:column;align-items:center;box-sizing:border-box;width:min(100%,400px);max-width:none;min-height:0!important;margin-inline:auto;padding:8px!important;transform:none!important;zoom:var(--card-zoom,1);border:2px solid #1683db;border-radius:13px;background:#fff;box-shadow:0 4px 10px #145b7420}
 .reference .studyCard[data-kf-r4-visual]>div>img{width:100%;height:auto!important;max-height:48dvh!important;object-fit:contain;padding:0!important;border:0;box-shadow:none;border-radius:8px}
 .reference .studyCard[data-kf-r4-visual]>div>h2,.reference .studyCard[data-kf-r4-visual]>div>p{margin:3px 0!important;padding:0!important;text-align:center;background:transparent;overflow-wrap:anywhere}.reference .studyCard[data-kf-r4-visual]>div>h2{font-size:clamp(16px,2vw,25px)}.reference .studyCard[data-kf-r4-visual]>div>p:empty{display:none}
+
+
+/* R12 approved final discovery actions: only the public detail end strip.
+   Preserve surrounding resources, player, navigation and action handlers. */
+@media screen {
+  .reference.detail[data-kidflix-detail-end-r12] {padding-block-end:4px;margin-block-end:0}
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] {
+    display:flex;align-items:stretch;flex-wrap:wrap;gap:0;
+    margin:4px 0 3px;padding:2px;border:1px solid #a9c0dc;
+    border-radius:0;background:#fff;box-shadow:none;
+  }
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > :is(button,a) {
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    min-height:34px;max-width:100%;padding:4px 10px;margin:0;
+    border:0;border-radius:0;box-shadow:none;background:transparent;
+    color:#10285c;font-size:13px;line-height:1.25;font-weight:750;
+    text-decoration:none;white-space:normal;
+  }
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > * + * {
+    border-inline-start:1px solid #c8d8ed;
+  }
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > button[aria-pressed=true] {
+    background:#edf5ff;color:#0755aa;
+  }
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > :is(button,a):hover {background:#edf5ff}
+  .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > :is(button,a):focus-visible {outline-offset:-2px}
+  @media(max-width:610px) {
+    .reference.detail[data-kidflix-detail-end-r12] > [data-kidflix-end-actions-r12] > :is(button,a) {
+      min-height:44px;font-size:12px;padding:4px 7px;
+    }
+  }
+}

@@ -465,3 +465,32 @@
     display: none;
   }
 }
+
+
+/* R12: compact footer spacing ONLY after a public experience detail.
+   Keep native footer components, directories, newsletter and links unchanged. */
+@media screen {
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer {margin-block-start:4px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .personalBand {padding-block:6px;gap:12px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .personalBand h2 {margin:1px 0 2px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .bandActions {gap:3px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .primary {padding-block:5px;min-height:34px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .main {padding-block:8px;gap:12px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .brand p {margin-block:3px 5px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .links h3 {margin-block-end:3px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .links a {padding-block:2px;min-height:24px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .communityRow {padding-block-start:6px;margin-block-end:6px;gap:14px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .communityRow h3 {margin:2px 0 3px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .socials {margin-block:3px;gap:5px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .emailRow {margin-block:4px;gap:4px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .emailRow :is(input,button) {padding-block:5px;min-height:34px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .bottom {padding-block:5px;gap:6px}
+  :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .bottom > div {gap:8px}
+  @media(max-width:700px) {
+    :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .personalBand {gap:6px;padding-block:6px}
+    :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .main {gap:8px;padding-block:6px}
+    :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .communityRow {gap:8px}
+    :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .links a {min-height:28px}
+    :global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .primary,:global([data-kidflix-shell]):has(> main :global([data-kidflix-detail-end-r12])) > .footer .emailRow :is(input,button) {min-height:44px}
+  }
+}

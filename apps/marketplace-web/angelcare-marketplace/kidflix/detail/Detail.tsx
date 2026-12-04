@@ -139,6 +139,7 @@ function DetailReady({
     <LoveProvider resourceKey={m.key} locale={locale} releaseId={m.releaseId}>
       <article
         className={`${s.detail} ${s["world_" + m.family]} ${s.reference}`}
+        data-kidflix-detail-end-r12
         dir={locale === "ar" ? "rtl" : "ltr"}
         style={{ "--accent": w.color, "--tint": w.tint } as CSSProperties}
         aria-labelledby={titleId}
@@ -227,7 +228,7 @@ function DetailReady({
             </Button>
           </div>
         ) : null}
-        <div className={x.repeatActions}>
+        <div className={x.repeatActions} data-kidflix-end-actions-r12>
           <Button
             icon="Bookmark"
             aria-pressed={saved}
