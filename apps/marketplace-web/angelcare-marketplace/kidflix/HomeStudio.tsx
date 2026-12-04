@@ -1,4 +1,5 @@
 "use client";
+import { SECTION_NAMES } from "./home-merchandising/model";
 import { GalleryEditor } from "./GalleryEditor";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -423,7 +424,7 @@ export function KidFlixHomeStudio() {
                     )
                   }
                 />{" "}
-                {key}
+                {SECTION_NAMES[key] ? tr(SECTION_NAMES[key], locale) : key}
               </label>
               <div className={s.actions}>
                 <Button

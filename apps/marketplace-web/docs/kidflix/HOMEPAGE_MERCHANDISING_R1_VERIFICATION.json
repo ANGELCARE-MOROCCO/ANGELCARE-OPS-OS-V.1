@@ -1,0 +1,38 @@
+{
+  "base_commit": "df7d41f9c12377b0903b44bbf25f549cd7eaa974",
+  "source_only": true,
+  "languages": [
+    "fr",
+    "en",
+    "ar"
+  ],
+  "unit_and_studio_checks": 21,
+  "browser_checks": {
+    "checksPassed": 16,
+    "errors": [],
+    "scope": "Actual homepage, shell, cards, motion and Imagery Studio preview; isolated public API fixtures only; no production build or publication."
+  },
+  "typescript_no_emit": "PASS",
+  "diff_check": "PASS",
+  "protected_source_paths_unchanged": [
+    "apps/marketplace-web/angelcare-marketplace/kidflix/world",
+    "apps/marketplace-web/angelcare-marketplace/kidflix/personal",
+    "apps/marketplace-web/angelcare-marketplace/kidflix/Shell.tsx",
+    "apps/marketplace-web/angelcare-marketplace/kidflix/card360",
+    "apps/marketplace-web/angelcare-marketplace/kidflix/detail",
+    ".github/workflows"
+  ],
+  "production_build_triggered": false,
+  "deployment_triggered": false,
+  "database_writes": false,
+  "new_body_imagery_slots": 7,
+  "max_unique_cards_per_rail": 20,
+  "desktop_card_width_px": 148,
+  "mobile_card_width_px": 136,
+  "card_gap_px": {
+    "desktop": 3,
+    "mobile": 2
+  },
+  "rail_speed_px_per_second": 18,
+  "staging_push_workflow_branch_matches": []
+}

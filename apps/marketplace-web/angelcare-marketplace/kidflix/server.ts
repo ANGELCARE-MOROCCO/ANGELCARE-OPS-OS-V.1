@@ -1,4 +1,5 @@
 import "server-only";
+import { cataloguePages } from "./home-merchandising/model";
 import { safeMediaUrl } from "./media-url";
 import { publishedCoverHref } from "./detail/published-media";
 import { discoveryFacts } from "./detail/discovery-facts";
@@ -231,10 +232,18 @@ export async function getExperience(host: string, locale: Locale, key: string) {
   };
 }
 export async function loadHome(host: string, locale: Locale) {
-  const [homeResult,catalogueResult] = await Promise.allSettled([getHome(host,locale),getCatalogue(host,locale,{},true)]);
+  const [homeResult,catalogueResult] = await Promise.allSettled([getHome(host,locale),getCatalogue(host,locale)]);
   const config=homeResult.status==="fulfilled"?homeResult.value:defaultHome(locale);
   const catalogue:Catalogue=catalogueResult.status==="fulfilled"?catalogueResult.value:{...emptyCatalogue,error:true};
   if(homeResult.status==="rejected")catalogue.error=true;
+  // Homepage merchandising needs the actual catalogue, not the old six-per-family sample.
+  // The public RPC's existing language/host/release authority remains unchanged.
+  if(catalogueResult.status==="fulfilled"){
+    const pages=await Promise.allSettled(cataloguePages(catalogue.total).map(page=>getCatalogue(host,locale,{page:String(page)})));
+    const by=new Map(catalogue.rows.map(row=>[row.key,row]));
+    for(const page of pages){if(page.status==="fulfilled")for(const row of page.value.rows)by.set(row.key,row);else catalogue.error=true;}
+    catalogue.rows=[...by.values()];
+  }
   if(config.edition.featured.length){
     const keys=config.edition.featured.join(","), pages=await Promise.allSettled(Array.from({length:Math.ceil(config.edition.featured.length/24)},(_,i)=>getCatalogue(host,locale,{keys,page:String(i+1)})));
     const by=new Map(catalogue.rows.map(r=>[r.id,r]));

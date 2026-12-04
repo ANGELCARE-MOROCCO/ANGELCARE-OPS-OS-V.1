@@ -1,3 +1,4 @@
+import { ART_PLACEMENTS, HOME_ART } from "../home-merchandising/model";
 import { WORLDS } from "../catalogue";
 import {
   TOPICS,
@@ -69,12 +70,16 @@ export function pageSlots(page: string): Slot[] {
     true,
     undefined,
     page === "home"
-      ? "/kidflix/home-reference-r2/hero-01.png"
+      ? HOME_ART + "hero.webp"
       : page === "documents"
         ? "/kidflix/documents-reference-r1/hero.png"
         : `/kidflix/categories-reference-r1/${page}-hero.png`,
   );
   if (page === "home") {
+    for (const placement of ART_PLACEMENTS)
+      add(placement.slot, placement.section, placement.label, undefined, true,
+        placement.slot.startsWith("magazine.guides.") ? "Visible when the corresponding guide is published" : undefined,
+        placement.src);
     [
       ["seasonal", 5],
       ["teacher", 6],
@@ -136,6 +141,11 @@ export function pageSlots(page: string): Slot[] {
         rows: 2,
       }),
     );
+    const active = new Set(["home.opening.hero", ...ART_PLACEMENTS.map(placement => "home." + placement.slot)]);
+    for (const slot of out) if (!active.has(slot.id)) {
+      slot.section = "Legacy homepage · " + slot.section;
+      slot.condition = "Retained for earlier editions; the approved magazine uses the hero and named merchandising photography placements.";
+    }
     return out;
   }
   if (page === "documents") {

@@ -1,3 +1,4 @@
+import { LEGACY_HOME_ORDER, LEGACY_COMPACT_HOME_ORDER, MAGAZINE_HOME_ORDER, copy as magazineCopy, upgradeHomeText } from "./home-merchandising/model";
 import { worldTile, legacyWorldImages } from "./editorial";
 import { defaultHomeGallery, isFactoryHomeGallery } from "./home-imagery";
 import { normalizeGallery, galleryBindings, type Scene } from "./gallery-contract";
@@ -475,7 +476,7 @@ export const SECTIONS = [
   "continuity",
   "closing",
 ] as const;
-export const REFERENCE_HOME_SECTION_ORDER = ["worlds","today","printables","grownups","activities","bundles","ages","skills","new","learning","storytime","challenge","visual-cards","tools","video","continuity","closing"] as const;
+export const REFERENCE_HOME_SECTION_ORDER = MAGAZINE_HOME_ORDER;
 export interface HomeConfig {
   locale: Locale;
   edition: HomeEdition;
@@ -488,30 +489,9 @@ export const defaultHome = (locale: Locale): HomeConfig => ({
   revision: 0,
   edition: {
     gallery: defaultHomeGallery(),
-    eyebrow: tr(
-      [
-        "A little curiosity. Endless possibilities.",
-        "Un peu de curiosité. Mille possibilités.",
-        "فضول صغير. آفاق بلا حدود.",
-      ],
-      locale,
-    ),
-    headline: tr(
-      [
-        "Big discoveries. Happy little minds.",
-        "Grandes découvertes. Petits esprits heureux.",
-        "اكتشافات كبيرة. عقول صغيرة سعيدة.",
-      ],
-      locale,
-    ),
-    description: tr(
-      [
-        "Stories, printables, playful challenges and practical resources—for curious children and the adults who help them grow.",
-        "Histoires, fiches à imprimer, défis ludiques et ressources utiles : pour les enfants curieux et les adultes qui les aident à grandir.",
-        "حكايات ومطبوعات وتحديات مرحة وموارد مفيدة للأطفال الفضوليين ولكل من يساعدهم على النمو.",
-      ],
-      locale,
-    ),
+    eyebrow: tr(magazineCopy.eyebrow, locale),
+    headline: tr(magazineCopy.headline, locale),
+    description: tr(magazineCopy.intro, locale),
     hero: defaultHomeGallery()[0].desktop,
     heroMobile: defaultHomeGallery()[0].mobile,
     heroAlt: defaultHomeGallery()[0].descriptions[locale],
@@ -597,9 +577,9 @@ export function normalizeEdition(v: unknown, l: Locale): HomeEdition {
           ),
         ]),
     ) as Record<string, Record<string, boolean>>,
-    eyebrow: s("eyebrow", 100),
-    headline: s("headline", 160),
-    description: s("description", 500),
+    eyebrow: upgradeHomeText("eyebrow", s("eyebrow", 100), l),
+    headline: upgradeHomeText("headline", s("headline", 160), l),
+    description: upgradeHomeText("description", s("description", 500), l),
     hero: s("hero", 2048),
     heroMobile: s("heroMobile", 2048),
     heroAlt: s("heroAlt", 300),
@@ -628,7 +608,7 @@ export function normalizeEdition(v: unknown, l: Locale): HomeEdition {
           /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id),
       ),
     ) as Record<string, string>,
-    sections: JSON.stringify(x.sections) === JSON.stringify(SECTIONS) ? [...REFERENCE_HOME_SECTION_ORDER] : list("sections", SECTIONS),
+    sections: [JSON.stringify(SECTIONS), JSON.stringify(LEGACY_HOME_ORDER), JSON.stringify(LEGACY_COMPACT_HOME_ORDER)].includes(JSON.stringify(x.sections)) ? [...REFERENCE_HOME_SECTION_ORDER] : list("sections", SECTIONS),
     adSlots: list("adSlots", [
       "after-worlds",
       "after-printables",

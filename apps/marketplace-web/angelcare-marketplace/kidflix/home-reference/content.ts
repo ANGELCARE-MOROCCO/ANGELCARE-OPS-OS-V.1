@@ -1,3 +1,5 @@
+import { MAGAZINE_HOME_ORDER } from "../home-merchandising/model";
+import { defaultHomeGallery } from "../home-imagery";
 import {
   path,
   tr,
@@ -530,30 +532,7 @@ export const href = (
 export const tileHref = (x: Tile, l: Locale) =>
   href(l, x.filters || { q: tr(x.query, l) }, x.family);
 export function homeScenes(e: HomeEdition): Scene[] {
-  const factory = (src: string) =>
-    /^\/kidflix\/(reference-public-r1|home-publisher-r2|storefront-publisher-|home\/|hero\.)/.test(
-      src,
-    );
-  const custom = e.gallery.filter(
-    (x) => !factory(x.desktop) || !!e.mediaBindings[`scene:${x.id}:desktop`],
-  );
-  const defaults = [1, 2, 3].map((i) => ({
-    id: `home-reference-r2-${i}`,
-    desktop: ART + `hero-0${i}.png`,
-    mobile: ART + `hero-0${i}.png`,
-    descriptions: {
-      en: "Joyful learning, colourful ideas and creative discoveries",
-      fr: "Apprendre avec joie, créer et découvrir",
-      ar: "تعلّم بفرح وأفكار ملوّنة واكتشافات إبداعية",
-    },
-    focal: { x: 50, y: 50 },
-    mobileFocal: { x: 62, y: 50 },
-  }));
-  const urls = new Set(custom.map((scene) => scene.desktop));
-  return [
-    ...custom,
-    ...defaults.filter((scene) => !urls.has(scene.desktop)),
-  ].slice(0, Math.max(3, custom.length));
+  return e.gallery.length ? e.gallery : defaultHomeGallery();
 }
 
 /** Replace factory artwork while respecting deliberately published operator media. */
@@ -571,16 +550,4 @@ export function customFamilyImage(e: HomeEdition, family: string): string {
   return image;
 }
 
-export const HOME_SECTIONS = [
-  "worlds",
-  "today",
-  "printables",
-  "grownups",
-  "bundles",
-  "ages",
-  "skills",
-  "new",
-  "learning",
-  "continuity",
-  "closing",
-] as const;
+export const HOME_SECTIONS = MAGAZINE_HOME_ORDER;

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { tr, type Locale } from "../catalogue";
 import s from "./discovery-rail.module.css";
 
-type Kind = "categories" | "focus" | "needs";
+type Kind = "categories" | "focus" | "needs" | "experiences";
 const IDLE_MS = 3000;
 const SPEED_PX_PER_SECOND = 18;
 const END_DWELL_MS = 1000;
