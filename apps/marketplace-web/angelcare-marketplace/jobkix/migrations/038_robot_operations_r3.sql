@@ -117,7 +117,7 @@ revoke all on public.jobkix_robot_proposals_view_r3,public.jobkix_robot_duplicat
 grant select on public.jobkix_robot_proposals_view_r3,public.jobkix_robot_duplicates_view_r3 to service_role;
 -- Existing canonical draft preparation is version-bound and does not refresh observation dates.
 create or replace function public.jobkix_robot_auto_prepare_r3(p_id uuid,p_version integer,p_actor uuid,p_normalized jsonb,p_country text,p_quality integer)
-returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $
+returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $$
 declare v_row public.jobkix_supply_vacancies;v_normalized jsonb;
 begin
  select * into v_row from public.jobkix_supply_vacancies where id=p_id for update;
