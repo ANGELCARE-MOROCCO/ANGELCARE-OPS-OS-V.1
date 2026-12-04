@@ -264,7 +264,9 @@
     "storefront-placement:verify": "node scripts/storefront-placement/verify.cjs",
     "storefront-placement:typecheck": "tsc -p tsconfig.storefront-placement.json --pretty false",
     "homepage-megacommerce:r1:verify": "node --test scripts/homepage-megacommerce-r1/verify.cjs",
-    "homepage-megacommerce:r1:typecheck": "tsc -p tsconfig.homepage-megacommerce-r1.json --pretty false"
+    "homepage-megacommerce:r1:typecheck": "tsc -p tsconfig.homepage-megacommerce-r1.json --pretty false",
+    "kidflix:home:broad:verify": "node --test scripts/kidflix-broad-home.test.cjs",
+    "kidflix:home:broad:typecheck": "tsc -p tsconfig.kidflix-home-merchandising.json --pretty false"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

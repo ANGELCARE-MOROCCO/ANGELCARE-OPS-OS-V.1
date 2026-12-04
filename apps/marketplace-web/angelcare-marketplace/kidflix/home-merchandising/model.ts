@@ -5,12 +5,13 @@ export const HOME_CATALOGUE_PAGES = 16;
 export const HOME_ART = "/kidflix/home-merchandising-r1/";
 export const LEGACY_HOME_ORDER = ["worlds", "today", "printables", "grownups", "activities", "bundles", "ages", "skills", "new", "learning", "storytime", "challenge", "visual-cards", "tools", "video", "continuity", "closing"] as const;
 export const LEGACY_COMPACT_HOME_ORDER = ["worlds", "today", "printables", "grownups", "bundles", "ages", "skills", "new", "learning", "continuity", "closing"] as const;
-export const MAGAZINE_HOME_ORDER = ["worlds", "visual-cards", "today", "learning", "grownups", "challenge", "activities", "new", "tools", "continuity", "ages", "skills", "printables", "storytime", "video", "bundles", "closing"] as const;
+export const PREVIOUS_MAGAZINE_HOME_ORDER = ["worlds", "visual-cards", "today", "learning", "grownups", "challenge", "activities", "new", "tools", "continuity", "ages", "skills", "printables", "storytime", "video", "bundles", "closing"] as const;
+export const MAGAZINE_HOME_ORDER = ["worlds", "today", "visual-cards", "printables", "storytime", "video", "learning", "challenge", "activities", "tools", "grownups", "bundles", "new", "continuity", "ages", "skills", "closing"] as const;
 
 export const copy = {
-  eyebrow: ["THE KIDFLIX DISCOVERY MAGAZINE", "LE MAGAZINE DÉCOUVERTE KIDFLIX", "مجلة كيدفليكس للاكتشاف"],
-  headline: ["Discover the world together.", "Le monde se découvre ensemble.", "نكتشف العالم معًا."],
-  intro: ["Images, themes and guides to explore, understand and grow your curiosity.", "Des images, des thèmes et des guides pour explorer, comprendre et grandir avec curiosité.", "صور ومواضيع وأدلة للاستكشاف والفهم وتنمية الفضول."],
+  eyebrow: ["FREE KIDFLIX EXPERIENCES · FAMILIES, SCHOOLS & PROFESSIONALS", "EXPÉRIENCES KIDFLIX GRATUITES · FAMILLES, ÉCOLES & PROFESSIONNELS", "تجارب KIDFLIX مجانية · للأسر والمدارس والمهنيين"],
+  headline: ["More ways to learn. One free place to explore.", "Toutes les façons d’apprendre. Un seul endroit, gratuit.", "طرق أكثر للتعلّم. مكان واحد ومجاني للاكتشاف."],
+  intro: ["16 native worlds for children, families, schools and professionals: read, play, create, practise and prepare your next discovery.", "16 univers natifs pour les enfants, les familles, les écoles et les professionnels : lire, jouer, créer, s’entraîner et préparer vos prochaines découvertes.", "16 عالماً للأطفال والأسر والمدارس والمهنيين: للقراءة واللعب والإبداع والتدريب والتحضير لاكتشافاتكم القادمة."],
   explore: ["Explore all resources", "Explorer toutes les ressources", "استكشف جميع الموارد"],
   discover: ["Explore", "Explorer", "استكشف"],
   more: ["MORE TO DISCOVER", "ENCORE PLUS DE DÉCOUVERTES", "المزيد من الاكتشافات"],
@@ -63,6 +64,12 @@ export const copy = {
   bundles: ["Collections & guided journeys", "Collections & parcours guidés", "مجموعات ومسارات موجّهة"],
 } as const satisfies Record<string, Tri>;
 
+const previousMagazineText: Record<"eyebrow" | "headline" | "description", Tri> = {
+  eyebrow: ["THE KIDFLIX DISCOVERY MAGAZINE", "LE MAGAZINE DÉCOUVERTE KIDFLIX", "مجلة كيدفليكس للاكتشاف"],
+  headline: ["Discover the world together.", "Le monde se découvre ensemble.", "نكتشف العالم معًا."],
+  description: ["Images, themes and guides to explore, understand and grow your curiosity.", "Des images, des thèmes et des guides pour explorer, comprendre et grandir avec curiosité.", "صور ومواضيع وأدلة للاستكشاف والفهم وتنمية الفضول."],
+};
+
 const legacyText: Record<"eyebrow" | "headline" | "description", Tri> = {
   eyebrow: ["A little curiosity. Endless possibilities.", "Un peu de curiosité. Mille possibilités.", "فضول صغير. آفاق بلا حدود."],
   headline: ["Big discoveries. Happy little minds.", "Grandes découvertes. Petits esprits heureux.", "اكتشافات كبيرة. عقول صغيرة سعيدة."],
@@ -72,7 +79,7 @@ const legacyText: Record<"eyebrow" | "headline" | "description", Tri> = {
 /** Upgrade factory copy only; deliberate operator copy is retained verbatim. */
 export function upgradeHomeText(field: keyof typeof legacyText, value: string, locale: Locale): string {
   const index = locale === "fr" ? 1 : locale === "ar" ? 2 : 0;
-  return value === legacyText[field][index] ? (field === "description" ? copy.intro : copy[field])[index] : value;
+  return (value === legacyText[field][index] || value === previousMagazineText[field][index]) ? (field === "description" ? copy.intro : copy[field])[index] : value;
 }
 
 export type ShelfKey = "animals" | "basics" | "world" | "everyday" | "emotions" | "fruits" | "vegetables" | "time" | "leisure" | "more" | "also";
@@ -112,7 +119,7 @@ export function shelfRows(rows: readonly Resource[], key: ShelfKey): Resource[] 
 }
 
 export function magazineOrder(sections: readonly string[]): string[] {
-  const isFactory = [LEGACY_HOME_ORDER, LEGACY_COMPACT_HOME_ORDER].some(order => JSON.stringify(sections) === JSON.stringify(order));
+  const isFactory = [LEGACY_HOME_ORDER, LEGACY_COMPACT_HOME_ORDER, PREVIOUS_MAGAZINE_HOME_ORDER].some(order => JSON.stringify(sections) === JSON.stringify(order));
   return [...new Set(isFactory ? MAGAZINE_HOME_ORDER : sections)];
 }
 
@@ -139,23 +146,23 @@ export const ART_PLACEMENTS = [
 ] as const;
 
 export const SECTION_NAMES: Record<string, Tri> = {
-  worlds: ["Discovery gateways", "Portes de découverte", "بوابات الاكتشاف"],
-  "visual-cards": copy.animalTitle,
-  today: copy.basicsTitle,
-  learning: copy.worldTitle,
-  grownups: copy.everydayTitle,
-  challenge: copy.emotionsTitle,
-  activities: ["Fruit & vegetables", "Fruits & légumes", "الفواكه والخضروات"],
-  new: copy.timeTitle,
-  tools: copy.leisureTitle,
-  continuity: copy.guides,
-  ages: copy.ageTitle,
-  skills: copy.languageTitle,
-  printables: copy.more,
-  storytime: copy.also,
-  video: copy.videos,
-  bundles: copy.bundles,
-  closing: copy.choose,
+ worlds: ["16 worlds & audiences", "16 univers & publics", "16 عالماً وجمهوراً متنوعاً"],
+ today: ["Free discovery & published selection", "Découverte gratuite & sélection publiée", "اكتشاف مجاني ومختارات منشورة"],
+ "visual-cards": ["Visual collections", "Collections visuelles", "المجموعات البصرية"],
+ printables: ["Printables & practice", "Fiches & entraînement", "أوراق وتدريب"],
+ storytime: ["Stories & listening", "Histoires & écoute", "الحكايات والاستماع"],
+ video: ["Video & presentations", "Vidéos & diaporamas", "الفيديوهات والعروض"],
+ learning: ["Courses & learning paths", "Cours & parcours", "الدروس والمسارات"],
+ challenge: ["Quizzes & practice", "Quiz & entraînement", "الاختبارات والتدريب"],
+ activities: ["Games & activities", "Jeux & activités", "الألعاب والأنشطة"],
+ tools: ["Interactive tools", "Outils interactifs", "أدوات تفاعلية"],
+ grownups: ["Families & professionals", "Familles & professionnels", "الأسر والمهنيون"],
+ bundles: ["Resources & guided collections", "Supports & collections guidées", "الموارد والمجموعات الموجهة"],
+ new: ["All discovery domains", "Tous les domaines de découverte", "جميع مجالات الاكتشاف"],
+ continuity: ["Contexts & practical uses", "Contextes & usages concrets", "السياقات والاستخدامات العملية"],
+ ages: ["Every learning stage", "Chaque étape d’apprentissage", "كل مرحلة تعلم"],
+ skills: ["Languages & open discovery", "Langues & découverte ouverte", "اللغات والاكتشاف المفتوح"],
+ closing: ["Find your next discovery", "Trouver sa prochaine découverte", "العثور على اكتشافك القادم"],
 };
 
 export const LOCALE_NAMES: Record<Locale, string> = { fr: "Français", en: "English", ar: "العربية" };

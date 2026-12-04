@@ -1,3 +1,4 @@
+import { BROAD_ART_PLACEMENTS, FAMILY_STORIES } from "../home-merchandising/broad-model";
 import { ART_PLACEMENTS, HOME_ART } from "../home-merchandising/model";
 import { WORLDS } from "../catalogue";
 import {
@@ -76,6 +77,8 @@ export function pageSlots(page: string): Slot[] {
         : `/kidflix/categories-reference-r1/${page}-hero.png`,
   );
   if (page === "home") {
+    for (const placement of BROAD_ART_PLACEMENTS)
+      add(placement.slot, placement.section, placement.label, undefined, true, undefined, placement.src);
     for (const placement of ART_PLACEMENTS)
       add(placement.slot, placement.section, placement.label, undefined, true,
         placement.slot.startsWith("magazine.guides.") ? "Visible when the corresponding guide is published" : undefined,
@@ -94,12 +97,9 @@ export function pageSlots(page: string): Slot[] {
         "Visible when its category is enabled",
       ),
     );
-    WORLDS.forEach((w, i) =>
-      add("worlds.category." + w.key, "Category directory", w.title[0], {
-        kind: "home",
-        sheet: "icons",
-        index: i,
-      }),
+    WORLDS.forEach(w =>
+      add("worlds.category." + w.key, "Category directory", w.title[0], undefined, false, undefined,
+        FAMILY_STORIES.find(f => f.key === w.key)?.image || w.image),
     );
     const shelves: [string, typeof TOPICS][] = [
       ["today", TOPICS.slice(0, 6)],
@@ -141,10 +141,10 @@ export function pageSlots(page: string): Slot[] {
         rows: 2,
       }),
     );
-    const active = new Set(["home.opening.hero", ...ART_PLACEMENTS.map(placement => "home." + placement.slot)]);
+    const active = new Set(["home.opening.hero", ...BROAD_ART_PLACEMENTS.map(placement => "home." + placement.slot), ...WORLDS.map(w => "home.worlds.category." + w.key)]);
     for (const slot of out) if (!active.has(slot.id)) {
       slot.section = "Legacy homepage · " + slot.section;
-      slot.condition = "Retained for earlier editions; the approved magazine uses the hero and named merchandising photography placements.";
+      slot.condition = "Retained for earlier editions; the broad homepage uses the opening, native-world directory, category showcases and campaign placements.";
     }
     return out;
   }

@@ -3,11 +3,11 @@ const fs = require('node:fs'), path = require('node:path'), os = require('node:o
 const esbuild = require('esbuild');
 const app = path.resolve(__dirname, '../..');
 const data = process.env.KIDFLIX_HOME_QA_DATA;
-if (!data) throw Error('Set KIDFLIX_HOME_QA_DATA to a directory containing catalogue-fr-all.json, catalogue-en-all.json and catalogue-ar-all.json captured from the public discovery API.');
+if (!data) throw Error('Set KIDFLIX_HOME_QA_DATA to a directory containing catalogue-fr-all.json, catalogue-en-all.json and catalogue-ar-all.json containing arrays of public discovery rows (empty arrays are valid for readiness verification).');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'kidflix-home-qa-'));
 const stub = path.join(work, 'next.tsx');
-fs.writeFileSync(stub, `import React from 'react';export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);export const useRouter=()=>({push:u=>location.assign(u),replace:u=>location.replace(u)});export const useParams=()=>({locale:location.pathname.split('/')[2]});export default function Link({href,prefetch,children,...props}){return <a href={href} {...props}>{children}</a>}`);
-esbuild.buildSync({ entryPoints: [path.join(__dirname, 'preview-entry.tsx')], bundle: true, outfile: path.join(work, 'client.js'), jsx: 'automatic', nodePaths: [path.join(app, '../../node_modules')], alias: { 'next/link': stub, 'next/navigation': stub, '@': app }, external: ['/kidflix/*'], logLevel: 'warning' });
+fs.writeFileSync(stub, `import React from 'react';export const useLinkStatus=()=>({pending:false});export const usePathname=()=>location.pathname;export const useSearchParams=()=>new URLSearchParams(location.search);export const useRouter=()=>({push:u=>location.assign(u),replace:u=>location.replace(u)});export const useParams=()=>({locale:location.pathname.split('/')[2]});export default function Link({href,prefetch,children,...props}){return <a href={href} {...props}>{children}</a>}`);
+esbuild.buildSync({ entryPoints: [path.join(__dirname, 'preview-entry.tsx')], bundle: true, outfile: path.join(work, 'client.js'), jsx: 'automatic', nodePaths: [path.join(app, 'node_modules'), path.join(app, '../../node_modules')], alias: { 'next/link': stub, 'next/navigation': stub, '@': app }, external: ['/kidflix/*'], logLevel: 'warning' });
 const snapshots = Object.fromEntries(['en', 'fr', 'ar'].map(l => [l, JSON.parse(fs.readFileSync(path.join(data, 'catalogue-' + l + '-all.json'), 'utf8'))]));
 const mime = file => file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : file.endsWith('.svg') ? 'image/svg+xml' : file.endsWith('.webp') ? 'image/webp' : file.endsWith('.ttf') ? 'font/ttf' : 'image/png';
 const json = (res, value) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(value)); };
@@ -31,9 +31,9 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname.startsWith('/api/')) return json(res, { edition: {}, rows: [], received: true });
   let f;
   if (u.pathname === '/client.js' || u.pathname === '/client.css') f = path.join(work, path.basename(u.pathname));
-  else if (u.pathname.startsWith('/kidflix/') && /\.(webp|png|jpg|svg|ttf)$/.test(u.pathname)) {
+  else if (/\.(webp|png|jpg|svg|ttf)$/.test(u.pathname)) {
     f = path.resolve(app, 'public', '.' + decodeURIComponent(u.pathname));
-    if (!f.startsWith(path.join(app, 'public/kidflix') + path.sep)) { res.writeHead(400); return res.end(); }
+    if (!f.startsWith(path.join(app, 'public') + path.sep)) { res.writeHead(400); return res.end(); }
   }
   if (f) { if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); } res.setHeader('Content-Type', mime(f)); return fs.createReadStream(f).pipe(res); }
   res.setHeader('Content-Type', 'text/html'); res.end('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/client.css"><style>body{margin:0}button,input{font:inherit}</style></head><body><div id="root"></div><script src="/client.js"></script></body></html>');

@@ -1,4 +1,4 @@
-import { LEGACY_HOME_ORDER, LEGACY_COMPACT_HOME_ORDER, MAGAZINE_HOME_ORDER, copy as magazineCopy, upgradeHomeText } from "./home-merchandising/model";
+import { LEGACY_HOME_ORDER, LEGACY_COMPACT_HOME_ORDER, PREVIOUS_MAGAZINE_HOME_ORDER, MAGAZINE_HOME_ORDER, copy as magazineCopy, upgradeHomeText } from "./home-merchandising/model";
 import { worldTile, legacyWorldImages } from "./editorial";
 import { defaultHomeGallery, isFactoryHomeGallery } from "./home-imagery";
 import { normalizeGallery, galleryBindings, type Scene } from "./gallery-contract";
@@ -608,7 +608,7 @@ export function normalizeEdition(v: unknown, l: Locale): HomeEdition {
           /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id),
       ),
     ) as Record<string, string>,
-    sections: [JSON.stringify(SECTIONS), JSON.stringify(LEGACY_HOME_ORDER), JSON.stringify(LEGACY_COMPACT_HOME_ORDER)].includes(JSON.stringify(x.sections)) ? [...REFERENCE_HOME_SECTION_ORDER] : list("sections", SECTIONS),
+    sections: [JSON.stringify(SECTIONS), JSON.stringify(LEGACY_HOME_ORDER), JSON.stringify(LEGACY_COMPACT_HOME_ORDER), JSON.stringify(PREVIOUS_MAGAZINE_HOME_ORDER)].includes(JSON.stringify(x.sections)) ? [...REFERENCE_HOME_SECTION_ORDER] : list("sections", SECTIONS),
     adSlots: list("adSlots", [
       "after-worlds",
       "after-printables",
