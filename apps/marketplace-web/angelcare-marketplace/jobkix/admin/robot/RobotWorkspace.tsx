@@ -414,6 +414,17 @@ export function RobotWorkspace({
     title = tabs.find((t) => t.key === view)!,
     counts = record(data.counts),
     recent = entries(data.recent);
+  function startAllEnabled() {
+    const targets = (view === "sources" ? sources : recipes).filter(r =>
+      view === "sources" ? r.kind==="browser" && r.approved===true && r.enabled===true && !r.archived_at
+        : !r.archived && Number(r.r18_pair_count)===1 && text(record(r.r18_pair).lifecycle)!=="source_disabled");
+    if (!targets.length) {
+      setNotice(copy(locale,"No enabled matching pairs. Check the catalogue and its scope.","Aucune paire active correspondante. Vérifiez le catalogue et son périmètre.","لا توجد أزواج مطابقة مفعلة."));
+      return;
+    }
+    if(window.confirm(copy(locale,"Start all "+targets.length+" enabled pairs? Existing missions are preserved.","Démarrer les "+targets.length+" paires autorisées ? Les missions existantes sont conservées.","بدء "+targets.length+" زوجًا مفعلاً؟ تبقى المهام الحالية محفوظة.")))
+      void startPairs(targets);
+  }
   async function startPairs(targets: Data[]) {
     if (!canEdit || !targets.length || busy) return;
     setBusy("r18-start"); setBulk([]); setError(undefined);
@@ -1155,6 +1166,7 @@ export function RobotWorkspace({
                 </p>
               </div>
               <div className={css.actions}>
+                {canEdit && ["sources","recipes"].includes(view) && <button className={css.primary} disabled={!!busy || (view==="sources"?!sources.length:!recipes.length)} onClick={startAllEnabled}><Play size={13}/>{copy(locale,"Start all enabled","Démarrer toutes les paires autorisées","بدء جميع الأزواج المفعلة")}</button>}
                 {view === "recipes" ? (
                   <>
                     <button
