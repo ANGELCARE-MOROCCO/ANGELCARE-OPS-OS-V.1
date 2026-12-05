@@ -79,7 +79,7 @@ begin
    end;
  end if;
  return new;
-end $;
+end $$;
 revoke all on function public.jobkix_robot_verified_activate_trigger_r18() from public,anon,authenticated;
 grant execute on function public.jobkix_robot_verified_activate_trigger_r18() to service_role;
 drop trigger if exists jobkix_robot_verified_activate_r18 on public.jobkix_robot_recipe_versions;
@@ -136,7 +136,7 @@ grant select on public.jobkix_robot_pair_candidates_r18 to service_role;
 
 -- Preserve every source config field and rights reference on availability changes.
 create or replace function public.jobkix_robot_source_lifecycle_r18(p_id uuid,p_version integer,p_operation text,p_actor uuid)
-returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $
+returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $$
 declare s public.jobkix_supply_sources; new_enabled boolean; new_archived timestamptz; new_version integer;
 begin
  if p_actor is null or p_operation not in ('enable','disable','archive','restore') then raise exception 'INVALID_INPUT'; end if;
@@ -161,7 +161,7 @@ begin
  insert into public.jobkix_supply_events(actor,action,source_id,data)
  values(p_actor::text,'robot.source.'||p_operation,s.id,jsonb_build_object('version',new_version,'enabled',new_enabled,'archived_at',new_archived));
  return jsonb_build_object('ok',true,'id',s.id,'version',new_version,'enabled',new_enabled,'archived_at',new_archived);
-end $;
+end $$;
 revoke all on function public.jobkix_robot_source_lifecycle_r18(uuid,integer,text,uuid) from public,anon,authenticated;
 grant execute on function public.jobkix_robot_source_lifecycle_r18(uuid,integer,text,uuid) to service_role;
 
