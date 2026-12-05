@@ -674,7 +674,7 @@ async function launchLibraryR29(body:Data,user:string) {
         let rid=existing?.id;
         if(existing?.archived)throw new RobotError("RECIPE_ARCHIVED");
         if(!rid){
-          const host=new URL(s.endpoint).hostname;
+          const host=new URL(str(s.endpoint)).hostname;
           const definition=requireRecipe({schema:"jobkix.robot.recipe/1",key:recipeKey,rows:[
             {id:"recipe",type:"recipe",parent:null,position:0,data:{name:(strategy?.en||"Universal")+" · "+str(s.name).slice(0,70),description:"R28_NATIVE_DISCOVERY: R29_PROFILE="+choice+"; source-bound runtime observation",mode:"browser",exampleOnly:false,allowedDomains:[host],startUrls:["{{sourceUrls}}"],requiredFields:["title","url"]}},
             {id:"sourceUrls",type:"variable",parent:null,position:0,data:{name:"sourceUrls",type:"url[]",required:true}},
@@ -697,14 +697,16 @@ async function launchLibraryR29(body:Data,user:string) {
         await repairNativeTemplate(pair,user,key);
         pair=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",pair.recipe_id).eq("source_id",s.id).single())).data;
       }
+      if(!pair)throw new RobotError("SOURCE_RECIPE_NOT_FOUND");
       if(pair.lifecycle==="verified_draft"){
         await rpc("jobkix_robot_try_activate_r18",{p_recipe:pair.recipe_id,p_revision:pair.revision});
         pair=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",pair.recipe_id).eq("source_id",s.id).single())).data;
       }
+      if(!pair)throw new RobotError("SOURCE_RECIPE_NOT_FOUND");
       const last=(await need(await db.from("jobkix_supply_missions").select("robot_variables,robot_checkpoint").eq("source_id",s.id).eq("robot_recipe_id",pair.recipe_id).eq("robot_recipe_version",pair.revision).eq("source_version",s.version).in("state",["completed","partial"]).order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
       const variables={...record(last?.robot_variables)};
       const entry=str(record(last?.robot_checkpoint).r29EntryUrl);
-      if(str(pair.recipe_key).startsWith("r29.")&&entry&&publicUrl(entry)&&new URL(entry).hostname===new URL(s.endpoint).hostname)variables.sourceUrls=[entry];
+      if(str(pair.recipe_key).startsWith("r29.")&&entry&&publicUrl(entry)&&new URL(entry).hostname===new URL(str(s.endpoint)).hostname)variables.sourceUrls=[entry];
       const p=await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:s.id,variables,test:pair.lifecycle!=="production_ready"});
       const launched=await rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:stableR28Key(key+":"+s.id+":"+pair.recipe_id),p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
       outcomes.push({id:s.id,name:s.name,recipeId:pair.recipe_id,missionId:launched.id,status:launched.existing?"existing":"queued",code:launched.existing?launched.state:p.test?"QUALIFICATION_ON_RUN":"PRODUCTION",publicationMode:s.publication_mode});
