@@ -70,3 +70,12 @@ The feature suite executes the actual TS handlers, catalogue readers and selecto
 Browser checks use the real placement component and API handler with disposable test records: multi-selection/read-back, exact public membership, conflict recovery across refresh, failed-save retry, drafts without schemas and read-only permissions.
 
 The older `verify-families-storefront-promax.mjs` source-string guard targets an earlier renderer and reports the same 36 failures on the saved R5 baseline and this continuation; this change introduces none. It is not counted as a passing check. Full application build, deployment and live database verification are separate from these focused checks.
+
+
+## R7 effective exposure
+
+Scoped storefront search consumes the exact native-plus-additional public inventory, then filters and paginates. Studio density limits remain presentation limits; approved card access and complete scoped search remain available. Native storefronts preserve their existing presentation and expose a compact optional-additions catalogue using the same cards. Établissements keeps the three native explorers and their additive view memberships. Explicit territory queries are honored across consumer and business routes; the two established Morocco defaults and other territory-neutral defaults are preserved. Unknown explicit territory resolves to global-only. The existing placement save additionally invalidates search, category aliases and the Partner OS explorer route.
+
+The dossier exposes a separate FR/EN/AR public-reader check (not an HTTP production probe). Save acknowledgement is independent of reader availability. The checked inventory exposes resolved native and additional memberships and exact public catalogue links. No SQL migration or product reclassification is required.
+
+The focused R7 workflow also checks public routes in TypeScript and server-renders the paginated effective catalogue with the existing card boundary isolated. Real deployed browser/HTTP checks remain separate.

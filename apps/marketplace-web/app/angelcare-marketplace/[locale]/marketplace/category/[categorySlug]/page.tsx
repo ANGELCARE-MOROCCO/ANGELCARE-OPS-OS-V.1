@@ -4,6 +4,7 @@ import { seoMetadata } from '@/angelcare-marketplace/seo-power/public'
 import { createServiceClient } from '@/lib/supabase/server'
 import { CategoryCollection } from '@/angelcare-marketplace/public-discovery/CategoryCollection'
 import { Storefront } from '@/angelcare-marketplace/catalog-discovery/components/Storefront'
+import {businessTerritoryFromSearch} from '@/angelcare-marketplace/business-worlds/repository'
 import { storefrontExperience } from '@/angelcare-marketplace/catalog-discovery/repository'
 import { storefrontHero } from '@/angelcare-marketplace/catalog-discovery/content'
 import type { CatalogLocale, StorefrontKey } from '@/angelcare-marketplace/catalog-discovery/types'
@@ -67,7 +68,7 @@ export default async function Page({
   if (!locales.has(locale) || !safeSlug(categorySlug)) notFound()
   const safe = locale as CatalogLocale
   if (isStorefront(categorySlug)) {
-    return <Storefront experience={await storefrontExperience({locale:safe,key:categorySlug})}/>
+    return <Storefront experience={await storefrontExperience({locale:safe,key:categorySlug,territoryCode:businessTerritoryFromSearch(await searchParams)})}/>
   }
   const category = await publishedCategory(categorySlug, safe)
   if (!category?.category_key) notFound()

@@ -8,6 +8,7 @@ import type {
   StorefrontExperience,
 } from "../catalog-discovery/types";
 import { mapDiscoveryItem } from "../catalog-discovery/public-item";
+import {attachCardAttributes} from "../approved-cards/server";
 import {
   completeStorefront,
   type PageInput,
@@ -17,6 +18,7 @@ import {
   normalizePlacement,
   placementFacets,
   placementObject,
+  publicStorefrontOffer,
   type StorefrontPlacement,
 } from "./model";
 
@@ -188,11 +190,12 @@ export async function applyStorefrontPlacements(
     }
   }
   const items = mergePlacedItems(
-    complete.items,
-    selected,
+    complete.items.filter(publicStorefrontOffer),
+    selected.filter(publicStorefrontOffer),
     placements,
     experience.key,
   );
+  await attachCardAttributes(db,items);
   const canonical = new Map(items.map((item) => [item.id, item]));
   return {
     ...complete,

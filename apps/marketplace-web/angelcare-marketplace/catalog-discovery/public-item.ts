@@ -40,6 +40,7 @@ export function mapDiscoveryItem(
         ? row.commercial_metadata
         : {}) as Record<string, unknown>),
       storefront_placement: normalizePlacement(row.storefront_placement),
+      storefront_published_at:text(row.published_at),
       experience_schema_key: nullable(row.experience_schema_key),
       experience_schema_version: Number(row.experience_schema_version || 1),
       experience_configuration: (row.experience_configuration &&

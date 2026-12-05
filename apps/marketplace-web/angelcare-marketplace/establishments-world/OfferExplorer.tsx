@@ -579,7 +579,7 @@ export function NativeExplorer({
               ? "correspondent à vos critères"
               : "correspond à vos critères"
             : "match your criteria",
-        )}
+        )} · <Link href={`/angelcare-marketplace/${locale}/marketplace/search?${new URLSearchParams({category:"establishments",...(filters.scope==="all"?{}:{view}),...(experience.territoryCode?{territory:experience.territoryCode}:{})}).toString()}`}>{locale==="ar"?"الكتالوج الكامل":locale==="en"?"Full catalogue":"Catalogue complet"}</Link>
       </p>
       {equipmentR11&&allCompared.length>0&&<div className={r11.compareEntry}><GitCompareArrows size={20}/><div><strong>{r11text.compareTitle}</strong><small>{countText(locale,allCompared.length)} {r11text.compareCount}</small></div><button onClick={()=>setCompareExpanded(v=>!v)} aria-expanded={compareExpanded}>{(compareExpanded?r11text.hideCompare:r11text.showCompare)}<ArrowRight size={17}/></button></div>}
       {allCompared.length > 0 && (!equipmentR11||compareExpanded) && (
