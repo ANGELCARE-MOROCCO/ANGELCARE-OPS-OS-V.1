@@ -19,6 +19,19 @@ export async function read(
     if (v !== undefined && v !== null && v !== "") q.set(k, String(v));
   return request("/api/jobkix/supply/robot?" + q, undefined, signal);
 }
+// Registry selectors must not silently truncate to the first 50 records.
+export async function readCatalogue(view: "sources"|"recipes"|"profiles", params: Data = {}, signal?:AbortSignal):Promise<Data> {
+  const first=await read(view,{...params,sort:"name",page:1},signal);
+  const rows=Array.isArray(first.rows)?[...first.rows]:[];
+  const pages=Math.ceil(Number(first.count||0)/Math.max(1,Number(first.size||50)));
+  if(pages>200)throw new ApiError("CATALOGUE_SEARCH_REQUIRED","Use catalogue search to narrow more than 10,000 records");
+  for(let page=2;page<=pages;page++){
+    const next=await read(view,{...params,sort:"name",page},signal);
+    if(Array.isArray(next.rows))rows.push(...next.rows);
+  }
+  const unique=[...new Map(rows.map(row=>[String(row.id),row])).values()];
+  return {...first,rows:unique,count:first.count};
+}
 export async function request(
   url: string,
   body?: Data,

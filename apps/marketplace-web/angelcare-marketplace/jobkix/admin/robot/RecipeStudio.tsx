@@ -40,7 +40,7 @@ import {
   type Problem,
 } from "../../supply/robot/contracts";
 import {
-  read,
+  read, readCatalogue,
   command,
   download,
   text,
@@ -312,8 +312,8 @@ export function RecipeStudio({
     const load = async () => {
       try {
         const [s, p, d, t] = await Promise.all([
-          read("sources"),
-          read("profiles"),
+          readCatalogue("sources"),
+          readCatalogue("profiles"),
           read("dictionaries"),
           read("taxonomy"),
         ]);
@@ -337,17 +337,8 @@ export function RecipeStudio({
             setSaved(canonical(v.definition));
             recover();
           }
-          const host = (
-            metadata(v.definition as Recipe).allowedDomains as string[]
-          )[0];
-          const match = entries(s.rows).find((x) => {
-            try {
-              return new URL(text(x.endpoint)).hostname === host;
-            } catch {
-              return false;
-            }
-          });
-          if (match) setSourceId(text(match.id));
+          const pair=record(recipe.r18_pair);
+          if(Number(recipe.r18_pair_count)===1) setSourceId(text(pair.source_id));
         } else recover();
         setLoaded(true);
       } catch (e) {
@@ -677,7 +668,7 @@ export function RecipeStudio({
   }
   async function searchSources() {
     try {
-      const r = await read("sources", { q: sourceSearch });
+      const r = await readCatalogue("sources", { q: sourceSearch });
       setSources(entries(r.rows));
     } catch (e) {
       setError(e);
@@ -802,10 +793,10 @@ export function RecipeStudio({
             )}
           </option>
           {sources
-            .filter((s) => s.approved === true && s.enabled === true)
+            .filter((s) => (s.approved === true && s.enabled === true) || s.id===sourceId)
             .map((s) => (
               <option key={text(s.id)} value={text(s.id)}>
-                {text(s.name)}
+                {text(s.name)}{s.approved!==true||s.enabled!==true?" · "+copy(locale,"Disabled","Désactivée","معطل"):""}
               </option>
             ))}
         </select>
@@ -915,7 +906,7 @@ export function RecipeStudio({
           </button>
           <button
             className={css.secondary}
-            disabled={!identity.id || dirty || !sourceId || !!busy || !canEdit}
+            disabled={!identity.id || dirty || !sourceId || source?.approved!==true || source?.enabled!==true || !!busy || !canEdit}
             onClick={() => void test()}
           >
             <Play size={14} />

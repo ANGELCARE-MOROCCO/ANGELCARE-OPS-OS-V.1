@@ -31,7 +31,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { record, canonical, type Data } from "../../supply/robot/contracts";
-import { read, command, text, number, copy, entries } from "./api";
+import { read, readCatalogue, command, text, number, copy, entries } from "./api";
 import { Modal, Notice, Field, Status, Busy, Empty, css } from "./shared";
 import { RecipeStudio } from "./RecipeStudio";
 import { RecipeImport } from "./RecipeImport";
@@ -194,7 +194,7 @@ export function RobotWorkspace({
   }, [density, columns, operatorId]);
   const catalogue = useCallback(async () => {
     try {
-      const [r, s] = await Promise.all([read("recipes"), read("sources")]);
+      const [r, s] = await Promise.all([readCatalogue("recipes"), readCatalogue("sources")]);
       setRecipes(entries(r.rows));
       setSources(entries(s.rows));
     } catch {}
@@ -414,6 +414,38 @@ export function RobotWorkspace({
     title = tabs.find((t) => t.key === view)!,
     counts = record(data.counts),
     recent = entries(data.recent);
+  function startAllEnabled() {
+    const targets = (view === "sources" ? sources : recipes).filter(r =>
+      view === "sources" ? r.kind==="browser" && r.approved===true && r.enabled===true && !r.archived_at
+        : !r.archived && Number(r.r18_pair_count)===1 && !["source_disabled","template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle)));
+    if (!targets.length) {
+      setNotice(copy(locale,"No enabled matching pairs. Check the catalogue and its scope.","Aucune paire active correspondante. Vérifiez le catalogue et son périmètre.","لا توجد أزواج مطابقة مفعلة."));
+      return;
+    }
+    if(window.confirm(copy(locale,"Start all "+targets.length+" enabled pairs? Existing missions are preserved.","Démarrer les "+targets.length+" paires autorisées ? Les missions existantes sont conservées.","بدء "+targets.length+" زوجًا مفعلاً؟ تبقى المهام الحالية محفوظة.")))
+      void startPairs(targets);
+  }
+  async function startPairs(targets: Data[]) {
+    if (!canEdit || !targets.length || busy) return;
+    setBusy("r18-start"); setBulk([]); setError(undefined);
+    const outcomes: Data[] = [];
+    const action = view === "sources" ? "source.batch_start" : "recipe.batch_start";
+    try {
+      for (let i=0;i<targets.length;i+=4) {
+        const group=targets.slice(i,i+4);
+        try {
+          const result=await command({action,ids:group.map(idOf)});
+          for (const item of entries(result.outcomes)) {
+            outcomes.push({...item,name:item.name || labelOf(group.find(r=>idOf(r)===text(item.id)) || {})});
+          }
+        } catch(e) {
+          group.forEach(r=>outcomes.push({id:idOf(r),name:labelOf(r),status:"blocked",code:e instanceof Error?e.message:"COMMAND_FAILED"}));
+        }
+        setBulk([...outcomes]);
+      }
+      setSelected([]); changed();
+    } finally { setBusy(""); }
+  }
   async function bulkAction(action: string) {
     const targets = rows.filter((r) => selected.includes(idOf(r)));
     if (!targets.length) return;
@@ -428,7 +460,8 @@ export function RobotWorkspace({
           command(
             action === "approve_publish"
               ? { action, id: r.id, version: r.version }
-              : { action, id: r.id, version: r.robot_version },
+              : action.startsWith("source.") ? {action:"source.lifecycle",id:r.id,version:r.version,operation:action.split(".")[1]}
+              : { action, id: r.id, version: action.startsWith("recipe.") ? r.version : r.robot_version },
           ),
         ),
       );
@@ -462,9 +495,15 @@ export function RobotWorkspace({
               onClick={() => setDialog({ kind: "mission", id: idOf(r) })}
             >
               <Play size={11} />
-              {copy(locale, "Assign", "Affecter", "تعيين")}
+              {copy(locale, "Assign manually", "Affecter manuellement", "تعيين يدوي")}
             </button>
           ) : null}
+          {canEdit && !r.archived && <button className={css.primary} disabled={!!busy} onClick={()=>void startPairs([r])}>
+            <Play size={11}/>{copy(locale,"Start","Démarrer","بدء")}
+          </button>}
+          {canEdit && <button className={css.mini} disabled={!!busy} onClick={()=>{if(r.archived || window.confirm(copy(locale,"Archive this recipe? Existing mission history is retained.","Archiver cette recette ? L'historique est conservé.","أرشفة الوصفة؟ سيبقى السجل.")))void act({action:r.archived?"recipe.restore":"recipe.archive",id:r.id,version:r.version})}}>
+            {r.archived?copy(locale,"Restore","Restaurer","استعادة"):copy(locale,"Archive","Archiver","أرشفة")}
+          </button>}
         </>
       );
     if (view === "missions")
@@ -545,6 +584,17 @@ export function RobotWorkspace({
               )}
             </Link>
           )}
+          {canEdit && r.kind==="browser" && !r.archived_at && <button className={css.primary} disabled={!!busy} onClick={()=>void startPairs([r])}>
+            <Play size={11}/>{copy(locale,"Start","Démarrer","بدء")}
+          </button>}
+          {canEdit && r.kind==="browser" && <>
+            {!r.archived_at && <button className={css.mini} disabled={!!busy || (!r.enabled&&!r.approved)} onClick={()=>void act({action:"source.lifecycle",id:r.id,version:r.version,operation:r.enabled?"disable":"enable"})}>
+              {r.enabled?copy(locale,"Disable","Désactiver","تعطيل"):copy(locale,"Enable","Activer","تفعيل")}
+            </button>}
+            <button className={css.mini} disabled={!!busy} onClick={()=>{if(r.archived_at || window.confirm(copy(locale,"Archive this source and disable collection?","Archiver cette source et désactiver la collecte ?","أرشفة المصدر وإيقاف الجمع؟")))void act({action:"source.lifecycle",id:r.id,version:r.version,operation:r.archived_at?"restore":"archive"})}}>
+              {r.archived_at?copy(locale,"Restore","Restaurer","استعادة"):copy(locale,"Archive","Archiver","أرشفة")}
+            </button>
+          </>}
         </>
       );
     if (view === "schedules")
@@ -664,7 +714,7 @@ export function RobotWorkspace({
   }
   const canSelect =
     canEdit &&
-    (view === "missions" || (view === "review" && reviewPane === "offers"));
+    (["missions","recipes","sources"].includes(view) || (view === "review" && reviewPane === "offers"));
   return (
     <div
       className={css.shell}
@@ -1116,6 +1166,7 @@ export function RobotWorkspace({
                 </p>
               </div>
               <div className={css.actions}>
+                {canEdit && ["sources","recipes"].includes(view) && <button className={css.primary} disabled={!!busy || (view==="sources"?!sources.length:!recipes.length)} onClick={startAllEnabled}><Play size={13}/>{copy(locale,"Start all enabled","Démarrer toutes les paires autorisées","بدء جميع الأزواج المفعلة")}</button>}
                 {view === "recipes" ? (
                   <>
                     <button
@@ -1432,7 +1483,23 @@ export function RobotWorkspace({
                   "sélectionnés sur cette page",
                   "محددة في هذه الصفحة",
                 )}
-                {view === "missions" ? (
+                {view === "recipes" || view === "sources" ? (
+                  <>
+                    <button className={css.primary} disabled={!!busy} onClick={()=>void startPairs(rows.filter(r=>selected.includes(idOf(r))))}>
+                      <Play size={12}/>{copy(locale,"Start selected","Démarrer la sélection","بدء المحدد")}
+                    </button>
+                    {view==="sources"&&<>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.enable")}>{copy(locale,"Enable selected","Activer la sélection","تفعيل المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.disable")}>{copy(locale,"Disable selected","Désactiver la sélection","تعطيل المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>{if(window.confirm(copy(locale,"Archive selected sources?","Archiver les sources sélectionnées ?","أرشفة المصادر المحددة؟")))void bulkAction("source.archive")}}>{copy(locale,"Archive selected","Archiver la sélection","أرشفة المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("source.restore")}>{copy(locale,"Restore selected","Restaurer la sélection","استعادة المحدد")}</button>
+                    </>}
+                    {view==="recipes"&&<>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>{if(window.confirm(copy(locale,"Archive selected recipes?","Archiver les recettes sélectionnées ?","أرشفة الوصفات المحددة؟")))void bulkAction("recipe.archive")}}>{copy(locale,"Archive selected","Archiver la sélection","أرشفة المحدد")}</button>
+                      <button className={css.mini} disabled={!!busy} onClick={()=>void bulkAction("recipe.restore")}>{copy(locale,"Restore selected","Restaurer la sélection","استعادة المحدد")}</button>
+                    </>}
+                  </>
+                ) : view === "missions" ? (
                   <>
                     <button
                       className={css.mini}
@@ -1460,6 +1527,7 @@ export function RobotWorkspace({
                         "استئناف المحدد",
                       )}
                     </button>
+                    <button className={css.mini} disabled={!!busy} onClick={()=>{if(window.confirm(copy(locale,"Cancel selected missions?","Annuler les missions sélectionnées ?","إلغاء المهام المحددة؟")))void bulkAction("mission.cancel")}}>{copy(locale,"Cancel selected","Annuler la sélection","إلغاء المحدد")}</button>
                   </>
                 ) : (
                   <button
@@ -1638,9 +1706,11 @@ export function RobotWorkspace({
                                     ? "archived"
                                     : r.active_revision === r.current_revision
                                       ? "active"
-                                      : "draft"
+                                      : text(record(r.r18_pair).lifecycle)==="verified_draft"
+                                        ? "verified"
+                                        : "draft"
                                   : view === "sources"
-                                    ? r.enabled
+                                    ? r.archived_at ? "archived" : r.enabled
                                       ? "active"
                                       : "paused"
                                     : view === "schedules"
@@ -1721,12 +1791,14 @@ export function RobotWorkspace({
                                   r{text(r.current_revision)}
                                 </strong>
                                 <small>{text(r.key)}</small>
+                                {r.r18_pair_count!==undefined&&<small>{Number(r.r18_pair_count)===1?text(record(r.r18_pair).source_name)+" · "+text(record(r.r18_pair).lifecycle):Number(r.r18_pair_count)>1?copy(locale,"Ambiguous source","Source ambiguë","مصدر ملتبس"):copy(locale,"No matching source","Aucune source associée","لا يوجد مصدر مطابق")}</small>}
                               </>
                             ) : view === "sources" ? (
                               <>
                                 <strong>
                                   {text(r.kind)} · {text(r.publication_mode)}
                                 </strong>
+                                {r.kind==="browser"&&r.r18_pair_count!==undefined&&<small>{Number(r.r18_pair_count)===1?text(record(r.r18_pair).recipe_name)+" · "+text(record(r.r18_pair).lifecycle):Number(r.r18_pair_count)>1?copy(locale,"Ambiguous recipe","Recette ambiguë","وصفة ملتبسة"):copy(locale,"No matching recipe","Aucune recette associée","لا توجد وصفة مطابقة")}</small>}
                                 <small>
                                   {r.approved
                                     ? copy(
