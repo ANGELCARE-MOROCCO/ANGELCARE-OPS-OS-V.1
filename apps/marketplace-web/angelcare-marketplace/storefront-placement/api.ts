@@ -182,7 +182,10 @@ export async function handleStorefrontPlacement(
       const current=await snapshot(item),locale=new URL(request.url).searchParams.get("exposure");
       if(locale==="fr"||locale==="en"||locale==="ar"){
         const {readPlacementExposure}=await import("./exposure");
-        return apiSuccess(await readPlacementExposure({id:itemId,locale,territoryCode:current.territoryCode,updatedAt:current.updatedAt,status:current.publicIssues.some(x=>x.code==="UNKNOWN_TERRITORY")?"unknown":current.status,config:current.config}),{requestId:rid});
+        const report=await readPlacementExposure({id:itemId,locale,territoryCode:current.territoryCode,updatedAt:current.updatedAt,status:current.publicIssues.some(x=>x.code==="UNKNOWN_TERRITORY")?"unknown":current.status,config:current.config});
+        const verified=await db.from("angelcare_marketplace_catalog_items").select("updated_at").eq("id",itemId).maybeSingle();
+        if(verified.error||text(verified.data?.updated_at)!==current.updatedAt)throw new MarketplaceError("CONFLICT","L’offre a changé pendant la vérification. Relisez la configuration enregistrée.");
+        return apiSuccess(report,{requestId:rid});
       }
       return apiSuccess(current,{requestId:rid});
     }

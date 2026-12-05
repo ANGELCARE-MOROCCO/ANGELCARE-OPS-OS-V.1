@@ -57,10 +57,13 @@ await test('DEDICATED_HOME_RENDERER_AND_STUDIO_PRECEDENCE',async()=>{let world={
 await test('NO_FAKE_TIMER_OR_PUBLIC_INTERNAL_LABELS',()=>{const source=fs.readFileSync(path.join(root,'angelcare-marketplace/home-services-storefront/components/HomeServicesStorefront.tsx'),'utf8')+fs.readFileSync(path.join(root,'angelcare-marketplace/home-services-storefront/components/ServiceHero.tsx'),'utf8');assert.ok(!/24-hour|Cycle visuel|WORLD<|FALLBACK<|Données Marketplace live|canonical-only|setInterval.*1000/.test(source))})
 await test('R7_RENDERED_EFFECTIVE_CATALOGUE_HAS_REAL_APPROVED_CARD_INPUTS_AND_PAGINATION',()=>{
  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const LinkStub=({href,children})=>React.createElement('a',{href},children);
+ const CardStub=({item,locale})=>React.createElement('a',{'data-card-id':item.id,href:'/angelcare-marketplace/'+locale+'/marketplace/item/'+item.slug},item.name);
  const {EffectiveCatalogue}=load('angelcare-marketplace/storefront-placement/EffectiveCatalogue.tsx',{
-  '../navigation-care-orbit/CareOrbitLink':({href,children})=>React.createElement('a',{href},children),
-  '../catalog-discovery/components/CatalogCard':({item,locale})=>React.createElement('a',{'data-card-id':item.id,href:'/angelcare-marketplace/'+locale+'/marketplace/item/'+item.slug},item.name)
+  '../navigation-care-orbit/CareOrbitLink':{__esModule:true,default:LinkStub},
+  '../catalog-discovery/components/CatalogCard':{__esModule:true,CatalogCard:CardStub}
  });
+ assert.equal(typeof EffectiveCatalogue,'function');
  const items=Array.from({length:80},(_,i)=>({...experience.items[0],id:'r7-'+i,slug:'r7-'+i,name:'Offer '+i,metadata:{...experience.items[0].metadata,storefront_placement:{version:1,mode:'manual',storefronts:['home-services'],establishmentViews:[]}}}));
  for(const locale of ['fr','en','ar']){
   const html=renderToStaticMarkup(React.createElement(EffectiveCatalogue,{experience:{...experience,locale,items}}));
