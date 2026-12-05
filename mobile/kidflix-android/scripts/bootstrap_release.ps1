@@ -75,18 +75,19 @@ try {
     $fingerprint = ([regex]::Matches($hex,'..') | ForEach-Object {$_.Value}) -join ':'
     if ($existing -and $existing -ne $fingerprint) { throw 'Existing registered certificate differs. Refusing signing identity rotation.' }
     # Validate existing public associations BEFORE uploading any secret.
-    $current = (Invoke-Gh @('api',"repos/$Repo/contents/"+$Asset+"?ref=$branchRef") | Out-String | ConvertFrom-Json)
+    $current = (Invoke-Gh @('api',"repos/$Repo/contents/${Asset}?ref=$branchRef") | Out-String | ConvertFrom-Json)
     $raw = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($current.content))
-    $entries = @(ConvertFrom-Json $raw)
-    $matches = @($entries | Where-Object {$_.target.package_name -eq 'com.angelcare.kidflix'})
-    if ($matches.Count -gt 0 -and ($matches.Count -ne 1 -or @($matches[0].target.sha256_cert_fingerprints).Count -ne 1 -or $matches[0].target.sha256_cert_fingerprints[0] -ne $fingerprint)) {
+    $decoded = ConvertFrom-Json $raw
+    $entries = @($decoded)
+    $kidflixEntries = @($entries | Where-Object {$_.target.package_name -eq 'com.angelcare.kidflix'})
+    if ($kidflixEntries.Count -gt 0 -and ($kidflixEntries.Count -ne 1 -or @($kidflixEntries[0].target.sha256_cert_fingerprints).Count -ne 1 -or $kidflixEntries[0].target.sha256_cert_fingerprints[0] -ne $fingerprint)) {
         throw 'Existing KidFlix domain association differs. Refusing rotation.'
     }
     Invoke-Gh @('variable','set','KIDFLIX_ANDROID_CERT_SHA256','--repo',$Repo,'--env',$ReleaseEnv,'--body',$fingerprint) | Out-Host
     Write-PrivateText $Encoded ([Convert]::ToBase64String([IO.File]::ReadAllBytes($Store)))
     Send-Secret 'KIDFLIX_ANDROID_KEYSTORE_B64' $Encoded
     Send-Secret 'KIDFLIX_ANDROID_KEYSTORE_PASSWORD' $Pass
-    if (!$matches.Count) {
+    if (!$kidflixEntries.Count) {
         $entries += [pscustomobject]@{relation=@('delegate_permission/common.handle_all_urls');target=[pscustomobject]@{namespace='android_app';package_name='com.angelcare.kidflix';sha256_cert_fingerprints=@($fingerprint)}}
         $content = (ConvertTo-Json -InputObject @($entries) -Depth 20) + [Environment]::NewLine
         $path = $Asset
@@ -95,7 +96,7 @@ try {
         # A real path change retriggers the branch push even before workflow_dispatch
         # becomes available on the default branch.
         $path = 'mobile/kidflix-android/release-authorization.json'
-        $listing = @(Invoke-Gh @('api',"repos/$Repo/contents/mobile/kidflix-android?ref=$branchRef") | Out-String | ConvertFrom-Json)
+        $listing = (Invoke-Gh @('api',"repos/$Repo/contents/mobile/kidflix-android?ref=$branchRef") | Out-String | ConvertFrom-Json)
         $prior = @($listing | Where-Object {$_.path -eq $path})
         $sha = if ($prior.Count) {$prior[0].sha} else {$null}
         $content = ConvertTo-Json @{package='com.angelcare.kidflix';certificate=$fingerprint;authorizedAt=[DateTime]::UtcNow.ToString('o')}
