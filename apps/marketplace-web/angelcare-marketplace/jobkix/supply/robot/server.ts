@@ -198,7 +198,10 @@ export async function robotRead(view: string, p: URLSearchParams) {
           .order("created_at", { ascending: false })
           .limit(100),
       );
-    return { mission: r.data, events: events.data };
+    const inventory=await need(await db.from("jobkix_supply_vacancies").select("id,normalized,state",{count:"exact"}).eq("mission_id",r.data.id).order("id").limit(1000));
+    const pending=(inventory.data||[]).filter(v=>["new","ready","needs_review","approved"].includes(v.state));
+    const assessment=pending.length?record(await rpc("jobkix_commercial_assess_page_r28",{p_ids:pending.map(v=>v.id)})):{};
+    return { mission:r.data,events:events.data,commercial:{inventoryTotal:inventory.count||0,assessed:pending.length,eligible:pending.filter(v=>record(assessment[v.id]).eligible===true).length,applicationLinks:(inventory.data||[]).filter(v=>str(record(v.normalized).applicationUrl)).length,published:(inventory.data||[]).filter(v=>v.state==="published").length,sampled:(inventory.data||[]).length},serverTime:new Date().toISOString() };
   }
   if (view === "overview") {
     const count = async (table: string, field?: string, value?: string) => {
@@ -698,8 +701,11 @@ async function launchLibraryR29(body:Data,user:string) {
         await rpc("jobkix_robot_try_activate_r18",{p_recipe:pair.recipe_id,p_revision:pair.revision});
         pair=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",pair.recipe_id).eq("source_id",s.id).single())).data;
       }
-      const last=(await need(await db.from("jobkix_supply_missions").select("robot_variables").eq("source_id",s.id).eq("robot_recipe_id",pair.recipe_id).eq("robot_recipe_version",pair.revision).eq("source_version",s.version).in("state",["completed","partial"]).order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
-      const p=await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:s.id,variables:record(last?.robot_variables),test:pair.lifecycle!=="production_ready"});
+      const last=(await need(await db.from("jobkix_supply_missions").select("robot_variables,robot_checkpoint").eq("source_id",s.id).eq("robot_recipe_id",pair.recipe_id).eq("robot_recipe_version",pair.revision).eq("source_version",s.version).in("state",["completed","partial"]).order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
+      const variables={...record(last?.robot_variables)};
+      const entry=str(record(last?.robot_checkpoint).r29EntryUrl);
+      if(str(pair.recipe_key).startsWith("r29.")&&entry&&publicUrl(entry)&&new URL(entry).hostname===new URL(s.endpoint).hostname)variables.sourceUrls=[entry];
+      const p=await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:s.id,variables,test:pair.lifecycle!=="production_ready"});
       const launched=await rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:stableR28Key(key+":"+s.id+":"+pair.recipe_id),p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
       outcomes.push({id:s.id,name:s.name,recipeId:pair.recipe_id,missionId:launched.id,status:launched.existing?"existing":"queued",code:launched.existing?launched.state:p.test?"QUALIFICATION_ON_RUN":"PRODUCTION",publicationMode:s.publication_mode});
     }catch(e){outcomes.push({id:s.id,name:s.name,status:"blocked",code:e instanceof RobotError?e.code:"LAUNCH_FAILED"})}
@@ -1689,6 +1695,20 @@ async function processCommercialJobs():Promise<Data>{
   for(let offset=0;offset<items.length;offset+=4)await Promise.all(items.slice(offset,offset+4).map(processItem));
   return {processed};
 }
+
+async function recoverAfterR29Finish(missionId:string,worker:string){
+ const db=await createServiceClient();
+ const m=(await need(await db.from("jobkix_supply_missions").select("id,state,source_id,created_by,robot_plan,config_snapshot").eq("id",missionId).single())).data;
+ if(!["completed","partial"].includes(m.state)||record(m.config_snapshot).r28_recovery||!str(record(m.robot_plan).key).startsWith("r29."))return;
+ const marker=(await need(await db.from("jobkix_supply_events").select("id").eq("mission_id",missionId).eq("action","robot.r29.auto_recovery").limit(1).maybeSingle())).data;
+ if(marker)return;
+ const candidates=(await need(await db.from("jobkix_supply_vacancies").select("id,version,normalized,country,company,description").eq("mission_id",missionId).in("state",["new","ready","needs_review","approved"]).order("id").limit(1000))).data||[];
+ const items=candidates.filter(v=>{const n=record(v.normalized);return !str(n.applicationUrl)||!v.country||!str(v.company)||!str(n.settingId)||!str(n.occupationId)||!str(v.description)}).map(v=>({id:v.id,version:v.version}));
+ let receipt:Data={selected:0,queued:0};
+ if(items.length)receipt=record(await rpc("jobkix_robot_recovery_launch_r28",{p_actor:m.created_by,p_key:stableR28Key("r29:auto-recovery:"+missionId),p_filter:{},p_items:items}));
+ await need(await db.from("jobkix_supply_events").insert({actor:worker,action:"robot.r29.auto_recovery",source_id:m.source_id,mission_id:missionId,data:receipt}));
+}
+
 export async function robotWorker(key: string, body: Data) {
   if (!workerAuthorized(key)) throw new RobotError("FORBIDDEN");
   const worker = str(body.worker);
@@ -1875,11 +1895,15 @@ export async function robotWorker(key: string, body: Data) {
     ].includes(action)
   )
     throw new RobotError("ACTION_UNSUPPORTED");
-  return rpc("jobkix_robot_worker_r28", {
-    p_action: action,
-    p_body: body,
-    p_worker: worker,
-  });
+  const result=await rpc("jobkix_robot_worker_r28",{p_action:action,p_body:body,p_worker:worker});
+  if(action==="finish"&&["completed","partial"].includes(str(body.state))){
+    try{await recoverAfterR29Finish(uuid(body.missionId),worker)}catch(e){
+      // A recovery exception must never undo an acknowledged collection finish.
+      const code=e instanceof RobotError?e.code:"RECOVERY_DEFERRED";
+      await db.from("jobkix_supply_events").insert({actor:worker,action:"robot.r29.auto_recovery_deferred",mission_id:body.missionId,data:{code}});
+    }
+  }
+  return result;
 }
 export function robotFailure(error: unknown) {
   const candidate = record(error);

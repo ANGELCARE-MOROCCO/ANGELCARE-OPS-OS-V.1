@@ -70,9 +70,9 @@ def apply_link(tree,base,posting):
     for key in ("applicationUrl","applyUrl"):
         candidate=link(posting.get(key),base)
         if candidate: candidates.append(candidate)
-    for el in tree.xpath("//a[@href]|//button[@data-href or @data-url or @onclick]|//*[@role='button' and (@data-href or @data-url)]")[:2000]:
+    for el in tree.xpath("//a[@href]|//button[@data-href or @data-url or @data-apply-url or @data-application-url or @onclick]|//*[@role='button' and (@data-href or @data-url or @data-apply-url or @data-application-url)]")[:2000]:
         if not visible(el) or not any(is_apply(label) for label in (text(el),el.get("aria-label"),el.get("title"))): continue
-        href=el.get("href") or el.get("data-href") or el.get("data-url") or ""
+        href=el.get("href") or el.get("data-href") or el.get("data-url") or el.get("data-apply-url") or el.get("data-application-url") or ""
         if not href:
             # Literal navigation target only, never execute page scripts or click Apply.
             match=re.fullmatch(r"\s*(?:window\.)?location(?:\.href)?\s*=\s*(['\"])([^'\"<>]+)\1\s*;?\s*",el.get("onclick",""))

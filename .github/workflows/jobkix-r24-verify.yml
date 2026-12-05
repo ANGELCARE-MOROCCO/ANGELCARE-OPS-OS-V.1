@@ -26,6 +26,8 @@ jobs:
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
       - name: R25 public read cache regression
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs
+      - name: R29 library and URL contract
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs
       - name: Existing native publication regression
         working-directory: apps/marketplace-web
         run: node --experimental-strip-types --test scripts/jobkix/strategic-supply-r4.test.mjs
