@@ -293,7 +293,7 @@ export function libraryStrategy(id:unknown){return LIBRARY_R29.find(x=>x.id===id
 export function canonicalSourceUrl(input:string){
  const raw=input.trim(); if(!raw||raw.length>1400)throw Error("URL_INVALID");
  const u=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw)?raw:"https://"+raw);
- if(!["http:","https:"].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\\.(local|internal|localhost|test|invalid)$/i.test(u.hostname))throw Error("URL_INVALID");
+ if(!["http:","https:"].includes(u.protocol)||u.username||u.password||u.port||!/^([a-z0-9-]+\.)+[a-z][a-z0-9-]+$/i.test(u.hostname)||/\.(local|internal|localhost|test|invalid)$/i.test(u.hostname))throw Error("URL_INVALID");
  if([...u.searchParams.keys()].some(k=>/password|token|secret|session|authorization|access_key|api_key/i.test(k)))throw Error("URL_INVALID");
  u.hash=""; return u.href;
 }
