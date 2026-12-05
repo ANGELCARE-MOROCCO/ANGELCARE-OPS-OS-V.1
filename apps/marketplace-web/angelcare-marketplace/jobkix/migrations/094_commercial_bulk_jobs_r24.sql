@@ -90,7 +90,7 @@ end $$;
 create or replace function public.jobkix_commercial_job_finish_r24(
  p_job uuid,p_vacancy uuid,p_token uuid,p_patch jsonb default '{}',p_country text default null,p_suggestions jsonb default '[]',p_error text default null
 ) returns jsonb language plpgsql security invoker set search_path=pg_catalog,public as $$
-declare j public.jobkix_commercial_jobs_r24; i public.jobkix_commercial_job_items_r24; v public.jobkix_supply_vacancies; result jsonb; final_state text:='done'; receipt_key uuid;
+declare j public.jobkix_commercial_jobs_r24; i public.jobkix_commercial_job_items_r24; v public.jobkix_supply_vacancies; v_result jsonb; final_state text:='done'; receipt_key uuid;
 begin
  -- Serialize only the short per-item final transaction for a job.
  select * into strict j from public.jobkix_commercial_jobs_r24 where id=p_job for update;
@@ -106,26 +106,26 @@ begin
   if v.version<>i.expected_version then raise exception 'VERSION_CONFLICT';end if;
   if v.state not in ('new','ready','needs_review','approved') then raise exception 'INVALID_TRANSITION';end if;
   case j.action
-   when 'assess' then result:=public.jobkix_supply_r4_assess(v.id);
-   when 'preview' then result:=jsonb_build_object('ok',true,'patch',p_patch,'country',p_country,'ruleSuggestions',p_suggestions,'version',v.version);
-   when 'reconcile' then result:=public.jobkix_commercial_reconcile_r24(v.id,v.version,j.actor,p_patch,p_country);
-   when 'confirm' then result:=public.jobkix_commercial_confirm_r24(v.id,v.version,j.actor,j.payload->>'field',j.payload->>'value',i.evidence_url,coalesce((j.payload->>'remember')::boolean,false));
-   when 'undo' then result:=public.jobkix_commercial_undo_r24(v.id,v.version,j.actor);
+   when 'assess' then v_result:=public.jobkix_supply_r4_assess(v.id);
+   when 'preview' then v_result:=jsonb_build_object('ok',true,'patch',p_patch,'country',p_country,'ruleSuggestions',p_suggestions,'version',v.version);
+   when 'reconcile' then v_result:=public.jobkix_commercial_reconcile_r24(v.id,v.version,j.actor,p_patch,p_country);
+   when 'confirm' then v_result:=public.jobkix_commercial_confirm_r24(v.id,v.version,j.actor,j.payload->>'field',j.payload->>'value',i.evidence_url,coalesce((j.payload->>'remember')::boolean,false));
+   when 'undo' then v_result:=public.jobkix_commercial_undo_r24(v.id,v.version,j.actor);
    when 'publish' then
     receipt_key:=md5(p_job::text||':'||p_vacancy::text)::uuid;
-    result:=public.jobkix_robot_approve_publish(v.id,v.version,j.actor,receipt_key,null,null);
-    if result->>'ok' is distinct from 'true' then final_state:='failed';end if;
+    v_result:=public.jobkix_robot_approve_publish(v.id,v.version,j.actor,receipt_key,null,null);
+    if v_result->>'ok' is distinct from 'true' then final_state:='failed';end if;
   end case;
-  result:=coalesce(result,'{}')||jsonb_build_object('title',v.title);
+  v_result:=coalesce(v_result,'{}')||jsonb_build_object('title',v.title);
  exception when others then
-  final_state:='failed';result:=jsonb_build_object('ok',false,'code',SQLSTATE,'message',left(SQLERRM,300),'title',v.title);
+  final_state:='failed';v_result:=jsonb_build_object('ok',false,'code',SQLSTATE,'message',left(SQLERRM,300),'title',v.title);
  end;
- update public.jobkix_commercial_job_items_r24 set state=final_state,result=coalesce(result,'{}'),claim_token=null,lease_until=null,updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
+ update public.jobkix_commercial_job_items_r24 set state=final_state,result=coalesce(v_result,'{}'),claim_token=null,lease_until=null,updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
  update public.jobkix_commercial_jobs_r24 set state=case
   when exists(select 1 from public.jobkix_commercial_job_items_r24 x where x.job_id=p_job and x.state in ('queued','running')) then 'running'
   when exists(select 1 from public.jobkix_commercial_job_items_r24 x where x.job_id=p_job and x.state='failed') then 'completed_with_errors'
   else 'completed' end,updated_at=now() where id=p_job;
- return jsonb_build_object('ok',true,'state',final_state,'result',result);
+ return jsonb_build_object('ok',true,'state',final_state,'result',v_result);
 end $$;
 
 create or replace function public.jobkix_commercial_job_cancel_r24(p_job uuid,p_actor uuid)
