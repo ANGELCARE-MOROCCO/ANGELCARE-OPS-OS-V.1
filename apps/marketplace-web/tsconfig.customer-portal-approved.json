@@ -12,7 +12,9 @@
     "angelcare-marketplace/customer-commerce/approved-portal/**/*.tsx",
     "angelcare-marketplace/customer-commerce/components/CustomerPortalNavigation.tsx",
     "app/angelcare-marketplace/[locale]/account/**/*.tsx",
-    "angelcare-marketplace/family-experience/components/FamilyShell.tsx"
+    "angelcare-marketplace/family-experience/components/FamilyShell.tsx",
+    "angelcare-marketplace/family-experience/components/*.tsx",
+    "app/angelcare-marketplace/(family)/family/**/*.tsx"
   ],
   "exclude": [
     "node_modules",

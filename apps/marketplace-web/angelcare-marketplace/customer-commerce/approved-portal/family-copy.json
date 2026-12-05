@@ -1,0 +1,538 @@
+{
+  "Profil enfant privé": {
+    "en": "Private child profile",
+    "ar": "ملف الطفل الخاص"
+  },
+  "Créer un profil utile, sans surcollecter.": {
+    "en": "Create a useful profile, with only the information needed.",
+    "ar": "أنشئوا ملفاً مفيداً بالمعلومات اللازمة فقط."
+  },
+  "Les informations servent au diagnostic, à la sécurité et à la préparation du service. Les limites médicales restent déclaratives et ne remplacent aucun avis professionnel.": {
+    "en": "Information supports needs assessment, safety and service preparation. Declared medical boundaries do not replace professional advice.",
+    "ar": "تُستخدم المعلومات لتقييم الاحتياجات والسلامة والتحضير للخدمة. تبقى الحدود الطبية تصريحية ولا تعوّض المشورة المهنية."
+  },
+  "Prénom": {
+    "en": "First name",
+    "ar": "الاسم الشخصي"
+  },
+  "Date de naissance": {
+    "en": "Date of birth",
+    "ar": "تاريخ الميلاد"
+  },
+  "Tranche d’âge": {
+    "en": "Age group",
+    "ar": "الفئة العمرية"
+  },
+  "Sélectionner": {
+    "en": "Select",
+    "ar": "اختيار"
+  },
+  "0–2 ans": {
+    "en": "0–2 years",
+    "ar": "0–2 سنوات"
+  },
+  "3–5 ans": {
+    "en": "3–5 years",
+    "ar": "3–5 سنوات"
+  },
+  "6–8 ans": {
+    "en": "6–8 years",
+    "ar": "6–8 سنوات"
+  },
+  "9–12 ans": {
+    "en": "9–12 years",
+    "ar": "9–12 سنوات"
+  },
+  "13 ans et plus": {
+    "en": "13 years and over",
+    "ar": "13 سنة فما فوق"
+  },
+  "Niveau scolaire": {
+    "en": "School level",
+    "ar": "المستوى الدراسي"
+  },
+  "Centres d’intérêt · séparés par des virgules": {
+    "en": "Interests · separated by commas",
+    "ar": "الاهتمامات · مفصولة بفواصل"
+  },
+  "Allergies déclarées": {
+    "en": "Declared allergies",
+    "ar": "الحساسيات المصرح بها"
+  },
+  "Limites ou précautions déclarées": {
+    "en": "Declared boundaries or precautions",
+    "ar": "الحدود أو الاحتياطات المصرح بها"
+  },
+  "Contexte utile": {
+    "en": "Useful context",
+    "ar": "السياق المفيد"
+  },
+  "Enregistrement…": {
+    "en": "Saving…",
+    "ar": "جارٍ الحفظ…"
+  },
+  "Créer le profil": {
+    "en": "Create profile",
+    "ar": "إنشاء الملف"
+  },
+  "Demande de qualification": {
+    "en": "Request for assessment",
+    "ar": "طلب تقييم الاحتياج"
+  },
+  "Décrivez le service attendu.": {
+    "en": "Describe the service you need.",
+    "ar": "صفوا الخدمة المطلوبة."
+  },
+  "Cette étape crée une demande persistante. La proposition et les conditions sont préparées après vérification humaine.": {
+    "en": "This step records your request. The proposal and terms are prepared after review by the team.",
+    "ar": "تسجّل هذه الخطوة طلبكم. يُعدّ المقترح والشروط بعد مراجعة الفريق."
+  },
+  "Enfant": {
+    "en": "Child",
+    "ar": "الطفل"
+  },
+  "À préciser": {
+    "en": "To specify",
+    "ar": "للتحديد"
+  },
+  "Diagnostic lié": {
+    "en": "Linked needs assessment",
+    "ar": "تقييم الاحتياجات المرتبط"
+  },
+  "Aucun": {
+    "en": "None",
+    "ar": "لا يوجد"
+  },
+  "Famille de service": {
+    "en": "Service family",
+    "ar": "فئة الخدمة"
+  },
+  "Accompagnement à domicile": {
+    "en": "Home support",
+    "ar": "المرافقة المنزلية"
+  },
+  "Animation ludique structurée": {
+    "en": "Structured play activities",
+    "ar": "أنشطة لعب منظمة"
+  },
+  "Mother & Baby Care non médical": {
+    "en": "Non-medical mother and baby care",
+    "ar": "رعاية الأم والطفل غير الطبية"
+  },
+  "Accompagnement événementiel": {
+    "en": "Event support",
+    "ar": "المرافقة في الفعاليات"
+  },
+  "Besoin à qualifier": {
+    "en": "Need to assess",
+    "ar": "احتياج للتقييم"
+  },
+  "Ville": {
+    "en": "City",
+    "ar": "المدينة"
+  },
+  "Date souhaitée": {
+    "en": "Preferred date",
+    "ar": "التاريخ المطلوب"
+  },
+  "Durée envisagée": {
+    "en": "Expected duration",
+    "ar": "المدة المتوقعة"
+  },
+  "Informations de lieu et d’accès": {
+    "en": "Location and access information",
+    "ar": "معلومات الموقع والدخول"
+  },
+  "Transmission…": {
+    "en": "Sending…",
+    "ar": "جارٍ الإرسال…"
+  },
+  "Transmettre la demande": {
+    "en": "Send request",
+    "ar": "إرسال الطلب"
+  },
+  "Diagnostic de besoin": {
+    "en": "Needs assessment",
+    "ar": "تقييم الاحتياجات"
+  },
+  "Comprendre avant de recommander.": {
+    "en": "Understand before recommending.",
+    "ar": "فهم الاحتياج قبل اقتراح الحل."
+  },
+  "Le diagnostic produit un dossier structuré. Il ne génère ni prix automatique, ni promesse de disponibilité.": {
+    "en": "The assessment produces a structured case. It does not generate an automatic price or promise availability.",
+    "ar": "ينشئ التقييم ملفاً منظماً. ولا يولّد سعراً تلقائياً أو وعداً بالتوفر."
+  },
+  "Enfant concerné": {
+    "en": "Child concerned",
+    "ar": "الطفل المعني"
+  },
+  "Fenêtre horaire souhaitée": {
+    "en": "Preferred time window",
+    "ar": "الفترة الزمنية المطلوبة"
+  },
+  "Contraintes de sécurité à signaler": {
+    "en": "Safety considerations to report",
+    "ar": "اعتبارات السلامة الواجب التصريح بها"
+  },
+  "Contexte libre": {
+    "en": "Additional context",
+    "ar": "سياق إضافي"
+  },
+  "Précédent": {
+    "en": "Previous",
+    "ar": "السابق"
+  },
+  "Continuer": {
+    "en": "Continue",
+    "ar": "متابعة"
+  },
+  "Transmettre le diagnostic": {
+    "en": "Send assessment",
+    "ar": "إرسال التقييم"
+  },
+  "Aucun événement visible pour le moment.": {
+    "en": "No visible event yet.",
+    "ar": "لا يوجد حدث ظاهر حالياً."
+  },
+  "Rapports publiés": {
+    "en": "Published reports",
+    "ar": "التقارير المنشورة"
+  },
+  "Uniquement les rapports validés et visibles.": {
+    "en": "Only validated and visible reports.",
+    "ar": "التقارير المعتمدة والظاهرة فقط."
+  },
+  "Publication en attente": {
+    "en": "Awaiting publication",
+    "ar": "في انتظار النشر"
+  },
+  "Aucun rapport publié.": {
+    "en": "No published report.",
+    "ar": "لا يوجد تقرير منشور."
+  },
+  "Support famille": {
+    "en": "Family support",
+    "ar": "دعم العائلة"
+  },
+  "Ouvrir une demande claire.": {
+    "en": "Open a clear support request.",
+    "ar": "أنشئوا طلب دعم واضحاً."
+  },
+  "Les urgences vitales ne doivent jamais être traitées par ce canal. Utilisez les services d’urgence appropriés.": {
+    "en": "Life-threatening emergencies must not be handled through this channel. Use the appropriate emergency services.",
+    "ar": "لا تُعالج حالات الطوارئ المهددة للحياة عبر هذه القناة. استخدموا خدمات الطوارئ المناسبة."
+  },
+  "Objet": {
+    "en": "Subject",
+    "ar": "الموضوع"
+  },
+  "Catégorie": {
+    "en": "Category",
+    "ar": "الفئة"
+  },
+  "Information": {
+    "en": "Information",
+    "ar": "معلومات"
+  },
+  "Demande de service": {
+    "en": "Service request",
+    "ar": "طلب خدمة"
+  },
+  "Mission": {
+    "en": "Service",
+    "ar": "مهمة"
+  },
+  "Rapport": {
+    "en": "Report",
+    "ar": "تقرير"
+  },
+  "Facturation": {
+    "en": "Billing",
+    "ar": "الفوترة"
+  },
+  "Réclamation": {
+    "en": "Complaint",
+    "ar": "شكوى"
+  },
+  "Priorité": {
+    "en": "Priority",
+    "ar": "الأولوية"
+  },
+  "Normale": {
+    "en": "Normal",
+    "ar": "عادية"
+  },
+  "Haute": {
+    "en": "High",
+    "ar": "مرتفعة"
+  },
+  "Urgente": {
+    "en": "Urgent",
+    "ar": "عاجلة"
+  },
+  "Message": {
+    "en": "Message",
+    "ar": "الرسالة"
+  },
+  "Ouverture…": {
+    "en": "Opening…",
+    "ar": "جارٍ الفتح…"
+  },
+  "Ouvrir le ticket": {
+    "en": "Open ticket",
+    "ar": "فتح التذكرة"
+  },
+  "Vos tickets": {
+    "en": "Your tickets",
+    "ar": "تذاكركم"
+  },
+  "Statut, propriétaire et prochaine étape.": {
+    "en": "Status, owner and next step.",
+    "ar": "الحالة والمسؤول والخطوة التالية."
+  },
+  "Aucun ticket.": {
+    "en": "No tickets.",
+    "ar": "لا توجد تذاكر."
+  },
+  "Compte famille": {
+    "en": "Family account",
+    "ar": "حساب العائلة"
+  },
+  "Identité, contact, ville et préférence linguistique.": {
+    "en": "Identity, contact, city and preferred language.",
+    "ar": "الهوية والتواصل والمدينة واللغة المفضلة."
+  },
+  "Nom": {
+    "en": "Name",
+    "ar": "الاسم"
+  },
+  "Téléphone": {
+    "en": "Phone",
+    "ar": "الهاتف"
+  },
+  "Langue": {
+    "en": "Language",
+    "ar": "اللغة"
+  },
+  "Consentement": {
+    "en": "Consent",
+    "ar": "الموافقة"
+  },
+  "Langues": {
+    "en": "Languages",
+    "ar": "اللغات"
+  },
+  "Intérêts": {
+    "en": "Interests",
+    "ar": "الاهتمامات"
+  },
+  "Limites de prise en charge": {
+    "en": "Support boundaries",
+    "ar": "حدود المرافقة"
+  },
+  "Profils enfants": {
+    "en": "Child profiles",
+    "ar": "ملفات الأطفال"
+  },
+  "Données minimales, consentement et besoins utiles au service.": {
+    "en": "Essential information, consent and service needs.",
+    "ar": "المعلومات الأساسية والموافقة والاحتياجات المتعلقة بالخدمة."
+  },
+  "Ajouter un enfant": {
+    "en": "Add a child",
+    "ar": "إضافة طفل"
+  },
+  "Missions": {
+    "en": "Services",
+    "ar": "المهام"
+  },
+  "Déroulement, preuves visibles et rapports publiés.": {
+    "en": "Progress, visible records and published reports.",
+    "ar": "التقدم والسجلات الظاهرة والتقارير المنشورة."
+  },
+  "Planification en cours": {
+    "en": "Scheduling in progress",
+    "ar": "الجدولة قيد الإعداد"
+  },
+  "Durée": {
+    "en": "Duration",
+    "ar": "المدة"
+  },
+  "Prochaine action": {
+    "en": "Next action",
+    "ar": "الإجراء التالي"
+  },
+  "Demandes et propositions": {
+    "en": "Requests and proposals",
+    "ar": "الطلبات والمقترحات"
+  },
+  "Statut réel et prochaine action visible.": {
+    "en": "Actual status and visible next action.",
+    "ar": "الحالة الفعلية والإجراء التالي الظاهر."
+  },
+  "Nouvelle demande": {
+    "en": "New request",
+    "ar": "طلب جديد"
+  },
+  "Vous": {
+    "en": "You",
+    "ar": "أنتم"
+  },
+  "ANGELCARE": {
+    "en": "ANGELCARE",
+    "ar": "ANGELCARE"
+  },
+  "Organisation": {
+    "en": "Organisation",
+    "ar": "التنظيم"
+  },
+  "Objectifs": {
+    "en": "Goals",
+    "ar": "الأهداف"
+  },
+  "Routines": {
+    "en": "Routines",
+    "ar": "الروتين"
+  },
+  "Priorités": {
+    "en": "Priorities",
+    "ar": "الأولويات"
+  },
+  "Éveil et découverte": {
+    "en": "Early learning and discovery",
+    "ar": "التعلم المبكر والاكتشاف"
+  },
+  "Langage et communication": {
+    "en": "Language and communication",
+    "ar": "اللغة والتواصل"
+  },
+  "Motricité": {
+    "en": "Motor skills",
+    "ar": "المهارات الحركية"
+  },
+  "Créativité": {
+    "en": "Creativity",
+    "ar": "الإبداع"
+  },
+  "Autonomie": {
+    "en": "Independence",
+    "ar": "الاستقلالية"
+  },
+  "Soutien scolaire": {
+    "en": "Learning support",
+    "ar": "الدعم الدراسي"
+  },
+  "Repas": {
+    "en": "Meals",
+    "ar": "الوجبات"
+  },
+  "Sieste": {
+    "en": "Naps",
+    "ar": "القيلولة"
+  },
+  "Hygiène": {
+    "en": "Hygiene",
+    "ar": "النظافة"
+  },
+  "Lecture": {
+    "en": "Reading",
+    "ar": "القراءة"
+  },
+  "Jeux sans écran": {
+    "en": "Screen-free play",
+    "ar": "اللعب دون شاشات"
+  },
+  "Sorties encadrées": {
+    "en": "Supervised outings",
+    "ar": "الخرجات تحت الإشراف"
+  },
+  "Sécurité": {
+    "en": "Safety",
+    "ar": "السلامة"
+  },
+  "Structure": {
+    "en": "Structure",
+    "ar": "التنظيم"
+  },
+  "Développement": {
+    "en": "Development",
+    "ar": "التطور"
+  },
+  "Continuité": {
+    "en": "Continuity",
+    "ar": "الاستمرارية"
+  },
+  "Flexibilité horaire": {
+    "en": "Schedule flexibility",
+    "ar": "مرونة المواعيد"
+  },
+  "Compte rendu parent": {
+    "en": "Parent report",
+    "ar": "تقرير للوالدين"
+  },
+  "Disponibilité": {
+    "en": "Availability",
+    "ar": "التوفر"
+  },
+  "Rapport parent": {
+    "en": "Parent report",
+    "ar": "تقرير للوالدين"
+  },
+  "Flexibilité": {
+    "en": "Flexibility",
+    "ar": "المرونة"
+  },
+  "Lundi": {
+    "en": "Monday",
+    "ar": "الإثنين"
+  },
+  "Mardi": {
+    "en": "Tuesday",
+    "ar": "الثلاثاء"
+  },
+  "Mercredi": {
+    "en": "Wednesday",
+    "ar": "الأربعاء"
+  },
+  "Jeudi": {
+    "en": "Thursday",
+    "ar": "الخميس"
+  },
+  "Vendredi": {
+    "en": "Friday",
+    "ar": "الجمعة"
+  },
+  "Samedi": {
+    "en": "Saturday",
+    "ar": "السبت"
+  },
+  "Dimanche": {
+    "en": "Sunday",
+    "ar": "الأحد"
+  },
+  "Ponctuel, semaine, mois…": {
+    "en": "One-off, weekly, monthly…",
+    "ar": "مرة واحدة، أسبوع، شهر…"
+  },
+  "Ex. 09:00–13:00": {
+    "en": "E.g. 09:00–13:00",
+    "ar": "مثلاً 09:00–13:00"
+  },
+  "Profil créé ·": {
+    "en": "Profile created ·",
+    "ar": "تم إنشاء الملف ·"
+  },
+  "Diagnostic transmis ·": {
+    "en": "Assessment sent ·",
+    "ar": "تم إرسال التقييم ·"
+  },
+  "Demande transmise ·": {
+    "en": "Request sent ·",
+    "ar": "تم إرسال الطلب ·"
+  },
+  "Ticket ouvert ·": {
+    "en": "Ticket opened ·",
+    "ar": "تم فتح التذكرة ·"
+  }
+}

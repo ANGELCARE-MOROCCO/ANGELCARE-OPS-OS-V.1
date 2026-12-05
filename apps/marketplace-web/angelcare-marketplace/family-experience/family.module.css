@@ -70,3 +70,7 @@
 :global([data-ac-customer-portal]) .table :is(th,td){padding:5px;min-height:28px}
 :global([data-ac-customer-portal]) .empty{padding:13px 7px;font-size:12px;background:#f7fbfb}
 @media(max-width:650px){:global([data-ac-customer-portal]) .familyCommand{flex-direction:column}:global([data-ac-customer-portal]) .familyMain .form{grid-template-columns:1fr}:global([data-ac-customer-portal]) .familyHeaderInner{flex-wrap:wrap}:global([data-ac-customer-portal]) .dashboardGrid{grid-template-columns:1fr}:global([data-ac-customer-portal]) .metrics{grid-template-columns:1fr 1fr}}
+:global([data-ac-customer-portal]) .familyMain svg{color:#008b86!important}
+:global([data-ac-customer-portal]) .familyMain .metric svg{margin-bottom:0!important}
+:global([data-ac-customer-portal]) .familyMain .nextAction>strong{margin:3px 0!important}
+:global([data-ac-customer-portal]) .step[data-active=true]{background:#008b86;color:#fff;border-color:#008b86}

@@ -22,7 +22,7 @@ const asText=(value:unknown)=>typeof value==='string'&&value.trim()?value.trim()
 const asNumber=(value:unknown)=>typeof value==='number'&&Number.isFinite(value)?value:null
 const firstText=(record:Record<string,unknown>,keys:string[])=>keys.map(k=>asText(record[k])).find(Boolean)||null
 const firstNumber=(record:Record<string,unknown>,keys:string[])=>keys.map(k=>asNumber(record[k])).find(v=>v!==null)??null
-const dateLabel=(value:string|null,locale:Locale)=>value?new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):null
+const dateLabel=(value:string|null,locale:Locale)=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(value)):null
 const catalogPrice=(item:DiscoveryItem,locale:Locale)=>item.price_mode==='quote_only'?(locale==='fr'?'Sur devis':locale==='ar'?'حسب العرض':'Quote only'):item.price_amount==null?'—':`${item.price_mode==='starting_from'?(locale==='fr'?'Dès ':locale==='ar'?'ابتداءً من ':'From '):''}${item.price_amount.toLocaleString(locale)} ${item.currency_label}`
 const catalogAvailability=(value:string,locale:Locale)=>{
   const labels={fr:{available:'Disponible',in_stock:'En stock',bookable:'Réservable',limited:'Disponibilité limitée',unavailable:'Indisponible',out_of_stock:'Rupture',coming_soon:'Bientôt disponible'},en:{available:'Available',in_stock:'In stock',bookable:'Bookable',limited:'Limited availability',unavailable:'Unavailable',out_of_stock:'Out of stock',coming_soon:'Coming soon'},ar:{available:'متاح',in_stock:'متوفر',bookable:'قابل للحجز',limited:'توفر محدود',unavailable:'غير متاح',out_of_stock:'نفد المخزون',coming_soon:'قريباً'}} as const
@@ -50,9 +50,14 @@ export function journeyFacts(j:MarketplaceJourney,locale:Locale):Array<{label:st
     add(locale==='fr'?'Exécution':locale==='ar'?'التنفيذ':'Fulfillment',firstText(j.fulfillment_status,['shipping_status','fulfillment_status','status','delivery_status']))
     add(locale==='fr'?'Livraison / retrait':locale==='ar'?'التسليم / الاستلام':'Delivery / pickup',firstText(j.fulfillment_status,['delivery_label','pickup_label','delivery_method']))
   }else if(['family_booking','recurring_service'].includes(j.journey_type)){
-    add(locale==='fr'?'Date':locale==='ar'?'التاريخ':'Date',dateLabel(j.scheduled_start_at,locale))
-    add(locale==='fr'?'Intervenant':locale==='ar'?'المختص':'Professional',firstText(j.fulfillment_status,['provider_display_name','professional_name','team_label']))
-    add(locale==='fr'?'Lieu':locale==='ar'?'المكان':'Location',firstText(j.customer_context,['service_address','address_label','city']))
+    const raw=j.customer_context.configuration,configuration=raw&&typeof raw==='object'&&!Array.isArray(raw)?raw as Record<string,unknown>:{},context={...configuration,...j.customer_context}
+    const pending=locale==='fr'?'À préciser':locale==='ar'?'للتحديد':'To specify'
+    add(locale==='fr'?'Date':locale==='ar'?'التاريخ':'Date',dateLabel(j.scheduled_start_at,locale)||firstText(context,['requestedDate'])||pending)
+    add(locale==='fr'?'Heure souhaitée':locale==='ar'?'الوقت المطلوب':'Preferred time',firstText(context,['requestedTime'])||pending)
+    add(locale==='fr'?'Intervenant':locale==='ar'?'المختص':'Professional',firstText(j.fulfillment_status,['provider_display_name','professional_name','team_label'])||(locale==='fr'?'Non publié':locale==='ar'?'غير منشور':'Not published'))
+    add(locale==='fr'?'Lieu':locale==='ar'?'المكان':'Location',firstText(context,['service_address','address_label','city'])||pending)
+    add(locale==='fr'?'Durée souhaitée':locale==='ar'?'المدة المطلوبة':'Preferred duration',firstText(context,['duration'])||pending)
+    const children=firstNumber(context,['childrenCount']);if(children!==null)add(locale==='fr'?'Enfants':locale==='ar'?'الأطفال':'Children',String(children))
   }else if(j.journey_type==='academy_enrollment'){
     add(locale==='fr'?'Cohorte':locale==='ar'?'المجموعة':'Cohort',firstText(j.fulfillment_status,['cohort_label','cohort_name']))
     add(locale==='fr'?'Éligibilité':locale==='ar'?'الأهلية':'Eligibility',firstText(j.fulfillment_status,['eligibility','eligibility_status']))
@@ -66,6 +71,6 @@ export function journeyFacts(j:MarketplaceJourney,locale:Locale):Array<{label:st
   }else if(j.journey_type==='quality_assessment'){
     add(locale==='fr'?'Assessment':locale==='ar'?'التقييم':'Assessment',firstText(j.fulfillment_status,['assessment_status','report_status','validation_status']))
   }
-  return facts.slice(0,3)
+  return facts
 }
 
