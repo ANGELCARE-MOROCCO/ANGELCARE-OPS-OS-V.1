@@ -8,6 +8,7 @@ from scrapling.parser import Selector
 from .contracts import RobotFailure, metadata, children, validate
 from .security import permitted, safe_url
 from .browser import SECRET_SELECTOR
+from .smart_extract import enrich
 
 
 class Executor:
@@ -694,6 +695,8 @@ class Executor:
                         "observed": "value" not in d,
                         "step": field["id"],
                     }
+        collected.setdefault("url", self.session.page.url)
+        enrich(collected, proofs, self.session.page.url, html, detail_scope=self.root is None and self.frame is None)
         for label in (r["data"] for r in self.recipe["rows"] if r["type"] == "label"):
             if label.get("scope"):
                 import fnmatch

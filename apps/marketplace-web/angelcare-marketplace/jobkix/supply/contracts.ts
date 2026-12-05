@@ -91,5 +91,5 @@ export function normalizeVacancy(input:unknown,country:string){
    duties:listField(p.duties),requirements:listField(p.requirements),benefits:listField(p.benefits),
    languages:lang,ageCohorts:listField(p.ageCohorts,12),compensation,
    expiresAt:plain(p.expiresAt,60)?(instantField(p.expiresAt)||'__INVALID_SOURCE_DATE__'):null,hoursPerWeek:amountField(p.hoursPerWeek),
-   liveIn:choiceField(p.liveIn,['yes','no']),applicationUrl:publicHttpsUrl(plain(p.applyUrl,1400))},raw:p};
+   liveIn:choiceField(p.liveIn,['yes','no']),applicationUrl:publicHttpsUrl(plain(p.applyUrl,1400))||publicHttpsUrl(plain(p.applicationUrl,1400))||publicHttpsUrl(plain(p.apply_url,1400))||publicHttpsUrl(plain(p.application_url,1400))},raw:p};
 }

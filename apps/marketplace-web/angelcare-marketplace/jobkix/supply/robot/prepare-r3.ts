@@ -10,6 +10,16 @@ export function prepareRobotSource(input:Data,taxonomy:Data[]):Data{
  const country=str(out.country),upper=country.toUpperCase();
  out.country=iso.has(upper)?upper:countryNames.get(fold(country))||"";
  const title=fold(out.title),description=str(out.description),body=fold(description);
+ const published=(kind:string,key:string)=>taxonomy.some(x=>x.kind===kind&&x.key===key&&x.status==="published");
+ const setting:[string,RegExp][]=[["households",/\b(nanny|childminder|nounou)\b/],["nurseries",/\b(nursery|daycare|day care|creche)\b/],["preschool",/\b(preschool|pre school|kindergarten|maternelle)\b/],["primary-schools",/\b(primary school|primary teacher|ecole primaire)\b/],["secondary-colleges",/\b(secondary school|secondary teacher|high school)\b/],["international-schools",/\binternational school\b/],["pediatrics",/\b(pediatrician|paediatrician|pediatric nurse|pediatre)\b/],["maternity-neonatal",/\b(neonatal nurse|maternity nurse)\b/],["school-operations",/\b(school bus driver|school cook)\b/]];
+ const occupation:[string,RegExp][]=[["nanny",/\b(nanny|childminder|nounou)\b/],["montessori-guide",/\bmontessori (guide|teacher|educator)\b/],["early-childhood-educator",/\b(early childhood educator|early years practitioner|nursery practitioner|nursery teacher|preschool teacher|kindergarten teacher|childcare educator|educateur petite enfance)\b/],["teaching-assistant",/\b(teaching assistant|classroom assistant|assistant pedagogique)\b/],["teacher",/\b(teacher|enseignant|enseignante|professeur)\b/],["pediatrician",/\b(pediatrician|paediatrician|pediatre)\b/],["nurse",/\b(pediatric nurse|paediatric nurse|neonatal nurse|maternity nurse)\b/],["driver",/\bschool bus driver\b/],["cook",/\bschool cook\b/]];
+ for(const [field,kind,patterns] of [["settingId","setting",setting],["occupationId","occupation",occupation]] as const){
+  if(str(out[field]))continue;
+  const matches=patterns.filter(([key,p])=>published(kind,key)&&p.test(title));
+  const preferred=kind==="occupation"&&matches.length>1?matches.filter(([key])=>key!=="teacher"):matches;
+  if(preferred.length===1)out[field]=preferred[0][0];
+ }
+
  for(const [field,kind,haystack] of [["occupationId","occupation",title],["settingId","setting",title+" "+body]] as const){
   if(str(out[field]))continue;
   const matches=taxonomy.filter(x=>x.kind===kind&&x.status==="published").flatMap(x=>{
