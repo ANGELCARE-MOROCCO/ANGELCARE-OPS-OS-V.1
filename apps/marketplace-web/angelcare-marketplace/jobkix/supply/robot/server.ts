@@ -1484,6 +1484,19 @@ export async function evidenceResponse(id: string) {
   return privateWorker("/v1/evidence/" + uuid(id));
 }
 
+let taxonomyCache:{expires:number;rows:Data[]}|undefined;
+let taxonomyPending:Promise<Data[]>|undefined;
+async function robotTaxonomy():Promise<Data[]>{
+  if(taxonomyCache&&Date.now()<taxonomyCache.expires)return taxonomyCache.rows;
+  if(taxonomyPending)return taxonomyPending;
+  taxonomyPending=(async()=>{
+    const db=await createServiceClient();
+    const r=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
+    const rows=(r.data||[]).map(record);
+    taxonomyCache={expires:Date.now()+5000,rows};return rows;
+  })().finally(()=>{taxonomyPending=undefined});
+  return taxonomyPending;
+}
 function quality(n: ReturnType<typeof normalizeVacancy>) {
   if (!n) return 0;
   return Math.min(
@@ -1669,8 +1682,8 @@ export async function robotWorker(key: string, body: Data) {
     const raw=record(body.record);
     let data:Data={},error=str(body.error).slice(0,150)||null;
     if(!error){
-      const taxonomy=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
-      const normalized=normalizeVacancy(prepareRobotSource(raw,taxonomy.data||[]),"");
+      const taxonomy=await robotTaxonomy();
+      const normalized=normalizeVacancy(prepareRobotSource(raw,taxonomy),"");
       if(!normalized)error="OFFER_INVALID";
       else data={...normalized,raw,country:normalized.country||null};
     }
@@ -1688,11 +1701,11 @@ export async function robotWorker(key: string, body: Data) {
           .single(),
       )
     ).data;
-    const taxonomy = await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
+    const taxonomy = await robotTaxonomy();
     const items: Data[] = [];
     let rejected = 0;
     for (const raw of body.items) {
-      const input = prepareRobotSource(record(raw),taxonomy.data || []);
+      const input = prepareRobotSource(record(raw),taxonomy);
       const n = normalizeVacancy(input, "");
       if (!n) {
         rejected++;
@@ -1727,7 +1740,7 @@ export async function robotWorker(key: string, body: Data) {
     ].includes(action)
   )
     throw new RobotError("ACTION_UNSUPPORTED");
-  return rpc("jobkix_robot_worker", {
+  return rpc("jobkix_robot_worker_r28", {
     p_action: action,
     p_body: body,
     p_worker: worker,

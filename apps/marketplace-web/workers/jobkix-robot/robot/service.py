@@ -110,7 +110,7 @@ async def _execute_mission(mission):
         token = uuid.uuid5(
             uuid.UUID(id), str(fence) + ":" + json.dumps(items, sort_keys=True)
         )
-        result = await owned("batch", {"items": items, "key": str(token)})
+        result = await owned("batch", {"items": items, "key": str(token), "r28Streaming": True})
         return result
 
     async def save(checkpoint, progress):
@@ -253,7 +253,8 @@ async def _execute_mission(mission):
                         ),
                         "progress": executor.progress if executor else {},
                         "error": failure.code,
-                        "assertionsPassed": False,
+                        "assertionsPassed": bool(executor and getattr(executor,"qualified_records",0)>0 and failure.code in ("RESULT_BUDGET_REACHED","TIME_BUDGET_REACHED","PAGE_BUDGET_REACHED")),
+                        "r28BoundedSuccess": bool(executor and getattr(executor,"qualified_records",0)>0 and failure.code in ("RESULT_BUDGET_REACHED","TIME_BUDGET_REACHED","PAGE_BUDGET_REACHED")),
                     },
                 )
     finally:

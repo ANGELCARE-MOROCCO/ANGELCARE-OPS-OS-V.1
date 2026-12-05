@@ -57,6 +57,8 @@ class Executor:
         self.rejected = int(self.checkpoint.get("rejectedRecords",0))
         self.duplicates = int(self.checkpoint.get("duplicateRecords",0))
         self.discovered = int(self.checkpoint.get("discoveredRecords",self.record_count))
+        self.incomplete = int(self.checkpoint.get("incompleteRecords",0))
+        self.qualified_records = int(self.checkpoint.get("qualifiedRecords",0))
 
     def resolve(self, value):
         if isinstance(value, dict) and "ref" in value:
@@ -113,6 +115,8 @@ class Executor:
         if min(accepted, duplicates, rejected) < 0:
             raise RobotFailure("BATCH_ACK_INVALID", "blocked")
         self.record_count += accepted
+        # This count is conservative when a batch contains any incomplete/rejected items.
+        self.qualified_records += max(0,accepted-sum(bool(x.get("_r28_missingFields")) for x in items))
         self.duplicates += duplicates
         self.rejected += rejected
         self.pending.clear()
@@ -126,9 +130,9 @@ class Executor:
             return
         await self.flush()
         self.snapshot()
-        self.checkpoint.update(rejectedRecords=self.rejected,duplicateRecords=self.duplicates,discoveredRecords=self.discovered)
+        self.checkpoint.update(rejectedRecords=self.rejected,duplicateRecords=self.duplicates,discoveredRecords=self.discovered,incompleteRecords=self.incomplete,qualifiedRecords=self.qualified_records)
         self.progress.update(records=self.record_count, rejectedRecords=self.rejected,
-                             duplicateRecords=self.duplicates, discoveredRecords=self.discovered)
+                             duplicateRecords=self.duplicates, discoveredRecords=self.discovered,incompleteRecords=self.incomplete,qualifiedRecords=self.qualified_records)
         if self.save:
             await self.save(self.checkpoint, self.progress)
         self.last_durable = json.loads(json.dumps(self.checkpoint))
@@ -253,12 +257,13 @@ class Executor:
             await self.execute(children(self.recipe), f"route:{token}")
             self.next_route = index + 1
             await self.persist(force=True)
-            await self.boundary()
+            if index+1<len(routes):
+                await self.boundary()
         return {
             "records": self.record_count,
             "pages": self.page_count,
             "assertions": self.assertions,
-            "assertionsPassed": self.record_count > 0,
+            "assertionsPassed": self.qualified_records > 0,
             "rejected": self.rejected,
             "duplicates": self.duplicates,
             "samples": self.samples,
@@ -646,6 +651,7 @@ class Executor:
 
     async def extract(self, row):
         collected, proofs = {}, {}
+        required_fields=set(self.meta.get("requiredFields",["title","url"]))
         structured = None
         async with self.session.lock:
             html = await self.session.page.content()
@@ -658,6 +664,8 @@ class Executor:
                 key=lambda r: r["position"],
             ):
                 d, value = field["data"], None
+                if d.get("required"):
+                    required_fields.add(d["destination"])
                 try:
                     if "value" in d:
                         value = self.resolve(d["value"])
@@ -720,17 +728,12 @@ class Executor:
                             else await target.inner_text()
                         )
                     value = await self.transform(value, d)
-                except RobotFailure:
-                    if d.get("required"):
+                except RobotFailure as error:
+                    if error.code in ("SECRET_EXTRACTION_BLOCKED","PRIVATE_DESTINATION_BLOCKED","SOURCE_SCOPE_INVALID","LEASE_LOST","HUMAN_INTERVENTION_REQUIRED"):
                         raise
-                except (ValueError, TypeError):
-                    raise RobotFailure(
-                        "FIELD_TRANSFORM_FAILED", "intervention_required"
-                    ) from None
-                if d.get("required") and value in (None, "", []):
-                    raise RobotFailure(
-                        "REQUIRED_FIELD_MISSING", "intervention_required"
-                    )
+                    value=None  # Shared detail extractor gets the next chance.
+                except (ValueError, TypeError, IndexError):
+                    value=None
                 if value not in (None, "", []):
                     collected[d["destination"]] = value
                     proofs[d["destination"]] = {
@@ -751,11 +754,13 @@ class Executor:
             else:
                 collected.setdefault("tags", []).append(label["key"])
         collected.setdefault("url", self.session.page.url)
-        if any(
-            collected.get(k) in (None, "", [])
-            for k in self.meta.get("requiredFields", ["title", "url"])
-        ):
-            raise RobotFailure("REQUIRED_FIELD_MISSING", "intervention_required")
+        missing=sorted(k for k in required_fields if collected.get(k) in (None,"",[]))
+        if not collected.get("title") or not collected.get("url"):
+            self.rejected+=1
+            return
+        if missing:
+            collected["_r28_missingFields"]=missing
+            self.incomplete+=1
         permitted(str(collected["url"]), self.meta["allowedDomains"])
         if len(json.dumps(collected).encode()) > 500000:
             raise RobotFailure("RECORD_TRANSPORT_TOO_LARGE", "intervention_required")
