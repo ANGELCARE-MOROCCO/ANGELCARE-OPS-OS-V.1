@@ -40,3 +40,13 @@ export function calculateMadQuote(input:{mad:string;madPerUsd:string;targetPerUs
  const minor=(n+d/BigInt(2))/d
  return {currency:input.currency,amount:formatMinor(minor,digits),minor:String(minor),digits,usd:formatMinor((mad*SCALE+anchor/BigInt(2))/anchor,12)}
 }
+
+/** Public foreign price: ceil the exact rational value before minor-unit formatting. */
+export function calculateWholeUnitQuote(input:{amount:string;rate:string;currency:string}){
+ const amount=parseScaled(input.amount),rate=parseScaled(input.rate)
+ if(amount<BigInt(0)||rate<=BigInt(0))throw Error('Invalid amount or rate')
+ const denominator=SCALE*SCALE
+ const whole=(amount*rate+denominator-BigInt(1))/denominator
+ const digits=currencyDigits(input.currency)
+ return {currency:input.currency,amount:formatMinor(whole*BigInt(10)**BigInt(digits),digits)}
+}

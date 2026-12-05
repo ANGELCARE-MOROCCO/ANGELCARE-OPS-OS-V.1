@@ -1,6 +1,6 @@
 'use client'
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
-import {calculateQuote} from './finance'
+import {calculateWholeUnitQuote} from './finance'
 type Market={currency:string|null;pricingCurrency:string|null;effectiveRate:string|null;mode:string;stale:boolean}
 const initial:Market={currency:null,pricingCurrency:null,effectiveRate:null,mode:'shadow',stale:false}
 const CurrencyContext=createContext<Market>(initial)
@@ -23,7 +23,7 @@ export const useMarketCurrency=()=>useContext(CurrencyContext)
 function sourceCode(code:string){const c=code.trim().toUpperCase();return ['DH','DHS','درهم'].includes(c)?'MAD':c}
 function converted(amount:number|null,currency:string,m:Market){
  if(amount===null||!Number.isFinite(amount)||amount<0||m.mode!=='live'||!m.currency||!m.pricingCurrency||!m.effectiveRate||sourceCode(currency)!==m.pricingCurrency||m.currency===m.pricingCurrency)return null
- try{const q=calculateQuote({usd:amount.toFixed(12),rate:m.effectiveRate,upliftBp:0,currency:m.currency});const value=Number(q.amount);return Number.isFinite(value)?{value,currency:q.currency}:null}catch{return null}
+ try{const q=calculateWholeUnitQuote({amount:amount.toFixed(12),rate:m.effectiveRate,currency:m.currency});const value=Number(q.amount);return Number.isFinite(value)?{value,currency:q.currency}:null}catch{return null}
 }
 function note(locale:string,stale:boolean){return stale?(locale==='fr'?' · taux ancien':locale==='ar'?' · سعر صرف قديم':' · stale rate'):''}
 export function marketMoney(amount:number|null,currency:string,fallback:string,locale:string,m:Market){
