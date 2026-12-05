@@ -37,7 +37,11 @@ try{
     // Exercise the actual offline country API with a known Moroccan ingress IP.
     // Currency remains a deterministic fixture because CI lacks production currency policy.
     if(path===countryPath)void request.continue({headers:{...request.headers(),'x-real-ip':'105.158.0.1'}});
-    else if(path.endsWith('/public/currency')){const code=new URL(request.url()).searchParams.get('country');void request.respond({status:200,contentType:'application/json',body:JSON.stringify({currency:code==='MA'?'MAD':null})});}
+    else if(path==='/api/angelcare-marketplace/public/currency'){
+      // The current endpoint resolves country from trusted ingress, not a client query.
+      // This deterministic test response represents an approved Morocco policy.
+      void request.respond({status:200,contentType:'application/json',headers:{'cache-control':'private, no-store'},body:JSON.stringify({currency:'MAD',pricingCurrency:'MAD',effectiveRate:'1',mode:'live',stale:false})});
+    }
     else void request.continue();
    });
    const res=await page.goto(origin+'/angelcare-marketplace/'+locale,{waitUntil:'domcontentloaded',timeout:45000});assert.equal(res?.status(),200);

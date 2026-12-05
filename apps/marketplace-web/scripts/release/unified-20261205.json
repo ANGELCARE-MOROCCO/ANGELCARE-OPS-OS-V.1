@@ -38,7 +38,7 @@
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
-      "blob": "0dc1be3b3e7f6f6fdbe75ea935e44901b0893a7b",
+      "blob": "722c15fa8755d32019e35546ec383eea4b41fc75",
       "mode": "100644"
     },
     {
@@ -1344,6 +1344,16 @@
     {
       "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/world-vision.svg",
       "blob": "c6732f5a1a11a3425686b89633a4072657bd8342",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-approved-header-localization-r6.mjs",
+      "blob": "b5cf07a5d11cb89e016b5674e5c87d70c653f544",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-marketplace-header-r7-browser.mjs",
+      "blob": "2a4c551b9ca247412e044838eb19f8cdb182a33e",
       "mode": "100644"
     },
     {

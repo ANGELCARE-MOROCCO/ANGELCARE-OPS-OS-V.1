@@ -11,6 +11,9 @@ on:
       - "apps/marketplace-web/deployment/jobkix-robot/**"
       - "apps/marketplace-web/tsconfig.jobkix-robot.json"
       - "apps/marketplace-web/scripts/release/approved-cards-release-r1.json"
+      - "apps/marketplace-web/scripts/release/unified-20261205.json"
+      - "apps/marketplace-web/scripts/release/verify-unified-20261205.cjs"
+      - "apps/marketplace-web/scripts/angelcare-marketplace/verify-approved-header-localization-r6.mjs"
       - ".github/workflows/jobkix-supply-robot-r1.yml"
   pull_request:
     paths:
