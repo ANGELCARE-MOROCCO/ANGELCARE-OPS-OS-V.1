@@ -83,7 +83,7 @@ const { chromium } = require("playwright"),
         .getByLabel("Recipe name", { exact: true })
         .fill("Reviewed global collection");
       await dialog
-        .getByRole("button", { name: "Save draft", exact: true })
+        .getByRole("button", { name: "Save recipe", exact: true })
         .click();
       await dialog
         .getByText("Draft revision saved.", { exact: false })
@@ -131,7 +131,7 @@ const { chromium } = require("playwright"),
       );
       await dialog.getByRole("button", { name: "Close workspace" }).click();
     });
-    await test("mission preview is required before launch and binds the saved revision", async () => {
+    await test("mission preview binds the current saved revision and selects technical qualification when needed", async () => {
       await page
         .getByRole("button", { name: "Assign mission", exact: true })
         .click();
@@ -139,26 +139,28 @@ const { chromium } = require("playwright"),
       await dialog
         .getByLabel("Saved recipe", { exact: true })
         .selectOption({ label: "Reviewed global collection" });
-      await dialog
-        .getByLabel("Approved source", { exact: true })
-        .selectOption({ label: "Public careers collection" });
-      await dialog
-        .getByLabel("Pinned revision", { exact: true })
-        .selectOption("1");
-      assert(
-        await dialog
-          .getByRole("button", { name: "Launch mission", exact: true })
-          .isDisabled(),
-      );
+      const revision = dialog.getByLabel("Pinned revision", { exact: true });
+      await revision.locator('option[value="2"]').waitFor({state:"attached"});
+      await revision.selectOption("2");
+      const source = dialog.getByLabel("Approved source", { exact: true });
+      await source.selectOption({ label: "Public careers collection" });
+      const launch = dialog.getByRole("button", { name: "Launch verification", exact: true });
+      await launch.waitFor();
+      assert.equal(await revision.inputValue(),"2");
+      assert(await launch.isDisabled());
       await dialog
         .getByRole("button", { name: "Preview effective plan" })
         .click();
-      await dialog.getByRole("checkbox").filter({ hasText: "" }).count();
-      await dialog
-        .getByText("I reviewed the source, inputs and effective controls.", {
-          exact: false,
-        })
-        .waitFor();
+      const review=dialog.getByRole("checkbox",{name:"I reviewed the source, inputs and effective controls."});
+      await review.waitFor();
+      assert(await launch.isDisabled());
+      const plan=await page.evaluate(()=>window.__QA.calls.findLast(c=>c.action==="mission.preview"));
+      assert.equal(plan.revision,2);
+      assert.equal(plan.sourceId,"90000000-0000-4000-8000-000000000002");
+      assert.equal(plan.test,true);
+      assert(plan.key);
+      await review.check();
+      assert(await launch.isEnabled());
       await page.screenshot({
         path: path.join(dir, "03-mission-plan.png"),
         fullPage: true,

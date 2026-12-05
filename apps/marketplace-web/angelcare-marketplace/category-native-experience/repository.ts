@@ -297,7 +297,7 @@ function availabilityFromRow(row: Row, schema: ExperienceSchemaBlueprint, territ
     : { status: schema.pricing_modes.includes('quote_only') ? 'configuration_required' : 'unavailable', authority: schema.availability_authority, availableQuantity: null, startsAt: null, endsAt: null, reason: null }
 }
 
-function valueSources(row: Row, item: Pick<AdaptiveExperienceData['item'],'experience_configuration'|'item_key'|'price_mode'|'price_amount'|'metadata'|'featured'>): Record<string, unknown> {
+function valueSources(row: Row, item: Pick<AdaptiveExperienceData['item'],'experience_configuration'|'item_key'|'price_amount'|'metadata'|'featured'> & {price_mode:string}): Record<string, unknown> {
   return {
     ...object(row.commercial_metadata),
     ...object(row.attributes),

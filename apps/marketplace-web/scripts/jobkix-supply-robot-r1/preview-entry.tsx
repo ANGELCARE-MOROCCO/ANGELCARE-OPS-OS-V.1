@@ -28,6 +28,8 @@ let recipe: any = {
     version: 1,
     current_revision: 1,
     active_revision: 1,
+    r18_pair_count: 1,
+    r18_pair: {source_id:sourceId,lifecycle:'production_ready'},
     updated_at: "2026-11-29T10:00:00Z",
   },
   versions: any[] = [
@@ -138,6 +140,7 @@ window.fetch = async (input: any, init: any = {}) => {
           name: body.definition.rows[0].data.name,
           version: recipe.version + 1,
           current_revision: recipe.current_revision + 1,
+          r18_pair: {...recipe.r18_pair,lifecycle:'verification_required'},
         };
         versions.unshift({
           revision: recipe.current_revision,
