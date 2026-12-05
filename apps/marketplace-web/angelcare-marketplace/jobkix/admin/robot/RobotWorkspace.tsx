@@ -41,6 +41,7 @@ import { MissionPlanner, ProfileForm, DictionaryForm } from "./OperationForms";
 import { MissionInspector, OfferReview } from "./ReviewAndRuns";
 import { RobotResultsR3 } from "./RobotResultsR3";
 import { CommercialReconciliationR24 } from "./CommercialReconciliationR24";
+import {IntelligentLauncherR29} from "./IntelligentLauncherR29";
 
 const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
 const tabs = [
@@ -772,14 +773,14 @@ export function RobotWorkspace({
           <button
             className={css.primary}
             disabled={!canEdit}
-            onClick={() => setDialog({ kind: "mission" })}
+            onClick={() => setDialog({ kind: "intelligent" })}
           >
             <Plus size={14} />
             {copy(
               locale,
-              "Assign mission",
-              "Affecter une mission",
-              "تعيين مهمة",
+              "New mission",
+              "Nouvelle mission",
+              "مهمة جديدة",
             )}
           </button>
         </div>
@@ -2006,6 +2007,7 @@ export function RobotWorkspace({
           />
         </Modal>
       ) : null}
+      {dialog?.kind === "intelligent" ? <IntelligentLauncherR29 locale={locale} sources={sources} recipes={recipes} onClose={closeDialog} onChanged={changed} onMission={id=>setDialog({kind:"missionInspector",id})} onAdvanced={()=>setDialog({kind:"mission"})}/> : null}
       {dialog?.kind === "mission" || dialog?.kind === "schedule" ? (
         <MissionPlanner
           locale={locale}
