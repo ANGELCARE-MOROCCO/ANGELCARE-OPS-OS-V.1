@@ -1,4 +1,5 @@
 'use client';
+import {marketOfferLabel,useMarketCurrency} from '../one-world-currency/Runtime'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
@@ -164,6 +165,7 @@ function Range({ name }: {
 export function MegaCommerceHomepage({ experience }: {
     experience: HomepageExperience;
 }) {
+  const owcMarket=useMarketCurrency();
     const locale = experience.locale, t = (copy: Copy) => copy[locale], base = homePath(locale), inventory = useMemo(() => homeInventory(experience), [experience]);
     const commerce = useCommerce(experience, inventory.items), worlds = getPublicStorefrontNavigation(locale);
     const [resultPage, setResultPage] = useState(0);
@@ -234,7 +236,7 @@ export function MegaCommerceHomepage({ experience }: {
   <section className={s.collections} data-home-module="collections"><h2>{t(COPY.collections)}</h2><div>{collectionItems.map(collection => <button type="button" key={collection.id} onClick={() => reveal(collection.items, collection.title)}><Photo src={collection.items[0]?.media_url || null} alt="" contain/><b>{collection.title}</b><ArrowRight /></button>)}{worlds.slice(0, 5).map(world => <Link key={world.key} href={world.href}><Photo slot={`commerce.r1.closing-${world.key}`} src={photoForWorld(world.key)} alt=""/><b>{world.label}</b><ArrowRight /></Link>)}</div></section>
   {commerce.saved.length ? <Shelf id="saved" title={COPY.saved} items={selections(commerce.saved)}/> : null}
   {commerce.recent.length ? <><Shelf id="continue" title={COPY.recent} items={selections(commerce.recent)}/><button className={s.textButton} type="button" onClick={commerce.clearRecent}>{t(COPY.clear)}</button></> : null}
-  {commerce.compared.length ? <section className={s.comparison} data-home-module="comparison"><div className={s.sectionHead}><h2>{t(COPY.compare)}</h2><Link href={`${base}/marketplace/compare`}>{t(COPY.compare)}<ArrowRight /></Link></div><div>{selections(commerce.compared).map(item => <article key={item.id}><Link href={`${base}/marketplace/item/${encodeURIComponent(item.slug)}`}>{item.name}</Link><strong>{price(item, locale)}</strong><span>{availability(item, locale)}</span><button type="button" disabled={commerce.pending.some(key => key.startsWith('compare:'))} aria-label={`${t(COPY.close)} · ${item.name}`} onClick={() => void commerce.select(item.id, 'compare')}><X /></button></article>)}</div></section> : null}
+  {commerce.compared.length ? <section className={s.comparison} data-home-module="comparison"><div className={s.sectionHead}><h2>{t(COPY.compare)}</h2><Link href={`${base}/marketplace/compare`}>{t(COPY.compare)}<ArrowRight /></Link></div><div>{selections(commerce.compared).map(item => <article key={item.id}><Link href={`${base}/marketplace/item/${encodeURIComponent(item.slug)}`}>{item.name}</Link><strong>{marketOfferLabel(item,locale,price(item, locale),owcMarket)}</strong><span>{availability(item, locale)}</span><button type="button" disabled={commerce.pending.some(key => key.startsWith('compare:'))} aria-label={`${t(COPY.close)} · ${item.name}`} onClick={() => void commerce.select(item.id, 'compare')}><X /></button></article>)}</div></section> : null}
 
   <section className={s.transition} data-home-module="finale"><h2>{t(COPY.finder)}</h2><div>{worlds.filter(w => ['families', 'establishments', 'academy', 'professionals'].includes(w.key)).map(w => <Link key={w.key} href={w.href}>{w.label}<ArrowRight /></Link>)}</div></section>
   {commerce.error ? <div className={s.toast} role="alert"><p>{translate(C[commerce.error], locale)}</p><button type="button" onClick={commerce.dismissError} aria-label={t(COPY.close)}><X /></button></div> : null}

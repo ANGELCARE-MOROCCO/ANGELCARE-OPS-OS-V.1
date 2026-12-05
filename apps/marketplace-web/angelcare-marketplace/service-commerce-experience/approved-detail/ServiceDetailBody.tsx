@@ -85,10 +85,11 @@ type Props = {
   children: ReactNode;
 };
 export function ServiceDetailBody(p: Props) {
+  const owcMarket=useMarketCurrency();
   const { view: v, configs, prefix, selection } = p,
     l = v.locale,
     page = useRef<HTMLElement>(null),
-    price = marketPriceLabel(v,useMarketCurrency(),formatPrice),
+    price = marketPriceLabel(v,owcMarket,formatPrice),
     facts = heroFacts(v),
     formats = announcedFormats(v),
     allIncluded = inclusionRows(v),
@@ -700,7 +701,7 @@ export function ServiceDetailBody(p: Props) {
                       <th>{L(l, "Tarif", "Price", "السعر")}</th>
                       {formats.map((f) => (
                         <td key={f}>
-                          {publishedFormatPrice(v, f) ||
+                          {publishedFormatPrice(v, f, view=>marketPriceLabel(view,owcMarket,formatPrice)) ||
                             L(
                               l,
                               "À confirmer",

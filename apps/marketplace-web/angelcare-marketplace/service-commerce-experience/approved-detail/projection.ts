@@ -52,7 +52,7 @@ export function announcedFormats(v: ServiceView): string[] {
       formats.push(duration[1].replace(",", ".") + " h");
   return [...new Set(formats)];
 }
-export function publishedFormatPrice(v: ServiceView, format: string) {
+export function publishedFormatPrice(v: ServiceView, format: string, formatter:typeof formatPrice=formatPrice) {
   const normal = (s: unknown) =>
       String(s || "")
         .replace(/\s+/g, "")
@@ -65,7 +65,7 @@ export function publishedFormatPrice(v: ServiceView, format: string) {
     );
   if (!plans.length || new Set(plans.map((p) => p.price)).size !== 1)
     return null;
-  return formatPrice({
+  return formatter({
     ...v,
     price: plans[0].price,
     priceMode: "fixed",

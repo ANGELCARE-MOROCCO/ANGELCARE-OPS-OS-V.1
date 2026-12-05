@@ -8,17 +8,18 @@ const int=(v:unknown)=>{const n=Number(v);if(!Number.isSafeInteger(n))throw new 
 function fail(e:unknown):never{throw new MarketplaceError('INTERNAL_ERROR','ONE WORLD database operation failed',{cause:e})}
 export async function snapshot(){
  const db=await createServiceClient()
- const [countries,rates,batches,margins,audit,config,markets]=await Promise.all([
+ const [countries,rates,batches,margins,audit,config,markets,active]=await Promise.all([
   db.from('ac_owc_countries').select('*').order('name').limit(1000),
   db.from('ac_owc_rates').select('*').order('created_at',{ascending:false}).limit(1500),
   db.from('ac_owc_rate_batches').select('*').order('created_at',{ascending:false}).limit(150),
   db.from('ac_owc_margin_rules').select('*').order('updated_at',{ascending:false}).limit(500),
   db.from('ac_owc_audit').select('*').order('created_at',{ascending:false}).limit(100),
   db.from('ac_owc_configuration').select('*').eq('id',1).single(),
-  db.from('ac_owc_market_projection_r4').select('*').order('name').limit(1000)
+  db.from('ac_owc_market_projection_r4').select('*').order('name').limit(1000),
+  db.from('ac_owc_rates').select('*').eq('status','active').limit(1000)
  ])
- for(const r of [countries,rates,batches,margins,audit,config,markets])if(r.error)fail(r.error)
- return {countries:countries.data||[],rates:rates.data||[],batches:batches.data||[],margins:margins.data||[],audit:audit.data||[],config:config.data,markets:markets.data||[]}
+ for(const r of [countries,rates,batches,margins,audit,config,markets,active])if(r.error)fail(r.error)
+ return {countries:countries.data||[],rates:[...new Map([...(active.data||[]),...(rates.data||[])].map(x=>[x.id,x])).values()],batches:batches.data||[],margins:margins.data||[],audit:audit.data||[],config:config.data,markets:markets.data||[]}
 }
 async function audit(db:any,actor:string,action:string,entity:string,entity_id:string,after_value:Row,reason=''){
  const r=await db.from('ac_owc_audit').insert({actor_id:actor,action,entity,entity_id,after_value,reason})

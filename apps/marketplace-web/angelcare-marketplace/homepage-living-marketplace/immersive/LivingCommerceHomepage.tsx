@@ -1,4 +1,5 @@
 "use client";
+import {marketOfferLabel,useMarketCurrency} from '../../one-world-currency/Runtime'
 import { imageryToken } from "../../marketplace-imagery/pages";
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink';
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -130,6 +131,7 @@ export function LivingCommerceHomepage({
 }: {
   experience: HomepageExperience;
 }) {
+  const owcMarket=useMarketCurrency();
   const imagery = useContext(ImageryContext);
   const { locale } = experience,
     t = (value: Words) => translate(value, locale),
@@ -613,7 +615,7 @@ export function LivingCommerceHomepage({
                   <Photo src={item.media_url} alt="" contain />
                   <span>
                     <strong>{item.name}</strong>
-                    <small>{price(item, locale)}</small>
+                    <small>{marketOfferLabel(item,locale,price(item, locale),owcMarket)}</small>
                   </span>
                 </Link>
               ))}
@@ -1137,7 +1139,7 @@ export function LivingCommerceHomepage({
                   {availability(kit, locale)}
                 </span>
                 <strong className={styles.kitPrice}>
-                  {price(kit, locale)}
+                  {marketOfferLabel(kit,locale,price(kit, locale),owcMarket)}
                 </strong>
                 <Action
                   href={detailHref(locale, kit)}
@@ -1515,7 +1517,7 @@ export function LivingCommerceHomepage({
                   </div>
                   <div>
                     <dt>{t(words("Prix", "Price", "السعر"))}</dt>
-                    <dd>{price(item, locale)}</dd>
+                    <dd>{marketOfferLabel(item,locale,price(item, locale),owcMarket)}</dd>
                   </div>
                   <div>
                     <dt>

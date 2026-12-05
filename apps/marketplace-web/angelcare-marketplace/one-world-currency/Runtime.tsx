@@ -35,3 +35,10 @@ export function marketPriceLabel<T extends {price:number|null;currency:string;pr
  const q=converted(v.price,v.currency,m);if(!q)return fallback
  return '≈ '+format({...v,price:q.value,currency:q.currency})+note(v.locale,m.stale)
 }
+
+export function marketOfferLabel(item:{price_amount:number|null;currency_label:string;price_mode:string},locale:string,fallback:string,m:Market){
+ if(/quote|request|quotation/.test(item.price_mode))return fallback
+ const q=converted(item.price_amount,item.currency_label,m);if(!q)return fallback
+ const label=marketMoney(item.price_amount,item.currency_label,fallback,locale,m)
+ return label===fallback?fallback:(item.price_mode==='starting_from'?(locale==='fr'?'À partir de ':locale==='ar'?'ابتداءً من ':'From '):'')+label
+}

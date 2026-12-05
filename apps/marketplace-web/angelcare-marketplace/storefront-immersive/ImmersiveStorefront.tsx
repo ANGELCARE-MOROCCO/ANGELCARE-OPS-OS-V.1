@@ -1,4 +1,5 @@
 "use client";
+import {marketOfferLabel,useMarketCurrency} from '../one-world-currency/Runtime'
 import { imageryToken } from "../marketplace-imagery/pages";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -99,6 +100,7 @@ function World({
   worldKey: ImmersiveKey;
   builtinWorldId: string | null;
 }) {
+  const owcMarket=useMarketCurrency();
   const { locale } = experience,
     profile = PROFILES[worldKey],
     t = (value: Parameters<typeof tr>[0]) => tr(value, locale),
@@ -344,7 +346,7 @@ function World({
               <div>
                 <span>{t(C[item.kind])}</span>
                 <strong>{item.name}</strong>
-                <b>{priceLabel(item, locale)}</b>
+                <b>{marketOfferLabel(item,locale,priceLabel(item, locale),owcMarket)}</b>
                 <ArrowUpRight size={16} />
               </div>
             </Link>
@@ -927,7 +929,7 @@ function World({
                     <dl>
                       <div>
                         <dt>{t(C.price)}</dt>
-                        <dd>{priceLabel(item, locale)}</dd>
+                        <dd>{marketOfferLabel(item,locale,priceLabel(item, locale),owcMarket)}</dd>
                       </div>
                       <div>
                         <dt>{t(C.age)}</dt>
