@@ -7,7 +7,7 @@ const cut=source.indexOf(" const files=");
 if(cut<0)throw Error("Fixture bootstrap changed");
 source=source.slice(0,cut);
 source+=String.raw`
- const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=99)).sort();
+ const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=100)).sort();
  // String.raw in this outer generator is deliberate: the compiled inner script is real JS.
  const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
  await test("canonical and R24 SQL install",async()=>{for(const file of files){try{await db.exec(fs.readFileSync(path.join(root,file),"utf8").replace("create extension if not exists pgcrypto;",""))}catch(e){throw Error(file+": "+e.message)}}});
@@ -133,6 +133,25 @@ source+=String.raw`
   const state=await scalar("select jobkix_robot_worker_r28('finish',$1,$2)",[{missionId:mission2.id,fence:claimed.robot_fence,state:"partial",error:"RESULT_BUDGET_REACHED",assertionsPassed:true,r28BoundedSuccess:true},"r28-stream-fixture"]);
   assert.equal(state.state,"partial");
   assert.equal(await scalar("select active_revision from jobkix_robot_recipes where id=$1",[another]),1);
+ });
+ await test("R29 durable portfolio survives modal close, idempotency, claim, retry and cancellation",async()=>{
+  const id=crypto.randomUUID();
+  const start=await scalar("select jobkix_robot_portfolio_start_r29($1,$2,$3,$4::uuid[],$5,$6)",[id,actor,"auto",[sourceId],null,1440]);
+  assert.equal(start.total,1);
+  const replay=await scalar("select jobkix_robot_portfolio_start_r29($1,$2,$3,$4::uuid[],$5,$6)",[id,actor,"auto",[sourceId],null,1440]);
+  assert.equal(replay.replayed,true);
+  const row=(await db.query("select * from jobkix_robot_portfolio_claim_r29(4)")).rows[0];
+  assert.equal(row.portfolio_id,id);
+  assert.equal(row.state,"running");
+  assert.equal((await db.query("select * from jobkix_robot_portfolio_claim_r29(4)")).rows.length,0);
+  await assert.rejects(()=>scalar("select jobkix_robot_portfolio_finish_r29($1,$2,$3,$4,$5)",[id,row.position,crypto.randomUUID(),true,{}]));
+  await scalar("select jobkix_robot_portfolio_finish_r29($1,$2,$3,$4,$5)",[id,row.position,row.claim_token,false,{code:"FIXTURE"}]);
+  assert.equal(await scalar("select failed from jobkix_robot_portfolios_r29 where id=$1",[id]),1);
+  await scalar("select jobkix_robot_portfolio_control_r29($1,$2,'retry')",[id,actor]);
+  assert.equal(await scalar("select queued from jobkix_robot_portfolios_r29 where id=$1",[id]),1);
+  await scalar("select jobkix_robot_portfolio_control_r29($1,$2,'cancel')",[id,actor]);
+  assert.equal(await scalar("select cancelled from jobkix_robot_portfolios_r29 where id=$1",[id]),1);
+  assert.equal(await scalar("select has_table_privilege('anon','public.jobkix_robot_portfolio_items_r29','select')"),false);
  });
  await test("new private tables and RPCs are not public",async()=>{
   assert.equal(await scalar("select has_table_privilege('anon','public.jobkix_commercial_job_items_r24','select')"),false);

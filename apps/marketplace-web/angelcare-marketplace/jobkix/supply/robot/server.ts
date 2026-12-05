@@ -84,6 +84,15 @@ export async function robotRead(view: string, p: URLSearchParams) {
     q = str(p.get("q")).slice(0, 150),
     state = str(p.get("state"));
   if(view==="library_r29")return {strategies:LIBRARY_R29};
+  if(view==="library_portfolios_r29"){
+    const r=await need(await db.from("jobkix_robot_portfolios_r29").select("*",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*25,page*25-1));
+    return {rows:r.data||[],count:r.count||0,size:25,page};
+  }
+  if(view==="library_portfolio_r29"){
+    const id=uuid(p.get("id"));
+    const [job,items]=await Promise.all([need(await db.from("jobkix_robot_portfolios_r29").select("*").eq("id",id).single()),need(await db.from("jobkix_robot_portfolio_items_r29").select("position,source_id,website,state,attempts,result,updated_at",{count:"exact"}).eq("portfolio_id",id).order("position").range((page-1)*100,page*100-1))]);
+    return {job:job.data,rows:items.data||[],count:items.count||0,page,size:100};
+  }
   if(view==="commercial_jobs_r24"){
     const r=await need(await db.from("jobkix_commercial_job_summary_r24").select("id,action,state,total,done,failed,running,queued,cancelled,created_at,updated_at",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*25,page*25-1));
     return {rows:r.data||[],count:r.count||0,page,size:25};
@@ -709,7 +718,23 @@ async function launchLibraryR29(body:Data,user:string) {
       if(str(pair.recipe_key).startsWith("r29.")&&entry&&publicUrl(entry)&&new URL(entry).hostname===new URL(str(s.endpoint)).hostname)variables.sourceUrls=[entry];
       const p=await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:s.id,variables,test:pair.lifecycle!=="production_ready"});
       const launched=await rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:stableR28Key(key+":"+s.id+":"+pair.recipe_id),p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
-      outcomes.push({id:s.id,name:s.name,recipeId:pair.recipe_id,missionId:launched.id,status:launched.existing?"existing":"queued",code:launched.existing?launched.state:p.test?"QUALIFICATION_ON_RUN":"PRODUCTION",publicationMode:s.publication_mode});
+      let schedule:Data={};
+      const recurrence=Number(body.recurrence||0);
+      if(recurrence){
+        try{
+          const name="R29 · "+(recurrence===1440?"Daily":"Weekly")+" · "+str(s.name).slice(0,80);
+          const existing=(await need(await db.from("jobkix_robot_schedules").select("id,enabled,version").eq("source_id",s.id).eq("recipe_id",pair.recipe_id).eq("name",name).limit(1).maybeSingle())).data;
+          if(existing)schedule={id:existing.id,status:existing.enabled?"existing":"existing_disabled"};
+          else{
+            const spec=scheduleSpec({cadence:"interval",intervalMinutes:recurrence,timezone:"Africa/Casablanca",missedPolicy:"once",overlap:"coalesce"});
+            const enabled=!p.test;
+            const saved=await rpc("jobkix_robot_command",{p_actor:user,p_key:stableR28Key(key+":"+s.id+":schedule:"+recurrence),p_action:"schedule.save",p_body:{...p,definition:undefined,source:undefined,verification:undefined,id:null,version:0,name,spec,enabled,nextDueAt:enabled?nextDue(spec)?.toISOString()||null:null}});
+            schedule={id:saved.id,status:enabled?"enabled":"pending_qualification"};
+            if(!enabled)await need(await db.from("jobkix_supply_events").insert({actor:user,action:"robot.r29.schedule_pending",source_id:s.id,mission_id:launched.id,data:{scheduleId:saved.id,version:saved.version}}));
+          }
+        }catch(e){schedule={status:"failed",code:e instanceof RobotError?e.code:"SCHEDULE_FAILED"}}
+      }
+      outcomes.push({id:s.id,name:s.name,recipeId:pair.recipe_id,missionId:launched.id,status:launched.existing?"existing":"queued",code:launched.existing?launched.state:p.test?"QUALIFICATION_ON_RUN":"PRODUCTION",publicationMode:s.publication_mode,schedule});
     }catch(e){outcomes.push({id:s.id,name:s.name,status:"blocked",code:e instanceof RobotError?e.code:"LAUNCH_FAILED"})}
   }
   return {outcomes};
@@ -722,7 +747,19 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
-  if(action==="library.launch.r29")return launchLibraryR29(body,user);
+  if(action==="library.launch.r29"){
+    const strategy=str(body.strategy)||"auto";
+    if(strategy.startsWith("recipe:"))uuid(strategy.slice(7));else if(!libraryStrategy(strategy))throw new RobotError("STRATEGY_UNKNOWN");
+    const ids=Array.isArray(body.sourceIds)?[...new Set(body.sourceIds.map(uuid))]:[];
+    const urls=Array.isArray(body.urls)?body.urls.map(str).filter(Boolean):[];
+    if(ids.length+urls.length<1||ids.length+urls.length>1000||urls.length>1||urls.length&&ids.length)throw new RobotError("BATCH_INVALID");
+    let endpoint:string|null=null;
+    if(urls.length){if(body.publicCollection!==true)throw new RobotError("PUBLIC_COLLECTION_CONFIRMATION_REQUIRED");try{endpoint=canonicalSourceUrl(urls[0])}catch{throw new RobotError("URL_INVALID")}}
+    const recurrence=Number(body.recurrence||0);
+    if(![0,1440,10080].includes(recurrence)||recurrence&&libraryStrategy(strategy)?.mode==="recovery")throw new RobotError("SCHEDULE_INVALID");
+    return rpc("jobkix_robot_portfolio_start_r29",{p_id:uuid(body.key),p_actor:user,p_strategy:strategy,p_sources:ids,p_url:endpoint,p_recurrence:recurrence});
+  }
+  if(action==="library.portfolio.cancel"||action==="library.portfolio.retry")return rpc("jobkix_robot_portfolio_control_r29",{p_id:uuid(body.id),p_actor:user,p_operation:action.endsWith("cancel")?"cancel":"retry"});
   if(action==="commercial.recover"){
     const filter=record(body.filter);
     return rpc("jobkix_robot_recovery_launch_r28",{p_actor:user,p_key:uuid(body.key),p_filter:{allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):""},p_items:filter.allMatching===true?null:body.items});
@@ -1698,6 +1735,38 @@ async function processCommercialJobs():Promise<Data>{
   return {processed};
 }
 
+
+async function processPortfoliosR29(){
+ const claimed=await rpc("jobkix_robot_portfolio_claim_r29",{p_limit:4});
+ const rows:Data[]=Array.isArray(claimed)?claimed.map(record):[];
+ await Promise.all(rows.map(async item=>{
+   const id=uuid(item.portfolio_id),pos=Number(item.position);
+   let result:Data={},ok=false;
+   try{
+     result=await launchLibraryR29({key:stableR28Key(id+":"+pos),strategy:item.strategy,sourceIds:item.source_id?[item.source_id]:[],urls:item.website?[item.website]:[],publicCollection:true,recurrence:item.recurrence_minutes},uuid(item.created_by));
+     const outcomes=Array.isArray(result.outcomes)?result.outcomes.map(record):[];
+     ok=outcomes.length>0&&outcomes.every(x=>x.status!=="blocked");
+   }catch(e){result={code:e instanceof RobotError?e.code:"PORTFOLIO_LAUNCH_FAILED"}}
+   try{await rpc("jobkix_robot_portfolio_finish_r29",{p_id:id,p_position:pos,p_token:uuid(item.claim_token),p_ok:ok,p_result:result})}catch{/* lease expiration recovers the item with its stable native command key */}
+ }));
+ return {claimed:rows.length};
+}
+async function activatePendingSchedulesR29(missionId:string){
+ const db=await createServiceClient();
+ const m=(await need(await db.from("jobkix_supply_missions").select("id,source_id,robot_recipe_id,robot_recipe_version,state").eq("id",missionId).single())).data;
+ if(!["completed","partial"].includes(m.state))return;
+ const pair=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("lifecycle,revision").eq("source_id",m.source_id).eq("recipe_id",m.robot_recipe_id).maybeSingle())).data;
+ if(pair?.lifecycle!=="production_ready"||Number(pair.revision)!==Number(m.robot_recipe_version))return;
+ const pending=(await need(await db.from("jobkix_supply_events").select("data").eq("mission_id",missionId).eq("action","robot.r29.schedule_pending").limit(100))).data||[];
+ for(const event of pending){
+  const data=record(event.data);
+  const s=(await need(await db.from("jobkix_robot_schedules").select("*").eq("id",uuid(data.scheduleId)).maybeSingle())).data;
+  if(!s||s.enabled||s.version!==Number(data.version)||s.source_id!==m.source_id||s.recipe_id!==m.robot_recipe_id)continue;
+  const spec=scheduleSpec(s.spec);
+  await rpc("jobkix_robot_command",{p_action:"schedule.save",p_actor:s.created_by,p_key:stableR28Key("r29:enable-schedule:"+s.id+":"+s.version),p_body:{id:s.id,version:s.version,name:s.name,sourceId:s.source_id,recipeId:s.recipe_id,revision:s.revision,profileId:s.profile_id,priority:s.priority,variables:s.variables,controls:s.controls,spec,enabled:true,nextDueAt:nextDue(spec)?.toISOString()||null}});
+ }
+}
+
 async function recoverAfterR29Finish(missionId:string,worker:string){
  const db=await createServiceClient();
  const m=(await need(await db.from("jobkix_supply_missions").select("id,state,source_id,created_by,robot_plan,config_snapshot").eq("id",missionId).single())).data;
@@ -1737,6 +1806,7 @@ export async function robotWorker(key: string, body: Data) {
       )
     ).data;
     if (record(control.settings).globalPause !== false) return { paused: true,commercial };
+    let portfolios:Data={};try{portfolios=await processPortfoliosR29()}catch(e){portfolios={error:e instanceof RobotError?e.code:"PORTFOLIO_TICK_DEFERRED"}}
     const rows =
       (
         await need(
@@ -1775,7 +1845,7 @@ export async function robotWorker(key: string, body: Data) {
         });
         outcomes.push({ id: s.id, error: code });
       }
-    return { outcomes,commercial };
+    return { outcomes,commercial,portfolios };
   }
   if (action === "reconcile") {
     if (!Array.isArray(body.sessionIds)) throw new RobotError("INVALID_INPUT");
@@ -1899,6 +1969,7 @@ export async function robotWorker(key: string, body: Data) {
     throw new RobotError("ACTION_UNSUPPORTED");
   const result=await rpc("jobkix_robot_worker_r28",{p_action:action,p_body:body,p_worker:worker});
   if(action==="finish"&&["completed","partial"].includes(str(body.state))){
+    try{await activatePendingSchedulesR29(uuid(body.missionId))}catch(e){await db.from("jobkix_supply_events").insert({actor:worker,action:"robot.r29.schedule_deferred",mission_id:body.missionId,data:{code:e instanceof RobotError?e.code:"SCHEDULE_DEFERRED"}})}
     try{await recoverAfterR29Finish(uuid(body.missionId),worker)}catch(e){
       // A recovery exception must never undo an acknowledged collection finish.
       const code=e instanceof RobotError?e.code:"RECOVERY_DEFERRED";

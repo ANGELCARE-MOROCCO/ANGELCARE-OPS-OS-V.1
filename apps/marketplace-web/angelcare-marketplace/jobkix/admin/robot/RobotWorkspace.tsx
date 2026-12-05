@@ -42,6 +42,7 @@ import { MissionInspector, OfferReview } from "./ReviewAndRuns";
 import { RobotResultsR3 } from "./RobotResultsR3";
 import { CommercialReconciliationR24 } from "./CommercialReconciliationR24";
 import {IntelligentLauncherR29} from "./IntelligentLauncherR29";
+import {PortfolioMonitorR29} from "./PortfolioMonitorR29";
 
 const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
 const tabs = [
@@ -841,6 +842,7 @@ export function RobotWorkspace({
             )}
           </div>
         ) : null}
+        {["overview","missions"].includes(view)&&<PortfolioMonitorR29 locale={locale} canEdit={canEdit} onMission={id=>setDialog({kind:"missionInspector",id})}/>}
         {view === "overview" ? (
           <>
             {loading && !data.counts ? (
