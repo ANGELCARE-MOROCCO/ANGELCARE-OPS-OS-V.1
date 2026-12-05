@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { distributionArgs } from "../one-world-currency/distribution-runtime";
 import { createServiceClient } from "@/lib/supabase/server";
 import { CATEGORY_NATIVE_EXPERIENCE_DEFINITIONS } from "../category-native-experience/registry";
 import {
@@ -255,14 +256,13 @@ const publicSnapshot = cache(
         .map((row) => [string(row.id), string(row.category_key)]),
     );
     const catalogue: Row[] = [];
+    const distribution = await distributionArgs(territory,territoryId,!territory);
     for (let offset = 0; ; offset += PAGE) {
       let query = db
-        .from("angelcare_marketplace_catalog_discovery_v")
+        .rpc("ac_owc_discovery_r5",distribution)
         .select("*")
         .eq("status", "published");
-      if (territoryId)
-        query = query.or(`territory_id.is.null,territory_id.eq.${territoryId}`);
-      else if(globalOnly)query=query.is('territory_id',null);
+      // R5 determines effective offer visibility, including explicit distribution overrides.
       const result = await query
         .order("featured", { ascending: false })
         .order("merchandising_priority", { ascending: false })

@@ -225,7 +225,11 @@ test("header/footer and original shell contents are unchanged apart from scoped 
     shell.indexOf("<StorefrontLogoPlacement") <
       shell.indexOf("<EnterpriseFooter"),
   );
+  assert.ok(shell.includes('<MarketCurrencyProvider enabled={!preview}>'));
   shell = shell
+    .replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","")
+    .replace('<MarketCurrencyProvider enabled={!preview}>','')
+    .replace('</MarketCurrencyProvider>','')
     .replace(
       "import { StorefrontLogoBoundary, StorefrontLogoPlacement } from '../../reference-logo-rails/StorefrontLogoPlacement'\n",
       "",

@@ -2,7 +2,7 @@ name: Build Consolidated OPS OS Image R1
 
 on:
   push:
-    branches: [integration/ops-os-consolidated-r1-20261129]
+    branches: [integration/ops-os-consolidated-r1-20261129, release/angelcare-jobkix-r2-paired-20261130]
   workflow_dispatch:
 
 permissions:

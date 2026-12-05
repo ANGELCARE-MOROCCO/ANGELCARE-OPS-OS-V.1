@@ -39,7 +39,7 @@ jobs:
         run: node apps/marketplace-web/scripts/release/verify-jobkix-robot-r2-scope.cjs
       - name: Verify final shared Marketplace and worker source lineage
         if: ${{ (github.head_ref || github.ref_name) == 'release/angelcare-jobkix-r2-paired-20261130' }}
-        run: node apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs
+        run: node apps/marketplace-web/scripts/release/verify-unified-20261205.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
@@ -61,6 +61,7 @@ jobs:
           node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-sql.cjs
           if [ -f apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs ]; then
             node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
+            node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs
             node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs
           fi
           node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix/strategic-supply-r4.test.mjs

@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+def store = System.getenv('CARELINK_ANDROID_KEYSTORE_PATH')
+def pass = System.getenv('CARELINK_ANDROID_KEYSTORE_PASSWORD')
+def signed = store && pass
+if ((store || pass) && !signed) throw new GradleException('Incomplete CareLink signing configuration')
+android {
+    namespace 'com.angelcare.carelink.staff'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.angelcare.carelink.staff'
+        minSdk 24
+        targetSdk 36
+        versionCode 5
+        versionName '1.0.4'
+    }
+    signingConfigs {
+        if (signed) {
+            carelinkRelease {
+                storeFile file(store)
+                storeType 'pkcs12'
+                storePassword pass
+                keyAlias 'carelink-staff'
+                keyPassword pass
+            }
+        }
+    }
+    buildTypes {
+        debug { applicationIdSuffix '.debug'; versionNameSuffix '-debug' }
+        release {
+            debuggable false
+            minifyEnabled false
+            if (signed) signingConfig signingConfigs.carelinkRelease
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+    testImplementation 'junit:junit:4.13.2'
+}

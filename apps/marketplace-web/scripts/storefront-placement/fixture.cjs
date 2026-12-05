@@ -108,7 +108,13 @@ class Query {
     }
   }
 }
-const db = { from: (table) => new Query(table) };
+const rpcTables={ac_owc_discovery_r5:"angelcare_marketplace_catalog_discovery_v",ac_owc_memberships_r5:"angelcare_marketplace_catalog_discovery_memberships_v",ac_owc_catalogue_r5:"angelcare_marketplace_catalog_items"};
+const db = { from: (table) => new Query(table), rpc:(name,args)=>{
+ const table=rpcTables[name];if(!table)throw Error("Unexpected RPC "+name);
+ const query=new Query(table);
+ query.filters.push(row=>row.status==="published"&&(args.p_native_all||!row.territory_id||row.territory_id===args.p_territory_id||row.territory_code===args.p_territory_code));
+ return query;
+} };
 const originalLoad = Module._load,
   originalResolve = Module._resolveFilename;
 Module._resolveFilename = function (request, parent, ...rest) {
@@ -127,6 +133,7 @@ Module._load = function (request, parent, ...rest) {
       cache: (fn) => fn,
     };
   const resolved = Module._resolveFilename(request, parent);
+  if (resolved === path.join(area, "one-world-currency/distribution-runtime.ts")) return {distributionArgs:async(territoryCode=null,territoryId=null,nativeAll=false)=>({p_country:"MA",p_territory_code:territoryCode,p_territory_id:territoryId,p_native_all:nativeAll})};
   if (resolved === path.join(app, "lib/supabase/server.ts"))
     return { createServiceClient: async () => db };
   if (resolved === path.join(area, "auth/context.ts"))

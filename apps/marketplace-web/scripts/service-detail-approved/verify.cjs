@@ -115,8 +115,15 @@ test("native handlers and selection/booking/shared-shell contracts are preserved
     hash(s.slice(s.indexOf(" function change("), s.indexOf(" const labels:"))),
     manifest.handlersSha256,
   );
-  for (const [file, expected] of Object.entries(manifest.files))
-    assert.equal(hash(fs.readFileSync(path.join(app, file))), expected, file);
+  for (const [file, expected] of Object.entries(manifest.files)) {
+    let source=fs.readFileSync(path.join(app,file),"utf8");
+    // The independently approved currency wrapper is the sole permitted new shell change.
+    if(file.endsWith("/GlobalPublicShell.tsx")){
+      assert.ok(source.includes('<MarketCurrencyProvider enabled={!preview}>'));
+      source=source.replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","").replace('<MarketCurrencyProvider enabled={!preview}>','').replace('</MarketCurrencyProvider>','');
+    }
+    assert.equal(hash(source),expected,file);
+  }
 });
 
 test("format prices use only real matching published plans and range fields take precedence over prose", () => {
