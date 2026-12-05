@@ -125,7 +125,9 @@ async def _execute_mission(mission):
         source = mission["source"]
         from urllib.parse import urlsplit
 
-        if source.get("version") != mission.get("source_version"):
+        if not source.get("approved") or not source.get("enabled"):
+            raise RobotFailure("SOURCE_UNAUTHORIZED", "blocked")
+        if source.get("version") != mission.get("source_version") and source.get("executionCompatible") is not True:
             raise RobotFailure("SOURCE_REVERIFICATION_REQUIRED", "blocked")
         allowed = [
             urlsplit(source["endpoint"]).hostname,

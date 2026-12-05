@@ -229,7 +229,7 @@ JobKix destinations: ${registry.fields.join(", ")}.
 
 Use the installed dictionary for permitted keys and values. Conditions use typed values and vars/record/page/run paths. No arbitrary expression evaluation. Pagination children collect the CURRENT page; the engine checks and follows next after collection. Do not click Next again inside a pagination body.
 
-Do not invent selectors or claim untested selectors are verified. Document assumptions in recipe.description. Verification receipts come from actual execution only. Example URLs/selectors are illustrative. Replace them, validate and test before activation. Include title and URL field mappings.
+Do not invent selectors or claim untested selectors are verified. Document assumptions in recipe.description. Verification receipts come from actual execution only. Example URLs/selectors are illustrative. Replace them when teaching explicit recipes. R28 normal Run can create a native discovery revision for an incomplete template on its uniquely bound approved source; no fake selectors or verification receipts are accepted. Explicit mappings take precedence over native missing-field enrichment. Include title and URL field mappings in custom recipes. Use Recover on existing canonical vacancies to revisit original detail URLs without duplication.
 
 Never include passwords, tokens, cookies, scripts, shell/Python/SQL, permission overrides, automatic publication, messaging, purchases or account/application submission. Search-form submission is permitted navigation. Missing offer facts stay missing. Taxonomy/labels must reference installed published/registered keys; importing a recipe cannot publish new taxonomy or grant source rights.
 

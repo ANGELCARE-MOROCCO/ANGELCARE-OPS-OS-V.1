@@ -1699,7 +1699,7 @@ export async function robotWorker(key: string, body: Data) {
         ).data || [];
     return {
       ...m,
-      source: s,
+      source: {...s,executionCompatible:s.version===m.source_version||await rpc("jobkix_robot_source_compatible_r24",{p_source:s.id,p_version:m.source_version})===true},
       dictionaries: Object.fromEntries(d.map((r) => [r.key, r.entries])),
     };
   }

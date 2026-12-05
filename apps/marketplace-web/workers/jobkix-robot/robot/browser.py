@@ -265,12 +265,24 @@ class BrowserSession:
             )
 
     async def scan_page(self):
-        """Operator-readable DOM and geometry snapshot; no autonomous AI decision."""
+        """Operator-readable DOM snapshot with observed native discovery hints."""
         if not self.page or self.state != "active":
             raise RobotFailure("SESSION_UNAVAILABLE")
-        return await self.page.evaluate(
+        snapshot = await self.page.evaluate(
             r"""()=>{const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};const safe=e=>{if(e.matches('input[type=password],input[autocomplete="one-time-code"],input[autocomplete="cc-number"],input[name*="token" i],input[name*="secret" i]'))return false;return !/password|secret|token|authorization|cookie|session/i.test(e.getAttribute('name')||'')};const elements=[...document.querySelectorAll('a,button,input,select,[role=button],[role=link]')].filter(e=>visible(e)&&safe(e)).slice(0,120).map(e=>{let r=e.getBoundingClientRect();return {tag:e.tagName.toLowerCase(),role:e.getAttribute('role')||null,text:(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,100),x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),hasLink:e.matches('a')}});let repeats=[...document.querySelectorAll('article,[role=listitem],li')].filter(visible).slice(0,80);return {title:document.title.slice(0,180),headings:[...document.querySelectorAll('h1,h2,h3')].filter(visible).slice(0,24).map(e=>e.innerText.trim().slice(0,120)),elements,repeatingCandidates:repeats.length,viewport:{width:innerWidth,height:innerHeight}}}"""
         )
+
+        from .discovery import discover, detail_record
+        markup = await self.page.content()
+        links, next_url = discover(markup, self.page.url)
+        detail = detail_record(markup, self.page.url)
+        snapshot["nativeHints"] = {
+            "jobLinkCount": len(links),
+            "nextObserved": bool(next_url),
+            "observedFields": sorted(detail[1]) if detail else [],
+            "detailConfirmed": bool(detail),
+        }
+        return snapshot
 
     async def control(self, body):
         key = body.get("key")
