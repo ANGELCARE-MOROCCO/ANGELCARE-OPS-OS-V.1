@@ -800,6 +800,7 @@ export function RecipeStudio({
               </option>
             ))}
         </select>
+        {canEdit&&identity.id&&sourceId&&sourceId!==text(record(identity.r18_pair).source_id)&&<button className={css.mini} disabled={!!busy} onClick={async()=>{setBusy("binding");setError(undefined);try{await command({action:"recipe.bind",recipeId:identity.id,sourceId});const fresh=await read("recipe",{id:identity.id});setIdentity(record(fresh.recipe));onSaved();}catch(e){setError(e)}finally{setBusy("")}}}>{copy(locale,"Save source binding","Enregistrer la liaison","حفظ الربط")}</button>}
         <button
           className={css.iconButton}
           onClick={() => setSourceForm((x) => !x)}

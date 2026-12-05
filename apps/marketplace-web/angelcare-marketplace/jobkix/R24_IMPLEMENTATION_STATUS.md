@@ -5,3 +5,5 @@ Implemented: durable source default bindings (one recipe to one default source, 
 Install corrected 090 then 091, then deploy application. No migration starts collection. Use a staging database and actual worker verification before promoting.
 
 Known boundaries: full continuous mid-mission qualification, compatibility fingerprint, canonical API/CSV reconciliation, reusable rules, new commercial inventory UI, metadata-only publication, incomplete extraction templates and comprehensive runtime certification remain outstanding. A failed/partial test does not certify a recipe. SQL and TS changes require integration tests. Existing public layouts unchanged.
+
+Second increment: canonical review UI, cross-channel inventory, server-side suggestion preview, missing-only batch reconciliation, version protection, audit events, one-click eligible publication via native RPC, manual binding action. The UI internally chunks requests by 50 and can select all matching rows; this is not yet a durable background job and does not implement reusable rule CRUD or undo. Existing publication requirements remain unchanged.

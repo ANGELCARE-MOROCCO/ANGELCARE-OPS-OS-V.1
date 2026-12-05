@@ -40,6 +40,7 @@ import { ControlsPanel } from "./ControlsPanel";
 import { MissionPlanner, ProfileForm, DictionaryForm } from "./OperationForms";
 import { MissionInspector, OfferReview } from "./ReviewAndRuns";
 import { RobotResultsR3 } from "./RobotResultsR3";
+import { CommercialReconciliationR24 } from "./CommercialReconciliationR24";
 
 const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
 const tabs = [
@@ -1100,6 +1101,7 @@ export function RobotWorkspace({
         ) : (["collection","publications"].includes(view) || (view==="review"&&reviewPane==="offers")) ? (
           <>
             {view==="review"&&<nav className={css.sectionList}><button aria-pressed={true}>{copy(locale,"Offer inventory","Inventaire des offres","مخزون الوظائف")}</button><button onClick={()=>{setReviewPane("changes");setState("");setPage(1);setSelected([])}}>{copy(locale,"Proposed changes","Changements proposés","التغييرات المقترحة")}</button><button onClick={()=>{setReviewPane("duplicates");setState("");setPage(1);setSelected([])}}>{copy(locale,"Duplicates","Doublons","التكرارات")}</button></nav>}
+            {view==="review"&&!resultMission&&<CommercialReconciliationR24 locale={locale} canEdit={canEdit} refresh={refresh}/>}
             <RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":view==="publications"?"published":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>
           </>
         ) : view === "controls" ? (
