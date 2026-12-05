@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import {distributionArgs} from "../one-world-currency/distribution-runtime";
 import { createServiceClient } from "@/lib/supabase/server";
 import type {
   CatalogLocale,
@@ -89,18 +90,15 @@ const manualSnapshot = cache(async (territoryCode: string | null) => {
     else territoryId = String(territory.data.id);
   }
   const placements = new Map<string, StorefrontPlacement>();
+  const args=await distributionArgs(territoryCode,territoryId,!territoryCode);
   for (let offset = 0; ; offset += PAGE) {
     // JSON path uses the existing native configuration column. No category assignments are written.
     let q = db
-      .from("angelcare_marketplace_catalog_items")
+      .rpc("ac_owc_catalogue_r5",args)
       .select("id,experience_config")
       .eq("status", "published")
       .eq("experience_config->storefront_placement->>mode", "manual");
-    q = territoryId
-      ? q.or("territory_id.is.null,territory_id.eq." + territoryId)
-      : globalOnly
-        ? q.is("territory_id", null)
-        : q;
+
     const result = await q.order("id").range(offset, offset + PAGE - 1);
     check(result.error);
     const batch = rows(result.data);
@@ -157,15 +155,11 @@ export async function applyStorefrontPlacements(
         if (batch.length < PAGE) break;
       }
       let q = db
-        .from("angelcare_marketplace_catalog_discovery_v")
+        .rpc("ac_owc_discovery_r5",await distributionArgs(experience.territoryCode,territoryId,!experience.territoryCode))
         .select("*")
         .eq("status", "published")
         .in("id", chunk);
-      q = territoryId
-        ? q.or("territory_id.is.null,territory_id.eq." + territoryId)
-        : globalOnly
-          ? q.is("territory_id", null)
-          : q;
+
       // A discovery view may contain multiple rows per canonical offer: collect and deduplicate after paging.
       for (let offset = 0; ; offset += PAGE) {
         const result = await q.order("id").range(offset, offset + PAGE - 1);

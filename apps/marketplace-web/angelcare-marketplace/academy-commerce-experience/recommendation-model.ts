@@ -3,7 +3,7 @@ export type RecommendationRow=Record<string,unknown>
 const text=(v:unknown)=>typeof v==='string'?v.trim():''
 export function academyCandidate(row:RecommendationRow,currentId:string,territoryId:string|null,domainForSchema:(key:string)=>string|null):boolean{
  if(!text(row.id)||row.id===currentId||!text(row.slug)||!['training','course','programme','cohort','certification_pathway','academy_programme','workshop'].includes(text(row.kind))||row.status!=='published')return false
- if(text(row.territory_id)&&text(row.territory_id)!==(territoryId||''))return false
+ if(row.one_world_distribution_authorized!==true&&text(row.territory_id)&&text(row.territory_id)!==(territoryId||''))return false
  if(text(row.experience_schema_key)==='preschool-admission')return false;const domain=domainForSchema(text(row.experience_schema_key));return !domain||domain==='academy_admission'
 }
 export function selectAcademyRecommendations(rows:RecommendationRow[],input:{id:string;categoryKey:string|null;schemaKey:string|null;territoryId:string|null;locale:Locale;memberIds:Set<string>;limit:number},domainForSchema:(key:string)=>string|null):Related[]{
