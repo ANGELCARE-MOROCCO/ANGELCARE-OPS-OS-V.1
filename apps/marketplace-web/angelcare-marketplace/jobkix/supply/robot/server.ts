@@ -399,7 +399,7 @@ export async function robotRead(view: string, p: URLSearchParams) {
   query=query.order(sort,{ascending:sort==="name"});
   if (["sources","recipes","profiles"].includes(view)) query=query.order("id",{ascending:true});
   const r=await need(await query.range((page-1)*size,page*size-1));
-  const pageRows = r.data || [];
+  const pageRows: Data[] = Array.isArray(r.data) ? r.data.map(record) : [];
   if ((view === "recipes" || view === "sources") && pageRows.length) {
     const field = view === "recipes" ? "recipe_id" : "source_id";
     const candidates = await db.from("jobkix_robot_pair_candidates_r18").select("*").in(field,pageRows.map((row:Data)=>row.id));
@@ -1497,7 +1497,7 @@ function quality(n: ReturnType<typeof normalizeVacancy>) {
 async function processCommercialJobs():Promise<Data>{
   const db=await createServiceClient();
   // Keep legacy installations operational during staged deployment.
-  const claim=await db.rpc("jobkix_commercial_job_claim_r24",{p_limit:8});
+  const claim=await db.rpc("jobkix_commercial_job_claim_r24",{p_limit:20});
   if(claim.error){const e=record(claim.error);if(str(e.code)==="PGRST202"||str(e.code)==="42883")return {installed:false};await need(claim);}
   const items=Array.isArray(claim.data)?claim.data:[];
   if(!items.length)return {processed:0};
@@ -1508,7 +1508,8 @@ async function processCommercialJobs():Promise<Data>{
   const rules=sources.length&&titles.length&&items.some(i=>i.action==="preview")?
     (await need(await db.from("jobkix_commercial_rules_r24").select("*").eq("enabled",true).in("source_id",sources).in("title_key",titles))).data||[]:[];
   let processed=0;
-  for(const i of items){
+  // Bound concurrency, keep DB leases and receipts authoritative.
+  async function processItem(i:Data){
     let patch:Data={},country:string|null=null,suggestions:Data[]=[],error:string|null=null;
     try{
       if(["preview","reconcile"].includes(i.action)){
@@ -1531,6 +1532,7 @@ async function processCommercialJobs():Promise<Data>{
       processed++;
     }catch(e){console.error("JOBKIX_COMMERCIAL_JOB_ITEM_DEFERRED",i.job_id,i.vacancy_id,e instanceof RobotError?e.code:"DEPENDENCY_UNAVAILABLE")}
   }
+  for(let offset=0;offset<items.length;offset+=4)await Promise.all(items.slice(offset,offset+4).map(processItem));
   return {processed};
 }
 export async function robotWorker(key: string, body: Data) {

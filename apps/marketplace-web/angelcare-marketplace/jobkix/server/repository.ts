@@ -1,5 +1,6 @@
 import 'server-only';
 import { cache } from 'react';
+import {publicReadR25} from './public-read-r25';
 import { createUserClient } from '@/lib/supabase/server';
 import type { RecruitmentAction } from '../recruitment-draft';
 import { JobkixFault,LOCALES, type Locale } from '../contracts';
@@ -80,7 +81,7 @@ export async function rpc(name:string,args:Record<string,unknown>):Promise<unkno
 export interface SearchResult {items:DataRow[];total:number;page:number;pageSize:number}
 const readPublicSearch=cache(async(query:string):Promise<SearchResult>=>{
  const filters=readFilters(new URLSearchParams(query));
- const result=object(await rpc('jobkix_search',{p_filters:filters}));
+ const result=object(await publicReadR25('jobkix_search',{p_filters:filters}));
  if(!Array.isArray(result.items)||typeof result.total!=='number'||typeof result.page!=='number'||typeof result.pageSize!=='number')throw new JobkixFault('DEPENDENCY_UNAVAILABLE');
  return {items:result.items.map(object),total:result.total,page:result.page,pageSize:result.pageSize};
 });
@@ -96,10 +97,10 @@ export async function externalSavedRow(id:string):Promise<DataRow>{
  return object(await rpc('jobkix_r3_external_saved_row',{p_vacancy:uuid(id)}));
 }
 export async function publicEmployers(country:string|null=null,q='',page=1):Promise<DataRow[]>{
- const result=object(await rpc('jobkix_public_employers',{p_country:country,p_query:q,p_page:page}));
+ const result=object(await publicReadR25('jobkix_public_employers',{p_country:country,p_query:q,p_page:page}));
  if(!Array.isArray(result.items))throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return result.items.map(object);
 }
-export async function publicGeography(country:string|null=null,city:string|null=null,q='',page=1,origin:string|null=null,abroad=false):Promise<{countries:DataRow[];cities:SearchResult}>{const value=object(await rpc('jobkix_public_geography',{p_country:country,p_city:city,p_query:q,p_page:page,p_origin:origin,p_abroad:abroad}));if(!Array.isArray(value.countries)||!Array.isArray(value.cities))throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return {countries:value.countries.map(object),cities:pagedResult({items:value.cities,total:value.cityTotal,page:value.cityPage,pageSize:value.cityPageSize})};}
+export async function publicGeography(country:string|null=null,city:string|null=null,q='',page=1,origin:string|null=null,abroad=false):Promise<{countries:DataRow[];cities:SearchResult}>{const value=object(await publicReadR25('jobkix_public_geography',{p_country:country,p_city:city,p_query:q,p_page:page,p_origin:origin,p_abroad:abroad}));if(!Array.isArray(value.countries)||!Array.isArray(value.cities))throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return {countries:value.countries.map(object),cities:pagedResult({items:value.cities,total:value.cityTotal,page:value.cityPage,pageSize:value.cityPageSize})};}
 export async function employerSearch(filters:Record<string,string>,page=1):Promise<SearchResult>{return pagedResult(await rpc('jobkix_employers_page',{p_filters:filters,p_page:page}));}
 export async function reputationMethodologies():Promise<Partial<Record<Locale,string>>>{const value=object(await rpc('jobkix_reputation_methodologies',{})),result:Partial<Record<Locale,string>>={};for(const locale of LOCALES)if(typeof value[locale]==='string'&&/^[a-f0-9]{64}$/.test(value[locale]))result[locale]=value[locale];return result;}
 export async function publicReputation(kind:'review'|'salary',locale:Locale,filters:Record<string,string>,page=1):Promise<SearchResult&{statistics:DataRow|null;methodology:DataRow|null}>{const value=object(await rpc('jobkix_public_reputation',{p_kind:kind,p_locale:locale,p_filters:filters,p_page:page}));return {...pagedResult(value),statistics:value.statistics?object(value.statistics):null,methodology:value.methodology?object(value.methodology):null};}
@@ -107,7 +108,7 @@ export async function myReputation(page=1,id:string|null=null):Promise<SearchRes
 export async function reputationReceipt(action:import('../reputation-draft').ReputationAction,key:string):Promise<DataRow|null>{const value=await rpc('jobkix_reputation_receipt',{p_action:action,p_key:key});return value===null?null:object(value);}
 export async function employerSavedSearch(id:string):Promise<DataRow|null>{const value=await rpc('jobkix_employer_saved_search',{p_org:uuid(id)});return value===null?null:object(value);}
 export async function publicEmployer(id:string):Promise<DataRow|null>{const value=await rpc('jobkix_public_employer',{p_id:uuid(id)});return value===null?null:object(value);}
-export async function publicEmployerPage(country:string|null=null,q='',page=1):Promise<SearchResult>{return pagedResult(await rpc('jobkix_public_employers',{p_country:country,p_query:q,p_page:page}));}
+export async function publicEmployerPage(country:string|null=null,q='',page=1):Promise<SearchResult>{return pagedResult(await publicReadR25('jobkix_public_employers',{p_country:country,p_query:q,p_page:page}));}
 export async function blockedOrganizations():Promise<DataRow[]>{const value=await rpc('jobkix_blocked_organizations',{});if(!Array.isArray(value))throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return value.map(object);}
 export type CaseAction='case.create'|'case.reply'|'case.appeal'|'privacy.request'|'verification.submit';
 export async function caseReceipt(action:CaseAction,key:string):Promise<DataRow|null>{const value=await rpc('jobkix_case_receipt',{p_action:action,p_key:key});return value===null?null:object(value);}
@@ -131,7 +132,7 @@ export async function applicationsByIds(ids:string[]):Promise<DataRow[]>{await r
 export type PublicTaxonomyKind='setting'|'occupation'|'skill'|'age_cohort'|'collection';
 export interface TaxonomyResult extends SearchResult {letters:string[]}
 function pagedResult(value:unknown):SearchResult{const result=object(value);if(!Array.isArray(result.items)||typeof result.total!=='number'||typeof result.page!=='number'||typeof result.pageSize!=='number')throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return {items:result.items.map(object),total:result.total,page:result.page,pageSize:result.pageSize};}
-export const publicTaxonomy=cache(async(kind:PublicTaxonomyKind,locale:Locale,q='',letter='',page=1):Promise<TaxonomyResult>=>{const value=object(await rpc('jobkix_public_taxonomy',{p_kind:kind,p_locale:locale,p_query:q,p_letter:letter,p_page:page}));return {...pagedResult(value),letters:Array.isArray(value.letters)?value.letters.filter((item):item is string=>typeof item==='string'):[]};});
+export const publicTaxonomy=cache(async(kind:PublicTaxonomyKind,locale:Locale,q='',letter='',page=1):Promise<TaxonomyResult>=>{const value=object(await publicReadR25('jobkix_public_taxonomy',{p_kind:kind,p_locale:locale,p_query:q,p_letter:letter,p_page:page}));return {...pagedResult(value),letters:Array.isArray(value.letters)?value.letters.filter((item):item is string=>typeof item==='string'):[]};});
 export const publicTaxon=cache(async(kind:PublicTaxonomyKind,key:string,locale:Locale):Promise<DataRow|null>=>{const value=await rpc('jobkix_public_taxon',{p_kind:kind,p_key:key,p_locale:locale});return value===null?null:object(value);});
 export const relatedTaxonomy=cache(async(kind:'setting'|'occupation',key:string,locale:Locale):Promise<DataRow[]>=>{const value=await rpc('jobkix_related_taxonomy',{p_kind:kind,p_key:key,p_locale:locale});if(!Array.isArray(value))throw new JobkixFault('DEPENDENCY_UNAVAILABLE');return value.map(object);});
 export type EditorialKind='front'|'guide'|'help'|'legal'|'sector'|'profession'|'country'|'city'|'trust';

@@ -7,7 +7,7 @@ const cut=source.indexOf(" const files=");
 if(cut<0)throw Error("Fixture bootstrap changed");
 source=source.slice(0,cut);
 source+=String.raw`
- const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=95)).sort();
+ const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=96)).sort();
  // String.raw in this outer generator is deliberate: the compiled inner script is real JS.
  const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
  await test("canonical and R24 SQL install",async()=>{for(const file of files){try{await db.exec(fs.readFileSync(path.join(root,file),"utf8").replace("create extension if not exists pgcrypto;",""))}catch(e){throw Error(file+": "+e.message)}}});

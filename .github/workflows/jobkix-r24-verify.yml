@@ -24,6 +24,8 @@ jobs:
         run: |
           export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
+      - name: R25 public read cache regression
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs
       - name: Existing native publication regression
         working-directory: apps/marketplace-web
         run: node --experimental-strip-types --test scripts/jobkix/strategic-supply-r4.test.mjs
