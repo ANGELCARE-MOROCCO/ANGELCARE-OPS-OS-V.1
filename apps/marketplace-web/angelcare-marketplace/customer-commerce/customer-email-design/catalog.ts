@@ -1,4 +1,4 @@
-import {supplementalCustomerDefinitions} from './supplemental'
+import {supplementalCustomerDefinitions,supplementalCustomerKeys} from './supplemental'
 import {emailOrigin,renderCustomerEmail,type CustomerEmailLocale,type EmailFamily,type EmailDetail,type EmailItem} from './layout'
 type Localized = readonly [string,string,string]
 const L=(fr:string,en:string,ar:string):Localized=>[fr,en,ar]
@@ -53,6 +53,6 @@ export function composeCustomerEmail(event:CustomerEmailEvent,context:CustomerEm
  if(d.schedule){const date=new Date(context.scheduledAt!);const formatted=new Intl.DateTimeFormat(locale==='ar'?'ar-MA':locale==='fr'?'fr-MA':'en-GB',{dateStyle:'full',timeStyle:'short',timeZone:context.timeZone}).format(date);details.unshift({label:tr(L('Créneau confirmé','Confirmed time','الموعد المؤكّد'),locale),value:formatted+' · '+context.timeZone});}
  const subject=tr(d.title,locale),view={locale,family:d.family,origin,subject,preheader:tr(d.intro,locale),eyebrow:tr(L('VOTRE ANGELCARE','YOUR ANGELCARE','ANGELCARE في خدمتك'),locale),title:subject,intro:tr(d.intro,locale),name:context.name,status:tr(d.status,locale),reference:context.reference,details,items:context.items,
   amount:d.amountLabel&&context.amount!==undefined&&context.currency?{label:tr(d.amountLabel,locale),value:context.amount,currency:context.currency}:undefined,
-  next:{title:tr(d.nextTitle,locale),body:tr(d.nextBody,locale)},quote:d.quote?context.customerReply:undefined,button:{label:tr(d.button,locale),url},allowDevelopment:context.allowDevelopment};
+  next:supplementalCustomerKeys.includes(String(event))?undefined:{title:tr(d.nextTitle,locale),body:tr(d.nextBody,locale)},quote:d.quote?context.customerReply:undefined,button:{label:tr(d.button,locale),url},allowDevelopment:context.allowDevelopment};
  const rendered=renderCustomerEmail(view);return{subject,...rendered,event,locale};
 }
