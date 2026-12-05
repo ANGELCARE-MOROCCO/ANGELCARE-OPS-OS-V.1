@@ -13,7 +13,16 @@
     "angelcare-marketplace/commerce-studio/components/ProductStudio.tsx",
     "angelcare-marketplace/establishments-world/OfferExplorer.tsx",
     "app/api/angelcare-marketplace/admin/catalog/items/[itemId]/storefront-placement/route.ts",
-    "app/angelcare-marketplace/(protected)/admin/catalog/items/[itemId]/storefronts/page.tsx"
+    "app/angelcare-marketplace/(protected)/admin/catalog/items/[itemId]/storefronts/page.tsx",
+    "angelcare-marketplace/catalog-discovery/components/Storefront.tsx",
+    "app/angelcare-marketplace/[locale]/marketplace/search/page.tsx",
+    "app/angelcare-marketplace/[locale]/marketplace/category/[categorySlug]/page.tsx",
+    "app/angelcare-marketplace/[locale]/kits/page.tsx",
+    "app/angelcare-marketplace/[locale]/development/page.tsx",
+    "app/angelcare-marketplace/[locale]/academy/page.tsx",
+    "app/angelcare-marketplace/[locale]/establishments/page.tsx"
   ],
-  "exclude": ["node_modules"]
+  "exclude": [
+    "node_modules"
+  ]
 }
