@@ -42,6 +42,7 @@ public final class KidFlixLauncherActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.WHITE);getWindow().setNavigationBarColor(Color.WHITE);
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|(Build.VERSION.SDK_INT>=26?View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR:0));
+        if(Build.VERSION.SDK_INT>=30)getWindow().setDecorFitsSystemWindows(false);
         root=new FrameLayout(this);root.setBackgroundColor(Color.WHITE);
         root.setOnApplyWindowInsetsListener((v,insets)->{
             if(Build.VERSION.SDK_INT>=30){android.graphics.Insets b=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(fullScreen==null?b.left:0,fullScreen==null?b.top:0,fullScreen==null?b.right:0,fullScreen==null?b.bottom:0);}
@@ -104,12 +105,13 @@ public final class KidFlixLauncherActivity extends Activity {
                 fullScreen=view;fullScreenCallback=callback;savedUi=getWindow().getDecorView().getSystemUiVisibility();
                 root.addView(view,new FrameLayout.LayoutParams(-1,-1));view.setBackgroundColor(Color.BLACK);webContainer.setVisibility(View.GONE);
                 getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN|View.SYSTEM_UI_FLAG_HIDE_NAVIGATION|View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null){getWindow().getInsetsController().setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);getWindow().getInsetsController().hide(WindowInsets.Type.systemBars());}
                 root.requestApplyInsets();view.setKeepScreenOn(true);
             }
             @Override public void onHideCustomView(){exitFullScreen();}
         });
     }
-    private void exitFullScreen(){if(fullScreen==null)return;fullScreen.setKeepScreenOn(false);root.removeView(fullScreen);fullScreen=null;webContainer.setVisibility(View.VISIBLE);getWindow().getDecorView().setSystemUiVisibility(savedUi);root.requestApplyInsets();WebChromeClient.CustomViewCallback cb=fullScreenCallback;fullScreenCallback=null;if(cb!=null)cb.onCustomViewHidden();}
+    private void exitFullScreen(){if(fullScreen==null)return;fullScreen.setKeepScreenOn(false);root.removeView(fullScreen);fullScreen=null;webContainer.setVisibility(View.VISIBLE);getWindow().getDecorView().setSystemUiVisibility(savedUi);if(Build.VERSION.SDK_INT>=30&&getWindow().getInsetsController()!=null)getWindow().getInsetsController().show(WindowInsets.Type.systemBars());root.requestApplyInsets();WebChromeClient.CustomViewCallback cb=fullScreenCallback;fullScreenCallback=null;if(cb!=null)cb.onCustomViewHidden();}
     private void open(String url){String target=KidFlixUrlPolicy.allows(url)?url:KidFlixUrlPolicy.HOME;exitFullScreen();if(web==null)createWeb();lastSafe=target;pendingUrl=target;beginLoading();web.loadUrl(target);}
     private void beginLoading(){exitFullScreen();generation++;visualRequested=-1;failed=false;committed=false;recovering=false;ui.removeCallbacks(timeout);web.setVisibility(View.VISIBLE);notice.setVisibility(View.VISIBLE);progress.setProgress(0);progress.setVisibility(View.VISIBLE);message.setText(R.string.loading);retry.setVisibility(View.GONE);home.setVisibility(View.GONE);ui.postDelayed(timeout,45000);}
     private void showError(int resource){exitFullScreen();failed=true;committed=false;generation++;ui.removeCallbacks(timeout);if(web!=null)web.setVisibility(View.INVISIBLE);progress.setVisibility(View.GONE);message.setText(resource);retry.setVisibility(View.VISIBLE);home.setVisibility(View.VISIBLE);notice.setVisibility(View.VISIBLE);}
