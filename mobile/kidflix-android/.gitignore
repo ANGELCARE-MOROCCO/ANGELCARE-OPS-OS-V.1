@@ -1,0 +1,8 @@
+.gradle/
+**/build/
+dist/
+*.jks
+*.p12
+*.keystore
+local.properties
+dist-qa/

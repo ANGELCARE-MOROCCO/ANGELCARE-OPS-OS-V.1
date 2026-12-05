@@ -1,0 +1,137 @@
+name: KidFlix Android R1 — native WebView
+on:
+  push:
+    branches: [feat/kidflix-android-r1-20261205, release/angelcare-jobkix-r2-paired-20261130, main]
+    paths: ['mobile/kidflix-android/**', '.github/workflows/build-kidflix-android.yml', 'apps/marketplace-web/public/.well-known/assetlinks.json']
+  pull_request:
+    branches: [release/angelcare-jobkix-r2-paired-20261130, main]
+    paths: ['mobile/kidflix-android/**', '.github/workflows/build-kidflix-android.yml', 'apps/marketplace-web/public/.well-known/assetlinks.json']
+  workflow_dispatch:
+    inputs:
+      sign_release:
+        description: Sign with permanent KidFlix certificate
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: kidflix-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: mobile/kidflix-android
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/verify_source.py
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: '', log-accepted-android-sdk-licenses: 'false'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.13'}
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Test URL policy and compile APK/AAB
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleDebug :app:assembleRelease :app:bundleRelease :app:lintRelease
+          APK=app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$APK"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.angelcare.kidflix'"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/aapt" dump xmltree "$APK" AndroidManifest.xml > "$RUNNER_TEMP/kidflix-manifest.txt"
+          grep -F 'KidFlixLauncherActivity' "$RUNNER_TEMP/kidflix-manifest.txt"
+          grep -F 'my.angelcarehub.com' "$RUNNER_TEMP/kidflix-manifest.txt"
+          grep -F '/kidflix/' "$RUNNER_TEMP/kidflix-manifest.txt"
+          ! grep -F 'android:debuggable' "$RUNNER_TEMP/kidflix-manifest.txt" | grep -F '0xffffffff'
+          mkdir -p dist-qa
+          cp app/build/outputs/apk/debug/app-debug.apk dist-qa/KidFlix-R1-QA-debug.apk
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose --print-certs dist-qa/KidFlix-R1-QA-debug.apk > dist-qa/QA-CERTIFICATE.txt
+          (cd dist-qa && sha256sum *.apk > SHA256SUMS.txt)
+          printf '%s\n' 'QA ONLY. com.angelcare.kidflix.debug. Not the permanent production identity.' > dist-qa/README.txt
+          echo KIDFLIX_ANDROID_COMPILE=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kidflix-r1-qa-${{ github.run_id }}
+          path: mobile/kidflix-android/dist-qa/*
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kidflix-r1-test-reports-${{ github.run_id }}
+          path: |
+            mobile/kidflix-android/app/build/reports/tests/
+            mobile/kidflix-android/app/build/reports/lint-results-release.*
+          if-no-files-found: warn
+  signed-release:
+    if: >-
+      (github.ref == 'refs/heads/feat/kidflix-android-r1-20261205' ||
+       github.ref == 'refs/heads/release/angelcare-jobkix-r2-paired-20261130' ||
+       github.ref == 'refs/heads/main') &&
+      ((github.event_name == 'workflow_dispatch' && inputs.sign_release) ||
+       (github.event_name == 'push' && github.event.head_commit.message == 'ci(kidflix): authorize permanent signed R1 build'))
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    environment: kidflix-android-release
+    defaults:
+      run:
+        working-directory: mobile/kidflix-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: android-actions/setup-android@v3
+        with: {packages: '', log-accepted-android-sdk-licenses: 'false'}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: '8.13'}
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Restore permanent signing identity
+        env:
+          STORE_B64: ${{ secrets.KIDFLIX_ANDROID_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.KIDFLIX_ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED: ${{ vars.KIDFLIX_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_B64" && test -n "$STORE_PASS" && test -n "$EXPECTED"
+          python3 -c 'import json,os; d=json.load(open("../../apps/marketplace-web/public/.well-known/assetlinks.json")); assert any(x.get("target",{}).get("package_name")=="com.angelcare.kidflix" and os.environ["EXPECTED"].strip().upper() in x["target"].get("sha256_cert_fingerprints",[]) for x in d)'
+          umask 077
+          printf '%s' "$STORE_B64" | base64 --decode > "$RUNNER_TEMP/kidflix.p12"
+          test -s "$RUNNER_TEMP/kidflix.p12"
+      - name: Sign and verify APK and AAB
+        env:
+          KIDFLIX_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/kidflix.p12
+          KIDFLIX_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KIDFLIX_ANDROID_KEYSTORE_PASSWORD }}
+          EXPECTED: ${{ vars.KIDFLIX_ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --stacktrace :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$APK" && test -s "$AAB"
+          mkdir -p dist
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" > dist/APK-CERTIFICATE.txt
+          actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' dist/APK-CERTIFICATE.txt | head -1 | tr '[:upper:]' '[:lower:]')
+          expected=$(printf '%s' "$EXPECTED" | tr -d ':\r\n' | tr '[:upper:]' '[:lower:]')
+          test "$(printf '%s' "$expected" | wc -c)" -eq 64 && test "$actual" = "$expected"
+          jarsigner -verify "$AAB"
+          keytool -printcert -jarfile "$AAB" > dist/AAB-CERTIFICATE.txt
+          aab_actual=$(sed -n 's/^[[:space:]]*SHA256: //p' dist/AAB-CERTIFICATE.txt | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+          test "$aab_actual" = "$expected"
+          cp "$APK" "dist/KidFlix-R1.0.0-release.apk"
+          cp "$AAB" "dist/KidFlix-R1.0.0-release.aab"
+          (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
+          printf '%s\n' "$GITHUB_SHA" > dist/SOURCE-COMMIT.txt
+          echo KIDFLIX_SIGNED_RELEASE=PASS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kidflix-r1-signed-${{ github.run_id }}
+          path: mobile/kidflix-android/dist/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/kidflix.p12"
