@@ -1,5 +1,5 @@
 
-// USD-only canonical base. Convert using fixed-point bigint and rate strings.
+// Legacy USD reference arithmetic retained for compatibility; MAD is catalogue master.
 export const RATE_SCALE = BigInt(12)
 const SCALE = BigInt(10)**RATE_SCALE
 export function parseScaled(value:unknown,decimals=12):bigint {
@@ -29,4 +29,14 @@ export function calculateQuote(input:{usd:string;rate:string;upliftBp:number;cur
  const d=SCALE*SCALE*BigInt(10000)
  const minor=(n+d/BigInt(2))/d
  return {currency:input.currency,amount:formatMinor(minor,digits),minor:minor.toString(),digits}
+}
+
+/** Exact cross conversion from persisted USD-reference rates; no catalogue mutation. */
+export function calculateMadQuote(input:{mad:string;madPerUsd:string;targetPerUsd:string;upliftBp:number;currency:string}){
+ const mad=parseScaled(input.mad),anchor=parseScaled(input.madPerUsd),target=parseScaled(input.targetPerUsd)
+ if(mad<BigInt(0)||anchor<=BigInt(0)||target<=BigInt(0)||!Number.isSafeInteger(input.upliftBp)||input.upliftBp<=-10000||input.upliftBp>=110000)throw Error('Invalid MAD quote')
+ const digits=currencyDigits(input.currency),d=SCALE*anchor*BigInt(10000)
+ const n=mad*target*BigInt(10000+input.upliftBp)*BigInt(10)**BigInt(digits)
+ const minor=(n+d/BigInt(2))/d
+ return {currency:input.currency,amount:formatMinor(minor,digits),minor:String(minor),digits,usd:formatMinor((mad*SCALE+anchor/BigInt(2))/anchor,12)}
 }
