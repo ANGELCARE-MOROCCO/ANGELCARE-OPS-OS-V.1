@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
-import { query, mutate } from "./client";
-import { PAGES, newId, emptyConfig, type Config } from "./model";
-import { pageTitle } from "./pages";
+import { marketplaceStudioAdapter, type StudioAdapter } from "./StudioAdapter";
+import { newId, emptyConfig, type Config } from "./model";
 import s from "./studio.module.css";
-const name = pageTitle;
 export function BatchTools({
   disabled,
   onComplete,
+  adapter=marketplaceStudioAdapter,
 }: {
+  adapter?:StudioAdapter;
   disabled: boolean;
   onComplete: () => void;
 }) {
+  const {pages:PAGES,pageTitle:name,query,mutate}=adapter;
   const [selected, setSelected] = useState<string[]>([]),
     [review, setReview] = useState<any[] | null>(null),
     [results, setResults] = useState<{ page: string; status: string }[]>([]),
@@ -139,10 +140,13 @@ export function BatchTools({
 export function CopyPageImagery({
   page,
   disabled,
+  adapter=marketplaceStudioAdapter,
 }: {
+  adapter?:StudioAdapter;
   page: string;
   disabled: boolean;
 }) {
+  const {pages:PAGES,pageTitle:name,pageSlots,query,mutate}=adapter;
   const [target, setTarget] = useState(""),
     [message, setMessage] = useState(""),
     [busy, setBusy] = useState(false);
@@ -151,8 +155,7 @@ export function CopyPageImagery({
     try {
       const source = await query<any>({ op: "angelcare_imagery", page }),
         dest = await query<any>({ op: "angelcare_imagery", page: target }),
-        registry = await import("./registry"),
-        allowed = new Set(registry.pageSlots(target).map((s) => s.id)),
+        allowed = new Set(pageSlots(target).map((s) => s.id)),
         slots = { ...dest.draft.slots };
       let count = 0;
       for (const [id, value] of Object.entries(source.draft.slots)) {
