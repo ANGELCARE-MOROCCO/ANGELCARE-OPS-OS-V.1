@@ -17,3 +17,6 @@ Release artifact contains KidFlix-R1.0.0-release.apk, AAB, SHA256SUMS.txt, both 
 - Confirm allowed media/CDN requests, no native camera/microphone/location/files/notifications.
 - After permanent signing and Marketplace deployment, check the live /.well-known/assetlinks.json has BOTH package associations. Verify on Android 12+: adb shell pm verify-app-links --re-verify com.angelcare.kidflix; adb shell pm get-app-links com.angelcare.kidflix. Install release, verify its certificate, and test update using same signer.
 - Native path isolation is not a replacement for server-side access controls or child privacy/content review. No promise of offline content, OS developer verification, or Play approval from this wrapper alone.
+
+## Windows / Dell PowerShell
+Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File mobile/kidflix-android/scripts/bootstrap_release.ps1` from an authenticated Windows workstation with GitHub CLI and Java keytool. The script uses a restricted local ACL, stdin-based secret uploads, refuses certificate rotation, and preserves the current domain associations. No Bash or WSL required. Existing signing environment protections are preserved; physical installation and deployed domain verification are separate.
