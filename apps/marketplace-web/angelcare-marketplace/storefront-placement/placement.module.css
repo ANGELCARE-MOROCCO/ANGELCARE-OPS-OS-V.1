@@ -462,3 +462,15 @@
   border-radius: 10px;
   background: #fdfcff;
 }
+
+/* R7 operational evidence, using the existing compact neutral styling. */
+.exposureTools,.exposureTools>div,.exposureMetrics{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.exposureTools{justify-content:space-between;margin:4px 0}
+.exposureTools button{display:inline-flex;gap:4px;align-items:center;padding:4px 8px}
+.exposureTools button[aria-pressed="true"]{font-weight:700;text-decoration:underline}
+.exposureMetrics{justify-content:space-between;padding:6px 0;border-bottom:1px solid #dfe7ef}
+.exposureMetrics span{font-size:12px}.exposureMetrics b{font-size:16px;margin-inline-end:3px}
+.exposureRows>div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(75px,.9fr) minmax(100px,1fr) auto;gap:5px;align-items:center;padding:5px 0;border-bottom:1px solid #e5eaf0;font-size:11px}
+.exposureRows a{display:inline-flex;align-items:center;gap:3px}
+.exposureViews{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;padding-inline-start:8px}
+@media(max-width:600px){.exposureRows>div{grid-template-columns:1fr 1fr}}

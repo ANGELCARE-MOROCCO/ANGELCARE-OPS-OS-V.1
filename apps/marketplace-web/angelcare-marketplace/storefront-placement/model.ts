@@ -249,7 +249,13 @@ export function publicStorefrontOffer(item:DiscoveryItem){return Boolean(item.id
 export function storefrontTerritory(key:StorefrontKey,value?:string|null):string|null{
  return value&&/^[A-Za-z0-9][A-Za-z0-9_-]{1,59}$/.test(value)?value.toUpperCase():key==="families"||key==="home-services"?"MA-MASTER":null;
 }
-export type ExposureCheck={key:StorefrontKey;native:boolean;additional:boolean;included:boolean;views:EstablishmentView[];href:string;state:"resolved"|"absent"|"read_error"};
+export type ExposureCheck={key:StorefrontKey;native:boolean;additional:boolean;included:boolean;views:EstablishmentView[];href:string;catalogueHref:string;state:"resolved"|"absent"|"read_error"};
+export type ExposureReport={locale:"fr"|"en"|"ar";checkedAt:string;updatedAt:string;checks:ExposureCheck[]};
+export function effectiveCatalogueItems(experience:StorefrontExperience,full:boolean){
+ const unique=new Map<string,DiscoveryItem>();
+ for(const item of experience.items)if(publicStorefrontOffer(item)&&(full||manualMembership(item,experience.key)===true)&&!unique.has(item.id))unique.set(item.id,item);
+ return [...unique.values()];
+}
 export type PlacementSnapshot = {
   itemId: string;
   name: string;

@@ -213,6 +213,7 @@ const publicSnapshot = cache(
       if (batch.length < PAGE) break;
     }
     let territoryId: string | null = null;
+    let globalOnly=false;
     if (territory) {
       const result = await db
         .from("angelcare_marketplace_territories")
@@ -220,12 +221,10 @@ const publicSnapshot = cache(
         .eq("territory_code", territory)
         .maybeSingle();
       check(result.error, "territory resolution");
-      if (!result.data?.id)
-        throw new Error("Unknown business storefront territory");
-      territoryId = String(result.data.id);
+      if(!result.data?.id)globalOnly=true;else territoryId=String(result.data.id);
     }
     const inTerritory = (row: Row) =>
-      !territoryId || !row.territory_id || row.territory_id === territoryId;
+      globalOnly?!row.territory_id:!territoryId || !row.territory_id || row.territory_id === territoryId;
     const preferred = new Map<string, Row[]>();
     for (const row of categories.filter(inTerritory)) {
       const key = `${string(row.category_key)}:${string(row.territory_id)}`;
@@ -263,6 +262,7 @@ const publicSnapshot = cache(
         .eq("status", "published");
       if (territoryId)
         query = query.or(`territory_id.is.null,territory_id.eq.${territoryId}`);
+      else if(globalOnly)query=query.is('territory_id',null);
       const result = await query
         .order("featured", { ascending: false })
         .order("merchandising_priority", { ascending: false })

@@ -17,7 +17,7 @@ import {mapDiscoveryItem as mapItem} from './public-item'
 import {applyStorefrontPlacements} from '../storefront-placement/repository'
 import {businessKey} from '../business-worlds/merchandising'
 function mapCategory(row:Row):DiscoveryCategory{return {id:text(row.id),category_key:text(row.category_key),slug:text(row.slug),title:text(row.title),short_description:nullable(row.short_description),visual_theme:text(row.visual_theme)||'navy',cover_asset_url:nullable(row.cover_asset_url),item_count:Number(row.item_count||0),allowed_filters:arr(row.allowed_filters),storefront_template:text(row.storefront_template)||'mixed'}}
-type SearchInput={locale:CatalogLocale;query?:string;territoryCode?:string|null;kind?:string|null;category?:string|null;availability?:string|null;sort?:string|null;limit?:number;offset?:number;attributeFilters?:Record<string,string>;establishmentView?:string|null}
+type SearchInput={locale:CatalogLocale;query?:string;territoryCode?:string|null;kind?:string|null;category?:string|null;availability?:string|null;sort?:string|null;limit?:number;offset?:number;attributeFilters?:Record<string,string>;establishmentView?:string|null;offerId?:string|null}
 async function searchNativeDiscovery(input:SearchInput):Promise<DiscoverySearch>{
  // For category searches use canonical MANY-TO-MANY assignments, not the primary-only discovery view.
  const db=await createServiceClient();let q=db.from(input.category?'angelcare_marketplace_catalog_discovery_memberships_v':'angelcare_marketplace_catalog_discovery_v').select('*',{count:'exact'}).eq('status','published');
@@ -170,10 +170,10 @@ export async function searchDiscovery(input:SearchInput):Promise<DiscoverySearch
  const expanded=input.query?await expandDiscoveryQuery(input.query,input.locale).catch(()=>({query:input.query||''})):null;
  const terms=[...new Set(folded(expanded?.query).split(/\s+/).filter(t=>t.length>1))].slice(0,8);
  let items=experience.items.filter(item=>
- (!input.kind||item.kind===input.kind)&&(!input.availability||item.availability_status===input.availability)&&
+ (!input.offerId||item.id===input.offerId)&&(!input.kind||item.kind===input.kind)&&(!input.availability||item.availability_status===input.availability)&&
  (key!=='establishments'||!['conseil','partner-os','produits'].includes(input.establishmentView||'')||belongsToEstablishmentView(item,input.establishmentView as EstablishmentView))&&
  matchesDiscoveryAttributes(item,input.attributeFilters)&&
- (!terms.length||terms.some(term=>folded([item.name,item.short_description,item.description,item.public_reference,item.item_key,item.category_title].join(' ')).includes(term))));
+ (!terms.length||terms.some(term=>folded([item.name,item.short_description,item.description,item.public_reference,item.item_key,item.slug,item.category_title].join(' ')).includes(term))));
  if(input.sort==='price_asc'||input.sort==='price_desc')items.sort((a,b)=>{
  if(a.price_amount===null)return b.price_amount===null?0:1;if(b.price_amount===null)return -1;
  return (a.price_amount-b.price_amount)*(input.sort==='price_desc'?-1:1)});
@@ -188,6 +188,7 @@ export async function searchDiscovery(input:SearchInput):Promise<DiscoverySearch
  const localized=await db.from('angelcare_marketplace_category_discovery_v').select('*').eq('locale',input.locale).eq('status','published').order('sort_order');if(localized.error)throw fail('charger les catégories',localized.error);
  const fallback=!localized.data?.length&&input.locale!=='fr'?await db.from('angelcare_marketplace_category_discovery_v').select('*').eq('locale','fr').eq('status','published').order('sort_order'):null;if(fallback?.error)throw fail('charger les catégories de repli',fallback.error);
  const categories=rows(localized.data?.length?localized.data:fallback?.data).map(mapCategory).map(c=>c.category_key===key?{...c,item_count:experience.items.length}:c);
+ const facets=placementFacets(items);const schemas=new Map<string,number>();for(const item of items){const schema=text(item.metadata.experience_schema_key);if(schema)schemas.set(schema,(schemas.get(schema)||0)+1)}facets.schema=[...schemas].map(([value,count])=>({value,count}));
  const limit=Math.max(1,Math.min(input.limit||120,240)),offset=Math.max(0,Math.floor(input.offset||0));
- return {locale:input.locale,query:input.query||'',territoryCode,territoryId:experience.territoryId,kind:input.kind||null,category:key,availability:input.availability||null,sort:input.sort||'recommended',items:items.slice(offset,offset+limit),categories,total:items.length,facets:placementFacets(items)};
+ return {locale:input.locale,query:input.query||'',territoryCode,territoryId:experience.territoryId,kind:input.kind||null,category:key,availability:input.availability||null,sort:input.sort||'recommended',items:items.slice(offset,offset+limit),categories,total:items.length,facets};
 }

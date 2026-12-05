@@ -22,6 +22,7 @@ import {
 } from "./model";
 import type { StorefrontKey } from "../catalog-discovery/types";
 import s from "./placement.module.css";
+import {ExposurePanel} from "./ExposurePanel";
 
 async function requestSnapshot(
   endpoint: string,
@@ -558,7 +559,7 @@ export function PlacementStudio({
       </section>
       <p className={s.localeNote}>
         Les ajouts sont communs aux versions FR, EN et AR. Les trois
-        explorateurs concernent la vitrine Établissements en français.
+        explorateurs concernent la vitrine Établissements dans les trois langues.
       </p>
       <section className={s.visibility}>
         <header>
@@ -606,6 +607,7 @@ export function PlacementStudio({
           </p>
         )}
       </section>
+      <ExposurePanel snapshot={snapshot} endpoint={endpoint} dirty={dirty}/>
       {snapshot.config.mode === "manual" &&
       snapshot.config.storefronts.length ? (
         <div className={s.previews}>

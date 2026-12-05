@@ -178,8 +178,14 @@ export async function handleStorefrontPlacement(
         publicIssues,
       };
     }
-    if (request.method === "GET")
-      return apiSuccess(await snapshot(item), { requestId: rid });
+    if(request.method==="GET"){
+      const current=await snapshot(item),locale=new URL(request.url).searchParams.get("exposure");
+      if(locale==="fr"||locale==="en"||locale==="ar"){
+        const {readPlacementExposure}=await import("./exposure");
+        return apiSuccess(await readPlacementExposure({id:itemId,locale,territoryCode:current.territoryCode,updatedAt:current.updatedAt,status:current.publicIssues.some(x=>x.code==="UNKNOWN_TERRITORY")?"unknown":current.status,config:current.config}),{requestId:rid});
+      }
+      return apiSuccess(current,{requestId:rid});
+    }
     const body = await parseJsonObject(request),
       expected = text(body.expectedUpdatedAt);
     if (!expected || expected !== text(item.updated_at))
@@ -229,10 +235,9 @@ export async function handleStorefrontPlacement(
       request,
     });
     const paths = ["fr", "en", "ar"].flatMap((locale) => [
-      ...STOREFRONTS.map(
-        (storefront) =>
-          "/angelcare-marketplace/" + locale + "/" + storefront.key,
-      ),
+      ...STOREFRONTS.flatMap(storefront=>["/angelcare-marketplace/"+locale+"/"+storefront.key,"/angelcare-marketplace/"+locale+"/marketplace/category/"+storefront.key]),
+      "/angelcare-marketplace/"+locale+"/marketplace/search",
+      "/angelcare-marketplace/"+locale+"/establishments/partner-os",
       "/angelcare-marketplace/" +
         locale +
         "/marketplace/item/" +

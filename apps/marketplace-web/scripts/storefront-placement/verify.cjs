@@ -127,7 +127,7 @@ test("PATCH persists an optional exact set without changing the schema, categori
   );
   assert.equal(fixture.audits.length, 1);
   assert.equal(
-    new Set(fixture.invalidations.filter((path) => !path.includes("/item/")))
+    new Set(fixture.invalidations.filter((path) => /\/(fr|en|ar)\/[^/]+$/.test(path)))
       .size,
     36,
   );
@@ -540,4 +540,28 @@ test("R7 search preserves native and additional establishment subviews",async()=
  const row=seed(1,manual(["establishments"],["conseil"]));
  for(const view of ["conseil","produits"]){const result=await searchDiscovery({locale:"fr",category:"establishments",establishmentView:view,territoryCode:"MA-MASTER"});assert.equal(result.items[0].id,row.id)}
  assert.equal((await searchDiscovery({locale:"fr",category:"establishments",establishmentView:"partner-os",territoryCode:"MA-MASTER"})).total,0);
+});
+
+test("R7 actual public authority exposure report distinguishes native, addition and absent",async()=>{
+ const row=seed(1,manual(["academy","establishments"],["conseil"]));
+ const r=await handleStorefrontPlacement(new Request("https://test/api?exposure=en"),row.id);
+ assert.equal(r.status,200);assert.equal(r.data.locale,"en");assert.equal(r.data.checks.length,12);
+ const kits=r.data.checks.find(x=>x.key==="kits"),academy=r.data.checks.find(x=>x.key==="academy"),est=r.data.checks.find(x=>x.key==="establishments");
+ assert.equal(kits.native,true);assert.equal(academy.additional,true);assert.equal(academy.included,true);
+ assert.equal(est.included,true);assert.deepEqual(new Set(est.views),new Set(["conseil","produits"]));
+ const {searchDiscovery}=require(path.join(area,"catalog-discovery/repository.ts"));
+ const result=await searchDiscovery({locale:"en",category:"academy",offerId:row.id,territoryCode:"MA-MASTER"});
+ assert.equal(result.total,1);assert.equal(result.items[0].id,row.id);
+});
+test("R7 unknown explicit territories retain global-only visibility in business worlds",async()=>{
+ seed(1,manual(["hospitality"]));const global=seed(2,manual(["hospitality"]),{territory_id:null,territory_code:null});
+ const result=await businessExposure("hospitality","fr","UNKNOWN");
+ assert.deepEqual(result.items.map(x=>x.id),[global.id]);
+});
+test("R7 paginated card surface preserves every eligible manual product beyond Studio density caps",()=>{
+ const items=Array.from({length:80},(_,i)=>item(seed(i+1,manual(["academy"]))));
+ const e=experience("academy",items);
+ assert.equal(model.effectiveCatalogueItems(e,false).length,80);
+ const hidden={...items[0],availability_status:"hidden"};
+ assert.equal(model.effectiveCatalogueItems({...e,items:[hidden,...items.slice(1),items[1]]},false).length,79);
 });
