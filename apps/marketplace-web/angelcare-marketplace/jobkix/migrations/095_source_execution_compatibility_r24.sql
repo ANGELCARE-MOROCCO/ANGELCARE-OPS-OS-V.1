@@ -16,7 +16,7 @@ returns text language sql immutable security invoker set search_path=pg_catalog,
  'kind',s.kind,'endpoint',s.endpoint,'country',s.country,
  'credentialCipher',s.credential_cipher,'credentialHeader',s.credential_header,
  'config',(coalesce(s.config,'{}'::jsonb)-array['rightsReference','collectionApproval','officialApplyHosts','notes','description','controls'])
-  ||jsonb_build_object('controls',coalesce(s.config->'controls','{}'::jsonb)-array['maxMinutes','maxPages','maxResults','sliceSeconds','retryLimit','backoffSeconds','actionTimeoutMs','browserSlots','httpSlots','perDomainSlots','globalPause','leaseSeconds','heartbeatSeconds','paceMs','evidenceDays','evidenceLimitMB','duplicateThreshold','screenshotOnError'])
+  ||jsonb_build_object('controls',(case when jsonb_typeof(s.config->'controls')='object' then s.config->'controls' else '{}'::jsonb end)-array['maxMinutes','maxPages','maxResults','sliceSeconds','retryLimit','backoffSeconds','actionTimeoutMs','browserSlots','httpSlots','perDomainSlots','globalPause','leaseSeconds','heartbeatSeconds','paceMs','evidenceDays','evidenceLimitMB','duplicateThreshold','screenshotOnError'])
  )::text,'UTF8')),'hex')
 $$;
 insert into public.jobkix_robot_source_fingerprints_r24(source_id,version,execution_hash)

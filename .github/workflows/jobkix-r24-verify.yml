@@ -1,0 +1,36 @@
+name: JobKix R24 Commercial Operations Verification
+on:
+  push:
+    branches: [feat/jobkix-r24-commercial-operations-20261205]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: jobkix-r24-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned isolated database tools
+        working-directory: apps/marketplace-web/scripts/kidflix-delivery-r2
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Real database R24 regression
+        run: |
+          export NODE_PATH="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2/node_modules"
+          node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
+      - name: Existing native publication regression
+        working-directory: apps/marketplace-web
+        run: node --experimental-strip-types --test scripts/jobkix/strategic-supply-r4.test.mjs
+      - name: Typecheck the complete connected JobKix robot routes
+        working-directory: apps/marketplace-web
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx tsc -p tsconfig.jobkix-robot.json --pretty false --noEmit

@@ -596,9 +596,14 @@ export async function robotCommand(body: Data) {
     for (const target of new Set(body.ids.map(uuid))) {
       try {
         const pairs = (await need(await db.from("jobkix_robot_pair_candidates_r18")
-          .select("*").eq(action === "recipe.batch_start" ? "recipe_id" : "source_id", target).limit(2))).data || [];
-        if (pairs.length !== 1) throw new RobotError(pairs.length ? "AMBIGUOUS_SOURCE_RECIPE" : "SOURCE_RECIPE_NOT_FOUND");
-        const pair = pairs[0];
+          .select("*").eq(action === "recipe.batch_start" ? "recipe_id" : "source_id", target).limit(action==="recipe.batch_start"?2:1000))).data || [];
+        if(!pairs.length||action==="recipe.batch_start"&&pairs.length!==1)throw new RobotError(pairs.length?"AMBIGUOUS_SOURCE_RECIPE":"SOURCE_RECIPE_NOT_FOUND");
+        for(const pair of pairs){
+        try{
+        if(action==="source.batch_start"){
+          const matches=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("source_id").eq("recipe_id",pair.recipe_id).limit(2))).data||[];
+          if(matches.length!==1||matches[0].source_id!==pair.source_id)throw new RobotError("AMBIGUOUS_SOURCE_RECIPE");
+        }
         if (pair.lifecycle === "source_disabled") throw new RobotError("SOURCE_UNAUTHORIZED");
         if (pair.lifecycle === "template_incomplete") throw new RobotError("EXAMPLE_ONLY");
         if (pair.lifecycle === "binding_scope_changed") throw new RobotError("SOURCE_SCOPE_INVALID");
@@ -622,12 +627,17 @@ export async function robotCommand(body: Data) {
           .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
         const p = await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:pair.source_id,
           variables:record(last?.robot_variables),test});
-        const h = hash(requestKey+":"+target+":"+action);
+        const h = hash(requestKey+":"+target+":"+pair.recipe_id+":"+action);
         const key = h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
         const launched = await rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:key,
           p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
-        outcomes.push({id:target,name:pair.recipe_name,status:launched.existing?"existing":"queued",
-          code:launched.existing?launched.state:test?"VERIFICATION":"PRODUCTION",missionId:launched.id});
+        outcomes.push({id:target,recipeId:pair.recipe_id,name:pair.recipe_name,status:launched.existing?"existing":"queued",
+          code:launched.existing?launched.state:test?"QUALIFICATION_ON_RUN":"PRODUCTION",missionId:launched.id});
+        }catch(error){
+          const detail=record(error);
+          outcomes.push({id:target,recipeId:pair.recipe_id,name:pair.recipe_name,status:"blocked",code:str(detail.code)||(error instanceof Error?error.message:"COMMAND_FAILED")});
+        }
+        }
       } catch(error) {
         const detail=record(error);
         outcomes.push({id:target,status:"blocked",code:str(detail.code)|| (error instanceof Error?error.message:"COMMAND_FAILED")});

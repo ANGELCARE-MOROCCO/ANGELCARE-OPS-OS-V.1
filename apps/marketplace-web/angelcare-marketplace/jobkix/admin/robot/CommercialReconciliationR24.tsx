@@ -11,7 +11,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
  const [rows,setRows]=useState<Data[]>([]),[count,setCount]=useState(0),[selection,setSelection]=useState<Data[]>([]);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState<unknown>(),[results,setResults]=useState<Data[]>([]),[rev,setRev]=useState(0);
  const [progress,setProgress]=useState({done:0,total:0}),[previewed,setPreviewed]=useState(false);
- const [allMatching,setAllMatching]=useState(false),[jobId,setJobId]=useState(""),[job,setJob]=useState<Data>({}),[jobs,setJobs]=useState<Data[]>([]),[resultPage,setResultPage]=useState(1),[jobHistory,setJobHistory]=useState(false);
+ const [allMatching,setAllMatching]=useState(false),[jobId,setJobId]=useState(""),[previewJobId,setPreviewJobId]=useState(""),[job,setJob]=useState<Data>({}),[jobs,setJobs]=useState<Data[]>([]),[resultPage,setResultPage]=useState(1),[jobHistory,setJobHistory]=useState(false);
  const activeJob=job.state==="queued"||job.state==="running";
  useEffect(()=>{
    if(!jobId)return;
@@ -24,7 +24,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
     const complete=["completed","completed_with_errors","cancelled"].includes(text(j.state));
     setProgress({done:Number(j.done||0)+Number(j.failed||0)+Number(j.cancelled||0),total:Number(j.total||0)});
     if(!complete)timer=setTimeout(()=>void poll(),2500);
-    else{setRev(v=>v+1);if(j.action==="preview"){setPreviewed(true)}else{setSelection([]);setAllMatching(false)}}
+    else{setRev(v=>v+1);if(j.action==="preview"&&j.state!=="cancelled"){setPreviewed(true);setPreviewJobId(text(j.id))}else{setSelection([]);setAllMatching(false)}}
    }catch(e){if(!c.signal.aborted){setError(e);timer=setTimeout(()=>void poll(),5000)}}};
    void poll();return()=>{c.abort();clearTimeout(timer)};
  },[jobId,resultPage]);
@@ -53,7 +53,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
   setBusy(true);setError(undefined);setResults([]);setPreviewed(false);
   try{
     const operation=preview?"preview":action.replace("commercial.","");
-    const r=await command({action:"commercial.job.start",operation,field,value,confirmed:action==="commercial.publish"||confirmed,remember,filter:{allMatching,q,country,previewJobId:action==="commercial.reconcile"&&!preview?jobId:""},items:allMatching?null:selection.map(x=>({id:x.id,version:x.version,evidenceUrl:x.canonical_url}))});
+    const r=await command({action:"commercial.job.start",operation,field,value,confirmed:action==="commercial.publish"||confirmed,remember,filter:{allMatching,q,country,previewJobId:action==="commercial.reconcile"&&!preview?previewJobId:""},items:allMatching?null:selection.map(x=>({id:x.id,version:x.version,evidenceUrl:x.canonical_url}))});
     setJob({id:r.id,state:r.state,action:operation,total:r.total});setProgress({done:0,total:Number(r.total||0)});setResultPage(1);setJobId(text(r.id));
   }catch(e){setError(e)}finally{setBusy(false)}
  }
@@ -62,8 +62,8 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
  return <section className={css.root} aria-busy={busy||loading}>
   <header className={css.heading}><div><small>JOBKIX / R24 / ALL CHANNELS</small><h2>{t("Commercial reconciliation","Réconciliation commerciale","التسوية التجارية")}</h2><p>{t("Browser, API and imported vacancies · preserve confirmed fields","Offres web, API et importées · préserver les champs confirmés","وظائف الويب وواجهة API والاستيراد · الحفاظ على الحقول المؤكدة")}</p></div></header>
   <div className={css.tools}>
-   <input placeholder={t("Search vacancy","Rechercher une offre","بحث عن وظيفة")} value={q} disabled={busy} onChange={e=>setQ(e.target.value)}/>
-   <input placeholder={t("Country ISO","Pays ISO","رمز البلد")} maxLength={2} value={country} disabled={busy} onChange={e=>setCountry(e.target.value.toUpperCase())}/>
+   <input placeholder={t("Search vacancy","Rechercher une offre","بحث عن وظيفة")} value={q} disabled={busy||activeJob} onChange={e=>setQ(e.target.value)}/>
+   <input placeholder={t("Country ISO","Pays ISO","رمز البلد")} maxLength={2} value={country} disabled={busy||activeJob} onChange={e=>setCountry(e.target.value.toUpperCase())}/>
    <button disabled={disabled} onClick={()=>setRev(v=>v+1)}>{t("Refresh","Actualiser","تحديث")}</button>
   </div>
   <div className={css.bar}><strong>{selectedCount} / {count}</strong><button disabled={disabled} onClick={selectPage}>{t("Select page","Sélectionner la page","تحديد الصفحة")}</button><button disabled={disabled||!count} onClick={()=>void selectAll()}>{t("All matching","Tous les résultats","كل النتائج")}</button><button disabled={busy} onClick={()=>{setSelection([]);setAllMatching(false);setPreviewed(false)}}>{t("Clear","Effacer","مسح")}</button></div>
@@ -94,7 +94,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
   </div>
   {jobHistory&&<div className={css.receipts}>{jobs.map(j=><div key={text(j.id)}><b>{text(j.action)}</b><small>{text(j.state)} · {text(j.done)}/{text(j.total)}</small><button disabled={activeJob} onClick={()=>{setJob(j);setJobId(text(j.id));setResultPage(1);setJobHistory(false)}}>{t("Open","Ouvrir","فتح")}</button></div>)}<button onClick={()=>setJobHistory(false)}>{t("Close","Fermer","إغلاق")}</button></div>}
   <div className={css.table} data-compact="true"><table><thead><tr><th/><th>{t("Vacancy","Offre","الوظيفة")}</th><th>{t("Country","Pays","البلد")}</th><th>{t("Missing fields","Champs manquants","الحقول الناقصة")}</th><th>{t("State","État","الحالة")}</th></tr></thead>
-  <tbody>{rows.map(r=><tr key={text(r.id)}><td><input aria-label={text(r.title)} type="checkbox" disabled={busy} checked={allMatching||selection.some(x=>x.id===r.id)} onChange={()=>toggle(r)}/></td><td><b>{text(r.title)}</b><small>{text(r.company)}</small><a href={text(r.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original","Original","الأصل")}</a></td><td>{text(r.country)||"—"}</td><td>{["country","settingId","occupationId","duties","requirements","contractType"].filter(k=>missing(r,k)).join(" · ")||"—"}</td><td>{text(r.state)}</td></tr>)}</tbody></table></div>
+  <tbody>{rows.map(r=><tr key={text(r.id)}><td><input aria-label={text(r.title)} type="checkbox" disabled={busy||activeJob||allMatching} checked={allMatching||selection.some(x=>x.id===r.id)} onChange={()=>toggle(r)}/></td><td><b>{text(r.title)}</b><small>{text(r.company)}</small><a href={text(r.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original","Original","الأصل")}</a></td><td>{text(r.country)||"—"}</td><td>{["country","settingId","occupationId","duties","requirements","contractType"].filter(k=>missing(r,k)).join(" · ")||"—"}</td><td>{text(r.state)}</td></tr>)}</tbody></table></div>
   <footer className={css.bar}><span>{page}/{pages}</span><select value={size} disabled={busy} onChange={e=>setSize(Number(e.target.value))}>{[50,100,500,1000].map(n=><option key={n}>{n}</option>)}</select><button disabled={disabled||page<=1} onClick={()=>setPage(p=>p-1)}>‹</button><button disabled={disabled||page>=pages} onClick={()=>setPage(p=>p+1)}>›</button></footer>
   {!!results.length&&<section className={css.receipts}><h3>{t("Results","Résultats","النتائج")} · {results.length}</h3>{results.map((r,i)=><div key={i}><b>{text(r.title)}</b><small>{text(r.status)} · {text(r.message)} {JSON.stringify({patch:r.patch,country:r.country,rules:r.ruleSuggestions,reasons:r.reasons||record(r.assessment).reasons,issues:r.issues})}</small></div>)}</section>}
  </section>
