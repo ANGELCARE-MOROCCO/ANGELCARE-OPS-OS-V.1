@@ -31,7 +31,6 @@ export type StudioAdapter = {
   timingNote: string;
   copyNote: string;
   previewTitle: string;
-  showUsage?: boolean;
 };
 export const marketplaceStudioAdapter: StudioAdapter = {
   namespace:"angelcare",pages:PAGES,initialPage:"home",initialSlot:"home.opening.hero",

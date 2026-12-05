@@ -95,7 +95,7 @@ function Toggle({
   );
 }
 function Thumbnail({ slot, src }: { slot: Slot; src?: string }) {
-  if(!src&&slot.art&&slot.source)return <span style={{display:'block',width:'100%',height:'100%',backgroundImage:'url('+slot.source+')',backgroundSize:'300% 200%',backgroundPosition:(slot.art.index%3)*50+'% '+Math.floor(slot.art.index/3)*100+'%'}}/>;
+  if(slot.art&&slot.source&&(!src||src===slot.source))return <span style={{display:'block',width:'100%',height:'100%',backgroundImage:'url('+slot.source+')',backgroundSize:'300% 200%',backgroundPosition:(slot.art.index%3)*50+'% '+Math.floor(slot.art.index/3)*100+'%'}}/>;
   if (src || slot.source)
     return <img src={src || slot.source} alt="" loading="lazy" />;
   return <Images size={25} />;
@@ -698,7 +698,7 @@ export function ImageryStudio({adapter=marketplaceStudioAdapter}:{adapter?:Studi
               config.slots[d.id]?.images.some((i) => !i.enabled)))),
     );
   return (
-    <div className={s.studio}>
+    <div className={s.studio} data-native-imagery-studio={namespace}>
       <header className={s.title}>
         <div className={s.titleLead}>
           <span className={s.titleSymbol}><Images size={23} /></span>
@@ -1163,7 +1163,7 @@ export function ImageryStudio({adapter=marketplaceStudioAdapter}:{adapter?:Studi
                             patchImage({ mobile: asset.url, mobileAssetId: asset.id }); setMobilePick(false);
                           }} /> : null}
                           <small className={s.usageNote}>Settings apply only to this placement. The original media-vault asset is preserved.</small>
-{adapter.showUsage?                        <details className={s.usage}>
+                        <details className={s.usage}>
                           <summary>Where this image is assigned</summary>
                           <p>
                             Saved drafts across your pages. Removing an
@@ -1199,7 +1199,7 @@ export function ImageryStudio({adapter=marketplaceStudioAdapter}:{adapter?:Studi
                           ].map((item) => (
                             <small key={item}>{item}</small>
                           ))}
-                        </details>:null}
+                        </details>
                         </>) : <p className={s.help}>Upload or choose an image to edit its framing and alternative text.</p>}
                       </section>
                       <section className={s.detailCard}>

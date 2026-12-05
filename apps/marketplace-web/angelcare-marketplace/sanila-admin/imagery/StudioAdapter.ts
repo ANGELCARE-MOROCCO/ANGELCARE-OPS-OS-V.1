@@ -16,5 +16,5 @@ export const sanilaStudioAdapter:StudioAdapter={
   scopeNote:"Official logos, forms and protected SANILA assets retain their native authority.",
   languageNote:"SANILA · FR",timingNote:"timing applies to this SANILA placement.",
   copyNote:"Choose exact destinations. Protected header and brand assets remain unchanged.",
-  previewTitle:"Actual SANILA page imagery preview",showUsage:true,
+  previewTitle:"Actual SANILA page imagery preview",
 };
