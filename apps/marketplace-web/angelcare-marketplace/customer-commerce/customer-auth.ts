@@ -54,6 +54,21 @@ async function customerAccountByAuthId(authUserId: string): Promise<CustomerAcco
   return data ? mapAccount(data as Row) : null
 }
 
+
+/** Recover a partially provisioned email signup only after Auth proves the identity.
+ * Never create a dossier for an unverified identity or overwrite an existing account. */
+export async function recoverVerifiedEmailCustomer(user:{id:string;email?:string;email_confirmed_at?:string;user_metadata?:Record<string,unknown>;app_metadata?:Record<string,unknown>}):Promise<CustomerAccount|null>{
+ const existing=await customerAccountByAuthId(user.id)
+ if(existing)return existing
+ const metadata=user.user_metadata||{},consent=metadata.marketplace_customer_consent as Record<string,unknown>|undefined
+ if(!user.email_confirmed_at||!user.email||user.app_metadata?.provider!=='email'||!['family','organization'].includes(String(metadata.marketplace_account_kind))||consent?.version!==CUSTOMER_ACCESS_REVISION||consent?.purpose!=='customer_account'||typeof consent?.accepted_at!=='string'||!Number.isFinite(Date.parse(consent.accepted_at)))return null
+ const fullName=requiredText(metadata.full_name,'fullName',180),email=emailValue(user.email),phone=phoneValue(metadata.phone)
+ const db=await createServiceClient()
+ const result=await db.from('angelcare_marketplace_customer_accounts').upsert({auth_user_id:user.id,account_kind:metadata.marketplace_account_kind,status:'active',display_name:fullName,email,phone,preferred_locale:localeValue(metadata.locale),email_verified_at:user.email_confirmed_at,premium_status:false,updated_at:new Date().toISOString()},{onConflict:'auth_user_id',ignoreDuplicates:true})
+ if(result.error)throw new MarketplaceError('INTERNAL_ERROR','Impossible de finaliser le dossier client.',{cause:result.error})
+ return customerAccountByAuthId(user.id)
+}
+
 async function ensureFamilyLink(account: CustomerAccount): Promise<CustomerAccount> {
   if (account.account_kind !== 'family' || account.family_account_id) return account
   const db = await createServiceClient()
@@ -76,7 +91,7 @@ export async function getCustomerContext(): Promise<CustomerContext | null> {
   const userClient = await createUserClient()
   const { data: { user }, error } = await userClient.auth.getUser()
   if (error || !user) return null
-  let account = await customerAccountByAuthId(user.id)
+  let account = await customerAccountByAuthId(user.id) || await recoverVerifiedEmailCustomer(user)
   if (!account) return null
   if (!['active','pending_verification'].includes(account.status) || !user.email_confirmed_at) return null
   if (account.status === 'pending_verification' || !account.email_verified_at) {
@@ -136,7 +151,12 @@ export async function registerCustomer(input: { fullName: unknown; email: unknow
     display_name: fullName, email, phone, preferred_locale: locale,
     email_verified_at: data.user.email_confirmed_at || null, premium_status: false, updated_at: new Date().toISOString(),
   }).select('*').single()
-  if (accountError || !row) throw new MarketplaceError('INTERNAL_ERROR', 'Le compte sécurisé existe, mais son dossier Marketplace n’a pas pu être initialisé.', { cause: accountError })
+  if (accountError || !row) {
+    if (!data.session) return { account: null, verificationRequired: true }
+    const recovered=await recoverVerifiedEmailCustomer(data.user)
+    if(recovered)return {account:recovered,verificationRequired:false}
+    throw new MarketplaceError('INTERNAL_ERROR','Impossible de finaliser le dossier client.',{cause:accountError})
+  }
   return { account: mapAccount(row as Row), verificationRequired: !data.session }
 }
 
@@ -144,7 +164,7 @@ export async function loginCustomer(input: { email: unknown; password: unknown }
   const userClient = await createUserClient()
   const { data, error } = await userClient.auth.signInWithPassword({ email: emailValue(input.email), password: String(input.password || '') })
   if (error || !data.user) throw new MarketplaceError('AUTHENTICATION_REQUIRED', 'Email ou mot de passe incorrect.', { cause: error })
-  const account = await customerAccountByAuthId(data.user.id)
+  const account = await customerAccountByAuthId(data.user.id) || await recoverVerifiedEmailCustomer(data.user)
   if (!account) throw new MarketplaceError('CONFIGURATION_ERROR', 'Le compte existe mais son dossier Marketplace est introuvable.')
   if (account.status === 'suspended' || account.status === 'closed' || !data.user.email_confirmed_at) {
     await userClient.auth.signOut({ scope: 'local' })
