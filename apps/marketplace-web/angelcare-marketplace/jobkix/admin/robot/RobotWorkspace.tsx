@@ -1705,11 +1705,7 @@ export function RobotWorkspace({
                                 (view === "recipes"
                                   ? r.archived
                                     ? "archived"
-                                    : r.active_revision === r.current_revision
-                                      ? "active"
-                                      : text(record(r.r18_pair).lifecycle)==="verified_draft"
-                                        ? "verified"
-                                        : "draft"
+                                    : r.r24_mission_state || (text(record(r.r18_pair).lifecycle)==="production_ready"?"operational":text(record(r.r18_pair).lifecycle)==="source_disabled"?"paused":["template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))||Number(r.r18_pair_count)!==1?"needs_repair":"qualifies_on_run")
                                   : view === "sources"
                                     ? r.archived_at ? "archived" : r.enabled
                                       ? "active"

@@ -404,10 +404,15 @@ export async function robotRead(view: string, p: URLSearchParams) {
     const field = view === "recipes" ? "recipe_id" : "source_id";
     const candidates = await db.from("jobkix_robot_pair_candidates_r18").select("*").in(field,pageRows.map((row:Data)=>row.id));
     // Preserve existing registry access when the R18 SQL has not been installed.
-    if (!candidates.error) return {rows:pageRows.map((row:Data)=>{
-      const pairs=(candidates.data||[]).filter((pair:Data)=>pair[field]===row.id);
-      return {...row,r18_pair_count:pairs.length,r18_pair:pairs.length===1?pairs[0]:null};
-    }),count:r.count||0,page,size};
+    if (!candidates.error) {
+      const missions=await db.from("jobkix_supply_missions").select("robot_recipe_id,source_id,state").in(view==="recipes"?"robot_recipe_id":"source_id",pageRows.map((row:Data)=>row.id)).in("state",["running","queued","pausing","paused","blocked","intervention_required"]).not("robot_recipe_id","is",null);
+      const priority=["running","queued","pausing","paused","intervention_required","blocked"];
+      return {rows:pageRows.map((row:Data)=>{
+        const pairs=(candidates.data||[]).filter((pair:Data)=>pair[field]===row.id);
+        const work=(missions.data||[]).filter((m:Data)=>m[view==="recipes"?"robot_recipe_id":"source_id"]===row.id);
+        return {...row,r18_pair_count:pairs.length,r18_pair:pairs.length===1?pairs[0]:null,r24_mission_state:priority.find(state=>work.some(m=>m.state===state))||null};
+      }),count:r.count||0,page,size};
+    }
   }
   return { rows: pageRows, count: r.count || 0, page, size };
 }
@@ -456,8 +461,13 @@ function sourceVariables(definition: Recipe, endpoint: string, supplied: unknown
   return values;
 }
 async function plan(body: Data) {
-  const db = await createServiceClient(),
-    v = await loadRecipe(body.recipeId, body.revision),
+  const db = await createServiceClient();
+  if(!body.sourceId){
+    const pairs=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",uuid(body.recipeId)).limit(2))).data||[];
+    if(pairs.length!==1)throw new RobotError(pairs.length?"AMBIGUOUS_SOURCE_RECIPE":"SOURCE_RECIPE_NOT_FOUND");
+    body={...body,sourceId:pairs[0].source_id,revision:body.revision||pairs[0].revision};
+  }
+  const v = await loadRecipe(body.recipeId, body.revision),
     definition = requireRecipe(v.definition),
     s = (
       await need(
@@ -629,7 +639,7 @@ export async function robotCommand(body: Data) {
     const op=str(body.operation);
     if(!["assess","preview","reconcile","confirm","undo","publish"].includes(op))throw new RobotError("INVALID_INPUT");
     const filter=record(body.filter);
-    const pfilter={allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):""};
+    const pfilter={allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):"",previewJobId:filter.previewJobId?uuid(filter.previewJobId):""};
     return rpc("jobkix_commercial_job_start_r24",{p_actor:user,p_key:uuid(body.key),p_action:op,p_payload:{confirmed:body.confirmed===true,field:str(body.field),value:str(body.value).trim().slice(0,100),remember:body.remember===true},p_filter:pfilter,p_items:pfilter.allMatching?null:body.items});
   }
   if(action==="commercial.job.cancel"||action==="commercial.job.retry")

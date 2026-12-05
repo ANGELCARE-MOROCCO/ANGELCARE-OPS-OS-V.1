@@ -53,12 +53,12 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
   setBusy(true);setError(undefined);setResults([]);setPreviewed(false);
   try{
     const operation=preview?"preview":action.replace("commercial.","");
-    const r=await command({action:"commercial.job.start",operation,field,value,confirmed:action==="commercial.publish"||confirmed,remember,filter:{allMatching,q,country},items:allMatching?null:selection.map(x=>({id:x.id,version:x.version,evidenceUrl:x.canonical_url}))});
+    const r=await command({action:"commercial.job.start",operation,field,value,confirmed:action==="commercial.publish"||confirmed,remember,filter:{allMatching,q,country,previewJobId:action==="commercial.reconcile"&&!preview?jobId:""},items:allMatching?null:selection.map(x=>({id:x.id,version:x.version,evidenceUrl:x.canonical_url}))});
     setJob({id:r.id,state:r.state,action:operation,total:r.total});setProgress({done:0,total:Number(r.total||0)});setResultPage(1);setJobId(text(r.id));
   }catch(e){setError(e)}finally{setBusy(false)}
  }
  const disabled=busy||loading||activeJob, selectedCount=allMatching?count:selection.length, pages=Math.max(1,Math.ceil(count/size));
- const missing=(r:Data,key:string)=>{const n=record(r.normalized),v=key==="country"?r.country:n[key];return !v||v==="unknown"||(Array.isArray(v)&&!v.length)};
+ const missing=(r:Data,key:string)=>{const n=record(r.normalized),v=key==="country"?r.country:n[key];return !v||v==="unknown"||(key==="country"&&n.countryEvidence!=="source")||(Array.isArray(v)&&!v.length)};
  return <section className={css.root} aria-busy={busy||loading}>
   <header className={css.heading}><div><small>JOBKIX / R24 / ALL CHANNELS</small><h2>{t("Commercial reconciliation","Réconciliation commerciale","التسوية التجارية")}</h2><p>{t("Browser, API and imported vacancies · preserve confirmed fields","Offres web, API et importées · préserver les champs confirmés","وظائف الويب وواجهة API والاستيراد · الحفاظ على الحقول المؤكدة")}</p></div></header>
   <div className={css.tools}>

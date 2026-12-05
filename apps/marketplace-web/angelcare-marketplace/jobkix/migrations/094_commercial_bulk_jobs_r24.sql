@@ -32,7 +32,7 @@ begin
  if p_action in ('publish','confirm') and p_payload->>'confirmed' is distinct from 'true' then raise exception 'CONFIRMATION_REQUIRED';end if;
  if p_action='confirm' and (p_payload->>'field' not in ('country','settingId','occupationId') or nullif(btrim(p_payload->>'value'),'') is null) then raise exception 'INVALID_INPUT';end if;
  if p_items is not null and (jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)>10000) then raise exception 'INVALID_SELECTION';end if;
- h:=encode(public.digest(jsonb_build_array(p_action,p_payload,p_filter,p_items)::text,'sha256'),'hex');
+ h:=encode(sha256(convert_to(jsonb_build_array(p_action,p_payload,p_filter,p_items)::text,'UTF8')),'hex');
  perform pg_advisory_xact_lock(hashtextextended('commercial-r24:'||p_actor::text||':'||p_key::text,0));
  select * into j from public.jobkix_commercial_jobs_r24 where actor=p_actor and request_key=p_key;
  if found then
@@ -41,7 +41,12 @@ begin
  end if;
  insert into public.jobkix_commercial_jobs_r24(actor,request_key,action,payload,filter,request_hash)
  values(p_actor,p_key,p_action,p_payload,p_filter,h) returning * into j;
- if p_items is null then
+ if p_action='reconcile' and nullif(p_filter->>'previewJobId','') is not null then
+  if not exists(select 1 from public.jobkix_commercial_jobs_r24 p where p.id::text=p_filter->>'previewJobId' and p.actor=p_actor and p.action='preview' and p.state in ('completed','completed_with_errors')) then raise exception 'PREVIEW_NOT_AVAILABLE';end if;
+  insert into public.jobkix_commercial_job_items_r24(job_id,vacancy_id,expected_version,evidence_url)
+  select j.id,i.vacancy_id,i.expected_version,i.evidence_url from public.jobkix_commercial_job_items_r24 i
+  where i.job_id::text=p_filter->>'previewJobId' and i.state='done';
+ elsif p_items is null then
   if p_filter->>'allMatching' is distinct from 'true' then raise exception 'SELECTION_REQUIRED';end if;
   insert into public.jobkix_commercial_job_items_r24(job_id,vacancy_id,expected_version,evidence_url)
   select j.id,v.id,v.version,v.canonical_url from public.jobkix_supply_vacancies v

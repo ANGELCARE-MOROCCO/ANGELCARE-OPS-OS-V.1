@@ -832,11 +832,9 @@ export function RecipeStudio({
           value={
             dirty
               ? "unsaved"
-              : identity.active_revision === identity.current_revision
-                ? "active"
-                : latest?.verified_at
-                  ? "verified"
-                  : "draft"
+              : testMission?.state==="running"||testMission?.state==="queued"?testMission.state
+                : record(identity.r18_pair).lifecycle==="production_ready"?"operational"
+                : ["template_incomplete","binding_scope_changed","source_disabled"].includes(text(record(identity.r18_pair).lifecycle))?"needs_attention":"qualifies_on_run"
           }
         />
         <button
