@@ -51,6 +51,12 @@ class Executor:
         self.frame = None
         self.assertions = 0
         self.action_count = 0
+        self.pending = []
+        self.last_flush = self.last_save = time.monotonic()
+        self.last_durable = json.loads(json.dumps(self.checkpoint))
+        self.rejected = int(self.checkpoint.get("rejectedRecords",0))
+        self.duplicates = int(self.checkpoint.get("duplicateRecords",0))
+        self.discovered = int(self.checkpoint.get("discoveredRecords",self.record_count))
 
     def resolve(self, value):
         if isinstance(value, dict) and "ref" in value:
@@ -96,6 +102,38 @@ class Executor:
         )
         return self.checkpoint
 
+    async def flush(self):
+        if not self.pending:
+            return
+        items = list(self.pending)
+        result = await self.emit(items) if self.emit else None
+        accepted = len(items) if result is None else int(result.get("accepted", 0))
+        duplicates = 0 if result is None else int(result.get("duplicates", 0))
+        rejected = len(items) - accepted - duplicates
+        if min(accepted, duplicates, rejected) < 0:
+            raise RobotFailure("BATCH_ACK_INVALID", "blocked")
+        self.record_count += accepted
+        self.duplicates += duplicates
+        self.rejected += rejected
+        self.pending.clear()
+        self.last_flush = time.monotonic()
+
+    async def persist(self, force=False):
+        now = time.monotonic()
+        if not force and now-self.last_save < 10 and len(self.pending)<40:
+            if self.pending and now-self.last_flush>=5:
+                await self.flush()
+            return
+        await self.flush()
+        self.snapshot()
+        self.checkpoint.update(rejectedRecords=self.rejected,duplicateRecords=self.duplicates,discoveredRecords=self.discovered)
+        self.progress.update(records=self.record_count, rejectedRecords=self.rejected,
+                             duplicateRecords=self.duplicates, discoveredRecords=self.discovered)
+        if self.save:
+            await self.save(self.checkpoint, self.progress)
+        self.last_durable = json.loads(json.dumps(self.checkpoint))
+        self.last_save = now
+
     async def boundary(self, step=None):
         self.action_count += 1
         elapsed = time.monotonic() - self.start
@@ -108,10 +146,9 @@ class Executor:
             label=step["data"].get("label", "") if step else "",
             url=safe_url(self.session.page.url),
         )
-        if self.save:
-            await self.save(self.checkpoint, self.progress)
         if self.stop_state:
             raise RobotFailure("OPERATOR_CONTROL", self.stop_state)
+        await self.persist()
         while self.session.manual:
             if self.stop_state:
                 raise RobotFailure("OPERATOR_CONTROL", self.stop_state)
@@ -130,7 +167,7 @@ class Executor:
             raise RobotFailure("PAGE_BUDGET_REACHED", "partial")
         if (
             self.controls.get("maxResults") is not None
-            and self.record_count >= self.controls["maxResults"]
+            and self.record_count + len(self.pending) >= self.controls["maxResults"]
         ):
             raise RobotFailure("RESULT_BUDGET_REACHED", "partial")
         if elapsed >= self.controls["sliceSeconds"]:
@@ -215,12 +252,15 @@ class Executor:
             self.remember_page(url)
             await self.execute(children(self.recipe), f"route:{token}")
             self.next_route = index + 1
+            await self.persist(force=True)
             await self.boundary()
         return {
             "records": self.record_count,
             "pages": self.page_count,
             "assertions": self.assertions,
             "assertionsPassed": self.record_count > 0,
+            "rejected": self.rejected,
+            "duplicates": self.duplicates,
             "samples": self.samples,
         }
 
@@ -290,7 +330,8 @@ class Executor:
                     raise RobotFailure(
                         "BROWSER_ACTION_FAILED", "intervention_required"
                     ) from None
-            await self.nap(self.controls["paceMs"] / 1000)
+            if data.get("action") in ("open_url","click","follow_link","press_key","select_option","scroll","hover","fill"):
+                await self.nap(self.controls["paceMs"] / 1000)
 
     async def loop(self, row, path):
         d, parent_page, parent_root = row["data"], self.session.page, self.root
@@ -334,7 +375,7 @@ class Executor:
         while True:
             await self.boundary(row)
             self.root = parent_root
-            before = self.record_count
+            before = self.discovered
             await self.execute(body, path + "/page:" + self.session.page.url)
             cursor.update(url=self.session.page.url, pages=cursor["pages"] + 1)
             if d.get("end") and await self.condition(d["end"]):
@@ -385,11 +426,12 @@ class Executor:
                     + await self.result_signature(d["target"])
                 )
                 cursor["url"] = self.session.page.url
+                await self.nap(self.controls["paceMs"] / 1000)
             else:
                 async with self.session.lock:
                     await self.session.page.mouse.wheel(0, 800)
                 await self.nap(max(0.3, self.controls["paceMs"] / 1000))
-                if self.record_count == before:
+                if self.discovered == before:
                     no_progress += 1
                 else:
                     no_progress = 0
@@ -427,6 +469,7 @@ class Executor:
                 self.variables = old
             return
         if action == "checkpoint":
+            await self.persist(force=True)
             await self.boundary(row)
             return
         if action == "assert":
@@ -723,11 +766,12 @@ class Executor:
         self.record = collected
         if identity in self.identities:
             return
-        result = await self.emit([collected]) if self.emit else None
+        self.pending.append(collected)
+        self.discovered += 1
+        if len(self.pending) >= 40 or time.monotonic()-self.last_flush >= 5:
+            await self.flush()
         self.identities[identity] = None
         if len(self.identities) > 1024:
             self.identities.pop(next(iter(self.identities)))
-        if result is None or result.get("accepted", 0) > 0:
-            self.record_count += 1
         if len(self.samples) < 10:
             self.samples.append(collected)
