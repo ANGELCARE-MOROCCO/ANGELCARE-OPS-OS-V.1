@@ -33,6 +33,6 @@ def test_failed_ack_keeps_durable_checkpoint():
         try: await executor.persist(force=True)
         except RuntimeError: pass
         else: raise AssertionError("Expected transport failure")
-        assert executor.last_durable=={"records":10}
+        assert executor.last_durable["records"]==10 and not executor.last_durable.get("loops")
         assert len(executor.pending)==1
     asyncio.run(run())

@@ -70,9 +70,13 @@ def apply_link(tree,base,posting):
     for key in ("applicationUrl","applyUrl"):
         candidate=link(posting.get(key),base)
         if candidate: candidates.append(candidate)
-    for el in tree.xpath("//a[@href]|//button[@data-href or @data-url]|//*[@role='button' and (@data-href or @data-url)]")[:2000]:
+    for el in tree.xpath("//a[@href]|//button[@data-href or @data-url or @onclick]|//*[@role='button' and (@data-href or @data-url)]")[:2000]:
         if not visible(el) or not any(is_apply(label) for label in (text(el),el.get("aria-label"),el.get("title"))): continue
         href=el.get("href") or el.get("data-href") or el.get("data-url") or ""
+        if not href:
+            # Literal navigation target only, never execute page scripts or click Apply.
+            match=re.fullmatch(r"\s*(?:window\.)?location(?:\.href)?\s*=\s*(['\"])([^'\"<>]+)\1\s*;?\s*",el.get("onclick",""))
+            if match: href=match.group(2)
         if href.startswith("#"):
             matches=tree.xpath("//*[@id=$id]",id=href[1:])
             if len(matches)==1 and (matches[0].tag=="form" or matches[0].xpath(".//form")): candidates.append(base)
@@ -117,6 +121,28 @@ def enrich(collected,proofs,page_url,source_html,detail_scope=True):
                 values.append(scalar(v))
             if addresses and len(addresses)==len(locations) and all(values): put(field,unique(values),"JobPosting.jobLocation")
     put("description",clean_markup(posting.get("description")),"JobPosting.description")
+    def semantic(selector):
+        return unique([text(n) or scalar(n.get("content")) for n in tree.xpath(selector) if visible(n)])
+    put("company",semantic("//*[@itemprop='hiringOrganization']//*[@itemprop='name']|//*[@data-automation-id='jobPostingCompany']"),"visible_employer")
+    put("country",semantic("//*[@itemprop='addressCountry']"),"visible_country")
+    put("city",semantic("//*[@itemprop='addressLocality']"),"visible_city")
+    body_nodes=[n for n in tree.xpath("//*[@itemprop='description']|//*[@data-automation-id='jobPostingDescription']|//*[@id='job-description']") if visible(n)]
+    if len(body_nodes)==1:
+        put("description",clean_markup(html.tostring(body_nodes[0],encoding="unicode")),"visible_job_description")
+    heading_map={"responsibilities":"duties","duties":"duties","key responsibilities":"duties","missions":"duties","responsabilites":"duties","requirements":"requirements","qualifications":"requirements","essential requirements":"requirements","profil recherche":"requirements","competences requises":"requirements","benefits":"benefits","avantages":"benefits"}
+    for heading in tree.xpath("//h2|//h3|//h4|//strong"):
+        field=heading_map.get(fold(text(heading)))
+        if not field or not visible(heading): continue
+        values=[]
+        for sibling in heading.itersiblings():
+            if sibling.tag in ("h1","h2","h3","h4","strong"): break
+            if not visible(sibling): continue
+            if sibling.tag in ("ul","ol"):
+                values.extend(text(li) for li in sibling.xpath("./li") if visible(li))
+            elif sibling.tag=="p": values.append(text(sibling))
+            else: break
+            if len(values)>=40: break
+        put(field,[v[:1000] for v in values if v][:40],"visible_"+field)
     for field,key in (("duties","responsibilities"),("requirements","qualifications"),("benefits","jobBenefits")):
         val=posting.get(key)
         if isinstance(val,str): val=[x.strip() for x in clean_markup(val).splitlines() if x.strip()]

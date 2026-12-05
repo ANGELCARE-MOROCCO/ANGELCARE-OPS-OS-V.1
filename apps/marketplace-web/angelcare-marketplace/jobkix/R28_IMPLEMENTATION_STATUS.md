@@ -35,3 +35,5 @@ Base: e696105c4907 (R24/R25 verification passed before R28). Existing registry, 
 | 27 | SQL, worker, browser and HTTP regression coverage added; results not yet confirmed |
 
 Migration order: existing 090–097, then 098 targeted recovery and 099 streaming admission. Pair Marketplace and worker images from same source revision after CI. Existing source permissions and publication rights remain intact; no production installation or publication performed by these commits.
+
+Discovery engine increment: runtime-observed detail and pagination links, exact detail identity, one reusable detail tab per listing, bounded cursor, semantic visible fields and labelled duties, literal navigation targets. Initial missing pagination locator no longer silently counts as complete. The API must attach the native discovery revision on template Run; actual site-specific certification remains pending. Database acceptance 12/12 passed at 440e5eaf; corrected worker regression fixture assertion.

@@ -9,6 +9,7 @@ from .contracts import RobotFailure, metadata, children, validate
 from .security import permitted, safe_url
 from .browser import SECRET_SELECTOR
 from .smart_extract import enrich
+from .discovery import MARKER, discover, run_discovery
 
 
 class Executor:
@@ -246,6 +247,8 @@ class Executor:
         for url in self.meta["startUrls"]:
             value = self.resolve(url)
             routes.extend(value if isinstance(value, list) else [value])
+        if str(self.meta.get("description","")).startswith(MARKER):
+            return await run_discovery(self,routes)
         for index, url in enumerate(routes):
             token = str(index) + ":" + hashlib.sha256(url.encode()).hexdigest()
             if index < self.next_route:
@@ -390,8 +393,18 @@ class Executor:
                     next_link = (
                         await self.session.locator(d["next"], self.frame)
                     ).first
-                except RobotFailure:
-                    break  # Current page was collected before checking the terminal next control.
+                except RobotFailure as error:
+                    if error.code!="LOCATOR_DRIFT":raise
+                    _,fallback=discover(await self.session.page.content(),self.session.page.url)
+                    if fallback:
+                        permitted(fallback,self.meta["allowedDomains"],self.meta.get("includeRoutes",[]),self.meta.get("excludeRoutes",[]))
+                        await self.session.navigate(fallback)
+                        self.remember_page(fallback)
+                        cursor["url"]=self.session.page.url
+                        await self.nap(self.controls["paceMs"]/1000)
+                        continue
+                    if cursor["pages"]<=1:raise RobotFailure("PAGINATION_END_UNCONFIRMED","partial")
+                    break  # Prior actual next transition plus absence of further controls.
                 if (
                     await next_link.is_disabled()
                     or await next_link.get_attribute("aria-disabled") == "true"
@@ -761,6 +774,9 @@ class Executor:
         if missing:
             collected["_r28_missingFields"]=missing
             self.incomplete+=1
+        await self.queue_record(collected,proofs)
+
+    async def queue_record(self,collected,proofs):
         permitted(str(collected["url"]), self.meta["allowedDomains"])
         if len(json.dumps(collected).encode()) > 500000:
             raise RobotFailure("RECORD_TRANSPORT_TOO_LARGE", "intervention_required")
