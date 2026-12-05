@@ -9,10 +9,13 @@ type PublicReadName='jobkix_search'|'jobkix_public_employers'|'jobkix_public_geo
 const publicReads=new Set<string>(['jobkix_search','jobkix_public_employers','jobkix_public_geography','jobkix_public_taxonomy']);
 const requestedTtl=Number(process.env.JOBKIX_PUBLIC_LIST_CACHE_MS??5000);
 const cache=new PublicReadCache(Number.isFinite(requestedTtl)?Math.min(5000,Math.max(0,requestedTtl)):5000);
-let client:ReturnType<typeof createClient>|undefined;
+function createAnonymousClient(){
+ const env=getSupabaseEnv();if(!env.url||!env.anonKey)throw Error('Public Supabase configuration missing');
+ return createClient(env.url,env.anonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})}});
+}
+let client:ReturnType<typeof createAnonymousClient>|undefined;
 function anon(){
- if(!client){const env=getSupabaseEnv();if(!env.url||!env.anonKey)throw Error('Public Supabase configuration missing');
- client=createClient(env.url,env.anonKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},global:{fetch:(input,init)=>fetch(input,{...init,cache:'no-store'})}})}
+ if(!client)client=createAnonymousClient();
  return client;
 }
 function canonical(v:unknown):string{
