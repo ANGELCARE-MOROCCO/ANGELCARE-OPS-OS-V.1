@@ -1,6 +1,6 @@
 # KidFlix Android R1.0.0
 
-Native restricted Android WebView, adapted from CareLink R1.4. Home: https://my.angelcarehub.com/kidflix. Package com.angelcare.kidflix; minimum Android 7 (API 24); target/compile 36. No new domain, no DB, no native permissions beyond Internet. Existing KidFlix R2 brand image is reused for the launcher and loading view. FR/EN/AR native messages follow device language; website locale remains controlled by the website.
+Native restricted Android WebView, adapted from CareLink R1.4. Home: https://my.angelcarehub.com/kidflix. Package com.angelcare.kidflix; minimum Android 7 (API 24); target/compile 36. No new domain, no DB, no requested runtime device permissions; Internet is the only permission declared by the app. AndroidX may declare its internal signature-level receiver permission. Modern Android gesture back and legacy back keys use the AndroidX dispatcher. Existing KidFlix R2 brand image is reused for the launcher and loading view. FR/EN/AR native messages follow device language; website locale remains controlled by the website.
 
 ## Build and release
 The independent build-kidflix-android.yml workflow compiles APK/AAB, runs URL/TLS tests and lint, inspects the manifest and uploads an explicitly debug-signed QA APK under com.angelcare.kidflix.debug. Never distribute QA as a production APK. Release signing requires the permanent KidFlix PKCS12 key and its matching public certificate association. CareLink and Marketplace signing identities are not reused.

@@ -13,7 +13,7 @@ links=[f for f in activity.findall('intent-filter') if f.get(a+'autoVerify')=='t
 assert len(links)==1
 assert {(x.get(a+'scheme'),x.get(a+'host'),x.get(a+'path'),x.get(a+'pathPrefix')) for x in links[0].findall('data')}=={('https','my.angelcarehub.com','/kidflix',None),('https','my.angelcarehub.com',None,'/kidflix/')}
 code=(main/'java/com/angelcare/kidflix/KidFlixLauncherActivity.java').read_text()
-for token in ['handler.cancel()','setAllowFileAccess(false)','setAllowContentAccess(false)','MIXED_CONTENT_NEVER_ALLOW','setAcceptThirdPartyCookies(web,false)','setWebContentsDebuggingEnabled(false)','postVisualStateCallback','request.deny()','onShowCustomView','onReceivedHttpError','onRenderProcessGone']:
+for token in ['handler.cancel()','setAllowFileAccess(false)','setAllowContentAccess(false)','MIXED_CONTENT_NEVER_ALLOW','setAcceptThirdPartyCookies(web,false)','setWebContentsDebuggingEnabled(false)','postVisualStateCallback','request.deny()','onShowCustomView','onReceivedHttpError','onRenderProcessGone','getOnBackPressedDispatcher().addCallback']:
     assert token in code,token
 for token in ['handler.proceed()','addJavascriptInterface','startActivity(','requestPermissions(','CareLinkSyncService']:
     assert token not in code,token

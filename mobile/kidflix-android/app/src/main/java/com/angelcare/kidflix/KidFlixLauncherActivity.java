@@ -1,6 +1,7 @@
 package com.angelcare.kidflix;
 
-import android.app.Activity;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -19,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 /** Dedicated native shell. No native bridge, staff services, device permissions or browser escape. */
-public final class KidFlixLauncherActivity extends Activity {
+public final class KidFlixLauncherActivity extends ComponentActivity {
     private WebView web;
     private FrameLayout root,webContainer;
     private LinearLayout notice;
@@ -57,6 +58,7 @@ public final class KidFlixLauncherActivity extends Activity {
         home=new Button(this);home.setText(R.string.home);home.setOnClickListener(v->open(KidFlixUrlPolicy.HOME));notice.addView(home,new LinearLayout.LayoutParams(-2,-2));
         root.addView(notice,new FrameLayout.LayoutParams(-1,-1));setContentView(root);
         createWeb();
+        getOnBackPressedDispatcher().addCallback(this,new OnBackPressedCallback(true){@Override public void handleOnBackPressed(){handleKidFlixBack();}});
         String previous=state==null?null:state.getString("lastSafe");
         open(Intent.ACTION_VIEW.equals(getIntent().getAction())?incoming(getIntent()):KidFlixUrlPolicy.allows(previous)?previous:KidFlixUrlPolicy.HOME);
     }
@@ -126,6 +128,6 @@ public final class KidFlixLauncherActivity extends Activity {
     @Override protected void onResume(){super.onResume();if(web!=null)web.onResume();}
     @Override protected void onPause(){if(web!=null)web.onPause();super.onPause();}
     @Override protected void onStop(){CookieManager.getInstance().flush();super.onStop();}
-    @Override public void onBackPressed(){if(fullScreen!=null){exitFullScreen();return;}if(failed){open(KidFlixUrlPolicy.HOME);return;}if(web!=null&&web.canGoBack()){WebBackForwardList h=web.copyBackForwardList();int i=h.getCurrentIndex()-1;if(i>=0&&KidFlixUrlPolicy.allows(h.getItemAtIndex(i).getUrl())){web.goBack();return;}}super.onBackPressed();}
+    private void handleKidFlixBack(){if(fullScreen!=null){exitFullScreen();return;}if(failed){open(KidFlixUrlPolicy.HOME);return;}if(web!=null&&web.canGoBack()){WebBackForwardList h=web.copyBackForwardList();int i=h.getCurrentIndex()-1;if(i>=0&&KidFlixUrlPolicy.allows(h.getItemAtIndex(i).getUrl())){web.goBack();return;}}finish();}
     @Override protected void onDestroy(){ui.removeCallbacksAndMessages(null);exitFullScreen();if(web!=null){web.stopLoading();webContainer.removeView(web);web.destroy();web=null;}super.onDestroy();}
 }
