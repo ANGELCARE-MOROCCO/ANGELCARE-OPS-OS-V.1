@@ -152,6 +152,8 @@ window.fetch = async (input: any, init: any = {}) => {
           throw Error("Simulated response loss");
         }
         return respond({ id, version: recipe.version });
+      case "library.launch.r29":
+        return respond({id:"90000000-0000-4000-8000-000000000009",state:"queued",total:body.sourceIds.length||body.urls.length});
       case "mission.preview":
         return respond({
           ...body,
@@ -227,6 +229,10 @@ window.fetch = async (input: any, init: any = {}) => {
       proposals: [],
     });
   }
+  if (view === "library_portfolio_r29")
+    return respond({job:{id:"90000000-0000-4000-8000-000000000009",state:"queued",total:1,queued:1,running:0,done:0,failed:0,cancelled:0},rows:[]});
+  if (view === "commercial_r24")
+    return respond({rows:[{...offer,assessment:{eligible:true,reasons:[]}}],count:1,page:1,size:100});
   if (view === "results_r3") {
     const row={...offer,id:"90000000-0000-4000-8000-000000000006",vacancy_id:offer.id,vacancy_version:offer.version,result_version:1,source_id:source.id,source_name:source.name,mission_id:missions[0]?.id,verification:false,observed_at:offer.last_seen,publication_mode:source.publication_mode};
     const state=url.searchParams.get("state");

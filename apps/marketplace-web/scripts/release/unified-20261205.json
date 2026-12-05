@@ -1457,6 +1457,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/verify.cjs",
+      "blob": "9767b6687a978db5e3f36e3479a12a47f63fa1c8",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/course-approved/api.cjs",
       "blob": "00cdca55c0e125787e7ba7c69ed1299fb0385816",
       "mode": "100644"
@@ -1532,6 +1537,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/verify.cjs",
+      "blob": "3dde9727f4f0696da495337fab3dba3bb514a940",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/home-services-storefront/verify-runtime.mjs",
       "blob": "c993b44c3bcca5eda9e70f9732ab00bb4c75a8bf",
       "mode": "100644"
@@ -1539,6 +1549,16 @@
     {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs",
       "blob": "9ba1265c8f91f87e411dc51fbdaec7ce64b61027",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview-entry.tsx",
+      "blob": "eaa43fd3521a766551482141315ae4e7cc1d770a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-browser.cjs",
+      "blob": "243553766d1c2b782c10260f9b191995e47712e6",
       "mode": "100644"
     },
     {
@@ -1592,6 +1612,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
+      "blob": "e3a28cc44abeb6654b8c9f8331553fedfe0fb36d",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/release/verify-unified-20261205.cjs",
       "blob": "42b5e2611a37a5c02eecae3f4de6ef760cfb4d4e",
       "mode": "100644"
@@ -1602,13 +1627,18 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/verify.cjs",
+      "blob": "902ed5411c029ae3c293219f912d8207da77f670",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/service-detail-approved/preserved-contract.json",
       "blob": "b3216a671139a818c781b659c29a960dc5f3520d",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/service-detail-approved/verify.cjs",
-      "blob": "1e0d50dd3b0f02c95e77388106cc367ad28754ad",
+      "blob": "008eee6c88ecaa65afe00f06a5c7ed40fbda8aba",
       "mode": "100644"
     },
     {

@@ -133,8 +133,11 @@ const { chromium } = require("playwright"),
     });
     await test("mission preview binds the current saved revision and selects technical qualification when needed", async () => {
       await page
-        .getByRole("button", { name: "Assign mission", exact: true })
+        .getByRole("button", { name: "New mission", exact: true })
         .click();
+      const launcher = page.getByRole("dialog");
+      await launcher.getByRole("heading",{name:"Intelligent mission launcher"}).waitFor();
+      await launcher.getByRole("button",{name:"Advanced settings",exact:true}).click();
       const dialog = page.getByRole("dialog");
       await dialog
         .getByLabel("Saved recipe", { exact: true })
@@ -167,6 +170,24 @@ const { chromium } = require("playwright"),
       });
       await dialog.getByRole("button", { name: "Close workspace" }).click();
     });
+    await test("R29 launcher submits an existing source to a persistent portfolio", async () => {
+      await page.getByRole("button",{name:"New mission",exact:true}).click();
+      const dialog=page.getByRole("dialog");
+      await dialog.getByRole("heading",{name:"Intelligent mission launcher"}).waitFor();
+      const launch=dialog.getByRole("button",{name:"Launch mission",exact:true});
+      assert(await launch.isDisabled());
+      await dialog.getByRole("checkbox",{name:/Public careers collection/}).check();
+      assert(await launch.isEnabled());
+      await launch.click();
+      await dialog.getByText(/Persistent portfolio/).waitFor();
+      const body=await page.evaluate(()=>window.__QA.calls.findLast(x=>x.action==="library.launch.r29"));
+      assert.equal(body.strategy,"auto");
+      assert.deepEqual(body.sourceIds,["90000000-0000-4000-8000-000000000002"]);
+      assert.deepEqual(body.urls,[]);
+      assert.equal(body.recurrence,0);
+      await dialog.getByRole("progressbar",{name:"Portfolio dispatch"}).waitFor();
+      await dialog.getByRole("button",{name:"Close workspace"}).click();
+    });
     await test("global control panel exposes unlimited cumulative budgets explicitly", async () => {
       await page.getByRole("link", { name: "Controls", exact: true }).click();
       await page
@@ -184,6 +205,9 @@ const { chromium } = require("playwright"),
     });
     await test("review dossier exposes source confirmation, native preview and exact approval", async () => {
       await page.getByRole("link", { name: "Review", exact: true }).click();
+      await page.getByRole("heading",{name:"Commercial reconciliation"}).waitFor();
+      await page.getByText("Early Years Educator",{exact:true}).waitFor();
+      await page.getByRole("link", { name: "Collection", exact: true }).click();
       await page
         .getByRole("button", { name: "360", exact: true })
         .click();
@@ -224,7 +248,7 @@ const { chromium } = require("playwright"),
         .waitFor();
       assert(
         await page
-          .getByRole("button", { name: "Assign mission", exact: true })
+          .getByRole("button", { name: "New mission", exact: true })
           .isDisabled(),
       );
       assert(

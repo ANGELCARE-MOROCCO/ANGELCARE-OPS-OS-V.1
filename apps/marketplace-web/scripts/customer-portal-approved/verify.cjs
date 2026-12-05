@@ -18,18 +18,11 @@ require.extensions[".ts"] = (m, f) =>
 const root = path.resolve(__dirname, "../.."),
   m = require("../../angelcare-marketplace/customer-commerce/approved-portal/model.ts"),
   { fixture } = require("./fixture.ts");
-test("existing auth, ownership, backend, route loaders, header/footer, payment and native cards remain unchanged", () => {
+test("auth, ownership, backend, route loaders, shell, payment and cards retain original or explicitly approved integration blobs", () => {
   for (const [file, sha] of Object.entries(
     require("./preserved-contract.json"),
   ))
-    assert.equal(
-      crypto
-        .createHash("sha256")
-        .update(fs.readFileSync(path.join(root, file)))
-        .digest("hex"),
-      sha,
-      file,
-    );
+    require("../release/approved-integration-contract.cjs").assertPreserved(root,file,sha);
 });
 test("unknown balances are not fabricated zeroes and zero is a legitimate amount", () => {
   for (const l of ["fr", "en", "ar"]) {

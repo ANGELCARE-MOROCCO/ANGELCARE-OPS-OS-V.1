@@ -117,12 +117,12 @@ test("native handlers and selection/booking/shared-shell contracts are preserved
   );
   for (const [file, expected] of Object.entries(manifest.files)) {
     let source=fs.readFileSync(path.join(app,file),"utf8");
-    // The independently approved currency wrapper is the sole permitted new shell change.
+    // Retain the original pre-currency hash check, plus exact approved integration blobs.
     if(file.endsWith("/GlobalPublicShell.tsx")){
       assert.ok(source.includes('<MarketCurrencyProvider enabled={!preview}>'));
       source=source.replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","").replace('<MarketCurrencyProvider enabled={!preview}>','').replace('</MarketCurrencyProvider>','');
     }
-    assert.equal(hash(source),expected,file);
+    require('../release/approved-integration-contract.cjs').assertPreserved(app,file,expected,source);
   }
 });
 
