@@ -1,0 +1,2085 @@
+{
+  "base": "779afc84cd7bf4b73ec8a8925ddb212f0bcabb61",
+  "requiredAncestors": [
+    "779afc84cd7bf4b73ec8a8925ddb212f0bcabb61",
+    "78a72c222cc9d82e8d01e1a212f39d03381b28f7",
+    "d57dece710bdca09edd8b701e066d23106507f0d",
+    "21d149f586020b64efddec4d2624daaf048fede6",
+    "808a039a9bbdf0154ea2a470bac39247f39627d8",
+    "ce4a83e750de3b862eab85ba07106bdab0d3ad9b",
+    "e1490c2337faeb76279aaf41bae3e7142742f91f",
+    "ff16cb88399e0224c95b81c5af51a1cf758bf909"
+  ],
+  "files": [
+    {
+      "path": ".github/workflows/build-carelink-staff-android.yml",
+      "blob": "e6cdb7fb8066d9797f4c6d062af8d26b62bc55ce",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/build-kidflix-android.yml",
+      "blob": "e8dd4656fae7aa9cee933640315688448e5f2892",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
+      "blob": "aa46e5a4b93f64be656522201a2f6f560724ab69",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/build-ops-os-consolidated-r1.yml",
+      "blob": "2dcf512faf811261dac89a2dc6a5686656eb0cf4",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/jobkix-r24-verify.yml",
+      "blob": "e8fb1ea06d1a0b42222e7d70112e836753ea6489",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/jobkix-supply-robot-r1.yml",
+      "blob": "0dc1be3b3e7f6f6fdbe75ea935e44901b0893a7b",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/product360-effective-placement-r7.yml",
+      "blob": "5312a1fcebb67ce838b3878a86133fc8f5525fac",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/sanila-imagery-native-parity.yml",
+      "blob": "5e8d5145cd4a294924bdb81c474dde67cf049a1c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/AcademyAdvice.tsx",
+      "blob": "413c40ed21bd454511452aa6e805033584626528",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/AcademyCommerceExperience.tsx",
+      "blob": "e17f21c79edb64006b58d29dc190e0c36c652cff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/academy-commerce.module.css",
+      "blob": "5ea5532e3a2cb1b9b08b452430459a5c2286026e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/approved-detail/CourseDetailBody.tsx",
+      "blob": "43d2539f51aca9af49f23f83f6ad0197035ee1ca",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/approved-detail/course-detail.module.css",
+      "blob": "090531728248f1753e2cfd5d78a7e4c10f3f3f10",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/approved-detail/projection.ts",
+      "blob": "21164d604e518208daef96a4ccd2cbec292d5ef6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/approved-detail/review-server.ts",
+      "blob": "260488daf91b06a8e5210bc259ede6a4ed8581d8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/model.ts",
+      "blob": "227328be606ce0e66c41f69c0738dddbe82cf456",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/recommendation-model.ts",
+      "blob": "cf37b4fc7c22857f3efaff0cc4e9f4202d1551ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/academy-commerce-experience/recommendation-repository.ts",
+      "blob": "1582f6f8f90fcda2782d3887207161e41c361a7e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
+      "blob": "d9d880ce446795ef6fb81f0df46ffbf8db18de4c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/ApprovedStorefront.tsx",
+      "blob": "6359ab5e781b4cd088c8bf4c3e3b6d522e8274d4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/ApprovedStorefrontPage.tsx",
+      "blob": "7c23c0c6f4c760c57838813800d9f7454755d980",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/Motion.tsx",
+      "blob": "8c3bf0009c2431a34f83e55e2c5b42cddb8d746c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/Photo.tsx",
+      "blob": "f386cb8056eeabf0f0c0be79e11407c04816501a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/content.ts",
+      "blob": "45fd65697832a3e1f6327c67d0d097c1def42543",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/discovery.ts",
+      "blob": "9bdaabbc01a4283ec13a7bc2a2f8ecda2043ecfb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/faq.ts",
+      "blob": "0cab2da9f6cd4736e3167d14540ee1fc27b3e927",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/interaction.ts",
+      "blob": "e72854d95b127809919a10b2bd0c755e32a90c55",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/model.ts",
+      "blob": "b86dc4db01f7b812ef8da23eed331923ce05cc20",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/approved-storefronts-r2/storefront.module.css",
+      "blob": "0b6ae42120abdb4704104bbc1039a66e9e6cadf2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/atomic-dossier/commerce-design.module.css",
+      "blob": "0a4687a53b7d63434451798ac1fa6fd095fc53fa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/atomic-offer-experience/b2b-intent.ts",
+      "blob": "15de94e4594922dd69662386b81ec923fb8e5816",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/atomic-offer-experience/journey-intent.ts",
+      "blob": "045bfb13161a00d4587716db54f6f10828638bbb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/atomic-offer-experience/selection.ts",
+      "blob": "dcd8b0b3872f6da3bbcd1e6f847fbc0a8e360975",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/B2BCommerceExperience.tsx",
+      "blob": "a749f6cb553d4fcc61d86fbed95d37ea20e8e619",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/approved-detail/B2BDetailBody.tsx",
+      "blob": "227fda92f7b583b3ad9cac531ab6cbb0f4831571",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/approved-detail/b2b-detail.module.css",
+      "blob": "26b328aaccacab56d95b9ec2ba49430a4a417f48",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/approved-detail/projection.ts",
+      "blob": "d23c596acd3a4900b670475babc732447172f3f3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/approved-detail/review-server.ts",
+      "blob": "1f9a8923c07538190952206d7f10dbd579523fc3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/b2b-commerce-experience/model.ts",
+      "blob": "6983c6e29220bd1872236f1debc1e39c51d4ed67",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/business-worlds/repository.ts",
+      "blob": "fe668af60251512b622a6117dec5831f2d59f81e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/components/DiscoverySearch.tsx",
+      "blob": "99db0b220e2ed84e59a8e5554e700fcbda80a501",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/components/Storefront.tsx",
+      "blob": "e845dc93c22bb5b22bc4ecaf22cae7599900111c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/public-item.ts",
+      "blob": "306885c6ce6c50f0d0dc38a052963585ed90f32e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/catalog-discovery/repository.ts",
+      "blob": "1fdd8ba182e3cf276c3ba6c449988f39a9c8ae70",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/b2b-request.ts",
+      "blob": "9f2a71b112cd4f669c7e1135299a3d88cd14ad3d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/components/CategoryNativeFilters.tsx",
+      "blob": "c1c0c9755e182724f52e289f36a1dd1fb32ea46b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/repository.ts",
+      "blob": "2024512ffda8a0cb1dcbdd0d7f4c69a6fc80b05d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/api-handlers.ts",
+      "blob": "78e0110d3a75233ec2ad7a0f35af501e7f8f4112",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/communication-r2/worker.ts",
+      "blob": "b274396db2d9573af33639274e5d4b675d022761",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-access-api.ts",
+      "blob": "0d4fe821b0eebd6e0f44b601ea14d0b524f09f24",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-auth-links.ts",
+      "blob": "f5da3c51eaf76fabc03498b1be5c9ba6b1aec724",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-auth.ts",
+      "blob": "81fd92a9c3240a23cbb465060ed8a3ca0a2a186e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-email-design/catalog.ts",
+      "blob": "ed1f7378fb97b91141fc2e78bf742932d40686e6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-email-design/layout.ts",
+      "blob": "9df17eb311ec44d8d2c56f4c65f6cee94500088f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-email-design/supplemental.ts",
+      "blob": "713425f0192a7a799e1a58c36f277185723e113a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/ConfiguratorPage.tsx",
+      "blob": "6be8f38431007a3da4ae4d4fb99884bdbc3c07fe",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-academy-configurator/AcademyConfiguratorBody.tsx",
+      "blob": "01e460685966ff636b144368b2ebf4e9f4cc00fe",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-academy-configurator/AcademyConfiguratorPage.tsx",
+      "blob": "575403de9b714e78943c8a22439976475091f6fb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-academy-configurator/academy-configurator.module.css",
+      "blob": "3ab7213d0e858eeea8e0e5e3cc107caec3fd3639",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-b2b-configurator/B2BConfiguratorBody.tsx",
+      "blob": "01162d20757b31bbe4d33d1a55689426a0b17533",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-b2b-configurator/B2BConfiguratorPage.tsx",
+      "blob": "d21350eb7ccd9a2bd2d7fc7fe447956af8f8c8e0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-b2b-configurator/b2b-configurator.module.css",
+      "blob": "750de00db76d47f2fd2e2d46134e9a83763afbd8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/establishments-world/OfferExplorer.tsx",
+      "blob": "dd4fb6454a7d2e2126b53e864b1d861ed52a611f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-flagship/repository.ts",
+      "blob": "674c80cca150553c101ba9e2dcdaac49072cb7be",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-living-marketplace/immersive/LivingCommerceHomepage.tsx",
+      "blob": "daef5a7449c45f763f0701a096889d35cc14a62b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/homepage-megacommerce/MegaCommerceHomepage.tsx",
+      "blob": "3a8db34fb87a59d53dcb69e446cfd38de4716f26",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/R28_IMPLEMENTATION_STATUS.md",
+      "blob": "425c5a42f6121053ba46cf00b7c3497ae2de4a83",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/R29_IMPLEMENTATION_STATUS.md",
+      "blob": "83f81216e5f41dcfdddad432869ab06663b49652",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/Shell.tsx",
+      "blob": "ae698ea36e454826b52ba077142175f443d33bc4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/BrowserViewport.tsx",
+      "blob": "3b07f06f8660bd8cdccd49b4770a1237e437e0a7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/CommercialReconciliationR24.tsx",
+      "blob": "840047279ce50cdf125ea838b47f6e1b422cc046",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/IntelligentLauncherR29.tsx",
+      "blob": "a2af5c48d1b5d0bed3b467f759227bdac34b7687",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/MissionSignalsR29.tsx",
+      "blob": "cba0ebbec48337a4e31d2ff84743c3a4d7ca5b4e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/PortfolioMonitorR29.tsx",
+      "blob": "f045b91a262914e8f8e2a7ebcbf58db81745a297",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RecipeStudio.tsx",
+      "blob": "025559ed52fa9c1db68c44fdf28c7da0cca0a239",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ReviewAndRuns.tsx",
+      "blob": "cfcc127e3b5c33685e177a8be1733c9f3cfb9a8d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotWorkspace.tsx",
+      "blob": "4041aa8cabac75ffe7e4d9b5b35df9b6f1754c93",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/098_robot_targeted_recovery_r28.sql",
+      "blob": "8275a3e16c99fa2658c22130f3392c5ccd343ca8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/099_robot_streaming_admission_r28.sql",
+      "blob": "9913cda4f1168f1573059c6ba85c6d1512450951",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/100_robot_portfolio_r29.sql",
+      "blob": "1bb6ced8289ea66b78d45f53f2e46fb95785022e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/contracts.ts",
+      "blob": "55ea2b64c3a1d990a2d3f01e2031bb3093a2ad35",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/country-normalization-r28.ts",
+      "blob": "cb4f6ec0fefc3c612f45685c9ab65070844412d9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/csv.ts",
+      "blob": "17dce6639aa6d6d549c677f5e0375ba394af7fe6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/library-r29.ts",
+      "blob": "4ae09dbfb0247a71d98b2a77d93e6999d5bb1ab8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/prepare-r3.ts",
+      "blob": "e3136963137ca9e68e05db93666041dbe6246cc5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/server.ts",
+      "blob": "d149f67db79a4e1bc0228fb6b1d3cdc9ded230d5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/Shell.tsx",
+      "blob": "36662229682193c55fca1c27800a527bc96c9944",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Media.tsx",
+      "blob": "7e8b1d673ad894d89b7e37a4b53e01d15cacfe70",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/UniversalInteractivePlayer.tsx",
+      "blob": "b90de4066937c3f8db6c7688ba435d89e6547581",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/VisualCards.tsx",
+      "blob": "43d204b96c307beaca610ff8043fd7adb7b2ef6d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/detail.module.css",
+      "blob": "ee543196c779ab495cf5aead366a60971fcf6207",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/interactive-player-controls.module.css",
+      "blob": "29151ae999e37e51847db915b60bcc47c3da81d8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
+      "blob": "2ad6bd69c42a40cdcb76afc7010bcfce11e6a148",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/fallback-stage.ts",
+      "blob": "9b59a1c79f9fb526711e673fc2f5aae3e2c11ae3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/resource-sidebar.module.css",
+      "blob": "fbf13e3d437429a23c122091f26b4625406c854b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/use-immersive-stage.ts",
+      "blob": "9c4b9f5035f865268564dc82b2f50588b0a52a2e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/workspace.module.css",
+      "blob": "fcfe11605dcf89f8c2a720eafb3101b67b9c089b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/imagery/Runtime.tsx",
+      "blob": "bdf1c5b5db25f08dd54c5ff58a3b2407851b1e3e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/imagery/model.ts",
+      "blob": "9e92a4734acf3d3ccd76c1a0c551e9d5c7d04215",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/imagery/registry.ts",
+      "blob": "687ca3538f1f7d4633c287eb8ad8bc55082b378b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/BatchTools.tsx",
+      "blob": "7845287fbfa0be2cf9e2f159c0f45891e6a5b28e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/Studio.tsx",
+      "blob": "61ee01bb8f705e5d45f4686728a33d51c053987a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/StudioAdapter.ts",
+      "blob": "3470ab18dc705ec7b8a60e13b2906ad7b8f8c1c5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/approved-r2-slots.json",
+      "blob": "3fcfefd4d381c684ddfe5440a63a998a192b205c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/registry.ts",
+      "blob": "cd18b8005971e93ae1e63d560d2d129ce8c4a0fc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/discovery.module.css",
+      "blob": "0090d6ca99da2bf03c335f934911a0fdacbd1d45",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/model.ts",
+      "blob": "473db56e3451f5d71a826351ed99f3b13ec5e9a3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/offer-discovery/repository.ts",
+      "blob": "473d1dc79ca938bf27993a09a6e66d508f9d0c77",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/DistributionWorkspace.tsx",
+      "blob": "eca45fc21281149377cdf4e71a5a939bc9a252f2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/OneWorldClient.tsx",
+      "blob": "7ea57845464b067393bbf8009f350e0b6424b1df",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/Runtime.tsx",
+      "blob": "177899a8f8de5b7cf8074420ebe68b8f7cd15e4d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/distribution-model.ts",
+      "blob": "ef51fa3aa3c29bcde22574f87c94e63a2cf0ad7b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/distribution-runtime.ts",
+      "blob": "a460ab2ec39e220bd2189d44223bd420390eb66d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/distribution-server.ts",
+      "blob": "042be6223f3ceb8166078c561d2b5e23db513902",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/finance.ts",
+      "blob": "4cb94e2cb62fa8076522dbd20eaa5a38bb43a9ce",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/fx-scheduler.ts",
+      "blob": "8f1006ebe92e5d54453173280e1e442f501cdd0a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/one-world.module.css",
+      "blob": "6e3173954495af425a2396729ae25d620affbd30",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/public-projection.ts",
+      "blob": "7b5d2155027b03ca4ce30ad31f378130cc03fdbc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/server.ts",
+      "blob": "86e7458ebefa48d9cad20a7823f41c750f29127f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/sql/20261205_one_world_distribution_r5.sql",
+      "blob": "cae97612536ed4e9bbd0c845740b00f7a305b8c1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/sql/20261205_one_world_fx_schedule_r5.sql",
+      "blob": "519deb9a3305d6dba57e19cf9f73a4d40b6a9e26",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/sql/20261205_one_world_mad_authority_r4.sql",
+      "blob": "02e665ea67f69ada1cf1dac2a0b274150aa84b46",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/one-world-currency/sql/20261205_one_world_visibility_runtime_r5.sql",
+      "blob": "7d0bda67919ade3b871cad0d5fb0377c0abd377d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/ProductCommerceExperience.tsx",
+      "blob": "624fc1a8956e4fa76a78e1e89ddf4ed4f8b81b86",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/approved-detail/ProductDetailBody.tsx",
+      "blob": "9fbb6bcfcf59649a007a3fd515192256c2c26730",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/approved-detail/ProductReviews.tsx",
+      "blob": "15225d6336b0a2c331248a86119b2c7af0306887",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/approved-detail/approved-detail.module.css",
+      "blob": "14e32365e0e35b10c4437864b3e8bea5ad577f61",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/recommendation-model.ts",
+      "blob": "7941a6a5e96e9f75a85046e8b4f7a27041c6bb48",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/recommendation-repository.ts",
+      "blob": "ca5676b3e7d7337cbca79f83368422781c6803fc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx",
+      "blob": "78b2352be536d980d1e2c9d163c840b7a88eeec5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/public-universe/components/VisitorCurrency.tsx",
+      "blob": "72b8420ee62f78ecc8b9e9ba5d9976cd15ba07c6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/JobKixLogoPlacement.tsx",
+      "blob": "fb5a44dce6fddbe1c3425e568f243efad5392b79",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/KidFlixLogoPlacement.tsx",
+      "blob": "b75e494ee9a53510b6102e08512d935aec824da6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/ReferenceLogoRails.tsx",
+      "blob": "968dd744ef80adcc294783cc47975d034fdd8ad3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/StorefrontLogoPlacement.tsx",
+      "blob": "d278386401ff5e5ba084467fa8345fd7affd057b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/asset-provenance.json",
+      "blob": "b6c4412396d3ec69ef60db3353d6530a94d74ae0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/imagery-slots.ts",
+      "blob": "013c2ae1acefb0b9b7fa1a29cf6096a776f217a9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/model.ts",
+      "blob": "57528d7362fa61e9f106c36894179ecd4d34a473",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/reference-rails.module.css",
+      "blob": "9c9cceb1189a6a888b14b682fd2a53c9c27eaef6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/reference-logo-rails/roster.json",
+      "blob": "6e9f5694a7656c5d93644603623ff6f71906d7c2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/BatchTools.tsx",
+      "blob": "e95cc25b6e3eea6461d4e21fdb04310ca2c74e5a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Entry.tsx",
+      "blob": "d784f1efa82f83eae82e03016454544ee9f3c320",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Runtime.tsx",
+      "blob": "bf8b6cc2a1dd01653aa131da97db37d971e4931d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Studio.tsx",
+      "blob": "1b19934f745448b75360add530b30a6e58b74c81",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/StudioAdapter.ts",
+      "blob": "8d0817bc7e422d520a07c3cceab6fbc70c463e6a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/client.ts",
+      "blob": "7db16c71a84554a785bc824c4a8462c5c76cc5f1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/imagery.module.css",
+      "blob": "b42a76988e9f6742d7862c084f63f0fabbfe540f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/model.ts",
+      "blob": "cc0b2dc19a39e88d684112bd4379b297d791f473",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/registry.ts",
+      "blob": "1adf428066bd1d9a02055e6c5fd710e082e9e135",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/service.ts",
+      "blob": "eb1ea097e857c6fd01400e389bf079b3a52728ea",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/studio.module.css",
+      "blob": "616150de0b4b2749673c81461411c90244783665",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/ServiceCommerceExperience.tsx",
+      "blob": "d8335cbaefc33bad87138d254b2d30ae15a63b7d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx",
+      "blob": "9aaaee04d33fbf9846dc2f74c948f05336551ab0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/projection.ts",
+      "blob": "79e023f091ec5b17e6c9254bd7e7ebf015202074",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/recommendation-model.ts",
+      "blob": "8e59c87b25b95d8d5a7c0aa7f301f05804b37297",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/recommendation-repository.ts",
+      "blob": "09f1ba475eb3d6877222d4a66465135ebde8d45e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/ImmersiveStorefront.tsx",
+      "blob": "adee1a989d9583cf80c8c29efb100a8758cffab0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/EffectiveCatalogue.tsx",
+      "blob": "b7de739fbb36ccef62bd8ac21ac83c94ca335752",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/ExposurePanel.tsx",
+      "blob": "877c29875f59b9fa469c57343e5f724a556d76e8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/PlacementStudio.tsx",
+      "blob": "b5d3a1df1a940e6d56b892e77be240c06bce5c6b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/README.md",
+      "blob": "5ae3123500d5c13fcaecbbfffdcaff6a61cdd6bb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/api.ts",
+      "blob": "61d3399c2746c665236e1975ff16d6d8cdf89005",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/exposure.ts",
+      "blob": "12b1236f7b7a3c2bc0dedf7448645ddd5c0f30b5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/model.ts",
+      "blob": "ccda195be2143fc7b367dc737bfcb5a149e92ff5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/placement.module.css",
+      "blob": "ec42e9264e1c9895f521e744a952477bdd9791e0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/repository.ts",
+      "blob": "860bddc15dc8b7391fd437ed5a032a8e3dbf86be",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/academy/page.tsx",
+      "blob": "b4271eac99ddb60403ec9658c834422e2ff5163c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/auth/verified/page.tsx",
+      "blob": "942bd51e26d6a5731b3fb52546ca8c1bca7caaa7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/development/page.tsx",
+      "blob": "841124f77c38d28dfabf65fb5bfc430522a9e15d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/kits/page.tsx",
+      "blob": "2d0ccdad5fe292d97e4deeab83ee6f38707d5b18",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/marketplace/category/[categorySlug]/page.tsx",
+      "blob": "d0ed1a5e4129ad639ef74248c8a02ed710b56f77",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/marketplace/search/page.tsx",
+      "blob": "82716836c1fe48d4f570dc55e838d4630e280bf7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/imagery/route.ts",
+      "blob": "fda9a54a35e7829088495209a55303cfb72386aa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/one-world-currency/distribution/route.ts",
+      "blob": "1a196e8432739f43f41ff04e400170bd2c60627d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/one-world-currency/route.ts",
+      "blob": "542890dde3e3e8d1c6ff34fd2c0ab1cb69951fd6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/sanila/imagery/route.ts",
+      "blob": "38f51f05d11c938ea40759a81bdce154757badec",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/courses/[slug]/reviews/route.ts",
+      "blob": "dab1612ab735b2a6183bc799f3c998381f9abc36",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/currency/route.ts",
+      "blob": "17a7299285706abf1ec802b7a2ada395bcc22cd9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/sanila/imagery/route.ts",
+      "blob": "2316971b9b9563c2f3b769c76a12735b59b50f17",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/solutions/[slug]/reviews/route.ts",
+      "blob": "a503e49a28b8bd87ccc30796b6bc4db8a5bdfb0c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/README.md",
+      "blob": "0bdb6d5ad2691788d4217ddab265eb2293533fbc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/JOBKIX_ROBOT_RECIPE_R1_INSTRUCTIONS.md",
+      "blob": "a46bce14b3b9986cc1dc869670152abbb562f858",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/deployment/jobkix-robot/recipe-contract/SHA256.json",
+      "blob": "40efeda1f33ede82606c150e14a260789be181ac",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/angelcare-marketplace/approved-storefronts-r2.md",
+      "blob": "bf5add2a5b1d981dd93490f6981818099d5b9c9a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/angelcare-marketplace/reference-logo-rails-r1.md",
+      "blob": "a2c589a9600ca16a4ba37ae5deb918cf2b5803be",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/b2b-approved/INSTALL_B2B_REVIEWS_R1.sql",
+      "blob": "1c6135b20655db159e7e7ef07a13a54ac9b43895",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/b2b-approved/README.md",
+      "blob": "44422e81f856a2ee3d2e704e20c4edb7e2521fa5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/course-approved/INSTALL_COURSE_REVIEWS_R1.sql",
+      "blob": "7104c8576a9b633394053695d21939d15181f8c4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/course-approved/README.md",
+      "blob": "cdd8b8e1c0bd2c74ac0a42e93a4c3c8f84949ed0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/course-approved/verification.json",
+      "blob": "74389bbf16e1ce589331d2a2f61eb017a020fcbc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/instrumentation.ts",
+      "blob": "e6594b017a9578d5bbd7eb67bff666ba5b0a9d9e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/package.json",
+      "blob": "10fe3765045e577b71df47d6e834572503f06725",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/accor.svg",
+      "blob": "c3e552ac3a5e211bd843e93d76ebe004d232ea5a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/aga-khan.svg",
+      "blob": "f18c4067e7b30b276c1d98baf643fa102a37528d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/alibaba.svg",
+      "blob": "aafbe139106e08f560bcf2817ec695a2fba5690c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/amazon.svg",
+      "blob": "eca4a65514d5e5949514e6d27e39ada5487f8814",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/amex.svg",
+      "blob": "f52552f919c09ac2491f8b0b4c5c38d96dac77d6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ami.svg",
+      "blob": "e376e644d2f472bd29156d42d490d61fb918fe26",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/babilou.svg",
+      "blob": "e5fcd736fec1e43fb4bee612dec14bcd260be53f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/banyan.svg",
+      "blob": "3ada67a2ab5c860ad6bd873a5c7929d3346179ba",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/bright-horizons.svg",
+      "blob": "a360c07980dd0e692f2f531c12dde9cc8ddcbc83",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/bupa.svg",
+      "blob": "ed9d08468983284ed6e673608ef919155718a291",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/busy-bees.svg",
+      "blob": "7832b1e128fed946e502ae9a691912bc79026a2d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/capgemini.svg",
+      "blob": "102d508db8c2d765a376390ac75399c6a703a78d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/childfund.svg",
+      "blob": "2ac769dac5a08246b13d1adc81f3a668056dcc48",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/cisco.svg",
+      "blob": "33a625721dc38c135fe53cd77cc71c2850e1b2c7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/cleveland.svg",
+      "blob": "8c33a03fe4cd15169213f436130919644787a1eb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/danone.svg",
+      "blob": "d04fac46e36dc91860837362a3170668a6c9432d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/deloitte.svg",
+      "blob": "dad1314578b3f8db0fad9f5ed9ef1d14be753840",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/dubai-cares.svg",
+      "blob": "dd28263117a120c415f0a223376b31445d9c50b2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ecw.svg",
+      "blob": "6094a94cba616f3001da276a03275bb55f2c52a9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/education-above-all.svg",
+      "blob": "332440ea1a1060480491e0ea927c3371d7f775a5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/emirates.svg",
+      "blob": "2072ded706b8967f4e3d2dd0a5b39e3e544f6610",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/etonhouse.svg",
+      "blob": "4bdaad00fb4e7f310df6ea4a4532d9342c58ec83",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/four-seasons.svg",
+      "blob": "c0c533babada816da94c11e797141715fa189b5b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/gems.svg",
+      "blob": "eacae3686cb7ff7c0f96af67e9d244f278b690d2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/gif.svg",
+      "blob": "cd08b479515de2b8a43b8d628f3c7842d2637f83",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/global-schools.svg",
+      "blob": "63bb637acca8f81bdfe2e2702629a6e5aae5349d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/google.svg",
+      "blob": "6fd907c62f67a043af686f9c7ab9fcee529c4605",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/gpe.svg",
+      "blob": "06f259c2bbd36af61c1c93a97a91e12073f2d313",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/grandir.svg",
+      "blob": "f2071a9bfbe1c0707e5653b5c4fdf5c4ec956fd1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/hca.svg",
+      "blob": "5f8dcce9fe48343202757794086807e7efed1dcd",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/hilton-foundation.svg",
+      "blob": "762de94122192e271c54b64592128bf0c9523c40",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/hilton.svg",
+      "blob": "9cce7c9e88b92db5e267af0c6deccea9d26a8b7b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/hsbc.svg",
+      "blob": "dcae13d579230e4bfda3819467a3d8866d1c9c33",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/hyatt.svg",
+      "blob": "b0fc1985c1d1e01ef3d17fac6857077bcf1ff561",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ifc.svg",
+      "blob": "84e611b1a62dd882b6c85c618c4fa972ea1f4698",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ihg.svg",
+      "blob": "51ae67ad069df1b7ab242e0399fc2e78c402ba10",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ihh.svg",
+      "blob": "feeaf18bc94ffd61d1489f9cc1b9469d9c30f8ac",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/indrive.svg",
+      "blob": "2ec439188e84402fed854de242b825569d3b1cae",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/jacobs.svg",
+      "blob": "85ea1bbe85d73fc23a5d2e2a6c585c82db2a5a13",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/jpmorgan.svg",
+      "blob": "8d218db72c3c9a0b87dfbf01ad609ddc57a2c53c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/jumeirah.svg",
+      "blob": "62e75b62a16e5da316029a30003fa406142c2b7c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/kerzner.svg",
+      "blob": "1df3e46c6105eec85f1f2ce3ca3e9087e1a09aaf",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/kido.svg",
+      "blob": "d2d8c1748be1c760b354cdd2455a0635bccdb064",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/lego-foundation.svg",
+      "blob": "0955ded898058e57695a15f137ea24c239ead3a0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/loreal.svg",
+      "blob": "6e3574ed58d71cc653058f0dec76541de591e5e0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/lvmh.svg",
+      "blob": "af90609a83ccd055389ee67436b90cdd4753fe8c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/mandarin.svg",
+      "blob": "d2c982aa99f517238a4c5b3f90043fa4f7e7ef6e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/maple-bear.svg",
+      "blob": "f56085bfb2da45f7ce019fa92f1abf1ccdaf6652",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/marriott.svg",
+      "blob": "7181ff439c91e695721921708bdb4b3e51bd6ee0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/mastercard.svg",
+      "blob": "ec162b72c865661dac4db14ee8781d0a03b7c603",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/mediclinic.svg",
+      "blob": "9c555c01ed94cace88e4874dce07e84aca841c29",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/microsoft.svg",
+      "blob": "6d1535085e9fe18f0417aa63427b911299b8f9de",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/nestle.svg",
+      "blob": "c600de9349f37e0ead5e0f38fea47d8e716e1112",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/peninsula.svg",
+      "blob": "4ab7981495139164aa861a816a9e66ef849291c1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/plan.svg",
+      "blob": "d4c6e41bccaf81daf9ee7f322bc76061ce073653",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/pwc.svg",
+      "blob": "5d299d52544bb05e712b24cc6310b0105d649f5d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/qatar-airways.svg",
+      "blob": "14ce663b6f46713f53d23e52882c50d3e29a745e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/qnb.svg",
+      "blob": "3087e845dc6eaa0d7e2dfcb484107eea8396a72c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ramsay.svg",
+      "blob": "83efb1630ec51e189f0461b631f62a31ef280745",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/rotana.svg",
+      "blob": "57898e0123d46ddb0a25fe25fdc5637a473d1d12",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/salesforce.svg",
+      "blob": "d80130b85dc229caeaad903f5c23f149ec58622b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/samsung.svg",
+      "blob": "1e80f4fb36d15a4ec7bb66159965b4ef2014f67d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/save-children.svg",
+      "blob": "7c9c1e1456002fe72b856fdd3ebbc15c29eaec41",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/schneider.svg",
+      "blob": "d59ecc3296fabf200d9d9a1160aba0dbd12b9935",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/shangrila.svg",
+      "blob": "1364bbc368a852534e72742f3f63e135de119678",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/sony.svg",
+      "blob": "43cf0127e9197396f9e4e0e1a55f9e3f8f6e9c56",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/theirworld.svg",
+      "blob": "4c58a6a365a5fe6dd6d3504041e6d21f44276a20",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/toyota.svg",
+      "blob": "771c536ee4017a1d83914fb1cf51eb2ddf637a68",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/uber.svg",
+      "blob": "ec0664691f5ba586b1bb8ffa3454354cdd48ab6b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/ubs-optimus.svg",
+      "blob": "7349c76368edac3880dc1c15120091854889769a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/unicef.svg",
+      "blob": "1f652c86334db4034744b90c62b9ae276d706c53",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/unilever.svg",
+      "blob": "667fbc7c679ebbc06d9fe26c443cfd95f9217370",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/van-leer.svg",
+      "blob": "96d3d8882c73f2d43d5905320f90bdb7b0c7ae80",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/visa.svg",
+      "blob": "fe6a49956f64e2f5071ad72e1577d573b37a540b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/reference-logos-r1/world-vision.svg",
+      "blob": "c6732f5a1a11a3425686b89633a4072657bd8342",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-imagery-browser.mjs",
+      "blob": "9002e6e2554d67b7bcc977dd7ebd526050d75bba",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-imagery-native-parity.test.mjs",
+      "blob": "c986e2a13dc5ac1abe35792118ae149d4df76515",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/browser.cjs",
+      "blob": "2b75ee7b0c5e269ffc7e4e61d48bb6df6dcc1444",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/fixture.ts",
+      "blob": "d7afd6b3bc5c0d5e7165983ae47a240c0ed1801d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/generate-slots.cjs",
+      "blob": "db91c1a2f2e0780c83ebf6c5bc55f1fe3c0d1030",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/preserved-contract.json",
+      "blob": "4bf44a57a1ce88de419c7a39b49b73dcb91fad85",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/preview-entry.tsx",
+      "blob": "f35fd9541c1fbf02a31b21f5c2d92c9f7328aa67",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/verification.json",
+      "blob": "f1582e4b0b9b7529df6df000aea4b8c68bde5f41",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-storefronts-r2/verify.cjs",
+      "blob": "94bca99ca9b7a4dbdf47ab6f01c6836ca5106f0c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/api.cjs",
+      "blob": "23952d6bc270521f55a101fec0118153c5377c82",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/browser.cjs",
+      "blob": "b252e5f8baa6446df589d4b365a91ed3f86562bd",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/database.cjs",
+      "blob": "5ead315124994298186682b428f27c1851d9bcaa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/fixture.ts",
+      "blob": "a886fd9e940f50e26daa787cd389a0ee60d2bee3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/preserved-contract.json",
+      "blob": "fb45db2f678f2991266f84a24cee7fb321d7eafe",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/preview-entry.tsx",
+      "blob": "0edd6edd9f442ffb0593f18bd20dfafdc29a4017",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/repository.cjs",
+      "blob": "2f3798d0bfbcff4fce4c2ad8289f1e5db2357be6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/source-solution.json",
+      "blob": "9788c6f3277781fe2881a2c1d0119ba4ccf3edb6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/verification.json",
+      "blob": "e91230f882b16521cea6852b943f03d938efc54a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/b2b-approved/verify.cjs",
+      "blob": "06077d15f6965e35eb6d4293bf11b4d9f2633f35",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/preserved-contract.json",
+      "blob": "f4121cac557572f173ace64360fdeb8131486b09",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/api.cjs",
+      "blob": "00cdca55c0e125787e7ba7c69ed1299fb0385816",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/browser.cjs",
+      "blob": "73e6a4aa0136124a873669bbc658948f44a8b95e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/database.cjs",
+      "blob": "45180a80d02ad0429b889bb0deaa0cc952444c47",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/fixture.ts",
+      "blob": "0f9efea17962abe0d9ba1d8315347f79a157e69e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/preserved-contract.json",
+      "blob": "b27f5996b1025969d8bd13c786abbebe0b8b867c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/preview-entry.tsx",
+      "blob": "8e40b5e939317c261362350b86ade8dc1ec12395",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/source-course.json",
+      "blob": "c5b69c41b917bc1bf898ce984683b84c759235ec",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/course-approved/verify.cjs",
+      "blob": "7d39ed6190fe9b059bc225842320fa8e5027816f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/cross-world-logo-rails/browser.cjs",
+      "blob": "2a5e389870d15a5cf5af9067352eec4765bf0738",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/cross-world-logo-rails/preserved-contract.json",
+      "blob": "06ea8b1f407f632a6abe6e32ff361a92a66982c7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/cross-world-logo-rails/preview-entry.tsx",
+      "blob": "5fd0964d5ee77d305e93c698a3a70143c813d949",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/cross-world-logo-rails/verification.json",
+      "blob": "880b3231062515b36bd57b76676fe5b23784f7f2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/cross-world-logo-rails/verify.cjs",
+      "blob": "58fe599887c197deabb403b015507b1827ed695d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-email-design/verify-offline.mjs",
+      "blob": "a473823eb3fb92d282409e26f6ca8c3ca1b90fff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/preserved-contract.json",
+      "blob": "daec90eeea8a7a11a629e82c1077df95372f90d1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/home-services-storefront/verify-runtime.mjs",
+      "blob": "c993b44c3bcca5eda9e70f9732ab00bb4c75a8bf",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs",
+      "blob": "9ba1265c8f91f87e411dc51fbdaec7ce64b61027",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs",
+      "blob": "743a25ceef1257f8100f0bed7c458d5d27e956e6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-mobile-fullscreen/README.md",
+      "blob": "f27a3199bc69e6673613107def38938c7c24ab7e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-mobile-fullscreen/browser.cjs",
+      "blob": "b0620b4375525fd0299a51895389b1cc97a8c04d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-mobile-fullscreen/preview-entry.tsx",
+      "blob": "4cd29037349e41b5c07873ddc749e126c3ec8d2e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-mobile-resource-panel/verify.cjs",
+      "blob": "57b3a57bef6c847ae158129067b95faeb0ab209a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/reference-logo-rails/browser.cjs",
+      "blob": "e681dfc70c2c44688d01476278c6d367804911ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/reference-logo-rails/preserved-contract.json",
+      "blob": "78a14ba24a612314f102045030b15879c4489bf8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/reference-logo-rails/preview-entry.tsx",
+      "blob": "3c6879bfb48b92220a0b8d1d281a016786fa0528",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/reference-logo-rails/verification.json",
+      "blob": "d10a4c5bcf3193d33e46fb166438eb4f66f27869",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/reference-logo-rails/verify.cjs",
+      "blob": "eb369658e5883c19172e3334b33d64524285d1aa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/verify-unified-20261205.cjs",
+      "blob": "42b5e2611a37a5c02eecae3f4de6ef760cfb4d4e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/preserved-contract.json",
+      "blob": "b1676a09137212aeecbd479a87087cb4603c0184",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/preserved-contract.json",
+      "blob": "b3216a671139a818c781b659c29a960dc5f3520d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/verify.cjs",
+      "blob": "1e0d50dd3b0f02c95e77388106cc367ad28754ad",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/storefront-placement/fixture.cjs",
+      "blob": "7614dfbc2b151d5712864c9774bd4f32a8a5536d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/storefront-placement/verify.cjs",
+      "blob": "bbe8c2bf5d81dcbcf2df2747fc42e291166998fb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-one-world-r4.mts",
+      "blob": "634c9d7eecf97d5fe6c19ad5d6c45273281bb0f5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-one-world-r5-rounding.mts",
+      "blob": "0ff4bb1c39e605906ebbe9650c7e6e247dedc935",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261205090000_angelcare_course_reviews_r1.sql",
+      "blob": "7104c8576a9b633394053695d21939d15181f8c4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261205170000_angelcare_b2b_reviews_r1.sql",
+      "blob": "1c6135b20655db159e7e7ef07a13a54ac9b43895",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261205194000_customer_communication_r2_core.sql",
+      "blob": "5a7e3332c50f10a2f9f70db7418dae1f031bb17f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.approved-storefronts-r2.json",
+      "blob": "5c3cbc2ac29f02ed659cd6ad1c7f0788c77cf41d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.b2b-approved.json",
+      "blob": "1a896f8b3b5e301148b56e602624976b9ff50cbe",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.course-approved.json",
+      "blob": "6ffe851d41a214a5daca97adf367feb0548d638f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.reference-logo-rails.json",
+      "blob": "335a630fcf88a0938c8235b8e91bd4b6c1b2d291",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.sanila-imagery-native.json",
+      "blob": "dbc5c8b840d710c61694cce2beb8cd3ac67186c8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.storefront-placement.json",
+      "blob": "cdc2a23cd56a4d5a28798f4cb5b33e7c24d4761d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/browser.py",
+      "blob": "f9eacbd931f623d3867f01727cbfbe900b72b1d4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/discovery.py",
+      "blob": "75d26a82e80378ee11d954a41038291ff433e912",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/executor.py",
+      "blob": "10ca93cdc8d7e5fca8ea507b0e9dc1e92a979030",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/recovery.py",
+      "blob": "0d8d2ddcfe81bebc8664b10f459ea6240396eb85",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/service.py",
+      "blob": "5d15500b3c4b2160f8ea8194cc92a21585654756",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/robot/smart_extract.py",
+      "blob": "b4db2f47e540b1ab1aadaedb4e48c4fe096eac2d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_library_r29.py",
+      "blob": "3ed442cdb32f7164dd5835212f1701a302df69ea",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_r28_batching.py",
+      "blob": "32af053f99405a2c559bb32118e172321e67e974",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_r28_discovery.py",
+      "blob": "1f795e829f6f40fd0c44b2c77fbad511eebca96f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_r28_recovery.py",
+      "blob": "ef04e8c0b4c5099719c398cd4169bda126b1e5a4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_service.py",
+      "blob": "1ae35787c6f3defa036015b536a2399a804eb848",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/workers/jobkix-robot/tests/test_smart_extract_r28.py",
+      "blob": "770b8df2ee9d362b56890447e84abd71b72b7769",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/CARELINK_AUTH_INTEGRITY_R1.md",
+      "blob": "b6006395265176b8f9a9f21eadb0a2d35a931bb2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/api/carelink/login/route.ts",
+      "blob": "b0dc62aef3a73515a56db222d052493d6dfc8627",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/api/carelink/mobile-login/route.ts",
+      "blob": "b0dc62aef3a73515a56db222d052493d6dfc8627",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/api/carelink/ops/agents/[id]/command/route.ts",
+      "blob": "00c2723dd507512a679a71c232aa02567bdd9550",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/api/carelink/ops/agents/[id]/mobile-access/route.ts",
+      "blob": "a92aabc25048505bfc977a7f33d9face07a99daa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/api/carelink/ops/agents/create/route.ts",
+      "blob": "b328fa3bf6783cbf70a4a86bc86574691cff2694",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/app/carelink-ops/agents/page.tsx",
+      "blob": "1e00db3901f14021521baa58e9f004dd52287cc4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/components/carelink/ops/agents/CareLinkCaregiverCreateModal.tsx",
+      "blob": "a3ecbdb7347e8319746aeba679dee40723e464eb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/lib/carelink/mobile-auth.ts",
+      "blob": "996013430798f654657c9362e2b8bfbb941c52ce",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/lib/carelink/mobile-login-session.ts",
+      "blob": "205797fd3aaca021b94b59077b1e0b259ec06ed8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/lib/carelink/realtime.ts",
+      "blob": "2aaa0fb4b211e97272e41b8f3315e73edf5942a9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/proxy.ts",
+      "blob": "868fc39b8316d117ca452e955a03b94add8cdaaa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/public/.well-known/assetlinks.json",
+      "blob": "94c1c4b4ae0865e39408a8cc8a504cfcc75690ab",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/scripts/carelink-auth-integrity-r1.mjs",
+      "blob": "734773ddeb1c7124a324958f6bf1d2c4274dee01",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/tsconfig.carelink-consolidated-server-r1.json",
+      "blob": "e72d6091fc55c9e68d7ab335836b2500eb60067f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/ops-web/tsconfig.carelink-consolidated-ui-r1.json",
+      "blob": "e3c66b5adce6b6b80d3e8b7efc6c454c57bca8f1",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/angelcare-marketplace/cross-world-logo-rails-r1.md",
+      "blob": "607e6244247fdb93a9e1288a82e45b1eea67996e",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/releases/ANGELCARE_UNIFIED_20261205.md",
+      "blob": "2c8d2844e0567429f0dd40e2efcbe7679eb4160d",
+      "mode": "100644"
+    },
+    {
+      "path": "docs/releases/OPS_OS_CONSOLIDATED_R1_20261129.md",
+      "blob": "0ae09eac299f486184806c3a24f8a5977b0ff22a",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/.gitignore",
+      "blob": "fc202df8cb218009eec44743fdacbd93a304f126",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/README.md",
+      "blob": "c282d7dd9bcecd0502b3bf0732cace19932d2090",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/build.gradle",
+      "blob": "3bd6edfc7a338b06bc5b62226421c7ea982fcb66",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/AndroidManifest.xml",
+      "blob": "d7095978c51e9a8ede9bd56c7ff93d4f0c597afc",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/java/com/angelcare/carelink/staff/CareLinkLauncherActivity.java",
+      "blob": "c5f747ed7389afe542bbe6560ca198319790dbe7",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/java/com/angelcare/carelink/staff/CareLinkLoadingView.java",
+      "blob": "56ee443eda7a24336b843bb1db1eca8b92d6a9c8",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/java/com/angelcare/carelink/staff/CareLinkSyncService.java",
+      "blob": "28e27db90312903a331db1ab28da0051de0577bb",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/java/com/angelcare/carelink/staff/CareLinkTlsDiagnostic.java",
+      "blob": "41d259d567a251e5ff67a2d941767ae252e830b9",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/java/com/angelcare/carelink/staff/CareLinkUrlPolicy.java",
+      "blob": "9ed7635ce2d784c75c5e815cef9a0e7b87a58749",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/drawable/carelink_foreground.xml",
+      "blob": "ddd030146fb2199a389c5354c3c3cad259ea8971",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/drawable/carelink_splash.xml",
+      "blob": "c56b83fd591e2e5b184e447fdabb037d10698803",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/drawable/ic_carelink_notification.xml",
+      "blob": "7dc9a9ce54b3460b1d62fe7968913c29f311463e",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "blob": "53a9606afbb6e4be072114ea880d6c8b0b2202bf",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/mipmap/ic_launcher.xml",
+      "blob": "a610cd4c26e82c62ad53806cf34b73ac1143cf91",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/raw/isrg_root_ye.pem",
+      "blob": "6e1c9e096bdcd5d191931984fb8fc8684511fd9d",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/values/colors.xml",
+      "blob": "2ad024c0740bed7cddfd6ba025dd299e01f8c658",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/values/strings.xml",
+      "blob": "6a6d1bec62e9f5713e6161d4e7e551e3fe891d18",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/values/styles.xml",
+      "blob": "e723bc248bce13051e108dcac819a96774d298a9",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/xml/carelink_capture_paths.xml",
+      "blob": "6f08dd1313756084e9633e0f53b29f5c33a6c7cd",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/main/res/xml/network_security_config.xml",
+      "blob": "d811b151c20d6d7fc65edbf512b5f90cb9a661c2",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/test/java/com/angelcare/carelink/staff/CareLinkSyncServiceTest.java",
+      "blob": "82445023b0e6e294d8e46e26b7823df3064d4a7d",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/test/java/com/angelcare/carelink/staff/CareLinkTlsDiagnosticTest.java",
+      "blob": "9effb7376e49509235512257d922c0fa1f3b1f0e",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/app/src/test/java/com/angelcare/carelink/staff/CareLinkUrlPolicyTest.java",
+      "blob": "d5ce1394f6eae386bd8636ff30112e7f1be24595",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/build.gradle",
+      "blob": "381f56a36952538262d4fb8380d1ca66fd3b784b",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/gradle.properties",
+      "blob": "151d66cd06e9062ba5326bb782a03d8d5892fd9a",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/scripts/verify_source.py",
+      "blob": "25ef0a14da2742f75f389572035954669cae5b04",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/carelink-staff-android/settings.gradle",
+      "blob": "8e506c754148543f90e6c84bf316ecba5d50f3e7",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/.gitignore",
+      "blob": "6f732fdaf2f59e182ea9a902a787843e2b61d8f7",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/README.md",
+      "blob": "10b8c4b559bd3b725f2d9ae3dd722fda23fc6112",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/build.gradle",
+      "blob": "130ccd5168f78a4acfa35ba4bf6db6f5ef0f25ea",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/AndroidManifest.xml",
+      "blob": "c1bbce30a088bfadb116ffb7440f41fec3afd1e8",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/java/com/angelcare/kidflix/KidFlixLauncherActivity.java",
+      "blob": "e7eb0d1a31caff3c34efdfceab195c999070a152",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/java/com/angelcare/kidflix/KidFlixTlsDiagnostic.java",
+      "blob": "dbead5c876be2a04f9cd5d78bba5b7ac43d1439d",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/java/com/angelcare/kidflix/KidFlixUrlPolicy.java",
+      "blob": "1c36d25f6ca07724e7886885b6c22853260cfa3e",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/drawable-nodpi/kidflix_brand.png",
+      "blob": "5d5018721739548ca219ad3d37fdd69f60618dfb",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/drawable/kidflix_icon_foreground.xml",
+      "blob": "56925426e958f8bc1479bd2ca856746f15339055",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+      "blob": "52971b9bbe2199973fe446d30ecbed7f724b60b9",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/mipmap-nodpi/ic_launcher.png",
+      "blob": "5d5018721739548ca219ad3d37fdd69f60618dfb",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values-ar/strings.xml",
+      "blob": "0a92522589791c8f50ea66d27635d83695dba3fc",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values-fr/strings.xml",
+      "blob": "095a1a4fe3dde3b65e9842ed22caa544522c08f1",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values-v31/styles.xml",
+      "blob": "8ee230b229eff03655555dca135ee2b739b556f9",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values/strings.xml",
+      "blob": "e89c01de67dc875cb697ec6c2ea1001989b20696",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values/styles.xml",
+      "blob": "7ddead0f11e392c6f8d9ea77a7c6a994097bc4b4",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/xml/network_security_config.xml",
+      "blob": "61c933ae5d25cd72157b5d5d65503adf6bd73a30",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/test/java/com/angelcare/kidflix/KidFlixTlsDiagnosticTest.java",
+      "blob": "2a3b28c6b2a4f057cf692f7bbb2036e2c4495e0e",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/test/java/com/angelcare/kidflix/KidFlixUrlPolicyTest.java",
+      "blob": "c37438c15aadfd4a4413408bd0e23345e903cedb",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/build.gradle",
+      "blob": "381f56a36952538262d4fb8380d1ca66fd3b784b",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/gradle.properties",
+      "blob": "151d66cd06e9062ba5326bb782a03d8d5892fd9a",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/scripts/bootstrap_release.ps1",
+      "blob": "a0b65b78fe74619519d2845043eb88198d9f6c57",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/scripts/bootstrap_release.sh",
+      "blob": "4fca244b3287d0f15998c53f7eb2867a21fb96eb",
+      "mode": "100755"
+    },
+    {
+      "path": "mobile/kidflix-android/scripts/verify_source.py",
+      "blob": "c8890252e507379f7088178489f74ab0ae8474a4",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/settings.gradle",
+      "blob": "b97958ae78c378ffdfbbf57fef4e13568c1040f1",
+      "mode": "100644"
+    }
+  ]
+}
