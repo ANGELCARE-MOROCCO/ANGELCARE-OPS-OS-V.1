@@ -1,3 +1,4 @@
+import { StorefrontLogoBoundary, StorefrontLogoPlacement } from '../../reference-logo-rails/StorefrontLogoPlacement'
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { ImageryProvider } from '../../marketplace-imagery/Runtime'
@@ -29,7 +30,7 @@ export async function GlobalPublicShell({locale,navigation,children,preview=fals
   const marketplace=variant==='marketplace'
   const structuredData=preview?null:await buildStructuredData('MARKETPLACE')
   const storefrontNavigation=marketplace?getPublicStorefrontNavigation(locale):[]
-  return <div id="angelcare-marketplace-top" className={styles.publicRoot} data-variant={variant} data-imagery-homepage-renderer={homepageRenderer} dir={locale==='ar'?'rtl':'ltr'} lang={locale}>
+  return <StorefrontLogoBoundary><div id="angelcare-marketplace-top" className={styles.publicRoot} data-variant={variant} data-imagery-homepage-renderer={homepageRenderer} dir={locale==='ar'?'rtl':'ltr'} lang={locale}>
     {structuredData?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,'\\u003c')}}/>:null}
     {marketplace ? <>
       <div className={styles.marketHeaderAssembly} data-marketplace-header-assembly="r7">
@@ -53,6 +54,6 @@ export async function GlobalPublicShell({locale,navigation,children,preview=fals
       <LiveExperienceSlot name="above_navigation"/>
     </> : <header className={styles.header}><div className={styles.headerInner}><Link href={`/angelcare-marketplace/${locale}`} className={styles.brand}><Image src="/brand/angelcare-pearl-rim-colour-r1.png" alt="ANGELCARE" width={720} height={240} priority/><span className={styles.brandMeta}><strong>{brandCopy.audience}</strong><span>{brandCopy.promise}</span></span></Link><nav className={styles.nav} aria-label={copy.publicNav}>{navigation.slice(0,7).map(item=><Link href={item.href} key={item.id}>{item.label}</Link>)}<Link href={`/angelcare-marketplace/${locale}/contact`}>{copy.contact}</Link><MarketplaceBrandPair locale={locale}><KidFlixMarketplaceEntry locale={locale}/></MarketplaceBrandPair></nav><div className={styles.locale} role="group" aria-label={copy.localeNav}><VisitorCountry locale={locale}/>{(['fr','en','ar'] as const).map(code=><Link href={`/angelcare-marketplace/${code}`} data-active={locale===code} aria-current={locale===code?'true':undefined} aria-label={copy.languageNames[code]} key={code}>{localeNames[code]}</Link>)}</div></div></header>}
     <LiveExperienceSlot name="after_header"/><LiveExperienceSlot name="below_navigation"/>{!preview?<LiveExperienceLayer locale={locale}/>:null}{preview ? <div role="status" className={styles.previewStatus}>PRÉVISUALISATION GOUVERNÉE · NON PUBLIÉE</div> : null}<ContentElement className={marketplace?styles.marketMain:styles.main}><LiveExperienceSlot name="before_content"/><Suspense fallback={children}><ImageryProvider>{children}</ImageryProvider></Suspense>{seoPath&&!preview?<SeoEnhancements world="angelcare" path={seoPath} base={seoBase}/>:null}<LiveExperienceSlot name="after_content"/></ContentElement>
-    <LiveExperienceSlot name="before_footer"/><EnterpriseFooter locale={locale} marketplace={marketplace}/><div className={countryStyles.credit}><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></div>
-  </div>
+    <LiveExperienceSlot name="before_footer"/>{marketplace&&!preview?<StorefrontLogoPlacement locale={locale}/>:null}<EnterpriseFooter locale={locale} marketplace={marketplace}/><div className={countryStyles.credit}><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></div>
+  </div></StorefrontLogoBoundary>
 }

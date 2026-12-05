@@ -1,0 +1,12 @@
+{
+  "base": "ab63e9df1a7a9d78cb3f6802c6f19104d0b2f11d",
+  "shell": "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx",
+  "originalShellSha256": "238e767db6affb0abc46196778ba1dbbc4db460b14380096dfdb01156e157bcc",
+  "files": {
+    "angelcare-marketplace/footer-studio/components/EnterpriseFooter.tsx": "65c0fa2dc662f64b3264980685864c6f05af1234b113a51ae7ec49c9d5845874",
+    "angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx": "941367e1119ab1429c43d59ca1651aa769e3d6615d7e3ab088381d10b93f44f8",
+    "angelcare-marketplace/footer-studio/components/corporate-public-footer.module.css": "709edadfc86c6fa68449e9cf6cfe175421054b8d982cb29f0b163966135d6c76",
+    "angelcare-marketplace/public-universe/public.module.css": "b1f7b7a8af86d774e3e18d4918197a31a9f4101967e428af36f810c71f5ad27b",
+    "angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx": "33d91a43ecc01c25204db9287880850207ab1dc16ffe85fea24130c6018a7022"
+  }
+}

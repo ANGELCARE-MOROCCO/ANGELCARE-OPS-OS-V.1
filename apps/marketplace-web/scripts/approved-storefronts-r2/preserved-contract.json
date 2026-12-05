@@ -1,7 +1,7 @@
 {
   "base": "3848ded45a61c31ad9044c0741c54f97ddd3827d",
   "files": {
-    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "238e767db6affb0abc46196778ba1dbbc4db460b14380096dfdb01156e157bcc",
+    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "5fdd79015bbf2ec0e85b124294943a6b80d26d2636ea1bbef23b78469de47764",
     "angelcare-marketplace/public-universe/public.module.css": "b1f7b7a8af86d774e3e18d4918197a31a9f4101967e428af36f810c71f5ad27b",
     "angelcare-marketplace/footer-studio/components/EnterpriseFooter.tsx": "65c0fa2dc662f64b3264980685864c6f05af1234b113a51ae7ec49c9d5845874",
     "angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx": "33d91a43ecc01c25204db9287880850207ab1dc16ffe85fea24130c6018a7022",
@@ -11,5 +11,6 @@
     "angelcare-marketplace/business-worlds/contract.ts": "3dc25ccdf774f8c084906f39d1015d9c525e44aaced601ce05f18f6893b895f2",
     "angelcare-marketplace/catalog-discovery/repository.ts": "40c827e6ac20dd314d132cb528ea600ac7c7e81fc7dac4ef20eca798e4a47243",
     "angelcare-marketplace/business-worlds/repository.ts": "a64ac6516d824439bda53af330b2079b7980ab7a4e16d86abcf963534256c8cc"
-  }
+  },
+  "shellAdditionGuard": "scripts/reference-logo-rails/verify.cjs: original shell reconstruction preserves header/footer and all prior contents"
 }
