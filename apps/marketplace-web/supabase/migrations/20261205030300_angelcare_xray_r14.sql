@@ -1,6 +1,58 @@
 -- R14 native incremental telemetry projection; no historical rewrite.
 begin;
 set local lock_timeout='5s';
+-- Self-contained R13 prerequisite repair; preserves existing rows.
+create table if not exists public.angelcare_xray_page_counts_r13 (
+  bucket timestamptz not null,
+  country text not null check (country ~ '^[A-Z]{2}$' or country = '??'),
+  page_signals bigint not null default 0 check (page_signals >= 0),
+  primary key (bucket, country)
+);
+alter table public.angelcare_xray_page_counts_r13 enable row level security;
+revoke all on table public.angelcare_xray_page_counts_r13 from public, anon, authenticated;
+grant select, insert, update on table public.angelcare_xray_page_counts_r13 to service_role;
+create or replace function public.angelcare_xray_page_signal_r13(p_country text)
+returns void language sql security invoker set search_path = public, pg_temp as $$
+  insert into public.angelcare_xray_page_counts_r13(bucket, country, page_signals)
+  values (date_trunc('minute', now()), case when upper(coalesce(p_country,'')) ~ '^[A-Z]{2}$' then upper(p_country) else '??' end, 1)
+  on conflict (bucket,country) do update set page_signals = angelcare_xray_page_counts_r13.page_signals + 1;
+$$;
+revoke all on function public.angelcare_xray_page_signal_r13(text) from public, anon, authenticated;
+grant execute on function public.angelcare_xray_page_signal_r13(text) to service_role;
+create index if not exists ac_xray_r13_event_time_id_idx
+  on public.angelcare_marketplace_live_experience_interactions (created_at desc, id desc)
+  where event_type like 'xray_%';
+create or replace function public.angelcare_xray_health_r13(p_minutes integer)
+returns jsonb language sql stable security invoker set search_path = public, pg_temp as $$
+  with params as (select now() as t, greatest(5,least(1440,coalesce(p_minutes,30))) as mins),
+  recent as materialized (
+    select e.created_at, e.id, e.event_type, e.session_key,
+      case when upper(coalesce(e.metadata #>> '{network,countryCode}','')) ~ '^[A-Z]{2}$' then upper(e.metadata #>> '{network,countryCode}') else '??' end as country
+    from public.angelcare_marketplace_live_experience_interactions e,params p
+    where e.event_type like 'xray_%' and e.created_at >= p.t - interval '24 hours' and e.created_at <= p.t
+  ), scoped as materialized (select r.* from recent r,params p where r.created_at >= p.t - p.mins * interval '1 minute'),
+  live_latest as (select distinct on (session_key) session_key,event_type,country from recent,params where session_key is not null and session_key <> '' and created_at >= t - interval '90 seconds' order by session_key,created_at desc,id desc),
+  countries as (select country,count(*) as events,count(distinct nullif(session_key,'')) as sessions from scoped group by country),
+  page_scope as (select a.country,a.bucket,a.page_signals from public.angelcare_xray_page_counts_r13 a,params p where a.bucket >= date_trunc('minute',p.t - p.mins * interval '1 minute') and a.bucket <= p.t),
+  page_countries as (select country,sum(page_signals) as signals from page_scope group by country),
+  timeline as (select date_trunc('hour',bucket) as bucket,sum(page_signals) as signals from page_scope group by 1)
+  select jsonb_build_object(
+    'events24h',(select count(*) from recent),
+    'events5m',(select count(*) from recent,params where created_at >= t - interval '5 minutes'),
+    'eventsWindow',(select count(*) from scoped),
+    'sessionsWindow',(select count(distinct nullif(session_key,'')) from scoped),
+    'activeSessions',(select count(*) from live_latest where event_type <> 'xray_exit'),
+    'lastEventAt',(select max(created_at) from recent),
+    'lastPageSignalAt',(select max(bucket) from page_scope),
+    'pageSignals',(select coalesce(sum(page_signals),0) from page_scope),
+    'countries',(select coalesce(jsonb_agg(jsonb_build_object('code',country,'events',events,'sessions',sessions) order by events desc),'[]'::jsonb) from countries),
+    'pageCountries',(select coalesce(jsonb_agg(jsonb_build_object('code',country,'signals',signals) order by signals desc),'[]'::jsonb) from page_countries),
+    'timeline',(select coalesce(jsonb_agg(jsonb_build_object('bucket',bucket,'signals',signals) order by bucket),'[]'::jsonb) from timeline)
+  );
+$$;
+revoke all on function public.angelcare_xray_health_r13(integer) from public, anon, authenticated;
+grant execute on function public.angelcare_xray_health_r13(integer) to service_role;
+-- R14 projection follows.
 create table if not exists public.ac_xray_r14_epoch (singleton boolean primary key default true check(singleton), installed_at timestamptz not null default now());
 insert into public.ac_xray_r14_epoch(singleton) values(true) on conflict do nothing;
 create table if not exists public.ac_xray_r14_pages (bucket timestamptz not null,country text not null,shard smallint not null,channel text not null default 'browser' check(channel in ('browser','origin')),n bigint not null default 0,primary key(bucket,country,shard,channel));
@@ -46,7 +98,7 @@ begin
  last_id=case when (excluded.last_seen,excluded.last_id)>(s.last_seen,s.last_id) then excluded.last_id else s.last_id end,
  last_seen=greatest(s.last_seen,excluded.last_seen);
  return null;
-end $$;
+end; $$;
 drop trigger if exists ac_xray_rollup_r14 on public.angelcare_marketplace_live_experience_interactions;
 create trigger ac_xray_rollup_r14 after insert on public.angelcare_marketplace_live_experience_interactions referencing new table as xray_inserted for each statement execute function public.angelcare_xray_rollup_r14();
 create or replace function public.angelcare_xray_health_r14(p_minutes integer)
@@ -76,7 +128,7 @@ begin
  'pageCountries',coalesce((select jsonb_agg(jsonb_build_object('code',country,'signals',n) order by n desc) from countries),'[]'::jsonb),
  'timeline',coalesce((select jsonb_agg(jsonb_build_object('bucket',bucket,'signals',n) order by bucket) from hours),'[]'::jsonb)) into pages;
  return h||pages||jsonb_build_object('originRequests',(select coalesce(sum(n),0) from public.ac_xray_r14_pages where bucket>=start_at and channel='origin'),'originCountries',coalesce((select jsonb_agg(jsonb_build_object('code',country,'signals',n) order by n desc) from (select country,sum(n) n from public.ac_xray_r14_pages where bucket>=start_at and channel='origin' group by country) q),'[]'::jsonb));
-end $$;
+end; $$;
 create or replace function public.angelcare_xray_ledger_r14(p_minutes integer,p_mode text,p_before_at timestamptz,p_before_id text,p_country text,p_session text,p_kind text)
 returns jsonb language plpgsql stable security invoker set search_path=pg_catalog,public as $$
 declare start_at timestamptz:=case when p_minutes=0 then '-infinity'::timestamptz else now()-greatest(5,least(129600,p_minutes))*interval '1 minute' end; result jsonb;
@@ -98,7 +150,7 @@ begin
   select coalesce(jsonb_agg(to_jsonb(picked) order by at desc,id desc),'[]'::jsonb) into result from picked;
  end if;
  return jsonb_build_object('rows',result,'coverageSince',(select installed_at from public.ac_xray_r14_epoch where singleton));
-end $$;
+end; $$;
 revoke all on function public.angelcare_xray_page_signal_r14(text),public.angelcare_xray_origin_signal_r14(text),public.angelcare_xray_rollup_r14(),public.angelcare_xray_health_r14(integer),public.angelcare_xray_ledger_r14(integer,text,timestamptz,text,text,text,text) from public,anon,authenticated;
 grant execute on function public.angelcare_xray_page_signal_r14(text),public.angelcare_xray_origin_signal_r14(text),public.angelcare_xray_rollup_r14(),public.angelcare_xray_health_r14(integer),public.angelcare_xray_ledger_r14(integer,text,timestamptz,text,text,text,text) to service_role;
 notify pgrst,'reload schema';

@@ -64,7 +64,8 @@
     "b4a8deb8dd0ce9aa1a5159c89b004f5de3532806",
     "8faba7e54591f12f47a7287ad76270df8f33130c",
     "7a6309ec060372a6d8fbeff4193e62de91a19da7",
-    "e141fbd884ee086385973f8474249a7aed4625b5"
+    "e141fbd884ee086385973f8474249a7aed4625b5",
+    "578c813f95afd0fe24733a0f56325f81f53bde28"
   ],
   "files": [
     {
@@ -1069,7 +1070,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/install-store-xray-r14-indexes.sql",
-      "gitBlob": "b2cf0d71739877990ce81ab4f7bcbb90dc4964b2"
+      "gitBlob": "5ee63e02bd1eae192835f460b80e50536d2d1e3a"
     },
     {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview-entry.tsx",
@@ -1176,7 +1177,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-store-xray-r14.sql",
-      "gitBlob": "2a87cc2329720de1b24e39fbf19d3144fe38a5fa"
+      "gitBlob": "f72840e26e893e2127eb48b424e8256f9e38ea8e"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-store-xray-r14.test.mjs",
@@ -1188,7 +1189,7 @@
     },
     {
       "path": "apps/marketplace-web/supabase/migrations/20261205030300_angelcare_xray_r14.sql",
-      "gitBlob": "a0775bc45bc220aaf7283af35703f46b90f5d8d2"
+      "gitBlob": "5caff8fd2c75a33d2c6b7f0025be7fe376fff85f"
     },
     {
       "path": "apps/marketplace-web/tsconfig.homepage-megacommerce-r1.json",
