@@ -295,7 +295,10 @@
     "approved-storefronts:r2:imagery": "node scripts/approved-storefronts-r2/generate-slots.cjs --check",
     "reference-logo-rails:test": "node --test scripts/reference-logo-rails/verify.cjs",
     "reference-logo-rails:typecheck": "tsc -p tsconfig.reference-logo-rails.json --pretty false",
-    "reference-logo-rails:browser": "node scripts/reference-logo-rails/browser.cjs"
+    "reference-logo-rails:browser": "node scripts/reference-logo-rails/browser.cjs",
+    "cross-world-logo-rails:test": "node --test scripts/cross-world-logo-rails/verify.cjs",
+    "cross-world-logo-rails:browser": "node scripts/cross-world-logo-rails/browser.cjs",
+    "cross-world-logo-rails:typecheck": "tsc -p tsconfig.reference-logo-rails.json --pretty false"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

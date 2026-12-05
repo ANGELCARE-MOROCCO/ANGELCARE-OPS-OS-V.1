@@ -1,3 +1,4 @@
+import {JobKixLogoPlacement} from '../reference-logo-rails/JobKixLogoPlacement';
 import Link from 'next/link';
 import { Suspense, type ReactNode } from 'react';
 import { ArrowUpRight,UserRound,ChevronDown } from 'lucide-react';
@@ -30,6 +31,7 @@ export async function Shell({locale,children}:{locale:Locale;children:ReactNode}
   <GlobalHeader locale={locale} audience={audience} activePath={presentation?.path||''} brand={<Brand locale={locale}/>} language={<LanguageControl locale={locale} preferences={preferences}/>} account={account}/>
   <Suspense fallback={null}><NavigationBuffer locale={locale}/></Suspense>
   <main id="jobkix-main">{children}</main>
+  <JobKixLogoPlacement locale={locale}/>
   <Footer locale={locale} preferences={preferences}/>
  </div>;
 }

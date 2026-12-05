@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, type ReactNode, Suspense } from "react";
 import { usePathname } from "next/navigation";
+import { ManagedImage } from "../marketplace-imagery/ManagedImage";
 import { ImageryProvider } from "../marketplace-imagery/Runtime";
 import { railPage, type RailLocale } from "./model";
 import { ReferenceLogoRails } from "./ReferenceLogoRails";
@@ -18,9 +19,13 @@ export function StorefrontLogoPlacement({ locale }: { locale: RailLocale }) {
     page = railPage(path, locale);
   if (!page || depth !== 1) return null;
   return (
-    <Suspense fallback={<ReferenceLogoRails locale={locale} page={page} />}>
+    <Suspense
+      fallback={
+        <ReferenceLogoRails locale={locale} page={page} Image={ManagedImage} />
+      }
+    >
       <ImageryProvider>
-        <ReferenceLogoRails locale={locale} page={page} />
+        <ReferenceLogoRails locale={locale} page={page} Image={ManagedImage} />
       </ImageryProvider>
     </Suspense>
   );

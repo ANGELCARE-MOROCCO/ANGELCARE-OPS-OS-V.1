@@ -1,6 +1,12 @@
 "use client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ManagedImage } from "../marketplace-imagery/ManagedImage";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ComponentType,
+  type ImgHTMLAttributes,
+} from "react";
 import {
   PARTNER_PROSPECTS,
   CUSTOMER_PROSPECTS,
@@ -11,14 +17,22 @@ import {
   type RailLocale,
 } from "./model";
 import s from "./reference-rails.module.css";
+export type LogoImageProps = ImgHTMLAttributes<HTMLImageElement> & {
+  slot?: string;
+};
+export function LocalLogoImage({ slot, ...props }: LogoImageProps) {
+  return <img {...props} />;
+}
 function Logo({
   item,
   slot,
   eager,
+  Image,
 }: {
   item: LogoReference;
   slot?: string;
   eager: boolean;
+  Image: ComponentType<LogoImageProps>;
 }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -29,7 +43,7 @@ function Logo({
             {item.label.slice(0, 1)}
           </span>
         ) : (
-          <ManagedImage
+          <Image
             slot={slot}
             src={item.logo}
             alt=""
@@ -52,6 +66,7 @@ function Rail({
   group,
   page,
   eager,
+  Image,
 }: {
   items: LogoReference[];
   title: string;
@@ -59,6 +74,7 @@ function Rail({
   group: "partners" | "customers";
   page: string;
   eager: boolean;
+  Image: ComponentType<LogoImageProps>;
 }) {
   const heading = "reference-" + group + "-title";
   return (
@@ -89,6 +105,7 @@ function Rail({
                 item={item}
                 slot={railSlot(page, group, item.id)}
                 eager={eager}
+                Image={Image}
               />
             ))}
           </ul>
@@ -99,6 +116,7 @@ function Rail({
                 item={item}
                 slot={railSlot(page, group, item.id)}
                 eager={eager}
+                Image={Image}
               />
             ))}
           </ul>
@@ -111,9 +129,11 @@ function Rail({
 export function ReferenceLogoRails({
   locale,
   page,
+  Image = LocalLogoImage,
 }: {
   locale: RailLocale;
   page: string;
+  Image?: ComponentType<LogoImageProps>;
 }) {
   const copy = RAIL_COPY[locale],
     root = useRef<HTMLDivElement>(null),
@@ -150,6 +170,7 @@ export function ReferenceLogoRails({
         title={copy.partners}
         eyebrow={copy.network}
         eager={eager}
+        Image={Image}
       />
       <Rail
         page={page}
@@ -158,6 +179,7 @@ export function ReferenceLogoRails({
         title={copy.customers}
         eyebrow={copy.organisations}
         eager={eager}
+        Image={Image}
       />
       <p className={s.notice}>{copy.notice}</p>
     </div>

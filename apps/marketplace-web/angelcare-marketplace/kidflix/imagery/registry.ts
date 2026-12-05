@@ -1,3 +1,4 @@
+import { referenceIdentitySlots } from "../../reference-logo-rails/imagery-slots";
 import { BROAD_ART_PLACEMENTS, FAMILY_STORIES } from "../home-merchandising/broad-model";
 import { ART_PLACEMENTS, HOME_ART } from "../home-merchandising/model";
 import { WORLDS } from "../catalogue";
@@ -53,6 +54,7 @@ export function pageSlots(page: string): Slot[] {
       owner: page === "shared" ? "shared" : "editable",
     });
   if (page === "shared") {
+    out.push(...referenceIdentitySlots("shared").map(slot => ({ ...slot, owner: "shared" as const })));
     WORLDS.forEach((w, i) =>
       add(
         "header.category." + w.key,

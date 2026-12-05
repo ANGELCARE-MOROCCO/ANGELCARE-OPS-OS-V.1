@@ -6,6 +6,7 @@ import { GuestProvider } from "./continuity";
 import { usePersonal } from "./journey/store";
 import { j } from "./journey/copy";
 import { Navigation } from "./Navigation";
+import {KidFlixLogoPlacement} from "../reference-logo-rails/KidFlixLogoPlacement";
 import { KidFlixFooter } from "./personal/KidFlixFooter";
 import { ImageryProvider } from "./imagery/Runtime";
 import { WorldHeader } from "./world/WorldHeader";
@@ -49,6 +50,7 @@ function Content({
         ) : null}
         {children}
       </main>
+      <KidFlixLogoPlacement locale={locale}/>
       <KidFlixFooter
         locale={locale}
         family={routeFamily(pathname) || categoryFamily}

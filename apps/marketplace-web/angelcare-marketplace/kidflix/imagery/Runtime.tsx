@@ -87,7 +87,7 @@ export function ImageryProvider({ children }: { children: ReactNode }) {
     query = useSearchParams(),
     page = pathname.includes("/explore/")
       ? pathname.split("/explore/")[1].split("/")[0]
-      : pathname.match(/^\/kidflix\/(en|fr|ar)\/?$/)
+      : pathname.match(/^\/kidflix\/(en|fr|ar)(?:\/explore)?\/?$/)
         ? "home"
         : "other",
     preview = query.get("imageryPreview") === "1";

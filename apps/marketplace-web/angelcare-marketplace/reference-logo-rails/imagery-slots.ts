@@ -18,6 +18,9 @@ const eligible = new Set([
 /** One static brand mark per identity; no invented wildcard registrations. */
 export function referenceLogoSlots(page: string): Descriptor[] {
   if (!eligible.has(page)) return [];
+  return referenceIdentitySlots(page);
+}
+export function referenceIdentitySlots(page: string): Descriptor[] {
   return (["partners", "customers"] as const).flatMap((group) =>
     roster[group].map((item) => ({
       id: `${page}.reference-rails.${group}.${item.id}`,
