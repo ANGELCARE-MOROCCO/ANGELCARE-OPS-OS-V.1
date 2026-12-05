@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { ServiceView, ServiceSection, SectionConfig } from "../model";
 import { formatPrice } from "../model";
+import {marketPriceLabel,useMarketCurrency} from "../../one-world-currency/Runtime";
 import { t } from "../copy";
 import {
   Gallery,
@@ -84,10 +85,11 @@ type Props = {
   children: ReactNode;
 };
 export function ServiceDetailBody(p: Props) {
+  const owcMarket=useMarketCurrency();
   const { view: v, configs, prefix, selection } = p,
     l = v.locale,
     page = useRef<HTMLElement>(null),
-    price = formatPrice(v),
+    price = marketPriceLabel(v,owcMarket,formatPrice),
     facts = heroFacts(v),
     formats = announcedFormats(v),
     allIncluded = inclusionRows(v),
@@ -699,7 +701,7 @@ export function ServiceDetailBody(p: Props) {
                       <th>{L(l, "Tarif", "Price", "السعر")}</th>
                       {formats.map((f) => (
                         <td key={f}>
-                          {publishedFormatPrice(v, f) ||
+                          {publishedFormatPrice(v, f, view=>marketPriceLabel(view,owcMarket,formatPrice)) ||
                             L(
                               l,
                               "À confirmer",

@@ -1,3 +1,5 @@
+import {b2bRequestValidation} from './b2b-request'
+import {isB2BSchema} from '../atomic-offer-experience/b2b-intent'
 import { createHash, randomUUID } from 'node:crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { MarketplaceError } from '../server/errors'
@@ -437,9 +439,10 @@ function sessionRecord(row: Row, conversionSession: Awaited<ReturnType<typeof ge
 }
 
 async function customerValidation(schema:ExperienceSchemaBlueprint,configuration:Record<string,unknown>,catalogItemId:string) {
-  if(schema.configuration.base_family!=='service')return validateCategoryNativeConfiguration(schema,configuration)
+  if(schema.configuration.base_family!=='service'&&!isB2BSchema(schema.schema_key))return validateCategoryNativeConfiguration(schema,configuration)
   const published=await catalogExperienceRow(catalogItemId)
   const source=valueSources(published,{experience_configuration:object(published.experience_configuration),item_key:text(published.item_key),price_mode:text(published.price_mode),price_amount:numberOrNull(published.price_amount),metadata:object(published.metadata),featured:published.featured===true})
+  if(isB2BSchema(schema.schema_key))return b2bRequestValidation(schema,source,configuration)
   return serviceRequestValidation(schema,source,schema.variant_groups,variantsFromRow(published,'fr'),configuration)
 }
 function assertCustomerValidation(result:CategoryNativeConfigurationValidation){
@@ -449,7 +452,7 @@ function assertCustomerValidation(result:CategoryNativeConfigurationValidation){
 export async function createCategoryNativeSession(input: CategoryNativeSessionCreateInput): Promise<CategoryNativeSession> {
   const experience = await getAdaptiveExperience({ locale: input.locale, slug: input.itemSlug, territoryCode: input.territoryCode })
   if (!experience) throw new MarketplaceError('NOT_FOUND', 'Offre category-native introuvable.')
-  const validation = experience.schema.configuration.base_family==='service'?serviceRequestValidation(experience.schema,sourceValues(experience),experience.variantGroups,experience.variants,input.initialConfiguration||{}):validateCategoryNativeConfiguration(experience.schema, input.initialConfiguration || {})
+  const validation = experience.schema.configuration.base_family==='service'?serviceRequestValidation(experience.schema,sourceValues(experience),experience.variantGroups,experience.variants,input.initialConfiguration||{}):isB2BSchema(experience.schema.schema_key)?b2bRequestValidation(experience.schema,sourceValues(experience),input.initialConfiguration||{}):validateCategoryNativeConfiguration(experience.schema, input.initialConfiguration || {})
   const intent=atomicJourneyIntent(experience.schema,experience.schema.configuration.base_family==='service'?{...input.initialConfiguration,...validation.normalized}:input.initialConfiguration||{})
   try{await assertAtomicCohortBelongsToOffer(intent,experience.item.id,loadAcademyPublicProjection)}catch{throw new MarketplaceError('VALIDATION_ERROR','La session choisie n’est pas ouverte pour cette offre.')}
   validation.normalized={...validation.normalized,...intent}
@@ -505,7 +508,7 @@ export async function updateCategoryNativeConfiguration(input: { sessionKey: str
     const email = text(input.identity?.email).trim()
     const phone = text(input.identity?.phone).trim()
     if (contactName.length < 2 || (!email.includes('@') && phone.length < 8)) throw new MarketplaceError('VALIDATION_ERROR', 'Un nom et au moins un email ou téléphone valide sont requis.')
-    conversion = await updatePublicConversionSession({ sessionKey: conversionSessionKey, visitorReference: input.visitorReference, identity: { contactName, email: email || null, phone: phone || null }, configuration: { ...validation.normalized, experienceSchemaKey: schema.schema_key, experienceSchemaVersion: schema.version, operationsHandoverType: schema.operations_handover_type }, status: validation.valid ? 'availability_pending' : 'configuring' })
+    conversion = await updatePublicConversionSession({ sessionKey: conversionSessionKey, visitorReference: input.visitorReference, identity: { contactName, email: email || null, phone: phone || null, ...(isB2BSchema(schema.schema_key)?{organizationName:text(validation.normalized.organizationName).trim().slice(0,240)}:{}) }, configuration: { ...validation.normalized, experienceSchemaKey: schema.schema_key, experienceSchemaVersion: schema.version, operationsHandoverType: schema.operations_handover_type }, status: validation.valid ? 'availability_pending' : 'configuring' })
   }
   const { data, error } = await db.from('angelcare_marketplace_experience_sessions').update({
     configuration: validation.normalized, validation_result: validation, status: validation.valid ? 'configuration_valid' : 'configuration_invalid', updated_at: new Date().toISOString(),

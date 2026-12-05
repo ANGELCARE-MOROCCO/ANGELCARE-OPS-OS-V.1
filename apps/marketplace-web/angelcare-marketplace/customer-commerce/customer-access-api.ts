@@ -37,7 +37,7 @@ export async function handleCustomerSessionBridge(request: Request): Promise<Res
     }
     const context = await getCustomerContext()
     const visitor = (await cookies()).get('ac_marketplace_visitor')?.value
-    if (context && visitor && /^[a-f\d-]{36}$/i.test(visitor)) await claimGuestCommerce({ visitorReference: visitor, account: context.account })
+    if (context && visitor && /^[a-f\d-]{36}$/i.test(visitor)) await claimGuestCommerce({ visitorReference: visitor, account: context.account }).catch(()=>{console.warn('[customer-auth] Guest journey attachment deferred')})
     return apiSuccess({ authenticated: true }, { requestId: id })
   } catch (error) { return apiFailure(error, id) }
 }

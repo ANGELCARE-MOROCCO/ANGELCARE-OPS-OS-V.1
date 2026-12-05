@@ -1,3 +1,4 @@
+import {distributionArgs} from '../one-world-currency/distribution-runtime'
 import {projectCardAttributes} from '../approved-cards/model'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -139,9 +140,9 @@ async function readHomepagePages(
   throw new MarketplaceError('INTERNAL_ERROR', 'Limite de sécurité de pagination Homepage atteinte.')
 }
 async function readHomepagePublishedItems(db: HomepageReadClient, territoryId: string | null): Promise<DbRow[]> {
+  const args=await distributionArgs(null,territoryId)
   return readHomepagePages(async (first, last) => {
-    let q = db.from('angelcare_marketplace_catalog_items').select('*').eq('status', 'published')
-    q = territoryId ? q.or('territory_id.is.null,territory_id.eq.' + territoryId) : q.is('territory_id', null)
+    const q = db.rpc('ac_owc_catalogue_r5',args).select('*').eq('status', 'published')
     return await q.order('featured', {ascending: false}).order('updated_at', {ascending: false}).order('id').range(first, last)
   }, 'charger toutes les offres publiées')
 }
@@ -297,7 +298,7 @@ export async function getHomepageExperience(input: { locale: HomepageLocale; ter
   const trustSignals: HomepageTrustSignal[] = currentBadgeRows.filter(row=>stringArray(row.public_claims).length > 0 || Boolean(row.verification_reference)).slice(0, 6).map((row) => ({ id: text(row.object_id) + text(row.badge_key), name: definitions.get(text(row.badge_key)) || text(row.badge_key), verification_reference: text(row.verification_reference), valid_until: nullableText(row.valid_until), public_claims: stringArray(row.public_claims) }))
 
   const [navigation, territory, selection, themeState] = await Promise.all([listNavigation(locale, territoryId), listTerritory(territoryCode, input.territoryId), visitorSelection(), publishedThemeStudioState(locale).catch(() => ({ theme: undefined, active: false }))])
-  const published = items.filter((item) => !item.territory_id || item.territory_id === territoryId)
+  const published = items
 
   return {
     locale, catalogItems:published, theme: themeState.theme, themeStudioPublished: themeState.active, territory, navigation, campaigns: rows(effectiveCampaignRows).filter(row=>!row.territory_id||text(row.territory_id)===territoryId).map(mapCampaign), categories, collections, composition,

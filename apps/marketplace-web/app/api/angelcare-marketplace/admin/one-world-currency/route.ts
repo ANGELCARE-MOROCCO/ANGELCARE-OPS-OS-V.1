@@ -1,3 +1,5 @@
+import {revalidateTag} from 'next/cache'
+import {OWC_PUBLIC_TAG} from '@/angelcare-marketplace/one-world-currency/public-projection'
 
 import { requireMarketplaceApiContext } from '@/angelcare-marketplace/auth/context'
 import { apiFailure,apiSuccess,parseJsonObject,requestId } from '@/angelcare-marketplace/server/request'
@@ -10,6 +12,6 @@ export async function GET(request:Request){
 }
 export async function POST(request:Request){
  const id=requestId(request)
- try{const ctx=await requireMarketplaceApiContext('marketplace.admin.access');return apiSuccess(await mutate(await parseJsonObject(request),ctx.actor.id),{requestId:id})}
+ try{const ctx=await requireMarketplaceApiContext('marketplace.admin.access');const input=await parseJsonObject(request);const result=await mutate(input,ctx.actor.id);if(input.action!=='simulate')revalidateTag(OWC_PUBLIC_TAG,{expire:0});return apiSuccess(result,{requestId:id})}
  catch(e){return apiFailure(e,id)}
 }

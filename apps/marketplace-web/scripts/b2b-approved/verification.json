@@ -1,0 +1,281 @@
+{
+  "baseline": "1d58b3f621f8a909a2f447b0d05373e774144543",
+  "localDate": "2026-12-05",
+  "typecheck": "PASS",
+  "browser": {
+    "checks": 65,
+    "results": [
+      {
+        "name": "detail fr 1440px",
+        "pass": true
+      },
+      {
+        "name": "detail fr 1024px",
+        "pass": true
+      },
+      {
+        "name": "detail fr 768px",
+        "pass": true
+      },
+      {
+        "name": "detail fr 390px",
+        "pass": true
+      },
+      {
+        "name": "detail fr 320px",
+        "pass": true
+      },
+      {
+        "name": "detail en 1440px",
+        "pass": true
+      },
+      {
+        "name": "detail en 1024px",
+        "pass": true
+      },
+      {
+        "name": "detail en 768px",
+        "pass": true
+      },
+      {
+        "name": "detail en 390px",
+        "pass": true
+      },
+      {
+        "name": "detail en 320px",
+        "pass": true
+      },
+      {
+        "name": "detail ar 1440px",
+        "pass": true
+      },
+      {
+        "name": "detail ar 1024px",
+        "pass": true
+      },
+      {
+        "name": "detail ar 768px",
+        "pass": true
+      },
+      {
+        "name": "detail ar 390px",
+        "pass": true
+      },
+      {
+        "name": "detail ar 320px",
+        "pass": true
+      },
+      {
+        "name": "request fr 1440px",
+        "pass": true
+      },
+      {
+        "name": "request fr 1024px",
+        "pass": true
+      },
+      {
+        "name": "request fr 768px",
+        "pass": true
+      },
+      {
+        "name": "request fr 390px",
+        "pass": true
+      },
+      {
+        "name": "request fr 320px",
+        "pass": true
+      },
+      {
+        "name": "request en 1440px",
+        "pass": true
+      },
+      {
+        "name": "request en 1024px",
+        "pass": true
+      },
+      {
+        "name": "request en 768px",
+        "pass": true
+      },
+      {
+        "name": "request en 390px",
+        "pass": true
+      },
+      {
+        "name": "request en 320px",
+        "pass": true
+      },
+      {
+        "name": "request ar 1440px",
+        "pass": true
+      },
+      {
+        "name": "request ar 1024px",
+        "pass": true
+      },
+      {
+        "name": "request ar 768px",
+        "pass": true
+      },
+      {
+        "name": "request ar 390px",
+        "pass": true
+      },
+      {
+        "name": "request ar 320px",
+        "pass": true
+      },
+      {
+        "name": "missing detail state",
+        "pass": true
+      },
+      {
+        "name": "missing request state",
+        "pass": true
+      },
+      {
+        "name": "studio detail state",
+        "pass": true
+      },
+      {
+        "name": "studio request state",
+        "pass": true
+      },
+      {
+        "name": "blocked detail state",
+        "pass": true
+      },
+      {
+        "name": "blocked request state",
+        "pass": true
+      },
+      {
+        "name": "school-managed-programme detail state",
+        "pass": true
+      },
+      {
+        "name": "school-managed-programme request state",
+        "pass": true
+      },
+      {
+        "name": "school-staff-reinforcement detail state",
+        "pass": true
+      },
+      {
+        "name": "school-staff-reinforcement request state",
+        "pass": true
+      },
+      {
+        "name": "hospitality-kids-programme detail state",
+        "pass": true
+      },
+      {
+        "name": "hospitality-kids-programme request state",
+        "pass": true
+      },
+      {
+        "name": "corporate-childcare-benefit detail state",
+        "pass": true
+      },
+      {
+        "name": "corporate-childcare-benefit request state",
+        "pass": true
+      },
+      {
+        "name": "health-adjacent-programme detail state",
+        "pass": true
+      },
+      {
+        "name": "health-adjacent-programme request state",
+        "pass": true
+      },
+      {
+        "name": "event-venue-programme detail state",
+        "pass": true
+      },
+      {
+        "name": "event-venue-programme request state",
+        "pass": true
+      },
+      {
+        "name": "partner-os-plan detail state",
+        "pass": true
+      },
+      {
+        "name": "partner-os-plan request state",
+        "pass": true
+      },
+      {
+        "name": "quality-check-assessment detail state",
+        "pass": true
+      },
+      {
+        "name": "quality-check-assessment request state",
+        "pass": true
+      },
+      {
+        "name": "custom-managed-solution detail state",
+        "pass": true
+      },
+      {
+        "name": "custom-managed-solution request state",
+        "pass": true
+      },
+      {
+        "name": "selected modules and brief survive the native quotation URL",
+        "pass": true
+      },
+      {
+        "name": "catalogue policy is not an editable customer field",
+        "pass": true
+      },
+      {
+        "name": "native custom-solution request fields start empty and map to the actual configuration",
+        "pass": true
+      },
+      {
+        "name": "real empty reviews submit with a receipt and refresh counts",
+        "pass": true
+      },
+      {
+        "name": "review outage preserves text and does not announce a receipt",
+        "pass": true
+      },
+      {
+        "name": "filtering exposes all public fields and Studio hides its targeted section",
+        "pass": true
+      },
+      {
+        "name": "B2B submission success",
+        "pass": true
+      },
+      {
+        "name": "B2B submission commit-retry",
+        "pass": true
+      },
+      {
+        "name": "B2B submission unavailable",
+        "pass": true
+      },
+      {
+        "name": "B2B submission expired",
+        "pass": true
+      },
+      {
+        "name": "B2B submission invalid",
+        "pass": true
+      }
+    ],
+    "browserErrors": [],
+    "nextBuild": false,
+    "productionWrites": false
+  },
+  "unitIntegrationAndRegressions": {
+    "passed": 67,
+    "failed": 0
+  },
+  "productionBuildTriggered": false,
+  "deploymentTriggered": false,
+  "productionSqlExecuted": false,
+  "sqlInstaller": "docs/b2b-approved/INSTALL_B2B_REVIEWS_R1.sql"
+}

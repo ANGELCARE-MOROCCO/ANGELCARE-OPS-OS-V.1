@@ -1,41 +1,344 @@
-'use client'
-import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
-import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
-import {careOrbitLocation} from '@/angelcare-marketplace/navigation-care-orbit/client-controller'
-import {ArrowRight,ArrowUpRight,Award,CalendarDays,Check,GraduationCap,Headphones,ShieldCheck,SlidersHorizontal,Target,Users} from 'lucide-react'
-import {cohortOpen,formatPrice,readable,validChoices,visible,type AcademyView,type AcademySection} from './model'
-import {heading,optionLabel,t} from './copy'
-import {academyRequest} from './transport'
-import {AcademyAdvice} from './AcademyAdvice'
-import {AcademyCurriculum} from './AcademyCurriculum'
-import {readSelection,saveSelection,selectionHref} from '../atomic-offer-experience/selection'
-import {nativeDetailPath,journeyLabel,schemaLabel} from '../atomic-dossier/contract'
-import {EditorialExperience} from '../atomic-merchandising/EditorialExperience'
-import {Dossier,DossierSummary} from '../atomic-dossier/Dossier'
-import {Gallery,Description,DetailFacts,Included,InformationAccordion,ReviewSummary,SupportBand,SelectionRecap,UtilityActions,ui,commerceStyle as s} from '../atomic-dossier/CommerceDesign'
-import {OfferDiscovery} from '../offer-discovery/OfferDiscovery'
-import type {DiscoverySelection} from '../offer-discovery/model'
-export function AcademyCommerceExperience({view,previewOnly=false,previewDiscovery}:{view:AcademyView;previewOnly?:boolean;previewDiscovery?:DiscoverySelection}){
- const l=view.locale,prefix='academy-'+useId().replaceAll(':',''),enrolment=useRef<HTMLElement>(null),action=useRef<HTMLButtonElement>(null),saveLock=useRef(false),revision=useRef(0),admission=view.schemaKey==='preschool-admission'
- const [selection,setSelection]=useState<Record<string,unknown>>({}),[stage,setStage]=useState(1),[error,setError]=useState(''),[advice,setAdvice]=useState(false),[saved,setSaved]=useState(false),[saveBusy,setSaveBusy]=useState(false),[notice,setNotice]=useState(''),[query,setQuery]=useState(''),[footer,setFooter]=useState(false),[,clock]=useState(0)
- const configs=view.sections.filter(config=>!config.hidden&&visible(view,config.role)),roles=new Set(configs.map(config=>config.role)),price=formatPrice(view),signature=view.choices.map(choice=>choice.key+':'+choice.values.join('|')).join(';'),cohort=view.cohorts.find(row=>row.id===selection.cohortId),goals=Array.isArray(selection.selectedGoals)?selection.selectedGoals.filter((goal):goal is string=>typeof goal==='string'&&view.outcomes.includes(goal)):[],allowed=new Set([...view.choices.map(choice=>choice.key),'cohortId','learnerType','organizationName','learningGoal','selectedGoals'])
- useEffect(()=>{const defaults:Record<string,unknown>={learnerType:view.schemaKey==='institutional-training'?'organization':'individual',...Object.fromEntries(view.choices.filter(choice=>choice.values.length===1).map(choice=>[choice.key,choice.values[0]]))},next={...defaults,...(previewOnly?{}:readSelection(view.slug,l,allowed))};for(const choice of view.choices)if(next[choice.key]&&!choice.values.includes(String(next[choice.key])))delete next[choice.key];if(next.cohortId&&!view.cohorts.some(row=>row.id===next.cohortId&&cohortOpen(row)))delete next.cohortId;if(Array.isArray(next.selectedGoals))next.selectedGoals=(next.selectedGoals as unknown[]).filter(goal=>typeof goal==='string'&&view.outcomes.includes(goal));if(!['individual','organization'].includes(String(next.learnerType)))next.learnerType=defaults.learnerType;setSelection(next);setStage(1);setError('');setSaved(false);setNotice('');setQuery('');setAdvice(false)},[view.id,l,signature,previewOnly])
- useEffect(()=>{if(!view.cohorts.length)return;const interval=window.setInterval(()=>clock(value=>value+1),30000);return()=>window.clearInterval(interval)},[view.id,view.cohorts.length])
- useEffect(()=>{if(previewOnly)return;const controller=new AbortController(),at=revision.current;academyRequest<Array<{catalog_item_id?:string;selection_type?:string}>>('/api/angelcare-marketplace/homepage/engagement',{signal:controller.signal}).then(rows=>{if(!controller.signal.aborted&&at===revision.current&&Array.isArray(rows))setSaved(rows.some(row=>row.catalog_item_id===view.id&&row.selection_type==='saved'))}).catch(()=>{});return()=>controller.abort()},[view.id,previewOnly])
- useEffect(()=>{const target=document.querySelector('footer[data-marketplace]')||document.querySelector('footer');if(!target||typeof IntersectionObserver==='undefined')return;const observer=new IntersectionObserver(entries=>setFooter(entries.some(entry=>entry.isIntersecting)));observer.observe(target);return()=>observer.disconnect()},[view.id])
- function change(key:string,value:unknown){const next={...selection,[key]:value};setSelection(next);setStage(1);setError('');if(!previewOnly)saveSelection(view.slug,l,next)}
- function goal(value:string){change('selectedGoals',goals.includes(value)?goals.filter(goal=>goal!==value):[...goals,value])}
- function jump(){enrolment.current?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});action.current?.focus({preventScroll:true})}
- function intent(){const result=Object.fromEntries(Object.entries(selection).filter(([key])=>key!=='selectedGoals'));result.learningGoal=[...goals,String(selection.learningGoal||'')].filter(Boolean).join('\n').slice(0,1000);return result}
- function go(){if(!view.canEnroll)return;if(!validChoices(view,selection)){setError(ui[l].required);action.current?.focus();return}if(selection.cohortId&&(!cohort||!cohortOpen(cohort))){setError(t(l,'closed'));action.current?.focus();return}if(previewOnly){setError(ui[l].preview);return}saveSelection(view.slug,l,selection);careOrbitLocation.assign(selectionHref(nativeDetailPath(view.schemaKey,l,view.slug,'academy'),intent()))}
- async function save(){if(saveLock.current||previewOnly)return;saveLock.current=true;revision.current++;setSaveBusy(true);setNotice('');try{const receipt=await academyRequest<{recorded:boolean}>('/api/angelcare-marketplace/homepage/engagement',{method:'POST',body:JSON.stringify({event_name:saved?'academy.unsaved':'academy.saved',locale:l,catalog_item_id:view.id,selection_type:'saved',active:!saved,route:location.pathname,event_data:{itemSlug:view.slug}})});if(receipt.recorded!==true)throw Error('NO_RECEIPT');setSaved(!saved)}catch{setNotice(ui[l].error)}finally{saveLock.current=false;setSaveBusy(false)}}
- async function share(){try{if(navigator.share)await navigator.share({title:view.name,url:location.href});else{await navigator.clipboard.writeText(location.href);setNotice(ui[l].copied)}}catch(e){if(e instanceof Error&&e.name!=='AbortError')setNotice(ui[l].error)}}
- const date=(value:string|null)=>value&&Number.isFinite(Date.parse(value))?new Intl.DateTimeFormat(l,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value)):'',labels:Record<string,string>={cohortId:t(l,'sessions'),learnerType:({fr:'Participation',en:'Participation',ar:'المشاركة'}[l]),organizationName:({fr:'Organisation',en:'Organisation',ar:'المؤسسة'}[l]),learningGoal:t(l,'goal'),selectedGoals:t(l,'objectives')},selected=Object.entries(selection).filter(([key,value])=>key!=='learnerType'&&value!==undefined&&value!==null&&value!==''&&(!Array.isArray(value)||value.length)).map(([key,value])=>({key,label:view.choices.find(choice=>choice.key===key)?.label||labels[key]||key,value:key==='cohortId'?cohort?.name||'':Array.isArray(value)?value.join(' · '):readable(value,l)})),brief=[...selected.map(row=>row.label+': '+row.value)].join('\n').slice(0,2500)
- function panel(role:AcademySection):ReactNode{switch(role){case'description':return <Description text={view.description} media={view.slots.description||view.slots.context}/>;case'outcomes':return <div className={s.outcomes}>{view.outcomes.map(value=><button type="button" key={value} aria-pressed={goals.includes(value)} onClick={()=>goal(value)}>{goals.includes(value)?<Check/>:<Target/>}<span>{value}</span></button>)}</div>;case'curriculum':return <AcademyCurriculum view={view} onGoal={goal} picked={goals}/>;case'included':return <><Included locale={l} rows={view.included}/>{view.slots.included?<div className={s.sectionMedia}><img src={view.slots.included.url} alt={view.slots.included.alt} loading="lazy"/></div>:null}</>;case'organisation':return <div className={s.optionsCanvas}>{view.eligibility?<p className={s.sectionLead}>{view.eligibility}</p>:null}{view.audiences.length?<Included locale={l} rows={view.audiences.map((value,i)=>({key:'audience-'+i,label:value,value:''}))}/>:null}<InformationAccordion locale={l} rows={view.preparation}/>{view.admission.length?<DetailFacts locale={l} rows={view.admission}/>:null}</div>;case'cohorts':return <div className={s.cohorts}>{view.cohorts.map(row=><article key={row.id} data-selected={selection.cohortId===row.id}><header><h3>{row.name}</h3><span className={s.availability} data-blocked={!cohortOpen(row)}>{t(l,row.available===0?'full':cohortOpen(row)?'open':row.status==='active'?'active':'upcoming')}</span></header>{row.startsAt||row.endsAt?<p>{[date(row.startsAt),date(row.endsAt)].filter(Boolean).join(' — ')}</p>:null}{row.site||row.trainer?<p>{[row.site,row.trainer].filter(Boolean).join(' · ')}</p>:null}<button type="button" className={s.secondary} disabled={!cohortOpen(row)} onClick={()=>{change('cohortId',row.id);jump()}}>{selection.cohortId===row.id?t(l,'kept'):t(l,'choose')}<ArrowRight size={16}/></button></article>)}</div>;case'pathway':return view.pathway?<div className={s.optionsCanvas}><ol className={s.pathway}>{view.pathway.components.map((component,i)=><li key={component.label+'-'+i}><b>{i+1}</b><span>{component.label}</span>{component.slug?<Link href={'/angelcare-marketplace/'+l+'/marketplace/item/'+encodeURIComponent(component.slug)}><ArrowUpRight size={16}/></Link>:null}</li>)}</ol><DetailFacts locale={l} rows={view.pathway.requirements}/></div>:null;case'assessment':return <><DetailFacts locale={l} rows={view.assessment}/>{view.credential?<aside className={s.credential}><Award/><div><h3>{view.credential.type}</h3>{view.credential.validity?<p>{t(l,'validity')} · {view.credential.validity}</p>:null}</div></aside>:null}</>;case'trainers':return <div className={s.people}>{view.trainers.map(person=><article key={person.id}>{person.photo?<img src={person.photo} alt={person.name} loading="lazy"/>:<span>{person.name.split(/\s+/).slice(0,2).map(part=>part[0]).join('')}</span>}<div><h3>{person.name}</h3>{person.bio?<p>{person.bio}</p>:null}{person.languages.length?<small>{person.languages.map(language=>optionLabel(language,l)).join(' · ')}</small>:null}{person.skills.length?<small>{person.skills.join(' · ')}</small>:null}</div></article>)}</div>;case'conditions':return <InformationAccordion locale={l} rows={view.conditions}/>;case'details':{const rows=view.details.filter(row=>(row.label+' '+row.value).toLocaleLowerCase(l).includes(query.trim().toLocaleLowerCase(l)));return <><label className={s.searchBox}><SlidersHorizontal size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} aria-label={t(l,'filter')} placeholder={t(l,'filter')}/><span>{rows.length}/{view.details.length}</span></label><DetailFacts locale={l} rows={rows}/></>}case'reviews':return <><ReviewSummary rating={view.rating} count={view.reviewCount} locale={l}/>{view.reviews.length?<div className={s.reviewCards}>{view.reviews.map(review=><article key={review.id}><header><strong>{review.name}</strong>{review.rating!==null?<span>{review.rating}/5</span>:null}</header><p>{review.body}</p>{review.date?<small>{date(review.date)}</small>:null}</article>)}</div>:null}</>;case'faq':return <InformationAccordion locale={l} rows={view.faq}/>;case'process':return <div className={s.process}>{(['processOne','processTwo','processThree'] as const).map((key,i)=><article key={key}><small>0{i+1}</small><h3>{t(l,key)}</h3><p>{t(l,(['processOneCopy','processTwoCopy','processThreeCopy'] as const)[i])}</p></article>)}</div>;default:return null}}
- const panels=configs.filter(config=>!['opening','signals','assistance','recap','recommended'].includes(config.role)).map(config=>({key:config.role,title:config.title||(config.role==='curriculum'&&view.curriculumKind==='axes'?t(l,'axes'):heading(l,config.role)),body:panel(config.role),mobileVisible:config.mobileVisible,tabletVisible:config.tabletVisible,desktopVisible:config.desktopVisible}))
- const editorialTarget=panels.find(row=>row.key===view.editorial.stories.find(story=>story.role==='understand')?.action)||panels[0]
- if(editorialTarget)editorialTarget.body=<>{editorialTarget.body}<EditorialExperience editorial={view.editorial} locale={l} prefix={prefix} available={panels.map(row=>row.key)} onAdvice={()=>setAdvice(true)} currentId={view.id} role="understand" variant="chapter"/></>
- return <main className={s.page} data-domain="academy" data-editorial-treatment={view.editorial.treatment} data-ac-academy-commerce="2" data-academy-schema={view.schemaKey} lang={l} dir={l==='ar'?'rtl':'ltr'}>{previewOnly?<p className={s.previewNote}>{ui[l].preview}</p>:null}<nav className={s.breadcrumb}><Link href={'/angelcare-marketplace/'+l+'/marketplace'}>{ui[l].back}</Link><span>/</span><span>{schemaLabel(view.schemaKey,l)}</span><span>/</span><span>{view.name}</span></nav>
- {roles.has('opening')?<><header className={s.courseTop}><div><div className={s.headingRow}><span className={s.eyebrow}>ANGELCARE · {admission?schemaLabel(view.schemaKey,l):'ACADEMY'}</span>{view.reference?<span className={s.reference}>{view.reference}</span>:null}</div><h1 className={s.title}>{view.name}</h1>{view.lead?<p className={s.lead}>{view.lead}</p>:null}</div></header><div className={s.courseHero}><div className={s.courseMain}><Gallery media={view.media} name={view.name} locale={l}/>{view.facts.length?<div className={s.courseMeta}><DetailFacts locale={l} rows={view.facts} compact/></div>:null}<EditorialExperience editorial={view.editorial} locale={l} prefix={prefix} available={panels.map(row=>row.key)} onAdvice={()=>setAdvice(true)} currentId={view.id} role="desire"/></div><aside ref={enrolment} id={prefix+'-enrolment'} className={s.decision} tabIndex={-1}><div className={s.decisionHeader}><span>{ui[l].choice}</span>{admission?<Users/>:<GraduationCap/>}</div><div className={s.price}>{price}</div><div className={s.steps}><button type="button" aria-current={stage===1?'step':undefined} onClick={()=>setStage(1)}><b>1</b>{t(l,'selected')}</button><span/><button type="button" aria-current={stage===2?'step':undefined} onClick={()=>setStage(2)}><b>2</b>{t(l,'summary')}</button></div>{stage===1?<>{view.choices.map(choice=><fieldset key={choice.key} className={s.choiceGroup}><legend>{choice.label}{choice.required?<b>*</b>:null}</legend><div>{choice.values.map(value=><button type="button" key={value} aria-pressed={selection[choice.key]===value} onClick={()=>change(choice.key,value)}>{optionLabel(value,l)}</button>)}</div></fieldset>)}{view.cohorts.length?<div className={s.formFields}><label style={{gridColumn:'1/-1'}}><span><CalendarDays size={14}/>{t(l,'sessions')}</span><select value={String(selection.cohortId||'')} onChange={event=>change('cohortId',event.target.value)}><option value="">{t(l,'planning')}</option>{view.cohorts.map(row=><option key={row.id} value={row.id} disabled={!cohortOpen(row)}>{row.name+' · '+[date(row.startsAt),t(l,cohortOpen(row)?'open':'closed')].filter(Boolean).join(' · ')}</option>)}</select></label></div>:null}{goals.length?<div className={s.selectionLine}>{goals.join(' · ')}</div>:null}<button type="button" className={s.secondary} onClick={()=>setStage(2)}>{ui[l].summary}<ArrowRight size={16}/></button></>:<><dl className={s.summaryList}>{selected.map(row=><div key={row.key}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl><button type="button" className={s.secondary} onClick={()=>setStage(1)}>{ui[l].reset}<SlidersHorizontal size={16}/></button></>}{cohort?<div className={s.sessionNotice}><CalendarDays/><div><strong>{cohort.name}</strong><small>{[date(cohort.startsAt),date(cohort.endsAt)].filter(Boolean).join(' — ')}</small></div></div>:null}<button type="button" ref={action} className={s.primary} disabled={!view.canEnroll} onClick={go}>{view.canEnroll?journeyLabel(view.schemaKey,l):ui[l].availability}<ArrowRight size={17}/></button><button type="button" className={s.quietButton} onClick={()=>setAdvice(true)}><Headphones size={17}/>{ui[l].helpAction}<ArrowUpRight size={16}/></button>{error?<p className={s.error} role="alert">{error}</p>:null}<p className={s.priceNote}><ShieldCheck size={14}/>{t(l,'checkNote')}</p><UtilityActions saved={saved} busy={saveBusy||previewOnly} onSave={()=>void save()} onShare={()=>void share()} locale={l}/>{notice?<p className={s.notice} role="status">{notice}</p>:null}</aside></div></>:null}
- <Dossier domain="academy" locale={l} prefix={prefix} sections={panels} summary={<DossierSummary name={view.name} price={price} label={journeyLabel(view.schemaKey,l)} onAction={jump}/>}/>{roles.has('assistance')?<EditorialExperience editorial={view.editorial} locale={l} prefix={prefix} available={panels.map(row=>row.key)} onAdvice={()=>setAdvice(true)} currentId={view.id} role="guidance" variant="guidance"/>:null}{roles.has('recap')?<SelectionRecap name={view.name} price={price} selection={cohort?.name||goals.join(' · ')} onAction={jump} locale={l}/>:null}{roles.has('recommended')?<OfferDiscovery slug={view.slug} currentId={view.id} locale={l} domain="academy" previewSelection={previewDiscovery}/>:null}{!footer&&roles.has('opening')?<div className={s.mobileDock}><div><strong>{price}</strong><small>{cohort?.name||view.name}</small></div><button type="button" className={s.primary} onClick={jump}>{ui[l].continue}<ArrowRight size={16}/></button></div>:null}{advice?<AcademyAdvice view={view} brief={brief} previewOnly={previewOnly} onClose={()=>setAdvice(false)}/>:null}</main>
+"use client";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { careOrbitLocation } from "@/angelcare-marketplace/navigation-care-orbit/client-controller";
+import {
+  cohortOpen,
+  formatPrice,
+  readable,
+  validChoices,
+  visible,
+  type AcademyView,
+} from "./model";
+import { t } from "./copy";
+import {marketPriceLabel,useMarketCurrency} from "../one-world-currency/Runtime";
+import { academyRequest } from "./transport";
+import { AcademyAdvice } from "./AcademyAdvice";
+import { CourseDetailBody } from "./approved-detail/CourseDetailBody";
+import {
+  readSelection,
+  saveSelection,
+  selectionHref,
+} from "../atomic-offer-experience/selection";
+import { nativeDetailPath } from "../atomic-dossier/contract";
+import { ui } from "../atomic-dossier/CommerceDesign";
+import type { DiscoverySelection } from "../offer-discovery/model";
+export function AcademyCommerceExperience({
+  view,
+  previewOnly = false,
+  previewDiscovery,
+}: {
+  view: AcademyView;
+  previewOnly?: boolean;
+  previewDiscovery?: DiscoverySelection;
+}) {
+  const l = view.locale,
+    prefix = "academy-" + useId().replaceAll(":", ""),
+    enrolment = useRef<HTMLElement>(null),
+    action = useRef<HTMLButtonElement>(null),
+    saveLock = useRef(false),
+    revision = useRef(0),
+    admission = view.schemaKey === "preschool-admission";
+  const [selection, setSelection] = useState<Record<string, unknown>>({}),
+    [stage, setStage] = useState(1),
+    [error, setError] = useState(""),
+    [advice, setAdvice] = useState(false),
+    [saved, setSaved] = useState(false),
+    [saveBusy, setSaveBusy] = useState(false),
+    [notice, setNotice] = useState(""),
+    [query, setQuery] = useState(""),
+    [footer, setFooter] = useState(false),
+    [, clock] = useState(0);
+  const configs = view.sections.filter(
+      (config) => !config.hidden && visible(view, config.role),
+    ),
+    roles = new Set(configs.map((config) => config.role)),
+    price = marketPriceLabel(view,useMarketCurrency(),formatPrice),
+    signature = view.choices
+      .map((choice) => choice.key + ":" + choice.values.join("|"))
+      .join(";"),
+    cohort = view.cohorts.find((row) => row.id === selection.cohortId),
+    goals = Array.isArray(selection.selectedGoals)
+      ? selection.selectedGoals.filter(
+          (goal): goal is string =>
+            typeof goal === "string" && view.outcomes.includes(goal),
+        )
+      : [],
+    allowed = new Set([
+      ...view.choices.map((choice) => choice.key),
+      "cohortId",
+      "learnerType",
+      "organizationName",
+      "learningGoal",
+      "selectedGoals",
+    ]);
+  useEffect(() => {
+    const defaults: Record<string, unknown> = {
+        learnerType:
+          view.schemaKey === "institutional-training"
+            ? "organization"
+            : "individual",
+        ...Object.fromEntries(
+          view.choices
+            .filter((choice) => choice.values.length === 1)
+            .map((choice) => [choice.key, choice.values[0]]),
+        ),
+      },
+      next = {
+        ...defaults,
+        ...(previewOnly ? {} : readSelection(view.slug, l, allowed)),
+      };
+    for (const choice of view.choices)
+      if (next[choice.key] && !choice.values.includes(String(next[choice.key])))
+        delete next[choice.key];
+    if (
+      next.cohortId &&
+      !view.cohorts.some((row) => row.id === next.cohortId && cohortOpen(row))
+    )
+      delete next.cohortId;
+    if (Array.isArray(next.selectedGoals))
+      next.selectedGoals = (next.selectedGoals as unknown[]).filter(
+        (goal) => typeof goal === "string" && view.outcomes.includes(goal),
+      );
+    if (!["individual", "organization"].includes(String(next.learnerType)))
+      next.learnerType = defaults.learnerType;
+    setSelection(next);
+    setStage(1);
+    setError("");
+    setSaved(false);
+    setNotice("");
+    setQuery("");
+    setAdvice(false);
+  }, [view.id, l, signature, previewOnly]);
+  useEffect(() => {
+    if (!view.cohorts.length) return;
+    const interval = window.setInterval(
+      () => clock((value) => value + 1),
+      30000,
+    );
+    return () => window.clearInterval(interval);
+  }, [view.id, view.cohorts.length]);
+  useEffect(() => {
+    if (previewOnly) return;
+    const controller = new AbortController(),
+      at = revision.current;
+    academyRequest<
+      Array<{ catalog_item_id?: string; selection_type?: string }>
+    >("/api/angelcare-marketplace/homepage/engagement", {
+      signal: controller.signal,
+    })
+      .then((rows) => {
+        if (
+          !controller.signal.aborted &&
+          at === revision.current &&
+          Array.isArray(rows)
+        )
+          setSaved(
+            rows.some(
+              (row) =>
+                row.catalog_item_id === view.id &&
+                row.selection_type === "saved",
+            ),
+          );
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [view.id, previewOnly]);
+  useEffect(() => {
+    const target =
+      document.querySelector("footer[data-marketplace]") ||
+      document.querySelector("footer");
+    if (!target || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) =>
+      setFooter(entries.some((entry) => entry.isIntersecting)),
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [view.id]);
+  function change(key: string, value: unknown) {
+    const next = { ...selection, [key]: value };
+    setSelection(next);
+    setStage(1);
+    setError("");
+    if (!previewOnly) saveSelection(view.slug, l, next);
+  }
+  function goal(value: string) {
+    change(
+      "selectedGoals",
+      goals.includes(value)
+        ? goals.filter((goal) => goal !== value)
+        : [...goals, value],
+    );
+  }
+  function jump() {
+    enrolment.current?.scrollIntoView({
+      block: "center",
+      behavior: matchMedia("(prefers-reduced-motion:reduce)").matches
+        ? "auto"
+        : "smooth",
+    });
+    action.current?.focus({ preventScroll: true });
+  }
+  function intent() {
+    const result = Object.fromEntries(
+      Object.entries(selection).filter(([key]) => key !== "selectedGoals"),
+    );
+    result.learningGoal = [...goals, String(selection.learningGoal || "")]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 1000);
+    return result;
+  }
+  function go() {
+    if (!view.canEnroll) return;
+    if (!validChoices(view, selection)) {
+      setError(ui[l].required);
+      action.current?.focus();
+      return;
+    }
+    if (selection.cohortId && (!cohort || !cohortOpen(cohort))) {
+      setError(t(l, "closed"));
+      action.current?.focus();
+      return;
+    }
+    if (previewOnly) {
+      setError(ui[l].preview);
+      return;
+    }
+    saveSelection(view.slug, l, selection);
+    careOrbitLocation.assign(
+      selectionHref(
+        nativeDetailPath(view.schemaKey, l, view.slug, "academy"),
+        intent(),
+      ),
+    );
+  }
+  async function save() {
+    if (saveLock.current || previewOnly) return;
+    saveLock.current = true;
+    revision.current++;
+    setSaveBusy(true);
+    setNotice("");
+    try {
+      const receipt = await academyRequest<{ recorded: boolean }>(
+        "/api/angelcare-marketplace/homepage/engagement",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            event_name: saved ? "academy.unsaved" : "academy.saved",
+            locale: l,
+            catalog_item_id: view.id,
+            selection_type: "saved",
+            active: !saved,
+            route: location.pathname,
+            event_data: { itemSlug: view.slug },
+          }),
+        },
+      );
+      if (receipt.recorded !== true) throw Error("NO_RECEIPT");
+      setSaved(!saved);
+    } catch {
+      setNotice(ui[l].error);
+    } finally {
+      saveLock.current = false;
+      setSaveBusy(false);
+    }
+  }
+  async function share() {
+    try {
+      if (navigator.share)
+        await navigator.share({ title: view.name, url: location.href });
+      else {
+        await navigator.clipboard.writeText(location.href);
+        setNotice(ui[l].copied);
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name !== "AbortError") setNotice(ui[l].error);
+    }
+  }
+  const date = (value: string | null) =>
+      value && Number.isFinite(Date.parse(value))
+        ? new Intl.DateTimeFormat(l, {
+            dateStyle: "medium",
+            timeZone: "UTC",
+          }).format(new Date(value))
+        : "",
+    labels: Record<string, string> = {
+      cohortId: t(l, "sessions"),
+      learnerType: { fr: "Participation", en: "Participation", ar: "المشاركة" }[
+        l
+      ],
+      organizationName: {
+        fr: "Organisation",
+        en: "Organisation",
+        ar: "المؤسسة",
+      }[l],
+      learningGoal: t(l, "goal"),
+      selectedGoals: t(l, "objectives"),
+    },
+    selected = Object.entries(selection)
+      .filter(
+        ([key, value]) =>
+          key !== "learnerType" &&
+          value !== undefined &&
+          value !== null &&
+          value !== "" &&
+          (!Array.isArray(value) || value.length),
+      )
+      .map(([key, value]) => ({
+        key,
+        label:
+          view.choices.find((choice) => choice.key === key)?.label ||
+          labels[key] ||
+          key,
+        value:
+          key === "cohortId"
+            ? cohort?.name || ""
+            : Array.isArray(value)
+              ? value.join(" · ")
+              : readable(value, l),
+      })),
+    brief = [...selected.map((row) => row.label + ": " + row.value)]
+      .join("\n")
+      .slice(0, 2500);
+  return (
+    <>
+      <CourseDetailBody
+        view={view}
+        prefix={prefix}
+        price={price}
+        configs={configs}
+        roles={roles}
+        selection={selection}
+        stage={stage}
+        goals={goals}
+        selected={selected}
+        cohort={cohort}
+        enrolment={enrolment}
+        action={action}
+        change={change}
+        goal={goal}
+        go={go}
+        jump={jump}
+        onAdvice={() => setAdvice(true)}
+        onSave={() => void save()}
+        onShare={() => void share()}
+        setStage={setStage}
+        saved={saved}
+        saveBusy={saveBusy}
+        previewOnly={previewOnly}
+        error={error}
+        notice={notice}
+        footer={footer}
+        previewDiscovery={previewDiscovery}
+      />
+      {advice ? (
+        <AcademyAdvice
+          view={view}
+          brief={brief}
+          previewOnly={previewOnly}
+          onClose={() => setAdvice(false)}
+        />
+      ) : null}
+    </>
+  );
 }

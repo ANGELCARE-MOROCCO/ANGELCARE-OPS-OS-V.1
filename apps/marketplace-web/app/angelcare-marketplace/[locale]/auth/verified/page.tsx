@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: CustomerAccessPageP
       const client = await createUserClient(), { data: { user }, error } = await client.auth.getUser()
       if (!error && user?.email_confirmed_at) {
         destination = customerReturnTo(query.returnTo || user.user_metadata?.marketplace_return_to, locale)
-        state = await getCustomerContext() && query.state !== 'pending' ? 'confirmed' : 'pending'
+        state = await getCustomerContext() ? 'confirmed' : 'pending'
       }
     } catch { state = 'pending' }
   }

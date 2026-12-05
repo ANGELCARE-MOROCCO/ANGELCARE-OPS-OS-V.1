@@ -280,7 +280,13 @@
     "service:request:browser": "node scripts/service-configurator-approved/browser.cjs",
     "customer:portal:typecheck": "tsc -p tsconfig.customer-portal-approved.json --pretty false",
     "customer:portal:verify": "node --test scripts/customer-portal-approved/verify.cjs",
-    "customer:portal:browser": "node scripts/customer-portal-approved/browser.cjs"
+    "customer:portal:browser": "node scripts/customer-portal-approved/browser.cjs",
+    "course:approved:typecheck": "tsc -p tsconfig.course-approved.json --pretty false",
+    "course:approved:verify": "node --test scripts/course-approved/verify.cjs scripts/course-approved/api.cjs scripts/course-approved/database.cjs",
+    "course:approved:browser": "node scripts/course-approved/browser.cjs",
+    "b2b:approved:typecheck": "tsc -p tsconfig.b2b-approved.json --pretty false",
+    "b2b:approved:verify": "node --test scripts/b2b-approved/verify.cjs scripts/b2b-approved/api.cjs scripts/b2b-approved/database.cjs scripts/b2b-approved/repository.cjs",
+    "b2b:approved:browser": "node scripts/b2b-approved/browser.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

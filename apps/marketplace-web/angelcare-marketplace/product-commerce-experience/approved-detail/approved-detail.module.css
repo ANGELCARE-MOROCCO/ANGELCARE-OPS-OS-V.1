@@ -1785,3 +1785,32 @@
 }
 
 .section>div:has(>details){display:grid;gap:2px}.section details{margin:0}.discovery :global([class*="loading"]),.discovery :global([class*="empty"]),.discovery :global([class*="error"]){border-radius:1px;min-height:65px;padding:8px;gap:4px;margin:0}
+/* Course-only compact reviews; product and service layouts retain their own rules. */
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .section:is([data-course-reviews],[data-b2b-reviews]){padding:6px 0;border:0;border-top:1px solid #adc8d2;margin:0;box-shadow:none}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .section:is([data-course-reviews],[data-b2b-reviews])>h2{font-size:18px;padding:0;margin:0 0 6px;color:#10294d}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviews{display:grid;grid-template-columns:160px minmax(0,1fr) minmax(230px,.85fr);gap:7px;border:1px solid #ccdce5;padding:6px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewSummary{padding:0;border:0;border-inline-end:1px solid #ccdce5}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewSummary>strong{font-size:24px;line-height:1.1}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewSummary>p{font-size:10px;margin:3px 0}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewSummary h3{font-size:11px;margin:0}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .distribution{gap:1px;margin-top:4px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .distribution button{padding:0;min-height:15px;font-size:9px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .distribution svg{width:9px;height:9px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewToolbar{gap:4px;margin-bottom:4px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewToolbar h3{font-size:11px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewToolbar select{padding:3px;font-size:10px;width:auto;max-width:130px;min-height:23px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewEmpty{padding:9px 5px;min-height:85px;gap:4px;font-size:11px;background:#f4fafa}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewEmpty>svg{width:22px;height:22px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewEmpty>p{font-size:10px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm{padding:0;gap:4px;border:0;border-inline-start:1px solid #ccdce5;padding-inline-start:7px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm h3{font-size:12px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm fieldset{padding:0;gap:2px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm input,:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm textarea{font-size:11px;padding:4px 5px;min-height:25px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm textarea{height:46px;min-height:46px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm .primary{padding:4px 7px;font-size:11px;min-height:25px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .ratingInput label{padding:0;width:20px;height:20px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .ratingInput svg{width:15px;height:15px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .customerReview{padding:5px;border:1px solid #ccdce5;margin:3px 0}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .customerReview :is(p,header){font-size:10px}
+:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .customerReview svg{width:10px;height:10px}
+@media(max-width:760px){:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviews{grid-template-columns:115px minmax(0,1fr)}:global(:is([data-ac-academy-commerce="approved-r1"],[data-ac-b2b-commerce="approved-r1"])) .reviewForm{grid-column:1/-1;border-inline-start:0;border-top:1px solid #ccdce5;padding:5px 0 0}}
