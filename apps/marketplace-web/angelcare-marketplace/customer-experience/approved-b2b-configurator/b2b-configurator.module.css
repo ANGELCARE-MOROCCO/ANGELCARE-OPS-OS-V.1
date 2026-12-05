@@ -1,0 +1,86 @@
+.page {
+  gap: 7px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.reference {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  background: #edf8f7;
+  padding: 4px 6px;
+  margin-bottom: 5px;
+  font-size: 10px;
+}
+.reference span {
+  border-inline-end: 1px solid #bbd7db;
+  padding-inline-end: 6px;
+}
+.modules {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.modules label,
+.preparation label {
+  display: flex !important;
+  align-items: start;
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid #ccdce5;
+  font-size: 11px;
+}
+.modules input,
+.preparation input {
+  width: 12px !important;
+  height: 12px;
+  min-height: 12px !important;
+  padding: 0 !important;
+  margin: 2px 0;
+}
+.preparation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 5px;
+}
+.outputList {
+  display: grid;
+  gap: 4px;
+}
+.outputList > div {
+  display: flex;
+  align-items: start;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid #d3e2e8;
+  font-size: 11px;
+}
+.outputList svg {
+  width: 14px;
+  height: 14px;
+}
+.error {
+  color: #aa2638;
+  font-size: 10px;
+}
+.choices { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; }
+.choices button { border:1px solid #b5cddc; background:white; padding:4px 7px; font-size:11px; }
+.choices button[aria-pressed="true"] { background:#edf8f7; border-color:#008f8a; color:#006e6a; }
+@media (max-width: 760px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+  .modules {
+    grid-template-columns: 1fr 1fr;
+  }
+  .modules label {
+    font-size: 10px;
+    padding: 4px;
+  }
+  .preparation {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,3 +1,4 @@
+import {normalizeB2BRequest} from './b2b-intent'
 /** A bounded, item-scoped client draft. It conveys intent, never price or eligibility. */
 export const selectionKey = (slug:string,locale:string) => `ac-atomic-selection-v1:${locale}:${slug}`
 export function cleanSelection(value:unknown, allowedKeys?: Set<string>): Record<string,unknown> {
@@ -5,7 +6,8 @@ export function cleanSelection(value:unknown, allowedKeys?: Set<string>): Record
   const out:Record<string,unknown>={}
   for(const [key,v] of Object.entries(value).slice(0,64)) {
     if(!/^[a-zA-Z][a-zA-Z0-9_-]{0,80}$/.test(key) || ['__proto__','constructor','prototype'].includes(key) || (allowedKeys&&!allowedKeys.has(key))) continue
-    if(typeof v==='string' && v.length<=1000) out[key]=v
+    if(key==='b2bScope'&&v&&typeof v==='object'&&!Array.isArray(v)){const scope=normalizeB2BRequest(v);if(Object.keys(scope).length)out[key]=scope;}
+    else if(typeof v==='string' && v.length<=1000) out[key]=v
     else if(typeof v==='number' && Number.isFinite(v)) out[key]=v
     else if(typeof v==='boolean') out[key]=v
     else if(Array.isArray(v) && v.length<=32 && v.every(x=>typeof x==='string'&&x.length<=200)) out[key]=v

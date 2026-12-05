@@ -1,0 +1,132 @@
+{
+  "id": "48ffb62c-e65e-4039-b51e-88d2e5f28ceb",
+  "public_reference": "CAT-CB979E0912",
+  "slug": "angelcare-enterprise-bespoke-360",
+  "name_fr": "AngelCare Enterprise Bespoke 360 — Votre signature Family-First, conçue sur mesure",
+  "name_en": "AngelCare Enterprise Bespoke 360 — Your signature family-first benefits programme",
+  "name_ar": "أنجل كير Enterprise Bespoke 360 — برنامج مزايا أسرية مصمم خصيصاً لمؤسستكم",
+  "short_description_fr": "Groupes multi-sites, industries exigeantes, horaires décalés ou populations internationales : imaginez un programme parental signature, combinant services childcare, gouvernance, événements familiaux et contribution sociale adaptée à votre organisation.",
+  "description_fr": "UNE POLITIQUE PARENTALE D'ENTREPRISE NE SE COPIE PAS-COLLE. Elle doit porter votre culture, vos populations, vos métiers, votre géographie et la promesse que vous choisissez d'assumer. Enterprise Bespoke 360 est l'atelier de conception de votre programme family-first signature.\n\nAngelCare accompagne les directions générales, ressources humaines et responsables des avantages sociaux qui souhaitent convertir l'attention portée aux familles en un bénéfice salarié concret. Notre proposition n'est pas une simple liste de prestations : elle articule politique employeur, expérience du parent, organisation des interventions, sécurité des enfants et gouvernance de la dépense. Le périmètre exact se formalise dans une proposition et dans les conditions contractuelles validées avec l'entreprise.\n\nPROBLÉMATIQUE DES GROUPES : salariés sur plusieurs sites, calendriers scolaires variables, horaires industriels, cadres itinérants, besoins d'accompagnement non médical et événements employeur. Une formule unique ignore ces différences. La solution sur mesure propose de construire un portefeuille de prestations et de règles cohérent, mais elle ne présume ni couverture géographique, ni autorisation de garde sur site, ni capacité multi-ville avant vérification.\n\nL'ARCHITECTURE 360 : (A) audit des besoins RH anonymisés et segmentation par site/cohorte ; (B) conception des politiques de contribution et d'éligibilité ; (C) socle de garde enfant ponctuelle, récurrente ou d'urgence selon offre locale ; (D) modules Montessori, soutien apprentissages ou accompagnement non médical sous conditions ; (E) Family Days, événements corporate et animations adaptées à l'âge lorsque site et sécurité permettent ; (F) programmation vacances et événements calendaires ; (G) conciergerie exécutive optionnelle ; (H) reporting, revue des incidents, satisfaction et gouvernance d'amélioration. Chaque volet fait l'objet d'une annexe opérationnelle et d'une grille de validation.\n\nPOUR LE CONSEIL/COMEX : matérialiser une identité employeur family-first sans affirmations chiffrées non démontrées. POUR LES RH GROUPE : une politique centrale avec configurations locales maîtrisées. POUR LES DIRECTEURS DE SITE : rôles, capacités, calendrier, règles de sécurité et charge opérationnelle explicités. POUR LA FINANCE : enveloppes, imputations et facturation multi-centres définies. POUR LE SALARIÉ : des bénéfices adaptés à son contexte plutôt qu'un catalogue abstrait.\n\nDÉPLOIEMENT : (1) entretien de découverte avec RH, compensation & benefits, achats et représentants concernés ; (2) diagnostic anonymisé des moments de friction parentale, des sites et des plages horaires ; (3) configuration des groupes éligibles, des modalités de contribution, des plafonds et des exclusions ; (4) revue de faisabilité et de capacité par zone ; (5) validation contractuelle du dispositif, des preuves requises et du canal de demande ; (6) pilote avec mesure des demandes, des délais de traitement et du retour d'expérience ; (7) ajustements et reporting consolidé. Le lancement, les lieux et la disponibilité sont confirmés seulement après cadrage.\n\nMÉTHODE GRAND COMPTE : comité de pilotage, inventaire des lieux et des cas d'usage, matrice risques, définition du traitement des données, pilote mesuré, extension conditionnée à la capacité et aux autorisations locales. Les prestations sur site nécessitent des contrôles spécifiques des locaux, de la supervision, des ratios, des assurances et des responsabilités contractuelles. Les indicateurs de réussite sont définis avec l'entreprise, jamais garantis artificiellement.\n\nCONFIDENTIALITÉ ET ÉTHIQUE : l'employeur reçoit uniquement les indicateurs contractuellement prévus et agrégés lorsque leur diffusion est appropriée. Les données identifiantes relatives aux enfants, aux besoins familiaux ou à la santé ne sont pas mises à disposition des managers comme outil de contrôle. Les autorisations, conservation, accès, sous-traitance et éventuels transferts sont à définir dans l'accord de traitement applicable.\n\nCE QUI FAIT LA DIFFÉRENCE : une offre compréhensible pour les salariés, un point de coordination pour l'employeur et des parcours adaptés à la réalité du travail. Aucun volume de garde, délai de réponse, certification ou résultat RH n'est promis sans accord écrit et capacité vérifiée. L'offre constitue une proposition de partenariat B2B, sous devis, éligibilité, disponibilité locale et validation opérationnelle.",
+  "price_amount": null,
+  "price_mode": "quote_only",
+  "currency_label": "Dh",
+  "attributes": {
+    "scope": "Programme sur mesure multi-sites et multi-populations d’avantages familiaux, incluant garde, éducation, événements et gouvernance centralisée avec paramètres locaux.",
+    "doctrine": "b2b_solution",
+    "buyer_type": "corporate",
+    "deliverables": [
+      "diagnostic besoins multi-sites",
+      "carte des scénarios et risques",
+      "architecture de l’offre par population",
+      "programme et modules contractualisés",
+      "matrice responsabilités et assurances",
+      "politique budget/éligibilité",
+      "pilote et rapport de réception",
+      "reporting groupe et revue d’amélioration"
+    ],
+    "pricing_mode": "quote_only",
+    "site_minimum": 1,
+    "solution_key": "ac-cb-enterprise-bespoke-360",
+    "usage_limits": {
+      "budget": "corporate_cap_per_site_or_cohort",
+      "carryover": "not_automatic",
+      "expansion": "separate_feasibility_gate",
+      "service_volume": "negotiated_per_site_and_module",
+      "special_events": "site_safety_and_permissions_required",
+      "medical_services": "excluded_unless_separate_qualified_partner_and_scope"
+    },
+    "benefit_models": [
+      "sponsored_booking",
+      "subsidized_care",
+      "emergency_allowance",
+      "holiday_programme",
+      "event_childcare",
+      "voucher_credit"
+    ],
+    "minimum_volume": 500,
+    "deployment_model": "Programme directeur groupe avec pilote et déploiements successifs par site, chacun soumis à conformité, disponibilité et acceptation opérationnelle.",
+    "privacy_boundary": "L’employeur ne reçoit ni diagnostics, ni détails familiaux, ni identité des enfants pour une surveillance individuelle. Seuls les indicateurs consolidés et les justificatifs financiers légalement nécessaires sont partagés selon les rôles, minimisation et durées définis contractuellement. Les échanges parent–AngelCare et les consentements restent cloisonnés.",
+    "organization_type": "corporate",
+    "quotation_required": true,
+    "employee_population": 500,
+    "covered_service_keys": [
+      "home-childcare-one-time",
+      "home-childcare-recurring",
+      "emergency-last-minute-care",
+      "events-group-childcare",
+      "holiday-excursion-programme",
+      "montessori-home-service",
+      "learning-homework-support",
+      "non-medical-support-service"
+    ],
+    "company_billing_cycle": "quarterly",
+    "employee_eligibility_rules": {
+      "access": "dependent_age_and_parental_authorization_by_module",
+      "privacy": "aggregate_HR_reporting_only",
+      "geography": "only_approved_sites_and_provider_capacity",
+      "allocation": "employer_selected_budget_and_eligibility_profiles",
+      "governance": "group_HR_policy_with_local_exceptions_review",
+      "beneficiary": "contractual_employee_cohorts_by_site"
+    },
+    "employer_contribution_type": "tiered",
+    "implementation_lead_time_days": 45
+  },
+  "fulfillment_config": {
+    "lead_time": "Diagnostic et plan de lancement indicatifs : 45 jours, à recalibrer selon nombre de sites, sécurité, prestataires et validations client.",
+    "delivery_method": "Coordination centrale B2B, exécution locale selon modules approuvés : domicile, après-école, événements familiaux ou site employeur légalement validé.",
+    "customer_handover": "Ateliers sponsors → cadrage multi-sites → modèle gouvernance/budget → due diligence lieux et prestataires → pilote → validation critères de sécurité/qualité → ouverture progressive par site → reporting et révision."
+  },
+  "trust_config": {
+    "guarantees": "Engagement de transparence sur le périmètre, les confirmations et les voies de réclamation convenues. Aucune disponibilité universelle, résultat RH chiffré ou service non contractualisé n’est garanti.",
+    "safety_information": "Garde non médicale ; consentement parental, adultes autorisés, conditions de prise en charge et protocole d’incident à définir et faire confirmer. Missions avec besoins spécifiques, horaires étendus ou site employeur soumis à validation renforcée."
+  },
+  "commercial_metadata": {
+    "promise": "Concevoir une signature d’entreprise family-first à la fois ambitieuse, réaliste et mesurable.",
+    "exclusions": [
+      "Couverture mondiale garantie",
+      "Garde en site non autorisé",
+      "Actes médicaux",
+      "Volume/ROI non contractualisé"
+    ],
+    "highlights": [
+      "Conception grand compte sur mesure",
+      "Gouvernance centrale, adaptation locale",
+      "Modules garde, apprentissage et événements",
+      "Pilote mesuré avant extension",
+      "Limites et responsabilités explicites"
+    ],
+    "inclusions": [
+      "Diagnostic et conception",
+      "Matrice site/cohorte",
+      "Plan de pilote",
+      "Coordination des prestataires éligibles",
+      "Reporting contractuel"
+    ],
+    "eligibility": {
+      "access": "dependent_age_and_parental_authorization_by_module",
+      "privacy": "aggregate_HR_reporting_only",
+      "geography": "only_approved_sites_and_provider_capacity",
+      "allocation": "employer_selected_budget_and_eligibility_profiles",
+      "governance": "group_HR_policy_with_local_exceptions_review",
+      "beneficiary": "contractual_employee_cohorts_by_site"
+    },
+    "preparation": "DÉPLOIEMENT : (1) entretien de découverte avec RH, compensation & benefits, achats et représentants concernés ; (2) diagnostic anonymisé des moments de friction parentale, des sites et des plages horaires ; (3) configuration des groupes éligibles, des modalités de contribution, des plafonds et des exclusions ; (4) revue de faisabilité et de capacité par zone ; (5) validation contractuelle du dispositif, des preuves requises et du canal de demande ; (6) pilote avec mesure des demandes, des délais de traitement et du retour d'expérience ; (7) ajustements et reporting consolidé. Le lancement, les lieux et la disponibilité sont confirmés seulement après cadrage.",
+    "offer_modules": [
+      "home-childcare-one-time",
+      "home-childcare-recurring",
+      "emergency-last-minute-care",
+      "events-group-childcare",
+      "holiday-excursion-programme",
+      "montessori-home-service",
+      "learning-homework-support",
+      "non-medical-support-service"
+    ],
+    "after_purchase": "Après acceptation du devis : cadrage opérationnel, confirmation de couverture, validation juridique/sécurité, communication aux bénéficiaires, activation graduelle, reporting et ajustements.",
+    "client_reporting": "Agrégé et contractuel ; aucune surveillance nominative des familles.",
+    "cancellation_copy": "Conditions de modification/annulation et éventuels frais à déterminer dans l’offre et le contrat ; aucune pénalité implicite.",
+    "supported_territory_codes": [
+      "MA-04",
+      "MA-06"
+    ]
+  }
+}
