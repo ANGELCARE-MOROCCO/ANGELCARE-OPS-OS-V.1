@@ -108,7 +108,7 @@ export function VisualCards({
   return (
     <div className={s.cardAtelier}>
       {d.kidflixPractice !== false ? (
-        <details className={s.disclosure}>
+        <details className={s.disclosure} data-kidflix-view-tools>
           <summary>{j("subset", locale)}</summary>
           <div className={s.controls}>
             <Button
@@ -227,7 +227,7 @@ export function VisualCards({
               </Button>
             ) : null}
             {d.allowZoom !== false ? (
-              <>
+              <span className={s.controls} data-kidflix-view-tools>
                 <Button
                   disabled={zoom <= 0.25}
                   onClick={() => setZoom((v) => Math.max(0.25, v - 0.25))}
@@ -247,7 +247,7 @@ export function VisualCards({
                 <Button onClick={() => setFocus(true)}>
                   {t("focus", locale)}
                 </Button>
-              </>
+              </span>
             ) : null}
           </div>
           {engine === "study" ? (

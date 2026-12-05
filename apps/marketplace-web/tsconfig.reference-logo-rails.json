@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "skipLibCheck": true
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/css-modules.d.ts",
+    "angelcare-marketplace/reference-logo-rails/**/*.ts",
+    "angelcare-marketplace/reference-logo-rails/**/*.tsx",
+    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx",
+    "angelcare-marketplace/kidflix/Shell.tsx",
+    "angelcare-marketplace/jobkix/Shell.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

@@ -1,0 +1,681 @@
+{
+  "partners": [
+    {
+      "id": "uber",
+      "name": "Uber",
+      "label": "Uber",
+      "domain": "uber.com",
+      "website": "https://uber.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/uber.svg"
+    },
+    {
+      "id": "indrive",
+      "name": "inDrive",
+      "label": "inDrive",
+      "domain": "indrive.com",
+      "website": "https://indrive.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/indrive.svg"
+    },
+    {
+      "id": "ami",
+      "name": "Association Montessori Internationale",
+      "label": "AMI Montessori",
+      "domain": "montessori-ami.org",
+      "website": "https://montessori-ami.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ami.svg"
+    },
+    {
+      "id": "qnb",
+      "name": "QNB Group",
+      "label": "QNB Group",
+      "domain": "qnb.com",
+      "website": "https://qnb.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/qnb.svg"
+    },
+    {
+      "id": "hsbc",
+      "name": "HSBC",
+      "label": "HSBC",
+      "domain": "hsbc.com",
+      "website": "https://hsbc.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/hsbc.svg"
+    },
+    {
+      "id": "mastercard",
+      "name": "Mastercard",
+      "label": "Mastercard",
+      "domain": "mastercard.com",
+      "website": "https://mastercard.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/mastercard.svg"
+    },
+    {
+      "id": "visa",
+      "name": "Visa",
+      "label": "Visa",
+      "domain": "visa.com",
+      "website": "https://visa.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/visa.svg"
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "label": "Microsoft",
+      "domain": "microsoft.com",
+      "website": "https://microsoft.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/microsoft.svg"
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "label": "Google",
+      "domain": "google.com",
+      "website": "https://google.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/google.svg"
+    },
+    {
+      "id": "danone",
+      "name": "Danone",
+      "label": "Danone",
+      "domain": "danone.com",
+      "website": "https://danone.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/danone.svg"
+    },
+    {
+      "id": "schneider",
+      "name": "Schneider Electric",
+      "label": "Schneider Electric",
+      "domain": "se.com",
+      "website": "https://se.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/schneider.svg"
+    },
+    {
+      "id": "lego-foundation",
+      "name": "The LEGO Foundation",
+      "label": "The LEGO Foundation",
+      "domain": "learningthroughplay.com",
+      "website": "https://learningthroughplay.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/lego-foundation.svg"
+    },
+    {
+      "id": "jacobs",
+      "name": "Jacobs Foundation",
+      "label": "Jacobs Foundation",
+      "domain": "jacobsfoundation.org",
+      "website": "https://jacobsfoundation.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/jacobs.svg"
+    },
+    {
+      "id": "van-leer",
+      "name": "Van Leer Foundation",
+      "label": "Van Leer Foundation",
+      "domain": "vanleerfoundation.org",
+      "website": "https://vanleerfoundation.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/van-leer.svg"
+    },
+    {
+      "id": "aga-khan",
+      "name": "Aga Khan Foundation",
+      "label": "Aga Khan Foundation",
+      "domain": "akf.org",
+      "website": "https://akf.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/aga-khan.svg"
+    },
+    {
+      "id": "ifc",
+      "name": "International Finance Corporation",
+      "label": "IFC · World Bank Group",
+      "domain": "ifc.org",
+      "website": "https://ifc.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ifc.svg"
+    },
+    {
+      "id": "gif",
+      "name": "Global Innovation Fund",
+      "label": "Global Innovation Fund",
+      "domain": "globalinnovation.fund",
+      "website": "https://globalinnovation.fund",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/gif.svg"
+    },
+    {
+      "id": "gpe",
+      "name": "Global Partnership for Education",
+      "label": "Global Partnership for Education",
+      "domain": "globalpartnership.org",
+      "website": "https://globalpartnership.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/gpe.svg"
+    },
+    {
+      "id": "ecw",
+      "name": "Education Cannot Wait",
+      "label": "Education Cannot Wait",
+      "domain": "educationcannotwait.org",
+      "website": "https://educationcannotwait.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ecw.svg"
+    },
+    {
+      "id": "unicef",
+      "name": "UNICEF",
+      "label": "UNICEF",
+      "domain": "unicef.org",
+      "website": "https://unicef.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/unicef.svg"
+    },
+    {
+      "id": "save-children",
+      "name": "Save the Children International",
+      "label": "Save the Children",
+      "domain": "savethechildren.net",
+      "website": "https://savethechildren.net",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/save-children.svg"
+    },
+    {
+      "id": "plan",
+      "name": "Plan International",
+      "label": "Plan International",
+      "domain": "plan-international.org",
+      "website": "https://plan-international.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/plan.svg"
+    },
+    {
+      "id": "childfund",
+      "name": "ChildFund International",
+      "label": "ChildFund International",
+      "domain": "childfund.org",
+      "website": "https://childfund.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/childfund.svg"
+    },
+    {
+      "id": "world-vision",
+      "name": "World Vision International",
+      "label": "World Vision",
+      "domain": "wvi.org",
+      "website": "https://wvi.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/world-vision.svg"
+    },
+    {
+      "id": "theirworld",
+      "name": "Theirworld",
+      "label": "Theirworld",
+      "domain": "theirworld.org",
+      "website": "https://theirworld.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/theirworld.svg"
+    },
+    {
+      "id": "samsung",
+      "name": "Samsung Electronics",
+      "label": "Samsung Electronics",
+      "domain": "samsung.com",
+      "website": "https://samsung.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/samsung.svg"
+    },
+    {
+      "id": "sony",
+      "name": "Sony Group",
+      "label": "Sony Group",
+      "domain": "sony.com",
+      "website": "https://sony.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/sony.svg"
+    },
+    {
+      "id": "toyota",
+      "name": "Toyota Motor Corporation",
+      "label": "Toyota Motor Corporation",
+      "domain": "global.toyota",
+      "website": "https://global.toyota",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/toyota.svg"
+    },
+    {
+      "id": "alibaba",
+      "name": "Alibaba Group",
+      "label": "Alibaba Group",
+      "domain": "alibabagroup.com",
+      "website": "https://alibabagroup.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/alibaba.svg"
+    },
+    {
+      "id": "salesforce",
+      "name": "Salesforce",
+      "label": "Salesforce",
+      "domain": "salesforce.com",
+      "website": "https://salesforce.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/salesforce.svg"
+    },
+    {
+      "id": "cisco",
+      "name": "Cisco",
+      "label": "Cisco",
+      "domain": "cisco.com",
+      "website": "https://cisco.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/cisco.svg"
+    },
+    {
+      "id": "education-above-all",
+      "name": "Education Above All Foundation",
+      "label": "Education Above All",
+      "domain": "educationaboveall.org",
+      "website": "https://educationaboveall.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/education-above-all.svg"
+    },
+    {
+      "id": "dubai-cares",
+      "name": "Dubai Cares",
+      "label": "Dubai Cares",
+      "domain": "dubaicares.ae",
+      "website": "https://dubaicares.ae",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/dubai-cares.svg"
+    },
+    {
+      "id": "ubs-optimus",
+      "name": "UBS Optimus Foundation",
+      "label": "UBS Optimus Foundation",
+      "domain": "ubs.com",
+      "website": "https://ubs.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ubs-optimus.svg"
+    },
+    {
+      "id": "hilton-foundation",
+      "name": "Conrad N. Hilton Foundation",
+      "label": "Conrad N. Hilton Foundation",
+      "domain": "hiltonfoundation.org",
+      "website": "https://hiltonfoundation.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/hilton-foundation.svg"
+    }
+  ],
+  "customers": [
+    {
+      "id": "lvmh",
+      "name": "LVMH",
+      "label": "LVMH",
+      "domain": "lvmh.com",
+      "website": "https://lvmh.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/lvmh.svg"
+    },
+    {
+      "id": "loreal",
+      "name": "L’Oréal Groupe",
+      "label": "L’Oréal Groupe",
+      "domain": "loreal.com",
+      "website": "https://loreal.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/loreal.svg"
+    },
+    {
+      "id": "unilever",
+      "name": "Unilever",
+      "label": "Unilever",
+      "domain": "unilever.com",
+      "website": "https://unilever.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/unilever.svg"
+    },
+    {
+      "id": "nestle",
+      "name": "Nestlé",
+      "label": "Nestlé",
+      "domain": "nestle.com",
+      "website": "https://nestle.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/nestle.svg"
+    },
+    {
+      "id": "deloitte",
+      "name": "Deloitte",
+      "label": "Deloitte",
+      "domain": "deloitte.com",
+      "website": "https://deloitte.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/deloitte.svg"
+    },
+    {
+      "id": "pwc",
+      "name": "PwC",
+      "label": "PwC",
+      "domain": "pwc.com",
+      "website": "https://pwc.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/pwc.svg"
+    },
+    {
+      "id": "capgemini",
+      "name": "Capgemini",
+      "label": "Capgemini",
+      "domain": "capgemini.com",
+      "website": "https://capgemini.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/capgemini.svg"
+    },
+    {
+      "id": "accor",
+      "name": "Accor",
+      "label": "Accor",
+      "domain": "group.accor.com",
+      "website": "https://group.accor.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/accor.svg"
+    },
+    {
+      "id": "marriott",
+      "name": "Marriott International",
+      "label": "Marriott International",
+      "domain": "marriott.com",
+      "website": "https://marriott.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/marriott.svg"
+    },
+    {
+      "id": "hilton",
+      "name": "Hilton",
+      "label": "Hilton",
+      "domain": "hilton.com",
+      "website": "https://hilton.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/hilton.svg"
+    },
+    {
+      "id": "ihg",
+      "name": "IHG Hotels & Resorts",
+      "label": "IHG Hotels & Resorts",
+      "domain": "ihg.com",
+      "website": "https://ihg.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ihg.svg"
+    },
+    {
+      "id": "hyatt",
+      "name": "Hyatt",
+      "label": "Hyatt",
+      "domain": "hyatt.com",
+      "website": "https://hyatt.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/hyatt.svg"
+    },
+    {
+      "id": "four-seasons",
+      "name": "Four Seasons Hotels and Resorts",
+      "label": "Four Seasons",
+      "domain": "fourseasons.com",
+      "website": "https://fourseasons.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/four-seasons.svg"
+    },
+    {
+      "id": "mandarin",
+      "name": "Mandarin Oriental Hotel Group",
+      "label": "Mandarin Oriental",
+      "domain": "mandarinoriental.com",
+      "website": "https://mandarinoriental.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/mandarin.svg"
+    },
+    {
+      "id": "kerzner",
+      "name": "Kerzner International",
+      "label": "Kerzner International",
+      "domain": "kerzner.com",
+      "website": "https://kerzner.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/kerzner.svg"
+    },
+    {
+      "id": "ihh",
+      "name": "IHH Healthcare",
+      "label": "IHH Healthcare",
+      "domain": "ihhhealthcare.com",
+      "website": "https://ihhhealthcare.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ihh.svg"
+    },
+    {
+      "id": "mediclinic",
+      "name": "Mediclinic Group",
+      "label": "Mediclinic Group",
+      "domain": "mediclinic.com",
+      "website": "https://mediclinic.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/mediclinic.svg"
+    },
+    {
+      "id": "ramsay",
+      "name": "Ramsay Health Care",
+      "label": "Ramsay Health Care",
+      "domain": "ramsayhealth.com",
+      "website": "https://ramsayhealth.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/ramsay.svg"
+    },
+    {
+      "id": "cleveland",
+      "name": "Cleveland Clinic",
+      "label": "Cleveland Clinic",
+      "domain": "clevelandclinic.org",
+      "website": "https://clevelandclinic.org",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/cleveland.svg"
+    },
+    {
+      "id": "bupa",
+      "name": "Bupa",
+      "label": "Bupa",
+      "domain": "bupa.com",
+      "website": "https://bupa.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/bupa.svg"
+    },
+    {
+      "id": "babilou",
+      "name": "Babilou Family",
+      "label": "Babilou Family",
+      "domain": "babilou-family.com",
+      "website": "https://babilou-family.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/babilou.svg"
+    },
+    {
+      "id": "busy-bees",
+      "name": "Busy Bees",
+      "label": "Busy Bees",
+      "domain": "busybeesglobal.com",
+      "website": "https://busybeesglobal.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/busy-bees.svg"
+    },
+    {
+      "id": "bright-horizons",
+      "name": "Bright Horizons",
+      "label": "Bright Horizons",
+      "domain": "brighthorizons.com",
+      "website": "https://brighthorizons.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/bright-horizons.svg"
+    },
+    {
+      "id": "grandir",
+      "name": "Grandir Group",
+      "label": "Grandir Group",
+      "domain": "grandir.com",
+      "website": "https://grandir.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/grandir.svg"
+    },
+    {
+      "id": "maple-bear",
+      "name": "Maple Bear Global Schools",
+      "label": "Maple Bear",
+      "domain": "maplebear.ca",
+      "website": "https://maplebear.ca",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/maple-bear.svg"
+    },
+    {
+      "id": "shangrila",
+      "name": "Shangri-La Group",
+      "label": "Shangri-La Group",
+      "domain": "shangri-la.com",
+      "website": "https://shangri-la.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/shangrila.svg"
+    },
+    {
+      "id": "peninsula",
+      "name": "The Peninsula Hotels",
+      "label": "The Peninsula Hotels",
+      "domain": "peninsula.com",
+      "website": "https://peninsula.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/peninsula.svg"
+    },
+    {
+      "id": "banyan",
+      "name": "Banyan Group",
+      "label": "Banyan Group",
+      "domain": "groupbanyan.com",
+      "website": "https://groupbanyan.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/banyan.svg"
+    },
+    {
+      "id": "global-schools",
+      "name": "Global Schools Group",
+      "label": "Global Schools Group",
+      "domain": "globalschools.com",
+      "website": "https://globalschools.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/global-schools.svg"
+    },
+    {
+      "id": "etonhouse",
+      "name": "EtonHouse International Education Group",
+      "label": "EtonHouse",
+      "domain": "etonhouse.com.sg",
+      "website": "https://etonhouse.com.sg",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/etonhouse.svg"
+    },
+    {
+      "id": "jumeirah",
+      "name": "Jumeirah",
+      "label": "Jumeirah",
+      "domain": "jumeirah.com",
+      "website": "https://jumeirah.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/jumeirah.svg"
+    },
+    {
+      "id": "rotana",
+      "name": "Rotana",
+      "label": "Rotana",
+      "domain": "rotana.com",
+      "website": "https://rotana.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/rotana.svg"
+    },
+    {
+      "id": "gems",
+      "name": "GEMS Education",
+      "label": "GEMS Education",
+      "domain": "gemseducation.com",
+      "website": "https://gemseducation.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/gems.svg"
+    },
+    {
+      "id": "qatar-airways",
+      "name": "Qatar Airways Group",
+      "label": "Qatar Airways Group",
+      "domain": "qatarairways.com",
+      "website": "https://qatarairways.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/qatar-airways.svg"
+    },
+    {
+      "id": "emirates",
+      "name": "The Emirates Group",
+      "label": "The Emirates Group",
+      "domain": "theemiratesgroup.com",
+      "website": "https://theemiratesgroup.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/emirates.svg"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "label": "Amazon",
+      "domain": "amazon.com",
+      "website": "https://amazon.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/amazon.svg"
+    },
+    {
+      "id": "jpmorgan",
+      "name": "JPMorganChase",
+      "label": "JPMorganChase",
+      "domain": "jpmorganchase.com",
+      "website": "https://jpmorganchase.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/jpmorgan.svg"
+    },
+    {
+      "id": "amex",
+      "name": "American Express",
+      "label": "American Express",
+      "domain": "americanexpress.com",
+      "website": "https://americanexpress.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/amex.svg"
+    },
+    {
+      "id": "hca",
+      "name": "HCA Healthcare",
+      "label": "HCA Healthcare",
+      "domain": "hcahealthcare.com",
+      "website": "https://hcahealthcare.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/hca.svg"
+    },
+    {
+      "id": "kido",
+      "name": "Kido International",
+      "label": "Kido International",
+      "domain": "kidoschools.com",
+      "website": "https://kidoschools.com",
+      "status": "prospect",
+      "logo": "/angelcare-marketplace/reference-logos-r1/kido.svg"
+    }
+  ]
+}

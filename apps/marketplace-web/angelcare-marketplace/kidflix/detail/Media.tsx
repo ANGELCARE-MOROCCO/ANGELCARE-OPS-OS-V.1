@@ -541,7 +541,7 @@ export function Presentations(props: PlayerProps) {
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
-        document.fullscreenElement !== stageRef.current ||
+        (document.fullscreenElement !== stageRef.current && !stageRef.current?.closest('[data-kidflix-immersive-active="true"]')) ||
         !(d.navigationAllowed !== false || engine !== "autoplay") ||
         ["INPUT", "TEXTAREA", "SELECT"].includes(
           (e.target as HTMLElement)?.tagName,
@@ -595,6 +595,10 @@ export function Presentations(props: PlayerProps) {
         <Button onClick={() => setFocus(true)}>{t("focus", locale)}</Button>
         <Button
           onClick={() => {
+            if (stageRef.current?.closest('[data-kidflix-immersive-active]')) {
+              stageRef.current.dispatchEvent(new CustomEvent("kidflix:request-immersive", {bubbles:true}));
+              return;
+            }
             if (stageRef.current?.requestFullscreen)
               void stageRef.current
                 .requestFullscreen()

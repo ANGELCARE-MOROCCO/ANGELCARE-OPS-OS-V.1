@@ -14,13 +14,15 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
   const [percent,setPercent]=useState<number|null>(null);
   const viewport=useRef<HTMLDivElement>(null);
   const [mode,setMode]=useState<FitMode>("smart"),[manual,setManual]=useState(1),[focus,setFocus]=useState(false),[help,setHelp]=useState(false);
+  const [immersiveTools,setImmersiveTools]=useState(false);
   const [space,setSpace]=useState<Size>({width:800,height:600});
-  const base=baseViewport(space),basis=base.width+":"+base.height;
+  const immersive=useImmersiveStage(shell,fullButton,p.locale);
+  const base=immersive.active?{width:Math.round(clamp(space.width,320,1440)),height:Math.round(clamp(space.height,320,2400))}:baseViewport(space),basis=base.width+":"+base.height;
   const [geometry,setGeometry]=useState<{basis:string;size:Size}|null>(null);
   const size=geometry?.basis===basis?geometry.size:base;
   const zoom=fitScale(mode,size,space,manual),rendered=scaledSize(size,zoom);
   const lastReport=useRef<{basis:string;width:number;height:number}|null>(null);
-  const immersive=useImmersiveStage(shell,fullButton,p.locale);
+  useEffect(()=>{if(!immersive.active)setImmersiveTools(false)},[immersive.active]);
   const setFit=(value:FitMode)=>{if(value==="manual")setManual(clamp(zoom,.25,3));setMode(value);viewport.current?.scrollTo({top:0,left:0})};
   const step=(delta:number)=>{setManual(clamp(Math.round((zoom+delta)*100)/100,.25,3));setMode("manual")};
   useEffect(()=>{setChannel(crypto.randomUUID());setReady(false);setBridge(false);setFailure('');setPercent(null);setGeometry(null);lastReport.current=null},[packageId,p.m.releaseId,reload]);
@@ -45,10 +47,10 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
     const measure=()=>{
       const height=immersive.active?el.clientHeight:(window.visualViewport?.height||window.innerHeight)*.76;
       const chrome=(toolbar.current?.offsetHeight||0)+(footer.current?.offsetHeight||0)+24;
-      const next={width:Math.max(1,el.clientWidth-12),height:Math.max(64,Math.floor(Math.min(immersive.active?height:800,height)-chrome))};
+      const next=immersive.active&&viewport.current?{width:Math.max(1,viewport.current.clientWidth),height:Math.max(1,viewport.current.clientHeight)}:{width:Math.max(1,el.clientWidth-12),height:Math.max(64,Math.floor(Math.min(height,800)-chrome))};
       setSpace(v=>v.width===next.width&&v.height===next.height?v:next);
     };
-    measure();const observer=new ResizeObserver(measure);observer.observe(el);if(toolbar.current)observer.observe(toolbar.current);if(footer.current)observer.observe(footer.current);
+    measure();const observer=new ResizeObserver(measure);observer.observe(el);if(viewport.current)observer.observe(viewport.current);if(toolbar.current)observer.observe(toolbar.current);if(footer.current)observer.observe(footer.current);
     window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
     return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
   },[valid,immersive.active,focus,help]);
@@ -85,7 +87,8 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
   if(!valid)return <div role="alert" style={{padding:22,background:'#fff5f1',borderRadius:12}}>{t('The interactive player configuration is unavailable. Please contact the publisher.','La configuration du lecteur interactif est indisponible. Contactez l’éditeur.','إعداد المشغل التفاعلي غير متاح. يرجى الاتصال بالناشر.')}</div>;
   const labels:Record<FitMode,string>={smart:t('Smart Fit','Ajustement intelligent','ملاءمة ذكية'),width:t('Fit width','Ajuster la largeur','ملاءمة العرض'),height:t('Fit height','Ajuster la hauteur','ملاءمة الارتفاع'),entire:t('Fit entire experience','Ajuster toute l’expérience','ملاءمة التجربة كاملة'),actual:t('Actual size','Taille réelle','الحجم الفعلي'),manual:t('Manual zoom','Zoom manuel','تكبير يدوي')};
   const retry=()=>{setReady(false);setFailure('');setBusy(true);setReload(x=>x+1)};
-  return <section ref={shell} tabIndex={-1} className={`${s.shell} ${immersive.fallback?s.fullscreenShell:''}`} data-kf-player-r4 data-fit={mode} data-focus={focus} data-immersive={immersive.active} role={immersive.active?'dialog':undefined} aria-modal={immersive.active||undefined} aria-label={t('KidFlix interactive experience','Expérience KidFlix interactive','تجربة كيدفليكس التفاعلية')} onKeyDown={e=>{if(e.target!==e.currentTarget&&e.target!==viewport.current)return;if(e.key==='+'||e.key==='='){e.preventDefault();step(.25)}else if(e.key==='-'){e.preventDefault();step(-.25)}else if(e.key==='0'){e.preventDefault();setFit("smart")}}}>
+  return <section ref={shell} tabIndex={-1} className={`${s.shell} ${immersive.fallback?s.fullscreenShell:''}`} data-kf-player-r4 data-fit={mode} data-focus={focus} data-immersive={immersive.active} data-immersive-tools={immersiveTools} role={immersive.active?'dialog':undefined} aria-modal={immersive.active||undefined} aria-label={t('KidFlix interactive experience','Expérience KidFlix interactive','تجربة كيدفليكس التفاعلية')} onKeyDown={e=>{if(e.target!==e.currentTarget&&e.target!==viewport.current)return;if(e.key==='+'||e.key==='='){e.preventDefault();step(.25)}else if(e.key==='-'){e.preventDefault();step(-.25)}else if(e.key==='0'){e.preventDefault();setFit("smart")}}}>
+    {immersive.active?<div className={s.immersiveActions}><button type="button" onClick={()=>setImmersiveTools(v=>!v)} aria-expanded={immersiveTools} aria-label={t('Player tools','Outils du lecteur','أدوات المشغل')}><SlidersHorizontal size={17}/></button><button type="button" onClick={()=>void immersive.close()} aria-label={t('Exit fullscreen','Quitter le plein écran','الخروج من ملء الشاشة')}><Minimize size={17}/></button></div>:null}
     <div ref={toolbar} className={s.toolbar}>
       <div className={s.brandRow}>
         <div className={s.brand}><span className={s.brandIcon}><SlidersHorizontal size={20}/></span><div className={s.brandText}><strong>KidFlix Experience Player</strong><span>{String(p.m.title||'')} · {p.locale.toUpperCase()}</span></div></div>

@@ -1,0 +1,29 @@
+{
+  "base": "0445b6ba8d73e5d32a1837eff8e6ac5f420d7b68",
+  "files": {
+    "angelcare-marketplace/kidflix/personal/KidFlixFooter.tsx": "5a3147ff6114fe0fad3d8042840e885ce739d025be448996a4afbfe4ba296ecc",
+    "angelcare-marketplace/kidflix/personal/footer.module.css": "71f3cf71571bbdb1904bf89ed6ebfa818ece51c7557e207db5e432112b6a57cd",
+    "angelcare-marketplace/kidflix/world/WorldHeader.tsx": "690d6bd88332a073c7207452c3d0d18e42c36ac95624cafaf8473a1b5b76a879",
+    "angelcare-marketplace/kidflix/world/shell.module.css": "b2073fae1caf3fb895174a69f095cafaf2c63d3aac63ec891d69168a82d090fd",
+    "angelcare-marketplace/jobkix/jobkix.module.css": "cb60255cc240833b629c59494bb7b2a9db0acdfcaf76cab6c6bae4a04a17840f",
+    "angelcare-marketplace/jobkix/routes.ts": "0147e95287be2578ff8cb574629c6802e1a016f03dceb6eeba690709b5cf8860",
+    "angelcare-marketplace/jobkix/contracts.ts": "170f48fc187eaedda81482f7c2f214941ed936ded0512235e01414ca38886c5f",
+    "angelcare-marketplace/jobkix/client/GlobalHeader.tsx": "c175aceefbd3d31bb6f0182b07f44521ec87839fcf1d448658a785ed0b39e691"
+  },
+  "shells": {
+    "angelcare-marketplace/kidflix/Shell.tsx": {
+      "component": "KidFlixLogoPlacement",
+      "import": "import {KidFlixLogoPlacement} from \"../reference-logo-rails/KidFlixLogoPlacement\";\n",
+      "placement": "      <KidFlixLogoPlacement locale={locale}/>\n",
+      "footer": "<KidFlixFooter",
+      "originalSha256": "8da47789da9427fde9a421efebc2c92c5f0a14ab3d301b3f67ad5919e41ff8e6"
+    },
+    "angelcare-marketplace/jobkix/Shell.tsx": {
+      "component": "JobKixLogoPlacement",
+      "import": "import {JobKixLogoPlacement} from '../reference-logo-rails/JobKixLogoPlacement';\n",
+      "placement": "  <JobKixLogoPlacement locale={locale}/>\n",
+      "footer": "<Footer",
+      "originalSha256": "e5619e9906448ec4c0a3aeaa34d35248f633ec2a02acec8f2f03f0ba770ba84f"
+    }
+  }
+}

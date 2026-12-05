@@ -3307,3 +3307,20 @@
     }
   }
 }
+
+/* Remove native host frames only while its existing stage owns fullscreen. */
+.detail [data-kidflix-immersive-active=true] .playerSurface {
+  padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;min-height:100%;
+}
+.detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] [data-workspace-session-toggle],
+.detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] [data-workspace-session-toggle] + div {display:none!important}
+.detail [data-kidflix-immersive-active=true] [data-kidflix-reading] {padding:0;border:0;border-radius:0;box-shadow:none}
+.detail [data-kidflix-immersive-active=true] .readingCanvas {padding:0;border:0;border-radius:0;min-height:calc(100dvh - 60px)}
+.detail [data-kidflix-immersive-active=true] .readingCanvas iframe {height:calc(100dvh - 60px)!important}
+.detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual] {padding:0!important;border:0}
+.detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div {border:0;border-radius:0;box-shadow:none}
+.detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div>img {max-height:calc(100dvh - 110px)!important}
+.detail [data-kidflix-immersive-active=true] :is(.presentation,.slide) {padding:0;border:0;border-radius:0;box-shadow:none}
+.detail [data-kidflix-immersive-active=true] .slide img {max-height:calc(100dvh - 85px);object-fit:contain}
+.detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] :is([data-kidflix-view-tools],.readerTools,.presentation>.controls,.presentation>.thumbs) {display:none!important}
+.detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div>img {border-radius:0}

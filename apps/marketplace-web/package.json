@@ -286,7 +286,19 @@
     "course:approved:browser": "node scripts/course-approved/browser.cjs",
     "b2b:approved:typecheck": "tsc -p tsconfig.b2b-approved.json --pretty false",
     "b2b:approved:verify": "node --test scripts/b2b-approved/verify.cjs scripts/b2b-approved/api.cjs scripts/b2b-approved/database.cjs scripts/b2b-approved/repository.cjs",
-    "b2b:approved:browser": "node scripts/b2b-approved/browser.cjs"
+    "b2b:approved:browser": "node scripts/b2b-approved/browser.cjs",
+    "kidflix:mobile-fullscreen:browser": "node scripts/kidflix-mobile-fullscreen/browser.cjs",
+    "kidflix:mobile-fullscreen:verify": "node --test scripts/verify-kidflix-immersive-r7.test.mjs scripts/verify-kidflix-player-skill-r1.test.mjs scripts/verify-kidflix-detail-horizontal-r6.test.mjs",
+    "approved-storefronts:r2:test": "node --test scripts/approved-storefronts-r2/verify.cjs",
+    "approved-storefronts:r2:typecheck": "tsc -p tsconfig.approved-storefronts-r2.json --pretty false",
+    "approved-storefronts:r2:browser": "node scripts/approved-storefronts-r2/browser.cjs",
+    "approved-storefronts:r2:imagery": "node scripts/approved-storefronts-r2/generate-slots.cjs --check",
+    "reference-logo-rails:test": "node --test scripts/reference-logo-rails/verify.cjs",
+    "reference-logo-rails:typecheck": "tsc -p tsconfig.reference-logo-rails.json --pretty false",
+    "reference-logo-rails:browser": "node scripts/reference-logo-rails/browser.cjs",
+    "cross-world-logo-rails:test": "node --test scripts/cross-world-logo-rails/verify.cjs",
+    "cross-world-logo-rails:browser": "node scripts/cross-world-logo-rails/browser.cjs",
+    "cross-world-logo-rails:typecheck": "tsc -p tsconfig.reference-logo-rails.json --pretty false"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

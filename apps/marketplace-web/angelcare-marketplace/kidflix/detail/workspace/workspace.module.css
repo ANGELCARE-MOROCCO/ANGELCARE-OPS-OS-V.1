@@ -3740,3 +3740,34 @@
     .workspace[data-kidflix-navigation="r6"] .detailNavigator[data-kidflix-resource-console-r11] .detailInfoGrid dd {font-size:13px;padding-inline-start:0}
   }
 }
+
+/* Fullscreen keeps one mounted native player; surrounding host chrome is optional. */
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] {
+  padding:0;gap:0;margin:0;background:#fff;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]::before,
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > :is(.visualMaxPlayerBrand,.modeRow,.r4PlayerFooter) {display:none}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .canvas {
+  padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;
+}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .position {min-height:0;padding:2px;flex:none}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true][data-kidflix-immersive-tools=true] > .modeRow {
+  display:flex;position:absolute;z-index:3;
+  inset:calc(42px + env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) auto max(4px,env(safe-area-inset-left));
+  padding:3px;border:1px solid #b5cde7;background:#fff;max-height:35dvh;overflow:auto;
+}
+.immersiveActions {
+  position:absolute;z-index:4;top:max(3px,env(safe-area-inset-top));
+  inset-inline-end:max(3px,env(safe-area-inset-right));display:flex;gap:3px;
+}
+.immersiveActions button {
+  display:grid;place-items:center;width:36px;height:36px;padding:0;
+  border:1px solid #afc6df;border-radius:0;background:#ffffffeb;color:#123c70;cursor:pointer;
+}
+.immersiveActions button:focus-visible {outline:2px solid #1265d6;outline-offset:-2px}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .thumbnailRail {display:none}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true][data-kidflix-immersive-tools=true] > .thumbnailRail {
+  display:flex;position:absolute;z-index:3;
+  inset:auto max(4px,env(safe-area-inset-right)) calc(38px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  width:auto;margin:0;border:1px solid #b5cde7;background:#fff;border-radius:0;
+}

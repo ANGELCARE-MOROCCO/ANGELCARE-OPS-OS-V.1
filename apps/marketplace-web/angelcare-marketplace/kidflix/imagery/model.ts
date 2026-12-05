@@ -1,6 +1,8 @@
+import { referenceIdentitySlots } from "../../reference-logo-rails/imagery-slots";
 import { pageSlots } from "./registry";
 import { WORLDS } from "../catalogue";
 import { imageReferenceIssue } from "../../marketplace-imagery/asset-url";
+const referenceSharedIds = new Set(referenceIdentitySlots("shared").map((v) => v.id));
 export const PAGES = ["home", ...WORLDS.map((w) => w.key), "shared"];
 export const ICONS = [
   "flame",
@@ -236,7 +238,7 @@ export function validSlot(page: string, key: string) {
     /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+){1,8}$/.test(key) &&
     key.length <= 180 &&
     (page === "shared"
-      ? key.startsWith("shared.header.category.")
+      ? key.startsWith("shared.header.category.") || referenceSharedIds.has(key)
       : key.startsWith(page + "."))
   );
 }

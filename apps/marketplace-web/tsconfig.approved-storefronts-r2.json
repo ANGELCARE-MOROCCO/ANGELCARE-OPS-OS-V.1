@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "skipLibCheck": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/css-modules.d.ts",
+    "angelcare-marketplace/approved-storefronts-r2/**/*.ts",
+    "angelcare-marketplace/approved-storefronts-r2/**/*.tsx",
+    "angelcare-marketplace/catalog-discovery/components/Storefront.tsx"
+  ],
+  "exclude": ["node_modules", ".next"]
+}
