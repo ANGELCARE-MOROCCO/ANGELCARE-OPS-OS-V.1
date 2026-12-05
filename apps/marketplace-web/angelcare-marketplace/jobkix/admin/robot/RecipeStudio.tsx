@@ -613,6 +613,16 @@ export function RecipeStudio({
         await command({ action: "session.close", id: session });
         setSession("");
       }
+      if(record(identity.r18_pair).lifecycle==="template_incomplete"){
+        if(record(identity.r18_pair).source_id!==sourceId)throw new Error("Select the bound source.");
+        const batch=await command({action:"recipe.batch_start",ids:[identity.id]});
+        const result=entries(batch.outcomes)[0];
+        if(!result?.missionId)throw new Error(text(result?.code)||"Discovery launch failed");
+        setTestMission({id:result.missionId,state:"queued"});
+        setPane("testing");
+        setNotice(copy(locale,"Native discovery queued. Qualification uses actual source observations.","Découverte native en file. Qualification sur observations réelles.","أضيف الاكتشاف الأصلي إلى الطابور."));
+        return;
+      }
       const r = await command({
         action: "mission.launch",
         recipeId: identity.id,
@@ -834,7 +844,7 @@ export function RecipeStudio({
               ? "unsaved"
               : testMission?.state==="running"||testMission?.state==="queued"?testMission.state
                 : record(identity.r18_pair).lifecycle==="production_ready"?"operational"
-                : ["template_incomplete","binding_scope_changed","source_disabled"].includes(text(record(identity.r18_pair).lifecycle))?"needs_attention":"qualifies_on_run"
+                : record(identity.r18_pair).lifecycle==="template_incomplete"?"discovery_on_run":["binding_scope_changed","source_disabled"].includes(text(record(identity.r18_pair).lifecycle))?"needs_attention":"qualifies_on_run"
           }
         />
         <button

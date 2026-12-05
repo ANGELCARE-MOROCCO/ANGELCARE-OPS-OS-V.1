@@ -92,18 +92,19 @@ async def run_discovery(e,routes):
                     e.session.page=parent
                     await e.boundary()
                     href,expected=links[i]
+                    record=None
                     try:
                         permitted(href,e.meta["allowedDomains"],e.meta.get("includeRoutes",[]),e.meta.get("excludeRoutes",[]))
                         e.session.page=detail
                         await e.session.navigate(href);e.remember_page(href)
                         record=detail_record(await detail.content(),detail.url,expected)
-                        if record:await e.queue_record(*record)
-                        else:e.rejected+=1
                     except RobotFailure as exc:
-                        if exc.code in ("HUMAN_INTERVENTION_REQUIRED","PRIVATE_DESTINATION_BLOCKED","DNS_UNAVAILABLE","LEASE_LOST","OPERATOR_CONTROL","EXECUTION_SLICE_COMPLETE","TIME_BUDGET_REACHED","RESULT_BUDGET_REACHED","PAGE_BUDGET_REACHED") or exc.state in ("queued","paused","cancelled","partial"):raise
-                        e.rejected+=1
+                        if exc.code in ("HUMAN_INTERVENTION_REQUIRED","PRIVATE_DESTINATION_BLOCKED","DNS_UNAVAILABLE","LEASE_LOST","OPERATOR_CONTROL","EXECUTION_SLICE_COMPLETE","TIME_BUDGET_REACHED","RESULT_BUDGET_REACHED","PAGE_BUDGET_REACHED","BACKEND_UNAVAILABLE","BATCH_ACK_INVALID","SOURCE_UNAUTHORIZED") or exc.state in ("queued","paused","cancelled","partial"):raise
                     except Exception:
-                        e.rejected+=1
+                        pass
+                    # Do not absorb a transport failure or advance a cursor after it.
+                    if record:await e.queue_record(*record)
+                    else:e.rejected+=1
                     state["index"]=i+1
                     await e.nap(e.controls["paceMs"]/1000)
             finally:

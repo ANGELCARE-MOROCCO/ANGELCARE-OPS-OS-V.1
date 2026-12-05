@@ -577,6 +577,27 @@ async function plan(body: Data) {
     configVersion: c.version,
   };
 }
+function stableR28Key(value:string):string {
+  const h=hash(value);return h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
+}
+async function repairNativeTemplate(pair:Data,user:string,key:string){
+  const db=await createServiceClient(),v=await loadRecipe(pair.recipe_id,pair.revision);
+  const old=requireRecipe(v.definition),meta=metadata(old);
+  const source=(await need(await db.from("jobkix_supply_sources").select("id,name,endpoint,config,approved,enabled,archived_at").eq("id",uuid(pair.source_id)).single())).data;
+  if(!source.approved||!source.enabled||source.archived_at)throw new RobotError("SOURCE_UNAUTHORIZED");
+  const host=new URL(source.endpoint).hostname;
+  const approved=[host,...(Array.isArray(record(source.config).allowedDomains)?record(source.config).allowedDomains as string[]:[])];
+  const allowed=(meta.allowedDomains as string[]).filter(d=>approved.some(h=>d===h||d.endsWith("."+h)));
+  if(!allowed.includes(host))throw new RobotError("SOURCE_SCOPE_INVALID");
+  const definition=requireRecipe({schema:old.schema,key:old.key,rows:[
+    {id:"recipe",type:"recipe",parent:null,position:0,data:{...meta,description:"R28_NATIVE_DISCOVERY: runtime-observed vacancy discovery; no pre-certified selectors",exampleOnly:false,mode:"browser",startUrls:["{{sourceUrls}}"],allowedDomains:allowed,requiredFields:["title","url"]}},
+    {id:"sourceUrls",type:"variable",parent:null,position:0,data:{name:"sourceUrls",type:"url[]",required:true}},
+    {id:"collect",type:"step",parent:null,position:0,data:{action:"extract_record",label:"Native discovery"}},
+    {id:"title",type:"field",parent:"collect",position:0,data:{destination:"title",target:{kind:"css",value:"h1"}}},
+    {id:"url",type:"field",parent:"collect",position:1,data:{destination:"url",structuredPath:"url"}}
+  ]});
+  return rpc("jobkix_robot_command",{p_action:"recipe.save",p_actor:user,p_key:stableR28Key(key+":repair:"+pair.recipe_id),p_body:{id:pair.recipe_id,version:Number(pair.recipe_version),name:meta.name,definition,hash:hash(definition),import:null}});
+}
 export async function robotCommand(body: Data) {
   const a = await actor(true),
     user = a.actor.id,
@@ -604,21 +625,25 @@ export async function robotCommand(body: Data) {
         const pairs = (await need(await db.from("jobkix_robot_pair_candidates_r18")
           .select("*").eq(action === "recipe.batch_start" ? "recipe_id" : "source_id", target).limit(action==="recipe.batch_start"?2:1000))).data || [];
         if(!pairs.length||action==="recipe.batch_start"&&pairs.length!==1)throw new RobotError(pairs.length?"AMBIGUOUS_SOURCE_RECIPE":"SOURCE_RECIPE_NOT_FOUND");
-        for(const pair of pairs){
+        for(let pair of pairs){
         try{
         if(action==="source.batch_start"){
           const matches=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("source_id").eq("recipe_id",pair.recipe_id).limit(2))).data||[];
           if(matches.length!==1||matches[0].source_id!==pair.source_id)throw new RobotError("AMBIGUOUS_SOURCE_RECIPE");
         }
         if (pair.lifecycle === "source_disabled") throw new RobotError("SOURCE_UNAUTHORIZED");
-        if (pair.lifecycle === "template_incomplete") throw new RobotError("EXAMPLE_ONLY");
         if (pair.lifecycle === "binding_scope_changed") throw new RobotError("SOURCE_SCOPE_INVALID");
         const open = (await need(await db.from("jobkix_supply_missions").select("id,state")
           .eq("source_id", pair.source_id).eq("robot_recipe_id", pair.recipe_id)
+          .is("config_snapshot->r28_recovery",null)
           .in("state", ["queued","running","pausing","cancelling","paused","intervention_required","blocked"])
           .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
         if (open) {
           outcomes.push({id:target, name:pair.recipe_name, status:"existing", code:open.state, missionId:open.id}); continue;
+        }
+        if(pair.lifecycle==="template_incomplete"){
+          await repairNativeTemplate(pair,user,requestKey);
+          pair=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("source_id",pair.source_id).eq("recipe_id",pair.recipe_id).single())).data;
         }
         if (pair.lifecycle === "verified_draft")
           await rpc("jobkix_robot_try_activate_r18",{p_recipe:pair.recipe_id,p_revision:pair.revision});

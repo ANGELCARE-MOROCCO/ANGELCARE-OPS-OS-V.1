@@ -418,7 +418,7 @@ export function RobotWorkspace({
   function startAllEnabled() {
     const targets = (view === "sources" ? sources : recipes).filter(r =>
       view === "sources" ? r.kind==="browser" && r.approved===true && r.enabled===true && !r.archived_at
-        : !r.archived && Number(r.r18_pair_count)===1 && !["source_disabled","template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle)));
+        : !r.archived && Number(r.r18_pair_count)===1 && !["source_disabled","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle)));
     if (!targets.length) {
       setNotice(copy(locale,"No enabled matching pairs. Check the catalogue and its scope.","Aucune paire active correspondante. Vérifiez le catalogue et son périmètre.","لا توجد أزواج مطابقة مفعلة."));
       return;
@@ -499,7 +499,7 @@ export function RobotWorkspace({
               {copy(locale, "Advanced settings", "Réglages avancés", "إعدادات متقدمة")}
             </button>
           ) : null}
-          {canEdit && !r.archived && <button className={css.primary} disabled={!!busy||Number(r.r18_pair_count)!==1||["source_disabled","template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))} onClick={()=>void startPairs([r])}>
+          {canEdit && !r.archived && <button className={css.primary} disabled={!!busy||Number(r.r18_pair_count)!==1||["source_disabled","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))} onClick={()=>void startPairs([r])}>
             <Play size={11}/>{copy(locale,"Start","Démarrer","بدء")}
           </button>}
           {canEdit && <button className={css.mini} disabled={!!busy} onClick={()=>{if(r.archived || window.confirm(copy(locale,"Archive this recipe? Existing mission history is retained.","Archiver cette recette ? L'historique est conservé.","أرشفة الوصفة؟ سيبقى السجل.")))void act({action:r.archived?"recipe.restore":"recipe.archive",id:r.id,version:r.version})}}>
@@ -1705,7 +1705,7 @@ export function RobotWorkspace({
                                 (view === "recipes"
                                   ? r.archived
                                     ? "archived"
-                                    : r.r24_mission_state || (text(record(r.r18_pair).lifecycle)==="production_ready"?"operational":text(record(r.r18_pair).lifecycle)==="source_disabled"?"paused":["template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))||Number(r.r18_pair_count)!==1?"needs_repair":"qualifies_on_run")
+                                    : r.r24_mission_state || (text(record(r.r18_pair).lifecycle)==="production_ready"?"operational":text(record(r.r18_pair).lifecycle)==="source_disabled"?"paused":text(record(r.r18_pair).lifecycle)==="template_incomplete"?"discovery_on_run":text(record(r.r18_pair).lifecycle)==="binding_scope_changed"||Number(r.r18_pair_count)!==1?"needs_repair":"qualifies_on_run")
                                   : view === "sources"
                                     ? r.archived_at ? "archived" : r.enabled
                                       ? "active"
