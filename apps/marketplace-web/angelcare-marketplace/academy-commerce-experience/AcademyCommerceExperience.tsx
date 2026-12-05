@@ -10,6 +10,7 @@ import {
   type AcademyView,
 } from "./model";
 import { t } from "./copy";
+import {marketPriceLabel,useMarketCurrency} from "../one-world-currency/Runtime";
 import { academyRequest } from "./transport";
 import { AcademyAdvice } from "./AcademyAdvice";
 import { CourseDetailBody } from "./approved-detail/CourseDetailBody";
@@ -51,7 +52,7 @@ export function AcademyCommerceExperience({
       (config) => !config.hidden && visible(view, config.role),
     ),
     roles = new Set(configs.map((config) => config.role)),
-    price = formatPrice(view),
+    price = marketPriceLabel(view,useMarketCurrency(),formatPrice),
     signature = view.choices
       .map((choice) => choice.key + ":" + choice.values.join("|"))
       .join(";"),

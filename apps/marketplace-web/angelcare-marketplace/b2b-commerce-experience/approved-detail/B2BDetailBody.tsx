@@ -59,6 +59,8 @@ import {
 } from "./projection";
 import shared from "../../academy-commerce-experience/approved-detail/course-detail.module.css";
 import s from "./b2b-detail.module.css";
+import {marketPriceLabel,useMarketCurrency} from "../../one-world-currency/Runtime";
+import {formatPrice} from "../../product-commerce-experience/model";
 export function B2BDetailBody({
   view: v,
   prefix,
@@ -84,6 +86,8 @@ export function B2BDetailBody({
   previewOnly?: boolean;
   previewDiscovery?: DiscoverySelection;
 }) {
+  const market=useMarketCurrency();
+  const price=v.priceData?marketPriceLabel(v.priceData,market,formatPrice):v.price;
   const l = v.locale,
     scope = normalizeB2BRequest(brief.b2bScope),
     modules = offerModules(v),
@@ -343,7 +347,7 @@ export function B2BDetailBody({
                   "مشروع مؤسستكم",
                 )}
               </h2>
-              <strong className={shared.price}>{v.price}</strong>
+              <strong className={shared.price}>{price}</strong>
               <label>
                 {L(
                   l,
@@ -881,7 +885,7 @@ export function B2BDetailBody({
             <h3>{v.name}</h3>
             <small>{v.reference}</small>
           </div>
-          <strong>{v.price}</strong>
+          <strong>{price}</strong>
           <button
             type="button"
             className={shared.primary}

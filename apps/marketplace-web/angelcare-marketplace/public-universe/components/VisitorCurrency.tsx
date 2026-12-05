@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import {useMarketCurrency} from '../../one-world-currency/Runtime'
 import { ArrowLeftRight } from 'lucide-react'
 import styles from '../public.module.css'
-import {useVisitorCountryCode} from '../../visitor-country/VisitorCountry'
+
 
 type Locale = 'fr' | 'en' | 'ar'
-type CurrencyResponse = { currency?: string | null }
+
 
 const displayNotes: Record<Locale, string> = {
   fr: 'Affichage uniquement ; la devise de paiement est déterminée lors du règlement.',
@@ -24,31 +24,8 @@ const captions: Record<Locale, string> = {
  * from One World Currency; never implies that checkout amounts were converted.
  * Country resolution is shared; no visitor currency is asserted while unresolved. */
 export function VisitorCurrency({ locale }: { locale: Locale }) {
-  const code = useVisitorCountryCode()
-  const [resolved, setResolved] = useState<{code:string;currency:string}|null>(null)
-  const currency = resolved?.code === code ? resolved?.currency || '—' : '—'
-
-  useEffect(() => {
-    if (!code) return
-    const controller = new AbortController()
-    const resolve = async () => {
-      try {
-        const currencyResponse = await fetch(
-          '/api/angelcare-marketplace/public/currency?country=' + encodeURIComponent(code),
-          { cache: 'no-store', signal: controller.signal },
-        )
-        if (!currencyResponse.ok) return
-        const resolved = (await currencyResponse.json()) as CurrencyResponse
-        if (typeof resolved.currency === 'string' && /^[A-Z]{3}$/.test(resolved.currency)) {
-          if(!controller.signal.aborted) setResolved({code,currency:resolved.currency})
-        }
-      } catch {
-        // Existing marketplace country/currency remains usable when policy is unavailable.
-      }
-    }
-    void resolve()
-    return () => controller.abort()
-  }, [code])
+  const market=useMarketCurrency()
+  const currency=market.currency||'—'
 
   return (
     <span className={styles.marketCurrency} data-visitor-currency={currency} role="status" aria-live="polite"

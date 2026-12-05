@@ -9,6 +9,7 @@ ALTER TABLE public.ac_owc_configuration
  ADD COLUMN IF NOT EXISTS last_sync_status text,
  ADD COLUMN IF NOT EXISTS last_sync_error text;
 ALTER TABLE public.ac_owc_simulations ADD COLUMN IF NOT EXISTS base_mad text;
+ALTER TABLE public.ac_owc_simulations ALTER COLUMN base_usd DROP NOT NULL;
 -- One authorized operation; validation and rate replacement are in the same transaction.
 CREATE OR REPLACE FUNCTION public.ac_owc_publish_rates_r4(p_rows jsonb,p_source text,p_label text,p_actor text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
@@ -56,7 +57,9 @@ SELECT c.code,c.name,c.region,c.currency,c.enabled,k.mode,k.pricing_currency,
  CASE WHEN c.currency='MAD' THEN false WHEN m.rate IS NULL OR t.rate IS NULL THEN true
  WHEN c.currency='USD' THEN current_date-m.observed_on>k.max_age_days
  ELSE current_date-LEAST(t.observed_on,m.observed_on)>k.max_age_days END AS stale,
- t.id AS rate_id
+ t.id AS rate_id,
+ m.rate::text AS mad_per_usd,t.rate::text AS target_per_usd,
+ CASE WHEN c.currency='MAD' THEN '1' ELSE round(t.rate/NULLIF(m.rate,0)*(10000+COALESCE(mc.uplift_bp,mr.uplift_bp,mg.uplift_bp,c.uplift_bp,0)+k.safe_zone_bp)/10000,12)::text END AS effective_rate
 FROM public.ac_owc_countries c CROSS JOIN public.ac_owc_configuration k
 LEFT JOIN public.ac_owc_rates m ON m.currency='MAD' AND m.status='active'
 LEFT JOIN public.ac_owc_rates t ON t.currency=c.currency AND t.status='active'

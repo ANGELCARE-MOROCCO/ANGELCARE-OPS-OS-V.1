@@ -7,6 +7,7 @@ import { localCopy } from '../../atomic-merchandising/model';
 import { OfferDiscovery } from '../../offer-discovery/OfferDiscovery';
 import type { DiscoverySelection } from '../../offer-discovery/model';
 import { schemaLabel } from '../../atomic-dossier/contract';
+import {marketPriceLabel,useMarketCurrency} from '../../one-world-currency/Runtime';
 import { visibleSection, formatPrice, type ProductSection, type ProductView } from '../model';
 import { heading } from '../copy';
 import { contentEntries, criticalAssets, displayFacts, editorialStory, essentialFacts, guidanceSteps, handoverSteps, L, preparedFacts, productReference, safetyFacts, usageContexts } from './projection';
@@ -31,6 +32,7 @@ export function ProductDetailBody({ view, prefix, purchase, previewOnly, preview
         count: number;
     }) => void;
 }) {
+ const market=useMarketCurrency();
     const l = view.locale, roles = new Set(view.sections.filter(role => visibleSection(view, role))), enabled = (r: ProductSection) => roles.has(r), title = (r: ProductSection) => view.titles[r] || heading(l, r), entries = contentEntries(view), facts = essentialFacts(view), reference = productReference(view), contexts = usageContexts(view), steps = guidanceSteps(view), handover = handoverSteps(view), safety = safetyFacts(view), desire = editorialStory(view, 'desire'), understand = editorialStory(view, 'understand'), guidance = editorialStory(view, 'guidance'), [query, setQuery] = useState('');
     const id = (r: string) => prefix + '-' + r, reviewId = id('reviews'), specs = preparedFacts(view).filter(f => (f.label + ' ' + f.value).toLocaleLowerCase(l).includes(query.toLocaleLowerCase(l))), photo = view.slots.description || view.slots.context;
     for (const url of criticalAssets(view))
@@ -74,7 +76,7 @@ export function ProductDetailBody({ view, prefix, purchase, previewOnly, preview
                 ]}/></div> : null}
   {enabled('assistance') ? <aside className={s.advice} data-product-advice><Headphones /><h2>{guidance ? localCopy(guidance.heading, l) : L(l, 'Besoin de choisir le bon support ?', 'Need help choosing?', 'هل تحتاج المساعدة في الاختيار؟')}</h2>{guidance ? <><p>{localCopy(guidance.body, l)}</p><EditorialPhoto src={view.slots.help?.url || guidance.image} alt="" focus={guidance.focus} locale={l} editorial/></> : null}<button type="button" className={s.primary} onClick={onAdvice}>{L(l, 'Parler à AngelCare', 'Talk to AngelCare', 'تواصل مع AngelCare')}<ArrowUpRight /></button></aside> : null}
  </div> : null}
- {enabled('recap') ? <div className={s.recap}><strong>{view.name}</strong><span>{facts.slice(0, 2).map(f => f.value).join(' · ')}</span><b>{formatPrice(view)}</b><button className={s.primary} onClick={onPurchase}>{L(l, 'Votre sélection', 'Your selection', 'اختيارك')}<ArrowRight /></button></div> : null}
+ {enabled('recap') ? <div className={s.recap}><strong>{view.name}</strong><span>{facts.slice(0, 2).map(f => f.value).join(' · ')}</span><b>{marketPriceLabel(view,market,formatPrice)}</b><button className={s.primary} onClick={onPurchase}>{L(l, 'Votre sélection', 'Your selection', 'اختيارك')}<ArrowRight /></button></div> : null}
  </>;
 }
 function EditorialPhoto({ src, alt, focus, locale, editorial = false }: {

@@ -1,0 +1,37 @@
+'use client'
+import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
+import {calculateQuote} from './finance'
+type Market={currency:string|null;pricingCurrency:string|null;effectiveRate:string|null;mode:string;stale:boolean}
+const initial:Market={currency:null,pricingCurrency:null,effectiveRate:null,mode:'shadow',stale:false}
+const CurrencyContext=createContext<Market>(initial)
+export function MarketCurrencyProvider({children,enabled=true}:{children:ReactNode;enabled?:boolean}){
+ const [market,setMarket]=useState<Market>(initial)
+ useEffect(()=>{
+  if(!enabled){setMarket(initial);return}
+  const controller=new AbortController()
+  let running=false
+  const refresh=async()=>{if(running||document.visibilityState==='hidden')return;running=true;try{const r=await fetch('/api/angelcare-marketplace/public/currency',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('FX unavailable');const next=await r.json();if(!controller.signal.aborted)setMarket(next&&typeof next==='object'?next:initial)}catch{if(!controller.signal.aborted)setMarket(initial)}finally{running=false}}
+  void refresh()
+  const timer=setInterval(()=>void refresh(),60000)
+  document.addEventListener('visibilitychange',refresh)
+  window.addEventListener('focus',refresh)
+  return()=>{controller.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('focus',refresh)}
+ },[enabled])
+ return <CurrencyContext.Provider value={enabled?market:initial}>{children}</CurrencyContext.Provider>
+}
+export const useMarketCurrency=()=>useContext(CurrencyContext)
+function sourceCode(code:string){const c=code.trim().toUpperCase();return ['DH','DHS','درهم'].includes(c)?'MAD':c}
+function converted(amount:number|null,currency:string,m:Market){
+ if(amount===null||!Number.isFinite(amount)||amount<0||m.mode!=='live'||!m.currency||!m.pricingCurrency||!m.effectiveRate||sourceCode(currency)!==m.pricingCurrency||m.currency===m.pricingCurrency)return null
+ try{const q=calculateQuote({usd:amount.toFixed(12),rate:m.effectiveRate,upliftBp:0,currency:m.currency});const value=Number(q.amount);return Number.isFinite(value)?{value,currency:q.currency}:null}catch{return null}
+}
+function note(locale:string,stale:boolean){return stale?(locale==='fr'?' · taux ancien':locale==='ar'?' · سعر صرف قديم':' · stale rate'):''}
+export function marketMoney(amount:number|null,currency:string,fallback:string,locale:string,m:Market){
+ const q=converted(amount,currency,m);if(!q)return fallback
+ try{return '≈ '+new Intl.NumberFormat(locale,{style:'currency',currency:q.currency}).format(q.value)+note(locale,m.stale)}catch{return fallback}
+}
+export function marketPriceLabel<T extends {price:number|null;currency:string;priceMode:string;locale:string}>(v:T,m:Market,format:(v:T)=>string){
+ const fallback=format(v);if(/quote|request|quotation/.test(v.priceMode))return fallback
+ const q=converted(v.price,v.currency,m);if(!q)return fallback
+ return '≈ '+format({...v,price:q.value,currency:q.currency})+note(v.locale,m.stale)
+}

@@ -109,16 +109,12 @@ export async function mutate(input:Row,actor:string):Promise<any>{
   const p=await db.from('ac_owc_market_projection_r4').select('*').eq('code',code).eq('enabled',true).maybeSingle()
   if(p.error)fail(p.error);if(!p.data)throw new MarketplaceError('NOT_FOUND','Enabled country not configured')
   const c=p.data,mad=txt(input.mad)
-  const [anchor,target]=c.currency==='MAD'?[{data:{rate:1}},{data:{rate:1}}]:await Promise.all([
-   db.from('ac_owc_rates').select('rate').eq('currency','MAD').eq('status','active').maybeSingle(),
-   db.from('ac_owc_rates').select('rate').eq('currency',c.currency).eq('status','active').maybeSingle()
-  ])
-  if(!anchor.data||!target.data)throw new MarketplaceError('NOT_READY','Missing active FX reference')
+  const domestic=c.currency==='MAD'
+  if(!domestic&&(!c.mad_per_usd||!c.target_per_usd))throw new MarketplaceError('NOT_READY','Missing active FX reference')
   const upliftBp=Number(c.margin_bp)+Number(c.buffer_bp)
-  const quote=calculateMadQuote({mad,madPerUsd:String(anchor.data.rate),targetPerUsd:String(target.data.rate),currency:c.currency,upliftBp})
-  const snap={country_code:code,operator_id:actor,base_mad:mad,base_usd:c.currency==='MAD'?quote.usd:quote.usd,display_currency:c.currency,rate:String(c.mad_rate),uplift_bp:upliftBp,result_minor:quote.minor,rate_id:c.rate_id}
-  // Legacy base_usd is retained for history. For domestic simulations calculate the USD equivalent if available.
-  if(c.currency==='MAD'){const a=await db.from('ac_owc_rates').select('rate').eq('currency','MAD').eq('status','active').maybeSingle();if(a.data)snap.base_usd=calculateMadQuote({mad,madPerUsd:String(a.data.rate),targetPerUsd:'1',currency:'USD',upliftBp:0}).usd;else snap.base_usd='N/A'}
+  const quote=calculateMadQuote({mad,madPerUsd:domestic?'1':String(c.mad_per_usd),targetPerUsd:domestic?'1':String(c.target_per_usd),currency:c.currency,upliftBp})
+  const usd=domestic?(c.mad_per_usd?calculateMadQuote({mad,madPerUsd:String(c.mad_per_usd),targetPerUsd:'1',currency:'USD',upliftBp:0}).usd:null):quote.usd
+  const snap={country_code:code,operator_id:actor,base_mad:mad,base_usd:usd,display_currency:c.currency,rate:String(c.mad_rate),uplift_bp:upliftBp,result_minor:quote.minor,rate_id:c.rate_id}
   const saved=await db.from('ac_owc_simulations').insert(snap).select('id').single()
   if(saved.error)fail(saved.error)
   return {...quote,country:code,mad,rate:String(c.mad_rate),upliftBp,simulationId:saved.data?.id,mode:c.mode,stale:c.stale}

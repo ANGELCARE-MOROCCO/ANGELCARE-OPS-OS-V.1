@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import type { ServiceView, ServiceSection, SectionConfig } from "../model";
 import { formatPrice } from "../model";
+import {marketPriceLabel,useMarketCurrency} from "../../one-world-currency/Runtime";
 import { t } from "../copy";
 import {
   Gallery,
@@ -87,7 +88,7 @@ export function ServiceDetailBody(p: Props) {
   const { view: v, configs, prefix, selection } = p,
     l = v.locale,
     page = useRef<HTMLElement>(null),
-    price = formatPrice(v),
+    price = marketPriceLabel(v,useMarketCurrency(),formatPrice),
     facts = heroFacts(v),
     formats = announcedFormats(v),
     allIncluded = inclusionRows(v),
