@@ -82,6 +82,32 @@ export async function robotRead(view: string, p: URLSearchParams) {
     size = 50,
     q = str(p.get("q")).slice(0, 150),
     state = str(p.get("state"));
+  if(view==="commercial_jobs_r24"){
+    const r=await need(await db.from("jobkix_commercial_job_summary_r24").select("id,action,state,total,done,failed,running,queued,cancelled,created_at,updated_at",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*25,page*25-1));
+    return {rows:r.data||[],count:r.count||0,page,size:25};
+  }
+  if(view==="commercial_job_r24"){
+    const id=uuid(p.get("id"));
+    const [j,r]=await Promise.all([
+      need(await db.from("jobkix_commercial_job_summary_r24").select("*").eq("id",id).single()),
+      need(await db.from("jobkix_commercial_job_items_r24").select("vacancy_id,state,result,attempts",{count:"exact"}).eq("job_id",id).in("state",["done","failed","cancelled"]).order("vacancy_id").range((page-1)*100,page*100-1))
+    ]);
+    return {job:j.data,rows:r.data||[],count:r.count||0,page,size:100};
+  }
+  if(view==="commercial_rules_r24"){
+    const r=await need(await db.from("jobkix_commercial_rules_r24").select("*",{count:"exact"}).eq("enabled",true).order("updated_at",{ascending:false}).range((page-1)*50,page*50-1));
+    return {rows:r.data||[],count:r.count||0,page,size:50};
+  }
+  if(view==="commercial_r24"){
+    const limit=Math.min(1000,Math.max(50,Math.floor(Number(p.get("size"))||100)));
+    let query=db.from("jobkix_supply_vacancies").select("id,source_id,mission_id,title,company,country,city,canonical_url,quality_score,state,version,normalized,last_seen",{count:"exact"})
+      .in("state",["new","ready","needs_review","approved"]);
+    if(p.get("sourceId"))query=query.eq("source_id",uuid(p.get("sourceId")));
+    if(p.get("country"))query=query.eq("country",str(p.get("country")).toUpperCase().slice(0,2));
+    if(q)query=query.ilike("title","%"+q.replaceAll("%","\\%").replaceAll("_","\\_")+"%");
+    const result=await need(await query.order("id").range((page-1)*limit,page*limit-1));
+    return {rows:result.data||[],count:result.count||0,page,size:limit};
+  }
   if(view==="result_r3"){
     const r=await need(await db.from("jobkix_robot_results_view_r3").select("*").eq("id",uuid(p.get("id"))).single());
     return {record:r.data};
@@ -147,7 +173,9 @@ export async function robotRead(view: string, p: URLSearchParams) {
           .eq("recipe_id", id)
           .order("revision", { ascending: false }),
       );
-    return { recipe: r.data, versions: v.data };
+    const pairResult = await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",id).limit(2);
+    const pairs = pairResult.error ? [] : (pairResult.data || []);
+    return { recipe: {...r.data, r18_pair_count:pairs.length, r18_pair:pairs.length===1?pairs[0]:null}, versions:v.data };
   }
   if (view === "mission") {
     const r = await need(
@@ -368,12 +396,25 @@ export async function robotRead(view: string, p: URLSearchParams) {
           : ["publications","collection"].includes(view)
             ? "observed_at"
             : "updated_at";
-  const r = await need(
-    await query
-      .order(sort, { ascending: sort === "name" })
-      .range((page - 1) * size, page * size - 1),
-  );
-  return { rows: r.data || [], count: r.count || 0, page, size };
+  query=query.order(sort,{ascending:sort==="name"});
+  if (["sources","recipes","profiles"].includes(view)) query=query.order("id",{ascending:true});
+  const r=await need(await query.range((page-1)*size,page*size-1));
+  const pageRows: Data[] = Array.isArray(r.data) ? r.data.map(record) : [];
+  if ((view === "recipes" || view === "sources") && pageRows.length) {
+    const field = view === "recipes" ? "recipe_id" : "source_id";
+    const candidates = await db.from("jobkix_robot_pair_candidates_r18").select("*").in(field,pageRows.map((row:Data)=>row.id));
+    // Preserve existing registry access when the R18 SQL has not been installed.
+    if (!candidates.error) {
+      const missions=await db.from("jobkix_supply_missions").select("robot_recipe_id,source_id,state").in(view==="recipes"?"robot_recipe_id":"source_id",pageRows.map((row:Data)=>row.id)).in("state",["running","queued","pausing","paused","blocked","intervention_required"]).not("robot_recipe_id","is",null);
+      const priority=["running","queued","pausing","paused","intervention_required","blocked"];
+      return {rows:pageRows.map((row:Data)=>{
+        const pairs=(candidates.data||[]).filter((pair:Data)=>pair[field]===row.id);
+        const work=(missions.data||[]).filter((m:Data)=>m[view==="recipes"?"robot_recipe_id":"source_id"]===row.id);
+        return {...row,r18_pair_count:pairs.length,r18_pair:pairs.length===1?pairs[0]:null,r24_mission_state:priority.find(state=>work.some(m=>m.state===state))||null};
+      }),count:r.count||0,page,size};
+    }
+  }
+  return { rows: pageRows, count: r.count || 0, page, size };
 }
 
 async function loadRecipe(id: unknown, revision: unknown) {
@@ -406,9 +447,27 @@ async function checkLabels(recipe: Recipe) {
       throw new RobotError("TAXONOMY_UNKNOWN", str(d.key));
   }
 }
+// Bind only recognized URL inputs. Explicit operator bindings always win.
+function sourceVariables(definition: Recipe, endpoint: string, supplied: unknown): Data {
+  const values: Data = {...record(supplied)};
+  for (const row of definition.rows.filter(r=>r.type==="variable")) {
+    const d=row.data, name=str(d.name);
+    if (!["sourceUrl","sourceUrls","startUrl","startUrls"].includes(name)) continue;
+    if (values[name]!==undefined && values[name]!==null && values[name]!=="") continue;
+    if (d.default!==undefined && d.default!==null && d.default!=="") continue;
+    if (d.type==="url[]") values[name]=[endpoint];
+    if (d.type==="url") values[name]=endpoint;
+  }
+  return values;
+}
 async function plan(body: Data) {
-  const db = await createServiceClient(),
-    v = await loadRecipe(body.recipeId, body.revision),
+  const db = await createServiceClient();
+  if(!body.sourceId){
+    const pairs=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("*").eq("recipe_id",uuid(body.recipeId)).limit(2))).data||[];
+    if(pairs.length!==1)throw new RobotError(pairs.length?"AMBIGUOUS_SOURCE_RECIPE":"SOURCE_RECIPE_NOT_FOUND");
+    body={...body,sourceId:pairs[0].source_id,revision:body.revision||pairs[0].revision};
+  }
+  const v = await loadRecipe(body.recipeId, body.revision),
     definition = requireRecipe(v.definition),
     s = (
       await need(
@@ -463,7 +522,7 @@ async function plan(body: Data) {
         ].map((k) => [k, settings(c.settings)[k]]),
       ),
     }),
-    variables = bindVariables(definition, body.variables),
+    variables = bindVariables(definition, sourceVariables(definition,s.endpoint,body.variables)),
     meta = metadata(definition);
   const sourceHost = new URL(s.endpoint).hostname,
     approved = [
@@ -523,6 +582,144 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if (action === "source.lifecycle") {
+    return rpc("jobkix_robot_source_lifecycle_r18",{p_id:uuid(body.id),p_version:Number(body.version),
+      p_operation:str(body.operation),p_actor:user});
+  }
+  if (action === "recipe.bind")
+    return rpc("jobkix_robot_bind_r24",{p_recipe:uuid(body.recipeId),p_source:uuid(body.sourceId),p_actor:user});
+  if (action === "recipe.batch_start" || action === "source.batch_start") {
+    if (!Array.isArray(body.ids) || body.ids.length < 1 || body.ids.length > 20)
+      throw new RobotError("BATCH_INVALID");
+    const requestKey = uuid(body.key), db = await createServiceClient();
+    const outcomes: Data[] = [];
+    for (const target of new Set(body.ids.map(uuid))) {
+      try {
+        const pairs = (await need(await db.from("jobkix_robot_pair_candidates_r18")
+          .select("*").eq(action === "recipe.batch_start" ? "recipe_id" : "source_id", target).limit(action==="recipe.batch_start"?2:1000))).data || [];
+        if(!pairs.length||action==="recipe.batch_start"&&pairs.length!==1)throw new RobotError(pairs.length?"AMBIGUOUS_SOURCE_RECIPE":"SOURCE_RECIPE_NOT_FOUND");
+        for(const pair of pairs){
+        try{
+        if(action==="source.batch_start"){
+          const matches=(await need(await db.from("jobkix_robot_pair_candidates_r18").select("source_id").eq("recipe_id",pair.recipe_id).limit(2))).data||[];
+          if(matches.length!==1||matches[0].source_id!==pair.source_id)throw new RobotError("AMBIGUOUS_SOURCE_RECIPE");
+        }
+        if (pair.lifecycle === "source_disabled") throw new RobotError("SOURCE_UNAUTHORIZED");
+        if (pair.lifecycle === "template_incomplete") throw new RobotError("EXAMPLE_ONLY");
+        if (pair.lifecycle === "binding_scope_changed") throw new RobotError("SOURCE_SCOPE_INVALID");
+        const open = (await need(await db.from("jobkix_supply_missions").select("id,state")
+          .eq("source_id", pair.source_id).eq("robot_recipe_id", pair.recipe_id)
+          .in("state", ["queued","running","pausing","cancelling","paused","intervention_required","blocked"])
+          .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
+        if (open) {
+          outcomes.push({id:target, name:pair.recipe_name, status:"existing", code:open.state, missionId:open.id}); continue;
+        }
+        if (pair.lifecycle === "verified_draft")
+          await rpc("jobkix_robot_try_activate_r18",{p_recipe:pair.recipe_id,p_revision:pair.revision});
+        const refreshed = (await need(await db.from("jobkix_robot_pair_candidates_r18")
+          .select("*").eq("source_id",pair.source_id).eq("recipe_id",pair.recipe_id).single())).data;
+        const test = refreshed.lifecycle !== "production_ready";
+        // Reuse the previous bindings only for this exact source and recipe revision.
+        // plan() validates both defaults and previous variable values before launch.
+        const last = (await need(await db.from("jobkix_supply_missions").select("robot_variables")
+          .eq("source_id",pair.source_id).eq("robot_recipe_id",pair.recipe_id)
+          .eq("robot_recipe_version",pair.revision).eq("source_version",pair.source_version).in("state",["completed","partial"])
+          .order("created_at",{ascending:false}).limit(1).maybeSingle())).data;
+        const p = await plan({recipeId:pair.recipe_id,revision:pair.revision,sourceId:pair.source_id,
+          variables:record(last?.robot_variables),test});
+        const h = hash(requestKey+":"+target+":"+pair.recipe_id+":"+action);
+        const key = h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
+        const launched = await rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:key,
+          p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
+        outcomes.push({id:target,recipeId:pair.recipe_id,name:pair.recipe_name,status:launched.existing?"existing":"queued",
+          code:launched.existing?launched.state:test?"QUALIFICATION_ON_RUN":"PRODUCTION",missionId:launched.id});
+        }catch(error){
+          const detail=record(error);
+          outcomes.push({id:target,recipeId:pair.recipe_id,name:pair.recipe_name,status:"blocked",code:str(detail.code)||(error instanceof Error?error.message:"COMMAND_FAILED")});
+        }
+        }
+      } catch(error) {
+        const detail=record(error);
+        outcomes.push({id:target,status:"blocked",code:str(detail.code)|| (error instanceof Error?error.message:"COMMAND_FAILED")});
+      }
+    }
+    return {outcomes};
+  }
+  if(action==="commercial.job.start"){
+    const op=str(body.operation);
+    if(!["assess","preview","reconcile","confirm","undo","publish"].includes(op))throw new RobotError("INVALID_INPUT");
+    const filter=record(body.filter);
+    const pfilter={allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):"",previewJobId:filter.previewJobId?uuid(filter.previewJobId):""};
+    return rpc("jobkix_commercial_job_start_r24",{p_actor:user,p_key:uuid(body.key),p_action:op,p_payload:{confirmed:body.confirmed===true,field:str(body.field),value:str(body.value).trim().slice(0,100),remember:body.remember===true},p_filter:pfilter,p_items:pfilter.allMatching?null:body.items});
+  }
+  if(action==="commercial.job.cancel"||action==="commercial.job.retry")
+    return rpc(action==="commercial.job.cancel"?"jobkix_commercial_job_cancel_r24":"jobkix_commercial_job_retry_r24",{p_job:uuid(body.id),p_actor:user});
+  if(action==="commercial.rule.disable")return rpc("jobkix_commercial_rule_disable_r24",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user});
+  if(["commercial.reconcile","commercial.publish","commercial.assess","commercial.confirm","commercial.undo"].includes(action)){
+    if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50)throw new RobotError("BATCH_INVALID");
+    const db=await createServiceClient(), requestKey=uuid(body.key), outcomes:Data[]=[];
+    const taxonomy=action==="commercial.reconcile"?(await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"))).data||[]:[];
+    if(action==="commercial.confirm"&&body.confirmed!==true)throw new RobotError("SOURCE_CONFIRMATION_REQUIRED");
+    const seen=new Set<string>();
+    const ids=body.items.map(item=>uuid(record(item).id));
+    const current=(await need(await db.from("jobkix_supply_vacancies").select("*").in("id",ids))).data||[];
+    const sourceIds=[...new Set(current.map(v=>v.source_id))], titleKeys=[...new Set(current.map(v=>str(v.title).trim().toLowerCase()))];
+    const rules=action==="commercial.reconcile"&&body.preview===true&&sourceIds.length&&titleKeys.length?
+      (await need(await db.from("jobkix_commercial_rules_r24").select("*").eq("enabled",true).in("source_id",sourceIds).in("title_key",titleKeys))).data||[]:[];
+    for(const item of body.items){
+      const target=record(item);
+      try{
+        const id=uuid(target.id);
+        if(seen.has(id))continue;
+        seen.add(id);
+        const v=current.find(x=>x.id===id);
+        if(!v)throw new RobotError("NOT_FOUND");
+        if(v.version!==Number(target.version))throw new RobotError("VERSION_CONFLICT");
+        if(!["new","ready","needs_review","approved"].includes(v.state))throw new RobotError("INVALID_TRANSITION");
+        if(action==="commercial.confirm"){
+          const field=str(body.field),value=str(body.value).trim();
+          if(!["country","settingId","occupationId"].includes(field)||!value)throw new RobotError("INVALID_INPUT");
+          if(target.evidenceUrl!==v.canonical_url)throw new RobotError("EXACT_SOURCE_EVIDENCE_REQUIRED");
+          const r=await rpc("jobkix_commercial_confirm_r24",{p_id:id,p_version:v.version,p_actor:user,p_field:field,p_value:value,p_evidence:target.evidenceUrl,p_remember:body.remember===true&&field!=="country"});
+          outcomes.push({id,status:r.unchanged?"unchanged":"confirmed",version:r.version,assessment:r.assessment});continue;
+        }
+        if(action==="commercial.undo"){
+          const r=await rpc("jobkix_commercial_undo_r24",{p_id:id,p_version:v.version,p_actor:user});
+          outcomes.push({id,status:"reversed",version:r.version,assessment:r.assessment});continue;
+        }
+        if(action==="commercial.assess"){
+          const assessment=await rpc("jobkix_supply_r4_assess",{p_id:id});
+          outcomes.push({id,status:assessment.eligible?"ready":"blocked",reasons:assessment.reasons,version:v.version});continue;
+        }
+        if(action==="commercial.publish"){
+          const h=hash(requestKey+":"+id+":publish"),key=h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
+          const receipt=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:v.version,p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
+          outcomes.push({id,status:receipt.state==="published"?"published":"blocked",receipt});continue;
+        }
+        const raw=record(v.raw), old=record(v.normalized);
+        const prepared=normalizeVacancy(prepareRobotSource({...raw,title:v.title,company:v.company,city:v.city,description:v.description,url:v.canonical_url},taxonomy),"");
+        if(!prepared)throw new RobotError("OFFER_INVALID");
+        const patch:Data={};
+        const missing=(x:unknown)=>x===undefined||x===null||x===""||x==="unknown"||(Array.isArray(x)&&!x.length);
+        for(const key of ["settingId","occupationId","workSchedule","contractType","duties","requirements","benefits","region","workLocation","originalLocale","languages","ageCohorts"]){
+          const value=record(prepared.normalized)[key];
+          if(missing(old[key])&&!missing(value))patch[key]=value;
+        }
+        const proof=record(record(raw._provenance).country);
+        const country=proof.observed===true&&proof.url===v.canonical_url?prepared.country:null;
+        if(body.preview===true){
+          const ruleSuggestions=rules.filter(r=>r.source_id===v.source_id&&r.title_key===str(v.title).trim().toLowerCase()&&missing(old[r.field])).map(r=>({field:r.field,value:r.value,ruleId:r.id}));
+          outcomes.push({id,status:"suggested",patch,country,ruleSuggestions,version:v.version});continue;
+        }
+        const result=await rpc("jobkix_commercial_reconcile_r24",{p_id:id,p_version:v.version,p_actor:user,p_patch:patch,p_country:country||null});
+        outcomes.push({id,status:result.unchanged?"unchanged":"reconciled",version:result.version,assessment:result.assessment,patch});
+      }catch(error){
+        const e=record(error);
+        outcomes.push({id:target.id,status:"blocked",message:error instanceof Error?error.message:str(e.code)||"COMMAND_FAILED",issues:e.issues});
+      }
+    }
+    return {outcomes};
+  }
   if (action === "result.batch") {
     const operation = str(body.operation);
     if (!["dispatch","approve","reject","review","withdraw","archive","restore","promote","assess","prepare"].includes(operation) || !Array.isArray(body.items) || body.items.length<1 || body.items.length>20) throw new RobotError("BATCH_INVALID");
@@ -654,12 +851,7 @@ export async function robotCommand(body: Data) {
   if (action === "mission.preview" || action === "mission.launch") {
     const p = await plan(body);
     if (action === "mission.preview") return p;
-    payload = {
-      ...p,
-      definition: undefined,
-      source: undefined,
-      verification: undefined,
-    };
+    return rpc("jobkix_robot_launch_once_r24",{p_actor:user,p_key:uuid(body.key),p_body:{...p,definition:undefined,source:undefined,verification:undefined}});
   }
   if (["mission.resume", "mission.retry"].includes(action)) {
     const db = await createServiceClient(),
@@ -775,6 +967,10 @@ export async function robotCommand(body: Data) {
       (s.enabled === true && s.approved !== true)
     )
       throw new RobotError("SOURCE_UNAUTHORIZED");
+    const previous = s.id ? (await need(await (await createServiceClient()).from("jobkix_supply_sources")
+      .select("*").eq("id",uuid(s.id)).single())).data : null;
+    if (previous && (previous.kind!=="browser" || previous.version!==Number(s.expectedVersion||0)))
+      throw new RobotError("VERSION_CONFLICT");
     payload = {
       source: {
         id: s.id || null,
@@ -787,6 +983,7 @@ export async function robotCommand(body: Data) {
         publicationMode: s.publicationMode,
         expectedVersion: Number(s.expectedVersion || 0),
         config: {
+          ...record(previous?.config),
           allowedDomains: domains,
           officialApplyHosts: Array.isArray(config.officialApplyHosts)
             ? config.officialApplyHosts
@@ -806,6 +1003,13 @@ export async function robotCommand(body: Data) {
         },
       },
     };
+    if(previous?.archived_at && s.enabled===true)throw new RobotError("SOURCE_ARCHIVED");
+    const next=record(payload.source);
+    if(previous && previous.name===next.name && previous.endpoint===next.endpoint &&
+      str(previous.country)===str(next.country) && previous.approved===next.approved &&
+      previous.enabled===next.enabled && previous.publication_mode===next.publicationMode &&
+      canonical(previous.config)===canonical(next.config))
+      return {ok:true,id:previous.id,version:previous.version,unchanged:true};
   }
   if (action === "schedule.preview")
     return { spec: scheduleSpec(body.spec), times: previewSchedule(body.spec) };
@@ -1289,6 +1493,48 @@ function quality(n: ReturnType<typeof normalizeVacancy>) {
       (n.normalized.countryEvidence === "source" ? 5 : 0),
   );
 }
+// Existing native supervisor executes bounded commercial work independently of UI sessions.
+async function processCommercialJobs():Promise<Data>{
+  const db=await createServiceClient();
+  // Keep legacy installations operational during staged deployment.
+  const claim=await db.rpc("jobkix_commercial_job_claim_r24",{p_limit:20});
+  if(claim.error){const e=record(claim.error);if(str(e.code)==="PGRST202"||str(e.code)==="42883")return {installed:false};await need(claim);}
+  const items=Array.isArray(claim.data)?claim.data:[];
+  if(!items.length)return {processed:0};
+  const needsPreparation=items.filter(i=>["preview","reconcile"].includes(i.action));
+  const taxonomy=needsPreparation.length?(await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"))).data||[]:[];
+  const vacancies=needsPreparation.length?(await need(await db.from("jobkix_supply_vacancies").select("*").in("id",needsPreparation.map(i=>i.vacancy_id)))).data||[]:[];
+  const sources=[...new Set(vacancies.map(v=>v.source_id))], titles=[...new Set(vacancies.map(v=>str(v.title).trim().toLowerCase()))];
+  const rules=sources.length&&titles.length&&items.some(i=>i.action==="preview")?
+    (await need(await db.from("jobkix_commercial_rules_r24").select("*").eq("enabled",true).in("source_id",sources).in("title_key",titles))).data||[]:[];
+  let processed=0;
+  // Bound concurrency, keep DB leases and receipts authoritative.
+  async function processItem(i:Data){
+    let patch:Data={},country:string|null=null,suggestions:Data[]=[],error:string|null=null;
+    try{
+      if(["preview","reconcile"].includes(str(i.action))){
+        const v=vacancies.find(x=>x.id===i.vacancy_id);
+        if(!v)throw new RobotError("NOT_FOUND");
+        const raw=record(v.raw),old=record(v.normalized);
+        const prepared=normalizeVacancy(prepareRobotSource({...raw,title:v.title,company:v.company,city:v.city,description:v.description,url:v.canonical_url},taxonomy),"");
+        if(!prepared)throw new RobotError("OFFER_INVALID");
+        const missing=(x:unknown)=>x===undefined||x===null||x===""||x==="unknown"||(Array.isArray(x)&&!x.length);
+        for(const k of ["settingId","occupationId","workSchedule","contractType","duties","requirements","benefits","region","workLocation","originalLocale","languages","ageCohorts"]){
+          const val=record(prepared.normalized)[k];if(missing(old[k])&&!missing(val))patch[k]=val;
+        }
+        const proof=record(record(raw._provenance).country);
+        country=proof.observed===true&&proof.url===v.canonical_url?prepared.country||null:null;
+        if(i.action==="preview")suggestions=rules.filter(r=>r.source_id===v.source_id&&r.title_key===str(v.title).trim().toLowerCase()&&missing(old[r.field])).map(r=>({field:r.field,value:r.value,ruleId:r.id}));
+      }
+    }catch(e){error=e instanceof Error?e.message:"PREPARATION_FAILED"}
+    try{
+      await rpc("jobkix_commercial_job_finish_r24",{p_job:i.job_id,p_vacancy:i.vacancy_id,p_token:i.claim_token,p_patch:patch,p_country:country,p_suggestions:suggestions,p_error:error});
+      processed++;
+    }catch(e){console.error("JOBKIX_COMMERCIAL_JOB_ITEM_DEFERRED",i.job_id,i.vacancy_id,e instanceof RobotError?e.code:"DEPENDENCY_UNAVAILABLE")}
+  }
+  for(let offset=0;offset<items.length;offset+=4)await Promise.all(items.slice(offset,offset+4).map(processItem));
+  return {processed};
+}
 export async function robotWorker(key: string, body: Data) {
   if (!workerAuthorized(key)) throw new RobotError("FORBIDDEN");
   const worker = str(body.worker);
@@ -1303,6 +1549,8 @@ export async function robotWorker(key: string, body: Data) {
       time: new Date().toISOString(),
     };
   if (action === "tick") {
+    let commercial:Data={};
+    try{commercial=await processCommercialJobs()}catch(e){commercial={error:e instanceof RobotError?e.code:"COMMERCIAL_TICK_DEFERRED"}}
     const control = (
       await need(
         await db
@@ -1312,7 +1560,7 @@ export async function robotWorker(key: string, body: Data) {
           .single(),
       )
     ).data;
-    if (record(control.settings).globalPause !== false) return { paused: true };
+    if (record(control.settings).globalPause !== false) return { paused: true,commercial };
     const rows =
       (
         await need(
@@ -1351,7 +1599,7 @@ export async function robotWorker(key: string, body: Data) {
         });
         outcomes.push({ id: s.id, error: code });
       }
-    return { outcomes };
+    return { outcomes,commercial };
   }
   if (action === "reconcile") {
     if (!Array.isArray(body.sessionIds)) throw new RobotError("INVALID_INPUT");

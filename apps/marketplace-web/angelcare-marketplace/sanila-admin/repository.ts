@@ -4,13 +4,14 @@ import type { SanilaAdminSnapshot } from './types'
 
 export async function getSanilaAdminSnapshot(): Promise<SanilaAdminSnapshot> {
   const db = await createServiceClient()
-  const { data: config } = await db
+  const { data: config, error: configError } = await db
     .from('sanila_demo_configs')
     .select('id,operator_tenant_id,school_id,school_admin_app_user_id,classification,active,access_status,billing_mode,seed_version,seed_health,safety_status,last_seed_verified_at,last_reset_at')
     .eq('classification', 'master_demo')
     .eq('active', true)
     .maybeSingle()
 
+  if(configError)throw configError
   const [grantsResult, inquiriesResult, eventsResult, sessionsResult] = await Promise.all([
     config
       ? db.from('sanila_demo_access_grants')
@@ -20,7 +21,7 @@ export async function getSanilaAdminSnapshot(): Promise<SanilaAdminSnapshot> {
         .limit(300)
       : Promise.resolve({ data: [] }),
     db.from('angelcare_marketplace_public_inquiries')
-      .select('id,public_reference,full_name,email,phone,organization,city,status,source_route,message,source_metadata,created_at,updated_at')
+      .select('id,public_reference,full_name,email,phone,organization,city,status,source_route,message,source_metadata,admin_notes,linked_customer_account_id,linked_journey_id,created_at,updated_at')
       .like('source_route', '/angelcare-marketplace/fr/sanila/%')
       .order('created_at', { ascending: false })
       .limit(300),
@@ -40,6 +41,7 @@ export async function getSanilaAdminSnapshot(): Promise<SanilaAdminSnapshot> {
       : Promise.resolve({ data: [] }),
   ])
 
+  for(const result of [grantsResult,inquiriesResult,eventsResult,sessionsResult])if('error' in result&&result.error)throw result.error
   return {
     config: (config || null) as SanilaAdminSnapshot['config'],
     grants: (grantsResult.data || []) as SanilaAdminSnapshot['grants'],

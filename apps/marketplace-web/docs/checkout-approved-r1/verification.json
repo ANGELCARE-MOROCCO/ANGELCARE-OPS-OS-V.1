@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-04",
+  "base": "8faba7e54591f12f47a7287ad76270df8f33130c",
+  "typecheck": "PASS",
+  "contractTests": 6,
+  "browserChecks": 25,
+  "browserErrors": [],
+  "locales": [
+    "fr",
+    "en",
+    "ar"
+  ],
+  "viewportWidths": [
+    1440,
+    1024,
+    768,
+    390,
+    320
+  ],
+  "scope": "Actual checkout/payment components with isolated fixture APIs; no production write, build or deployment.",
+  "buildTriggered": false,
+  "deploymentTriggered": false
+}

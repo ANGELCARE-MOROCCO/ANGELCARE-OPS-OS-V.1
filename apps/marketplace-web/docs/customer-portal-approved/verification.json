@@ -1,0 +1,2037 @@
+{
+  "checks": 502,
+  "results": [
+    {
+      "name": "overview fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "orders ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "bookings ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "enrollments ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "quotations ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "subscriptions ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "assessments ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journeys ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "wallet ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "action-center ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "documents ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "notifications ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "payments ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "saved ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "settings ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "support ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "top-up ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "transactions ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "privileges ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-kit_order ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-family_booking ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-recurring_service ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-academy_enrollment ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-partner_activation ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-quality_assessment ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "journey-b2b_quotation ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-child ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-diagnostic ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-request ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard fr 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard fr 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard fr 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard fr 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard fr 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard en 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard en 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard en 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard en 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard en 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard ar 1440px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard ar 1024px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard ar 768px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard ar 390px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "family-dashboard ar 320px dense square portal",
+      "pass": true
+    },
+    {
+      "name": "overview empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "orders empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "bookings empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "wallet empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "family empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "saved empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "documents empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "notifications empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "payments empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "support empty data has no fake records",
+      "pass": true
+    },
+    {
+      "name": "orders search, selection and native detail/reorder destinations work",
+      "pass": true
+    },
+    {
+      "name": "registered booking never displays an invented provider or confirmed slot",
+      "pass": true
+    },
+    {
+      "name": "zero Wallet balance is real zero with no fake tier or discount",
+      "pass": true
+    },
+    {
+      "name": "saved-item removal calls native API; failure keeps the item",
+      "pass": true
+    },
+    {
+      "name": "notification acknowledgement preserves native API and error state",
+      "pass": true
+    },
+    {
+      "name": "support form posts native fields and shows returned ticket",
+      "pass": true
+    },
+    {
+      "name": "settings preserve profile, address and password commands",
+      "pass": true
+    },
+    {
+      "name": "Wallet CSV export remains functional",
+      "pass": true
+    },
+    {
+      "name": "family localisation retains native submitted option values",
+      "pass": true
+    },
+    {
+      "name": "private child notes and unpublished reports stay off the family overview",
+      "pass": true
+    },
+    {
+      "name": "published imagery overrides render without changing catalogue assets",
+      "pass": true
+    },
+    {
+      "name": "imagery outage keeps account controls and fallback images available",
+      "pass": true
+    }
+  ],
+  "browserErrors": [],
+  "productionWrites": false,
+  "nextBuild": false,
+  "contractTests": {
+    "passed": 11,
+    "failed": 0
+  },
+  "typecheck": "passed: tsconfig.customer-portal-approved.json",
+  "widths": [
+    1440,
+    1024,
+    768,
+    390,
+    320
+  ],
+  "locales": [
+    "fr",
+    "en",
+    "ar"
+  ],
+  "accountPages": 21,
+  "linkedFamilyPages": 15,
+  "productionDatabaseWrites": false,
+  "deploymentTriggered": false
+}

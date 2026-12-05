@@ -9,11 +9,17 @@ const loaded=new Map();
 function load(file){if(loaded.has(file))return loaded.get(file).exports;const m=new Module(file,module);m.filename=file;m.paths=module.paths;loaded.set(file,m);m.require=name=>{
  if(name==='@/angelcare-marketplace/customer-commerce/customer-session-proxy'||name==='../customer-commerce/customer-session-proxy')return customer;
  if(name.startsWith('@/angelcare-marketplace/jobkix/'))return load(path.join(owned,name.split('/').at(-1)+'.ts'));
+ if(name==='@/angelcare-marketplace/store-xray/origin-r14')return load(path.join(app,'angelcare-marketplace/store-xray/origin-r14.ts'));
+ if(name==='../visitor-country/lookup')return {countryForHeaders:async()=>({code:'FR',source:'fixture'})};
+ if(name==='@/lib/supabase/server')return {createServiceClient:async()=>({rpc:async(name,args)=>{originSignals.push({name,args});return {error:null}}})};
+ if(name==='@/components/compliance/consent-policy')return load(path.join(app,'components/compliance/consent-policy.ts'));
  if(name==='@/angelcare-marketplace/seo-public-r6/locale')return load(path.join(app,'angelcare-marketplace/seo-public-r6/locale.ts'));
  if(name.startsWith('./'))return load(path.resolve(path.dirname(file),name+'.ts'));
  return require(name);
 };m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
+const originSignals=[];
 const {proxy,config}=load(path.join(app,'proxy.ts'));
+test('X-Ray origin collection preserves routing and excludes private, opt-out and prefetch requests',async()=>{const jobs=[];const ev={waitUntil(p){jobs.push(p)}};for(const [route,h] of [['/angelcare-marketplace/fr',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/en/account',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','sec-gpc':'1'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','next-router-prefetch':'1'}]])await proxy(new NextRequest('https://original.example.test'+route,{headers:h}),ev);await Promise.all(jobs);assert.equal(originSignals.length,1);assert.deepEqual(originSignals[0],{name:'angelcare_xray_origin_signal_r14',args:{p_country:'FR'}})});
 const hints={'x-jobkix-path':'/jobkix/ar','x-jobkix-locale':'ar','x-angelcare-marketplace-locale':'ar'};
 const native={'x-forwarded-host':'original.example.test','x-vercel-ip-country':'CA','x-tenant-id':'fixture-tenant',origin:'https://original.example.test'};
 function request(route,headers={}){return new NextRequest('https://original.example.test'+route,{headers:{...native,...headers}});}

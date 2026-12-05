@@ -1,0 +1,14 @@
+{
+  "base": "a608b0acb446ed574f425481874a9496892b1740",
+  "handlersSha256": "caaf748136bb454f50d39b3d4e59efef855a329f60aa0e1ba481f713425fca3e",
+  "files": {
+    "angelcare-marketplace/atomic-offer-experience/selection.ts": "e1116759d8e84cc633a1d5588e878c48bbc3fbd3f7820cc539664dc87012d827",
+    "angelcare-marketplace/atomic-dossier/contract.ts": "61a51b2ae064b6d5961a43eece71baf7f63957833d5bcf6bb74c71f0d7f0e83c",
+    "angelcare-marketplace/atomic-dossier/CommerceDesign.tsx": "8af2c55d80e145ff3fbb0cba6297a3c0ee5992fa58313034082fb307f96352c2",
+    "angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx": "33d91a43ecc01c25204db9287880850207ab1dc16ffe85fea24130c6018a7022",
+    "angelcare-marketplace/offer-discovery/OfferDiscovery.tsx": "97079c79e22857bc692f01322a24a325d06025a49b30d917146814c8c0b7afa3",
+    "angelcare-marketplace/conversion-universe/components/ServiceBookingExperience.tsx": "83c6b2a9f9cb77b669701ed2eea0ae0e6616844ef9212026b75a796b7dea1f0b",
+    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "238e767db6affb0abc46196778ba1dbbc4db460b14380096dfdb01156e157bcc",
+    "angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx": "941367e1119ab1429c43d59ca1651aa769e3d6615d7e3ab088381d10b93f44f8"
+  }
+}

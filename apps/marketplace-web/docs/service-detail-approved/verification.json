@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-04",
+  "base": "a608b0acb446ed574f425481874a9496892b1740",
+  "typechecks": {
+    "service": "PASS",
+    "product": "PASS"
+  },
+  "serviceContractApiDatabaseTests": 13,
+  "serviceBrowserChecks": 24,
+  "serviceBrowserErrors": [],
+  "productRegressionTests": 14,
+  "productBrowserChecks": 14,
+  "productBrowserErrors": [],
+  "locales": ["fr", "en", "ar"],
+  "widths": [1440, 1024, 768, 390, 320],
+  "scope": "Isolated real components, local APIs and actual SQL executed in PGlite. No production requests or data writes.",
+  "serviceReviewMigration": "Supplied and tested; not applied to production.",
+  "buildTriggered": false,
+  "deploymentTriggered": false
+}

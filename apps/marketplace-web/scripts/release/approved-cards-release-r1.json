@@ -65,7 +65,51 @@
     "8faba7e54591f12f47a7287ad76270df8f33130c",
     "7a6309ec060372a6d8fbeff4193e62de91a19da7",
     "e141fbd884ee086385973f8474249a7aed4625b5",
-    "578c813f95afd0fe24733a0f56325f81f53bde28"
+    "578c813f95afd0fe24733a0f56325f81f53bde28",
+    "49a1db309d49791e699c64e8fa941d20970ea398",
+    "e696105c490774e8aea854b50da2bbe5802e8a0e",
+    "4e8f9810d05d29fc4cf060def095fa9fe8e59276",
+    "a1caeec2a80e62dbe5a1475c25306ec0d64b2e89",
+    "f48d264d8669a3cf6d9a8dd95b98ebdac88d1739",
+    "17b41114f69b9a4de3cbe0b652817193db93c1fb",
+    "e26054d1e18f790ab05bca213d75c8f064340c99",
+    "054c80f03f3a4a2b9ad9137ffd8e27dd16d1e01a",
+    "2675b9e5278aa4840192b24d2b88db997c2506e9",
+    "e6814b107cc3c1693a5ec734b45b3bcc5113a1e4",
+    "e7072de82e8eab24caf2d04712b915ce9f00bcc4",
+    "74fb8cad71ee5db43a2a9da5468fbc1839bb380f",
+    "6a0e98cda21b1e0162e2808ac4f0979c35d4a4b1",
+    "ea443c40cadc99dce421c988d8f816bea8986f30",
+    "5afc14910fa2d15eacab321999c95fdf8cd9321a",
+    "c96ff762790c8657ea84674cdbb4fdeb2c331693",
+    "34b2762b1ade28010353ae3f7cf02e4339f1b84e",
+    "06ad1e9f1f4c43cc7cf1c073cc8da52e05b41862",
+    "e29e5512ae4dc300bcf64bc58a3df33078e28dfe",
+    "66c3b6b187529ae978506cbb59ac256aeecb6037",
+    "2969cfeaf7c1f07ea70eb2359f09fdac7bdf893f",
+    "bc8129ded8bbd94b38b60e925f59411ccbe2edda",
+    "9fc5293ea8c4ce116628ae831257fbe241eaa2e5",
+    "c76104a001aea9ee7626745949afee0dd33ba008",
+    "594905822002772af8d4d53bca7a691719578b26",
+    "93961cda840cbb4ca28a1a2acdf5a82af759a277",
+    "d1e34c76944c6776135e3bb90813e64b4b9944bc",
+    "e38b22e02add6b05be001d0a3e065be6ec6351aa",
+    "d72c66814e13510330f3e1c4bb8c9c1b2d14613f",
+    "355f4e4c02fe3a569c0c440f27a305ac3373f2c4",
+    "5dd3b2559d7c19f9368be71ec0a2c2af9b7f0255",
+    "8a145fe1335c066681131d188953e925eac26b6c",
+    "01d2d5de332bd26e1faa584964b1ebc18e2a55ea",
+    "c3ce1c13a3df70748a87fec4217259ee73f3ef23",
+    "87833c553e5b1f94dc9071460d361da9d513e95c",
+    "c49fbda2342b8b0e5cd47a195668abc137ecb5ca",
+    "a608b0acb446ed574f425481874a9496892b1740",
+    "88e97609913e09af3fe02deecfaad994b24072cb",
+    "c1fb82397833eab049166c2a029a6e85bffc25ad",
+    "a90a4877a9fba5f442f76eefc5273dd2740a1d2f",
+    "94f2ddcf2e4851cb978e8442a96107e23f3b50eb",
+    "a3dcd59b23264ca2dcb467d39c7f7b0a3d2a7083",
+    "dca126aeab8768478509bf2cf2e8ef7351e7a50e",
+    "17172a708357d4f0e8a2e310dae035457b33a721"
   ],
   "files": [
     {
@@ -74,11 +118,15 @@
     },
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "ad3ac139deb5e17ec96467873aaf79736c4e7862"
+      "gitBlob": "36672bc2dcab03639048e01c91569dcfd795c990"
+    },
+    {
+      "path": ".github/workflows/jobkix-r24-verify.yml",
+      "gitBlob": "6062699d4835ccf3c70eb150fa527951f67b9a49"
     },
     {
       "path": ".github/workflows/jobkix-supply-robot-r1.yml",
-      "sha256": "40abcbb0ea0137fe10483678e76aeebde456b42b5066f0615473e2f3ef5b28f6"
+      "gitBlob": "f8b07763eef26f189ce80c7f1ccbcde5855bef6a"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/approved-cards/approved-cards.module.css",
@@ -145,8 +193,172 @@
       "sha256": "4d1e423d95ab9c14085233ff34835f72af8116f5f0cb8ed2d670c51c5662a3ac"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/components/ExperienceConfigurator.tsx",
+      "gitBlob": "21fc8675d5a5258b4f98f22c6251d4ac835f604a"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/experience.module.css",
       "sha256": "b6c3bc3480f4fc65e6510c52941e4b8f1fabc00dcdda63f3f85759767cce720e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/repository.ts",
+      "gitBlob": "8e01a461f7dd77ff63e05286c085c6097b02b490"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/category-native-experience/service-request.ts",
+      "gitBlob": "b269c4f9b4178b47f9ba6e4b57610c2262f0cf52"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/conversion-universe/components/CheckoutExperience.tsx",
+      "gitBlob": "3dba53981d5078b11398eae72ac87a315a76358c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/family-copy.json",
+      "gitBlob": "4730f32f1a07d22827e66acfc6a3f03034fe0aa2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/Family.tsx",
+      "gitBlob": "07d9538a206c0ac4d72891f2501eb231cca6046c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/model.ts",
+      "gitBlob": "540631ccbce5ff25ec2e8b9f3d971b44059df12f"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/Overview.tsx",
+      "gitBlob": "80eeb99ce3b0e179459f6f83b5dc01632206ac09"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/portal.module.css",
+      "gitBlob": "278b6c499737a7e1d8d9e28fcda1da629b987ab0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/PortalFrame.tsx",
+      "gitBlob": "7b1c7dc9aca7637cc52687de5015a4e0e9bff59c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/PortalLocale.tsx",
+      "gitBlob": "57930f33cd56e59817bcc549a26dbe853da8e2f6"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/PortalMedia.tsx",
+      "gitBlob": "30861628d894ddef49a81f53efa4ac8df3d4e6e7"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/portfolio-model.ts",
+      "gitBlob": "e482c127af9cef7fac153a187fa3fab7736e7dad"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/Portfolio.tsx",
+      "gitBlob": "0c8840ff748746b003198a95af736804d9ba9381"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/UI.tsx",
+      "gitBlob": "d57c60140be134aab6052900c6dc3ef1e7f15ea2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/Wallet.tsx",
+      "gitBlob": "7213731f9ab7b25e2a7ba60a67314c38b3487dd4"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerActionCenterWorkspace.tsx",
+      "gitBlob": "f204bb4c4cb99713d37e0df148056a98ed355ad5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerDocumentsWorkspace.tsx",
+      "gitBlob": "c9cbe923d1d7f75d3f5fc6216d131acd12effcf1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerFamilyWorkspace.tsx",
+      "gitBlob": "16f5a2db616ce73d934cdeda436903872481a415"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerNotificationsWorkspace.tsx",
+      "gitBlob": "0102377f11d82db938842bce200d9b805d2d575e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPaymentsWorkspace.tsx",
+      "gitBlob": "fe0ce506812a261c32e89b145d33191b80e4edab"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPortalCommand.tsx",
+      "gitBlob": "0c9806790230d8214d82b43b4b93a1527b3f3e49"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPortalNavigation.tsx",
+      "gitBlob": "3868119bce2b5bf02916aa58b045916f3711f030"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPortfolioWorkspace.tsx",
+      "gitBlob": "9394530e5846479d692e4e8cd5bc5d30194bdea5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerSavedWorkspace.tsx",
+      "gitBlob": "6692bae2694b2c12458879cf3318bf87345940b0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerSettingsWorkspace.tsx",
+      "gitBlob": "db9a7815289b67c9e637c4baabeda3249be589f2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerSupportWorkspace.tsx",
+      "gitBlob": "cc1140155053f889f50f7198f97a35b4343f5b65"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/WalletDashboard.tsx",
+      "gitBlob": "ad9132c33aa3d7df42cf291498fb5bb433248f49"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/WalletTopUpStudio.tsx",
+      "gitBlob": "107902dde5e35a5a40014d44159964ce8519d8c7"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/WalletTransactions.tsx",
+      "gitBlob": "4378eaebd77f44878b457b768e9561b30b97c21c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-commerce.module.css",
+      "gitBlob": "75ac63a6affa475c822b173a413d8bb73550c3bc"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-checkout/approved-checkout.module.css",
+      "gitBlob": "b4657670b7c54f6d02f7a13c3b7fb603eba58611"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-checkout/CheckoutLayout.tsx",
+      "gitBlob": "1081317b451a2e3d18eb4035524a602e1b903067"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-checkout/ContactPanel.tsx",
+      "gitBlob": "a9cd391827aac87c442d9ed90c97081c90501252"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-checkout/model.ts",
+      "gitBlob": "25704f86021e486e5a306d6b90d1df905d9cb987"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-service-configurator/model.ts",
+      "gitBlob": "a93499efaff12fc42e23d73ef4d59e7a0b44eada"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-service-configurator/service-configurator.module.css",
+      "gitBlob": "e139a7955dde535c8cd4f69e0353896e42885e20"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-service-configurator/ServiceConfiguratorBody.tsx",
+      "gitBlob": "8283472b29b4f4a1b45a2de1477264aec20b64f2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/approved-service-configurator/ServiceConfiguratorPage.tsx",
+      "gitBlob": "8fc9b460ac1ed782177a714b914ac33d44b47b58"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/configuration-fields.ts",
+      "gitBlob": "0e5a150187359c15a2e0f78aef6f05f23e8c9820"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-experience/ConfiguratorPage.tsx",
+      "gitBlob": "cff0b9caaec53273dd2d68cf0f0d5a0e53661010"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/activity.ts",
@@ -229,6 +441,34 @@
       "sha256": "8d9f669bf23cd15e56a25e80d89956fe274a19923bbe8125ccb1adbed17fbac2"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/ChildProfileForm.tsx",
+      "gitBlob": "61d8d1fa8ea932b0e64cbf0457cbe9a0db7a6a52"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/DiagnosticWizard.tsx",
+      "gitBlob": "9112976aef524bf3a511cfd6370561f97052dc43"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/FamilyShell.tsx",
+      "gitBlob": "f2687e34dd3c398a7d82c99b11ca94a5f48a10b9"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/MissionTimeline.tsx",
+      "gitBlob": "85638f500fd83b50675d515c5a5815c9dc705db6"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/QuoteRequestForm.tsx",
+      "gitBlob": "9dbaf232eab787bd6726271b8aecffbfbbf80835"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/components/SupportCenter.tsx",
+      "gitBlob": "2ee13d50087df830a697a16abf3a2d8643006f23"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/family-experience/family.module.css",
+      "gitBlob": "62cdebdaaea30da4ac3016400b8ce6c21ed57dad"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/footer-studio/components/corporate-public-footer.module.css",
       "gitBlob": "f5df200e64bdcb5dcbc1c532457f8c28563716ea"
     },
@@ -305,8 +545,24 @@
       "gitBlob": "6d76295051a39d6974de47bfd22cd63ae8963865"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/api.ts",
+      "gitBlob": "92ee3570a20522bc314dc24a787dcdc50c1a2779"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/CommercialReconciliationR24.tsx",
+      "gitBlob": "76f120f52828fbcdddbf588883270b2515e631b5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/OperationForms.tsx",
+      "gitBlob": "cd6f16036a3d4a3a83e7eb49206c356645320cb4"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/operations-r3.module.css",
       "gitBlob": "fee29fb895c3cbf259bbeab346d67ab8f84fa5a2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RecipeStudio.tsx",
+      "gitBlob": "270be0a28e7fdfadb461024aa8d645480b221ad1"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ReviewAndRuns.tsx",
@@ -318,7 +574,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotWorkspace.tsx",
-      "gitBlob": "012f6bfb6843453aaf40e88bd52d9798e935ec76"
+      "gitBlob": "d4c07b590db7c44b25a0e66f9d22807468307212"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/shared.tsx",
@@ -337,12 +593,72 @@
       "gitBlob": "489348fa719b0351b7bec0184a1344cb5139775d"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/090_robot_workflow_r18.sql",
+      "gitBlob": "6311316cae91951a73ae62eae4d483500dca1ae7"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/091_robot_operational_bindings_r24.sql",
+      "gitBlob": "99f91d87b95cd60fa7aa52e5cc1713182727c984"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/092_commercial_reconciliation_r24.sql",
+      "gitBlob": "61d5c0640a72943df28d92f9b29dc7e84252f52c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/093_commercial_mapping_rules_r24.sql",
+      "gitBlob": "7ae4cf4a08ac8ebcfe2b44bff3cc2316052bb87d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/094_commercial_bulk_jobs_r24.sql",
+      "gitBlob": "24df0b03ec07918de491d1f24e183b437be4a536"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/095_source_execution_compatibility_r24.sql",
+      "gitBlob": "c1869004ab1d93cec9a1fa73dd88b8aa41cfe69c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/096_global_scale_read_paths_r25.sql",
+      "gitBlob": "6a0d599f3bd8d770f58c4674621a785c35fdb9f0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/097_global_geography_projection_r25.sql",
+      "gitBlob": "ac7654bba7b96941532e048e8f5b9a687249befd"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/R18_OPERATIONAL_WORKFLOW_CONTRACT.md",
+      "gitBlob": "703ec19a98d6ce72c5d26323fa1cc5e6ad3b40cd"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/R24_IMPLEMENTATION_STATUS.md",
+      "gitBlob": "1896d22bb891628250367fc8210dfc29d38cfe98"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/R25_GLOBAL_SCALE_CONTRACT.md",
+      "gitBlob": "d117a0686a26eef7484d61d9e3c4b388147e033f"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/server/public-read-cache-r25.ts",
+      "gitBlob": "6c2d447e5b6d88cdc630225628cba7bc7c676bc3"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/server/public-read-r25.ts",
+      "gitBlob": "c023d16e97c32e68d4906a4c7b8a2cede3963c10"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/server/repository.ts",
+      "gitBlob": "68f3caaac9dce75e84d6e49116a605079568678a"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/prepare-r3.ts",
       "gitBlob": "416b85e6f376960392757a830379305a85cb7d1e"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/server.ts",
-      "gitBlob": "bd86b9c4f7d778c4352d67e7a34477f833d29e7e"
+      "gitBlob": "e415fbc1362f0d25b1bf3b530491cb305648164e"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/journey-control/journey.module.css",
+      "gitBlob": "6be1ff86a0405b459955f923eb07243c684a8fad"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/card360.module.css",
@@ -629,6 +945,10 @@
       "gitBlob": "2e9ad14b8ce61deb796114deae0252217a61283d"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/model.ts",
+      "gitBlob": "ab88ec5e1a72e79e746a5aafa976c4b8d5b44bb8"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/marketplace-imagery/registry.ts",
       "gitBlob": "9de6df12a9383390c5060225edf2caaa3f360f2c"
     },
@@ -662,7 +982,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/approved-detail/ProductReviews.tsx",
-      "gitBlob": "bcdaaded479cb0addfe526974e61fa84d67f5f84"
+      "gitBlob": "64cb656ee5f2f4595d08b9a1b1a9efa7ec44f8f9"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/product-commerce-experience/approved-detail/projection.ts",
@@ -705,6 +1025,70 @@
       "gitBlob": "e5bad8283acb54bf9f40268cecc363df46f4a36e"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/components/RecordDesk.tsx",
+      "gitBlob": "e730aeee7d076a6decf1823ce86991606e9cd692"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/components/SanilaDemoCommand.tsx",
+      "gitBlob": "0eed9dd5114af3f460ba2c722f9256f9b0a0c796"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/components/SanilaWorkspace.tsx",
+      "gitBlob": "4f3f9eb004fc1bf2784c4e3128bbe21cb97bd1e0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/BatchTools.tsx",
+      "gitBlob": "3df336f617039db08e00d2cf932b3032d73e248b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/client.ts",
+      "gitBlob": "47d38053aaf5b12940d61eb6432f3554449258f9"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Entry.tsx",
+      "gitBlob": "851415fd53b2d57a475ce799d4f7503ab841e184"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/imagery.module.css",
+      "gitBlob": "b1911d61228d4877c55766e9b1370d107a8d1193"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/model.ts",
+      "gitBlob": "312a7106ce9ca2ba15533ea135db55a8724e5daa"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/registry.ts",
+      "gitBlob": "666e50ce7ae3de508d06666cc55c29e9275cd192"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Runtime.tsx",
+      "gitBlob": "41eef8453b48948dc03f0c9bd483feefc2f296f0"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/service.ts",
+      "gitBlob": "d6647b61b794e2b819cd57602a91c25a8b3376e2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/studio.module.css",
+      "gitBlob": "d506e59f42f791e4edf73760ce1a2897dadcb0ca"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/Studio.tsx",
+      "gitBlob": "6b7cfa31f674a461c5d8198ac8d70159ae587f60"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/records.ts",
+      "gitBlob": "c2539e6f607c29edabf39e4a12e1e57d908f564d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/repository.ts",
+      "gitBlob": "7b83a080a2183cf801623de17f77a6c2513109b1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-admin/sanila-admin.module.css",
+      "gitBlob": "f72f474051863356b4b83895142159575a7f6004"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/components/SanilaShell.tsx",
       "sha256": "03ace3a2e3196422303157056c976e93395efabe95b6315a2dda2eac533876f2"
     },
@@ -714,11 +1098,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/batch2.module.css",
-      "sha256": "15dadc35100f23423071609aebf27ffcfb93b436afeb5e6e67e0e94bdd466298"
+      "gitBlob": "b27b366635a00539b93530e9700e87ee6903fc7c"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/Batch2.tsx",
-      "sha256": "d05c5cfcde67b484d3c45b418d1a11e439942f6a94496330349fb83b9a9e7762"
+      "gitBlob": "fd8ebe6c5cd1a677f0a8efef131678dcb8c3c23b"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/batch3-forms.module.css",
@@ -726,11 +1110,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/batch3.module.css",
-      "sha256": "23f4a376b286e28f7496bc8fd9b90ad7551159b48d5c425b23872582679ebd34"
+      "gitBlob": "a5052d956aad381dec029de9b83e20e76aa6c3ce"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/Batch3.tsx",
-      "sha256": "74345d680e601e61f0afe9f339a53923717c1b90e981d2a6d299105dcc2162dd"
+      "gitBlob": "5f7e0219b71b11fa7a1331678e3a6bf773c7d80c"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/design.ts",
@@ -738,11 +1122,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/enterprise.module.css",
-      "sha256": "2b28717c9a629942f934b0f0a964bf37bd6019fea6efdb6acc0ce0d5ff1dfe03"
+      "gitBlob": "7a41a8f3fd3ee20d5c9c8acae47450951b51c3df"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/enterprise/Enterprise.tsx",
-      "sha256": "311abb6d23113cc7a087ab4fab2d0ac411cadc5eced909be2483b5482bbc8de2"
+      "gitBlob": "96448b8d6c71844c22e2e2d95b7b35014a71475b"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/pageRegistry.tsx",
@@ -795,6 +1179,46 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/SanilaOnboardingForm.tsx",
       "sha256": "804486dc680091c91d00f2f04f1a700294e775c741e2e6a4ee847089d78fe179"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-public/SanilaPublicUniverse.tsx",
+      "gitBlob": "4bcd68fc5350cf0673ec57e9d1d88064ded8f654"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/sanila-world/SanilaWorldOperator.tsx",
+      "gitBlob": "8b8dd18f547d83b749943636aa7ff39ecea9b91d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/primitives.ts",
+      "gitBlob": "585f08e62ba45944be9ed7bc07fa76dfb0ea6bec"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/projection.ts",
+      "gitBlob": "375024e294ef2d5652707dac61244697102e37e8"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/review-server.ts",
+      "gitBlob": "9dcb4dc5cc6b5635e7c64a6941fbeec133ff118b"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/service-detail.module.css",
+      "gitBlob": "d96d56bbc0d9b00f8996e30f6d7c2747795cb1e5"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx",
+      "gitBlob": "5f2214ae18065720a5174bffe94d12bf8a707511"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/model.ts",
+      "gitBlob": "abfc9fbd1d4432c1a992b61c03a7807d0e45dd26"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/service-commerce-experience/ServiceCommerceExperience.tsx",
+      "gitBlob": "c854b54f5f10bc595cf75abd5a51e46c963d429c"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/shells/AdminShell.tsx",
+      "gitBlob": "8949d7de3c1380bcef8f678d28c38977a701048e"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/specialist-worlds/OfferCatalogue.tsx",
@@ -861,12 +1285,68 @@
       "gitBlob": "f591b9f6f2b6d3c5788b407bde4154a3f6d92c92"
     },
     {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/account/page.tsx",
+      "gitBlob": "92c6ee52cef4ad33fa732b69845659404216f8e2"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/children/[childId]/page.tsx",
+      "gitBlob": "c13ff08dab8709b807a35f3e7b3b2e80f4e0b909"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/children/page.tsx",
+      "gitBlob": "5926b903c6f6574e26e37b76247846ee4ce16776"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/missions/page.tsx",
+      "gitBlob": "62acf2bbf9521a93438dbf8687c8d9a09d4241ce"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/requests/[requestId]/page.tsx",
+      "gitBlob": "abc122a96967186902e3f61178a3b34a656664ba"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/requests/page.tsx",
+      "gitBlob": "6ad92cee2ab1b75d538ae72639afe68db4c8cc30"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(family)/family/support/[ticketId]/page.tsx",
+      "gitBlob": "fcdd05c38f24e79a81adda53ffa8730473726437"
+    },
+    {
       "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/[[...slug]]/page.tsx",
       "gitBlob": "78a7c45f57717fe9f849ef1a32a00eb720cc5963"
     },
     {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/account/account-frame.module.css",
+      "gitBlob": "458aa2035a0386f47da5303ae0d36d357fb6e42a"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/account/journeys/[journeyId]/page.tsx",
+      "gitBlob": "7ca2a945fa647ca187e380d181d771270d8b474e"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/account/layout.tsx",
+      "gitBlob": "fd2c3083cb04b21316133e2c7e6317574f1f60f8"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/[locale]/account/wallet/privileges/page.tsx",
+      "gitBlob": "53911a78b61246214bbb28fefeb0805df5965bb8"
+    },
+    {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/customer-impact/route.ts",
       "gitBlob": "d8f8c0e32bab1a17376f492b1e95973393f029ff"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/sanila-demo/route.ts",
+      "gitBlob": "6b0871eec48e59b9a49d934b4a817e47e3166ece"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/sanila/imagery/route.ts",
+      "gitBlob": "6384cf5fc7c0ba17f9147607aeebe78a4ce59c43"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/sanila/records/route.ts",
+      "gitBlob": "40ae76082f22288cf1d6d37745cc862af98ff2a6"
     },
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/collect/route.ts",
@@ -889,6 +1369,14 @@
       "gitBlob": "44717e37bdec0ff6f99110a290b3ef34a059a653"
     },
     {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/sanila/imagery/route.ts",
+      "gitBlob": "ec64cf8a4d8645ae5bd6ed54c42df02afadb929e"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/public/services/[slug]/reviews/route.ts",
+      "gitBlob": "c78d1ad93a23a68f2034a24d7450c112b854f2c9"
+    },
+    {
       "path": "apps/marketplace-web/app/api/kidflix/experience/[key]/engagement/route.ts",
       "gitBlob": "b49f0aa55c5727e008f57d2159ae82b62d7b6125"
     },
@@ -907,6 +1395,26 @@
     {
       "path": "apps/marketplace-web/deployment/jobkix-robot/ROBOT_OPERATIONS_R3.md",
       "gitBlob": "7d25d3c4ebcda5d07998aae63181d911b81c24c1"
+    },
+    {
+      "path": "apps/marketplace-web/docs/checkout-approved-r1/README.md",
+      "gitBlob": "b1fb3bb034e69c2b25db1bd2df5ffdea509f1a04"
+    },
+    {
+      "path": "apps/marketplace-web/docs/checkout-approved-r1/verification.json",
+      "gitBlob": "ad5a3d58da6f22de1fd54f2b77d1be63121768d3"
+    },
+    {
+      "path": "apps/marketplace-web/docs/customer-portal-approved/README.md",
+      "gitBlob": "aa200f400f073471234dbcb65542b85fae4e1e75"
+    },
+    {
+      "path": "apps/marketplace-web/docs/customer-portal-approved/route-coverage.json",
+      "gitBlob": "30d68ffc4f92ae152540d7450432b405254d8569"
+    },
+    {
+      "path": "apps/marketplace-web/docs/customer-portal-approved/verification.json",
+      "gitBlob": "707da105a8bbab799e6fbd4a170671ce55d301c3"
     },
     {
       "path": "apps/marketplace-web/docs/homepage-megacommerce-r1/IMPLEMENTATION.md",
@@ -941,12 +1449,36 @@
       "gitBlob": "f16ee6fae8f477b75b14bb213abc7fcce562773b"
     },
     {
+      "path": "apps/marketplace-web/docs/service-configurator-approved/README.md",
+      "gitBlob": "2a86981a8ba42a72e42cf552ca9899f27f5adfc3"
+    },
+    {
+      "path": "apps/marketplace-web/docs/service-configurator-approved/verification.json",
+      "gitBlob": "8d795c1f1792b3fd8664aaa75dc72cbb9241984c"
+    },
+    {
+      "path": "apps/marketplace-web/docs/service-configurator-approved/VERIFY_SERVICE_REQUEST_PREREQUISITES_R1.sql",
+      "gitBlob": "a179beb35c867575cf947c2bf80fbe1daf30147e"
+    },
+    {
+      "path": "apps/marketplace-web/docs/service-detail-approved/INSTALL_SERVICE_REVIEWS_R1.sql",
+      "gitBlob": "2cdd8db85d8a22122761b7c30b95e257b8d90f9c"
+    },
+    {
+      "path": "apps/marketplace-web/docs/service-detail-approved/README.md",
+      "gitBlob": "5e8ebb71ab6ce5847558625dc0f27e966852b6c0"
+    },
+    {
+      "path": "apps/marketplace-web/docs/service-detail-approved/verification.json",
+      "gitBlob": "a673f9fda1c27cf56e4efbdf62204531a0b7078b"
+    },
+    {
       "path": "apps/marketplace-web/package-lock.json",
       "gitBlob": "e517cd186300734917bacbe9564d6ec8fb7f53e3"
     },
     {
       "path": "apps/marketplace-web/package.json",
-      "gitBlob": "a0ceedd6d8dcd5f37272f6aaebd66e9c34d0f5f0"
+      "gitBlob": "f53d1f2553e58dbd3163b74eca7914b525651c5c"
     },
     {
       "path": "apps/marketplace-web/proxy.ts",
@@ -1065,6 +1597,50 @@
       "gitBlob": "b2b5bced026fc98a3dd7f55fe6babdf328b8c189"
     },
     {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/browser.cjs",
+      "gitBlob": "631864a4a5563e27cc1b466d43a3f06c7367204a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/preserved-contract.json",
+      "gitBlob": "7b1688f96db52a2c5a5afb37563d0a746c190a5f"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/preview-entry.tsx",
+      "gitBlob": "2a23af16b10e11a4a1b1a741f695dc26f33e873e"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/checkout-approved-r1/verify.cjs",
+      "gitBlob": "88a6cadc4459db8019fdf2e6658fdab630d9a1f2"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/browser.cjs",
+      "gitBlob": "cd0a8ce7673b58d9cd6a66ea4b423492b875d83e"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/fixture.ts",
+      "gitBlob": "650b2aecb69403be94fa4b15c9f5bf171b5b3806"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/handler-contract.cjs",
+      "gitBlob": "10986c6a6894c84554378e9c874e28ab40c34d8a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/preserved-contract.json",
+      "gitBlob": "65351441348724815b7dc56ae4239d17283ab758"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/preserved-handlers.json",
+      "gitBlob": "ab2fc3385e93249d63c11d208e0e3e4d360e428b"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/preview-entry.tsx",
+      "gitBlob": "76a262b5e96ea962a36f6af17115bbe98139f234"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/verify.cjs",
+      "gitBlob": "e6de764a31b0f5da615ac7d52979d9370288e8d4"
+    },
+    {
       "path": "apps/marketplace-web/scripts/homepage-megacommerce-r1/verify.cjs",
       "gitBlob": "bea9cfd8cdebf3f135f6b2830a35cf1ea04199ea"
     },
@@ -1073,8 +1649,20 @@
       "gitBlob": "5ee63e02bd1eae192835f460b80e50536d2d1e3a"
     },
     {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/load-public-r25.mjs",
+      "gitBlob": "f1664d8f63eb2e179cac1479d614639ac5535235"
+    },
+    {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/preview-entry.tsx",
       "gitBlob": "90ed2373737964f542c0bc8421551c9864c2237d"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs",
+      "gitBlob": "7a2ba06ec5ec7e10c840f26f467d2455b42233a5"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/R25_CAPACITY_AUDIT_READ_ONLY.sql",
+      "gitBlob": "5dd02cfe792fbcafa0c562a383eefbe32c83a796"
     },
     {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/sql-cases-r3.cjs",
@@ -1085,8 +1673,16 @@
       "gitBlob": "a279c0c96ca1b1949d8fef69a37d71d1e3737c0d"
     },
     {
+      "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs",
+      "gitBlob": "d57bce3ae00615fd853b88c8b00c783e112ce90a"
+    },
+    {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-sql.cjs",
       "gitBlob": "f56455ea6f88e1ba07e88d7669a90a399253170a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix/presentation-routing.test.cjs",
+      "gitBlob": "ec2eb88ea885d333a1d3b3ec6e215a493d527286"
     },
     {
       "path": "apps/marketplace-web/scripts/kidflix-broad-home.test.cjs",
@@ -1133,7 +1729,63 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/verify-approved-cards-release-r1.cjs",
-      "gitBlob": "b5afd51ba831d532d3265a3231e5b30bd2b494b0"
+      "gitBlob": "dd1241255c32162fa23eda0d79ebbcf3bd5e8265"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/browser.cjs",
+      "gitBlob": "19f6b0ce9ee022fea16bcf3d8adb018b502db5e7"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/database.cjs",
+      "gitBlob": "c9e5dafe3e729ed48eb3b5706a0877f472938e6b"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/fixture.ts",
+      "gitBlob": "14e862d03c231dda05b1c7685ddcdca36548604a"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/preserved-contract.json",
+      "gitBlob": "c70b3f9be8b72e312b8e0a1f51d61d96d1e77e49"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/preview-entry.tsx",
+      "gitBlob": "5cd76f9cfe0260207a782126024f917e7c40b30b"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/repository.cjs",
+      "gitBlob": "d95ed1b31dcd1d6cc0903673cf9aa59c1c19d7ca"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-configurator-approved/verify.cjs",
+      "gitBlob": "58cb054fae6bf51947d379fe9983e733beee0b88"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/api.cjs",
+      "gitBlob": "c6392dcbcc11295e7400ef7a213099f2d65fb6a9"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/browser.cjs",
+      "gitBlob": "303e8eaa301bc7d60b4fa099456c02304bbd54f7"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/database.cjs",
+      "gitBlob": "79144de9141a94950458adebec79bb514d6dc4e4"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/fixture.ts",
+      "gitBlob": "3033dc7a27f0e2e8a89f721480216c2716dff0a1"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/preserved-contract.json",
+      "gitBlob": "a726d4858153900ca0a2f1d386981ce0076a82ad"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/preview-entry.tsx",
+      "gitBlob": "298751dd0dde890758ef633d90541309e37d53fb"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/service-detail-approved/verify.cjs",
+      "gitBlob": "86502cbc7bca280ede458c003734e728f5b4cc06"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs",
@@ -1176,6 +1828,10 @@
       "gitBlob": "483b7ea11c0e79b697299563fd9c4b0989500fa7"
     },
     {
+      "path": "apps/marketplace-web/scripts/verify-store-xray-r14-database.cjs",
+      "gitBlob": "d615f3ad91c4f676861c4506966876aa1c043e48"
+    },
+    {
       "path": "apps/marketplace-web/scripts/verify-store-xray-r14.sql",
       "gitBlob": "f72840e26e893e2127eb48b424e8256f9e38ea8e"
     },
@@ -1192,6 +1848,14 @@
       "gitBlob": "5caff8fd2c75a33d2c6b7f0025be7fe376fff85f"
     },
     {
+      "path": "apps/marketplace-web/tsconfig.checkout-approved-r1.json",
+      "gitBlob": "691ced532f85aaf95632ec086c2c92ba127e5e7a"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.customer-portal-approved.json",
+      "gitBlob": "d63ccc2d441a067762dc92979079a7b456708a3c"
+    },
+    {
       "path": "apps/marketplace-web/tsconfig.homepage-megacommerce-r1.json",
       "gitBlob": "b9f33c2dffdca7c013d78a3fbeade5ab83ddf935"
     },
@@ -1202,6 +1866,14 @@
     {
       "path": "apps/marketplace-web/tsconfig.product-detail-approved.json",
       "gitBlob": "18363b0e42de77229fc224254a7f1950984f4e71"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.service-configurator-approved.json",
+      "gitBlob": "a71669ecd064f9cd068c54625f5dfb81882d0511"
+    },
+    {
+      "path": "apps/marketplace-web/tsconfig.service-detail-approved.json",
+      "gitBlob": "fdad74372d8dcfd127e3b378cfc239d504c6170e"
     },
     {
       "path": "docs/releases/approved-cards-r1/ACCEPTANCE.md",

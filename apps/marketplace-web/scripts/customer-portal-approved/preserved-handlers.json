@@ -1,0 +1,39 @@
+{
+  "angelcare-marketplace/customer-commerce/components/CustomerSupportWorkspace.tsx": {
+    "submit": "5737743f2b01282f474235add185b0b4de4fbc75ed1dca03dde352f95ac10609"
+  },
+  "angelcare-marketplace/customer-commerce/components/CustomerSettingsWorkspace.tsx": {
+    "json": "de0bc0639717f15b1a33437a27ae3ef048f59493750b9226c7d53ce8055ea4c7",
+    "updateProfile": "38ee03fa905b7f7f56a45ca473f14da7bd0e6fc5944e427e9df5c9b62ca6a6f9",
+    "createAddress": "e94a8ae2546c7e93e60bf3fcf96b33e62840395e85dd249387b83b18e829736c",
+    "patchAddress": "869f660d7c4e0620bfd43e8719e7117f5a0ab1a7fa4bf187ba53cae9553551b9",
+    "changePassword": "4d9031ea8fd11b0d42f69e9c2d14438325c27cf72d4f4475fcdbc7aa01646033",
+    "revokeSessions": "aa7dd00cf7341bdf92d68e7ce7306b68ac6dd25a4e13df32b524910829927ec3"
+  },
+  "angelcare-marketplace/customer-commerce/components/CustomerNotificationsWorkspace.tsx": {
+    "acknowledge": "6ea20cc5c94dc1deb42c8e92f9425c3616897ec99f521623a2d74f5a13b8905f"
+  },
+  "angelcare-marketplace/customer-commerce/components/CustomerSavedWorkspace.tsx": {
+    "remove": "615f931ef32b739ad25a4ebdb8db5e7f6cb9316d91b75d3ece28ca2507424c91"
+  },
+  "angelcare-marketplace/customer-commerce/components/WalletTopUpStudio.tsx": {
+    "call": "820df60c070288eb1975cdf92a3f1bdec60caf6062d3153a36920c11b843d9db",
+    "submit": "039047ebd31243e686de1cfe7d161bf0a08b71d2c52978cdbf4b2722b7e322c3"
+  },
+  "angelcare-marketplace/customer-commerce/components/WalletTransactions.tsx": {
+    "csvCell": "36e93708332b02dd37fc1653839a03c79949ce3fd7c12c3964c8cd370104736d",
+    "exportCsv": "dde588e93e4cbb63e535d173ea2408b4f7672602324e687ec653dbf13d0a50ba"
+  },
+  "angelcare-marketplace/family-experience/components/ChildProfileForm.tsx": {
+    "submit": "2569f5aae177f7dcd04577d260b7eaa236c84c2078cb07a3dc3959295726631c"
+  },
+  "angelcare-marketplace/family-experience/components/DiagnosticWizard.tsx": {
+    "submit": "73dd9c634dfffce85b6e0510e484f9009c3e67b09ce3cc5a2696967cd06aa9e2"
+  },
+  "angelcare-marketplace/family-experience/components/QuoteRequestForm.tsx": {
+    "submit": "2e823e7df4006f079ab2c1ae9bfc093be78e4ce857a6ec8678174691cb44a013"
+  },
+  "angelcare-marketplace/family-experience/components/SupportCenter.tsx": {
+    "submit": "73f7ad6b8c07291f522cd1d2c3ec16d4abe02b73f316f1fea17a09a28b50b9db"
+  }
+}

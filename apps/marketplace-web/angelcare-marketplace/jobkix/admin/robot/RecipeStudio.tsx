@@ -40,7 +40,7 @@ import {
   type Problem,
 } from "../../supply/robot/contracts";
 import {
-  read,
+  read, readCatalogue,
   command,
   download,
   text,
@@ -312,8 +312,8 @@ export function RecipeStudio({
     const load = async () => {
       try {
         const [s, p, d, t] = await Promise.all([
-          read("sources"),
-          read("profiles"),
+          readCatalogue("sources"),
+          readCatalogue("profiles"),
           read("dictionaries"),
           read("taxonomy"),
         ]);
@@ -337,17 +337,8 @@ export function RecipeStudio({
             setSaved(canonical(v.definition));
             recover();
           }
-          const host = (
-            metadata(v.definition as Recipe).allowedDomains as string[]
-          )[0];
-          const match = entries(s.rows).find((x) => {
-            try {
-              return new URL(text(x.endpoint)).hostname === host;
-            } catch {
-              return false;
-            }
-          });
-          if (match) setSourceId(text(match.id));
+          const pair=record(recipe.r18_pair);
+          if(Number(recipe.r18_pair_count)===1) setSourceId(text(pair.source_id));
         } else recover();
         setLoaded(true);
       } catch (e) {
@@ -629,16 +620,16 @@ export function RecipeStudio({
         sourceId,
         profileId: profileId || null,
         variables,
-        test: true,
+        test: record(identity.r18_pair).lifecycle!=="production_ready"||record(identity.r18_pair).source_id!==sourceId,
       });
       setTestMission(r);
       setPane("testing");
       setNotice(
         copy(
           locale,
-          "Verification mission queued. It cannot publish or insert public offers.",
-          "Mission de vérification en file. Elle ne peut publier ni créer d’offres publiques.",
-          "أُضيفت مهمة التحقق إلى الطابور. لا يمكنها نشر وظائف عامة.",
+          "Collection queued. Technical qualification is automatic; publication remains a separate commercial decision.",
+          "Collecte en file. La qualification technique est automatique ; la publication reste une décision commerciale.",
+          "أضيف الجمع إلى الطابور. التأهيل التقني تلقائي والنشر قرار تجاري منفصل.",
         ),
       );
     } catch (e) {
@@ -677,7 +668,7 @@ export function RecipeStudio({
   }
   async function searchSources() {
     try {
-      const r = await read("sources", { q: sourceSearch });
+      const r = await readCatalogue("sources", { q: sourceSearch });
       setSources(entries(r.rows));
     } catch (e) {
       setError(e);
@@ -802,13 +793,14 @@ export function RecipeStudio({
             )}
           </option>
           {sources
-            .filter((s) => s.approved === true && s.enabled === true)
+            .filter((s) => (s.approved === true && s.enabled === true) || s.id===sourceId)
             .map((s) => (
               <option key={text(s.id)} value={text(s.id)}>
-                {text(s.name)}
+                {text(s.name)}{s.approved!==true||s.enabled!==true?" · "+copy(locale,"Disabled","Désactivée","معطل"):""}
               </option>
             ))}
         </select>
+        {canEdit&&Boolean(identity.id)&&Boolean(sourceId)&&sourceId!==text(record(identity.r18_pair).source_id)&&<button className={css.mini} disabled={!!busy} onClick={async()=>{setBusy("binding");setError(undefined);try{await command({action:"recipe.bind",recipeId:identity.id,sourceId});const fresh=await read("recipe",{id:identity.id});setIdentity(record(fresh.recipe));onSaved();}catch(e){setError(e)}finally{setBusy("")}}}>{copy(locale,"Save source binding","Enregistrer la liaison","حفظ الربط")}</button>}
         <button
           className={css.iconButton}
           onClick={() => setSourceForm((x) => !x)}
@@ -840,11 +832,9 @@ export function RecipeStudio({
           value={
             dirty
               ? "unsaved"
-              : identity.active_revision === identity.current_revision
-                ? "active"
-                : latest?.verified_at
-                  ? "verified"
-                  : "draft"
+              : testMission?.state==="running"||testMission?.state==="queued"?testMission.state
+                : record(identity.r18_pair).lifecycle==="production_ready"?"operational"
+                : ["template_incomplete","binding_scope_changed","source_disabled"].includes(text(record(identity.r18_pair).lifecycle))?"needs_attention":"qualifies_on_run"
           }
         />
         <button
@@ -915,15 +905,15 @@ export function RecipeStudio({
           </button>
           <button
             className={css.secondary}
-            disabled={!identity.id || dirty || !sourceId || !!busy || !canEdit}
+            disabled={!identity.id || dirty || !sourceId || source?.approved!==true || source?.enabled!==true || !!busy || !canEdit}
             onClick={() => void test()}
           >
             <Play size={14} />
             {copy(
               locale,
-              "Verify recipe",
-              "Vérifier la recette",
-              "التحقق من الوصفة",
+              "Run collection",
+              "Lancer la collecte",
+              "بدء الجمع",
             )}
           </button>
           <button
@@ -953,7 +943,7 @@ export function RecipeStudio({
             <Save size={14} />
             {copy(
               locale,
-              "Save draft",
+              "Save recipe",
               "Enregistrer le brouillon",
               "حفظ المسودة",
             )}

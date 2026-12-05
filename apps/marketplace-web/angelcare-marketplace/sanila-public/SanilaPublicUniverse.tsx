@@ -1,3 +1,4 @@
+import {ImageryProvider} from '../sanila-admin/imagery/Runtime'
 import { getSanilaPublicPage } from './content'
 import { SanilaFooter, SanilaHeader } from './components/SanilaShell'
 import { SANILA_PAGE_COMPONENTS } from './pageRegistry'
@@ -22,7 +23,7 @@ export async function SanilaPublicUniverse({slug,locale}:{slug:string;locale:str
     <a className={styles.skipLink} href="#contenu-sanila">Aller au contenu</a>
     {shell.header?<SanilaHeader extraLinks={shell.navigation?world?.publishedNavigation||[]:[]}/>:null}
     <main id="contenu-sanila" className={styles.pageMain}>
-      {published?<SanilaPublishedPage data={published} theme={theme} eyebrow={page?.nav}/>:Source?<Source/>:null}
+      {published?<SanilaPublishedPage data={published} theme={theme} eyebrow={page?.nav}/>:Source?<ImageryProvider key={slug}><Source/></ImageryProvider>:null}
     </main>
     {shell.footer?<SanilaFooter/>:null}
   </div>

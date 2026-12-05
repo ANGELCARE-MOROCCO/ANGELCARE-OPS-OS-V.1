@@ -59,6 +59,10 @@ jobs:
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-sql.cjs
           node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify.cjs
           node apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-sql.cjs
+          if [ -f apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs ]; then
+            node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
+            node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs
+          fi
           node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix/strategic-supply-r4.test.mjs
           export JOBKIX_TEST_TOOLS="$GITHUB_WORKSPACE/apps/marketplace-web/scripts/kidflix-delivery-r2"
           node --test apps/marketplace-web/scripts/jobkix/domain.test.cjs apps/marketplace-web/scripts/jobkix/auth-workflow.test.cjs apps/marketplace-web/scripts/jobkix/files.test.cjs apps/marketplace-web/scripts/jobkix/panel-selection.test.cjs apps/marketplace-web/scripts/jobkix/private-export.test.cjs

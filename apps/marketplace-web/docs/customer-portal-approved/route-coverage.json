@@ -1,0 +1,448 @@
+{
+  "accountPages": 21,
+  "linkedFamilyPages": 15,
+  "routes": [
+    {
+      "route": "/angelcare-marketplace/[locale]/account/action-center",
+      "source": "app/angelcare-marketplace/[locale]/account/action-center/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/assessments",
+      "source": "app/angelcare-marketplace/[locale]/account/assessments/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/bookings",
+      "source": "app/angelcare-marketplace/[locale]/account/bookings/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/documents",
+      "source": "app/angelcare-marketplace/[locale]/account/documents/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/enrollments",
+      "source": "app/angelcare-marketplace/[locale]/account/enrollments/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/family",
+      "source": "app/angelcare-marketplace/[locale]/account/family/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/journeys/[journeyId]",
+      "source": "app/angelcare-marketplace/[locale]/account/journeys/[journeyId]/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/journeys",
+      "source": "app/angelcare-marketplace/[locale]/account/journeys/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/notifications",
+      "source": "app/angelcare-marketplace/[locale]/account/notifications/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/orders",
+      "source": "app/angelcare-marketplace/[locale]/account/orders/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account",
+      "source": "app/angelcare-marketplace/[locale]/account/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/payments",
+      "source": "app/angelcare-marketplace/[locale]/account/payments/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/quotations",
+      "source": "app/angelcare-marketplace/[locale]/account/quotations/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/saved",
+      "source": "app/angelcare-marketplace/[locale]/account/saved/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/settings",
+      "source": "app/angelcare-marketplace/[locale]/account/settings/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/subscriptions",
+      "source": "app/angelcare-marketplace/[locale]/account/subscriptions/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/support",
+      "source": "app/angelcare-marketplace/[locale]/account/support/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/wallet",
+      "source": "app/angelcare-marketplace/[locale]/account/wallet/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/wallet/privileges",
+      "source": "app/angelcare-marketplace/[locale]/account/wallet/privileges/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/wallet/top-up",
+      "source": "app/angelcare-marketplace/[locale]/account/wallet/top-up/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/account/wallet/transactions",
+      "source": "app/angelcare-marketplace/[locale]/account/wallet/transactions/page.tsx",
+      "layout": "PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/account",
+      "source": "app/angelcare-marketplace/(family)/family/account/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/children/[childId]",
+      "source": "app/angelcare-marketplace/(family)/family/children/[childId]/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/children/new",
+      "source": "app/angelcare-marketplace/(family)/family/children/new/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/children",
+      "source": "app/angelcare-marketplace/(family)/family/children/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/dashboard",
+      "source": "app/angelcare-marketplace/(family)/family/dashboard/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/diagnostic",
+      "source": "app/angelcare-marketplace/(family)/family/diagnostic/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/missions/[missionId]",
+      "source": "app/angelcare-marketplace/(family)/family/missions/[missionId]/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/missions",
+      "source": "app/angelcare-marketplace/(family)/family/missions/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family",
+      "source": "app/angelcare-marketplace/(family)/family/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/reports",
+      "source": "app/angelcare-marketplace/(family)/family/reports/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/request",
+      "source": "app/angelcare-marketplace/(family)/family/request/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/requests/[requestId]",
+      "source": "app/angelcare-marketplace/(family)/family/requests/[requestId]/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/requests",
+      "source": "app/angelcare-marketplace/(family)/family/requests/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/support/[ticketId]",
+      "source": "app/angelcare-marketplace/(family)/family/support/[ticketId]/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/family/support",
+      "source": "app/angelcare-marketplace/(family)/family/support/page.tsx",
+      "layout": "FamilyShell → PortalFrame",
+      "locales": [
+        "fr",
+        "en",
+        "ar"
+      ],
+      "dataAuthority": "Existing authenticated loader and ownership checks",
+      "presentation": "Dense approved portal; square edges; compact controls"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/family/request",
+      "source": "app/angelcare-marketplace/[locale]/family/request/page.tsx",
+      "presentation": "Existing redirect to the linked family portal; unchanged"
+    },
+    {
+      "route": "/angelcare-marketplace/[locale]/family/diagnostic",
+      "source": "app/angelcare-marketplace/[locale]/family/diagnostic/page.tsx",
+      "presentation": "Existing redirect to the linked family portal; unchanged"
+    }
+  ]
+}

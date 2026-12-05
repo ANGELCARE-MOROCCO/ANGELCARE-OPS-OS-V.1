@@ -1,0 +1,161 @@
+{
+  "base_commit": "c1fb82397833eab049166c2a029a6e85bffc25ad",
+  "branch": "staging/service-configurator-approved-r1-no-build-20261204",
+  "typecheck": {
+    "command": "npm run service:request:typecheck",
+    "passed": true
+  },
+  "tests": {
+    "command": "npm run service:request:verify",
+    "passed": 20,
+    "failed": 0,
+    "suites": [
+      "public request and catalogue authority",
+      "actual repository handlers with isolated service/conversion fixtures",
+      "rerunnable read-only SQL audit with PGlite",
+      "protected shared shell/cards/routes/details/checkout hashes"
+    ]
+  },
+  "browser": {
+    "checks": 31,
+    "results": [
+      {
+        "name": "fr 1440px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "fr 1024px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "fr 768px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "fr 390px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "fr 320px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "en 1440px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "en 1024px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "en 768px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "en 390px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "en 320px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "ar 1440px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "ar 1024px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "ar 768px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "ar 390px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "ar 320px compact layout has no horizontal overflow",
+        "pass": true
+      },
+      {
+        "name": "empty contact gives a visible error before creating a session",
+        "pass": true
+      },
+      {
+        "name": "URL preferences survive; no final price, fake capacity or reference is shown",
+        "pass": true
+      },
+      {
+        "name": "editing any configuration or contact invalidates previous verification",
+        "pass": true
+      },
+      {
+        "name": "phone-only guests can submit and receive the actual server reference once",
+        "pass": true
+      },
+      {
+        "name": "nonmedical consent is conditional and gates confirmation",
+        "pass": true
+      },
+      {
+        "name": "unavailable cannot confirm",
+        "pass": true
+      },
+      {
+        "name": "expired-price cannot confirm",
+        "pass": true
+      },
+      {
+        "name": "quote and hold results remain request-only, while fixed finance amount is displayed",
+        "pass": true
+      },
+      {
+        "name": "a snapshot expiring on an open page immediately disables confirmation",
+        "pass": true
+      },
+      {
+        "name": "expired journey restarts verification with a new create key and retains the draft",
+        "pass": true
+      },
+      {
+        "name": "create-retry retains selections and stable idempotency for retry",
+        "pass": true
+      },
+      {
+        "name": "patch-retry retains selections and stable idempotency for retry",
+        "pass": true
+      },
+      {
+        "name": "commit-retry retains selections and stable idempotency for retry",
+        "pass": true
+      },
+      {
+        "name": "published recurrence and language options start unselected and remain required as applicable",
+        "pass": true
+      },
+      {
+        "name": "blocked browser storage still permits a stable guest journey",
+        "pass": true
+      },
+      {
+        "name": "source imagery and Studio editorial override remain distinct",
+        "pass": true
+      }
+    ],
+    "browserErrors": [],
+    "productionWrites": false,
+    "nextBuild": false
+  },
+  "sql": {
+    "new_runtime_migration_required": false,
+    "audit": "VERIFY_SERVICE_REQUEST_PREREQUISITES_R1.sql",
+    "production_executed": false
+  },
+  "production_writes": false,
+  "production_end_to_end_verified": false,
+  "build_triggered": false,
+  "deployment_triggered": false,
+  "limitations": "Local fixtures validate UI and request contracts. Production database installation, booking capacity and downstream operations were not executed or certified."
+}

@@ -16,7 +16,7 @@ import {
   type Data,
   type Recipe,
 } from "../../supply/robot/contracts";
-import { read, command, text, copy, entries, lines, list } from "./api";
+import { read, readCatalogue, command, text, copy, entries, lines, list } from "./api";
 import { Modal, Notice, Field, Status, css } from "./shared";
 import { VariableInputs } from "./RecipeStudio";
 import { ControlsPanel } from "./ControlsPanel";
@@ -86,7 +86,7 @@ export function MissionPlanner({
     [catalogue, setCatalogue] = useState(recipes);
   useEffect(() => {
     const c = new AbortController();
-    void read("sources", {}, c.signal)
+    void readCatalogue("sources", {}, c.signal)
       .then((r) => setSources(entries(r.rows)))
       .catch((e) => {
         if (!c.signal.aborted) setError(e);
@@ -104,8 +104,14 @@ export function MissionPlanner({
           items.some((x) => x.id === rr.id) ? items : [...items, rr],
         );
         setVersions(entries(r.versions));
-        if (!initialSchedule || initialSchedule.recipe_id !== recipeId)
-          setRevision(Number(rr.active_revision || rr.current_revision));
+        if (!initialSchedule || initialSchedule.recipe_id !== recipeId) {
+          const pair=record(rr.r18_pair);
+          setRevision(Number(rr.current_revision));
+          setSourceId(Number(rr.r18_pair_count)===1?text(pair.source_id):"");
+          setProfileId("");
+          setTest(pair.lifecycle!=="production_ready");
+          setVariables({});
+        }
       })
       .catch((e) => {
         if (!c.signal.aborted) setError(e);
@@ -115,7 +121,7 @@ export function MissionPlanner({
   useEffect(() => {
     if (!sourceId) return;
     const c = new AbortController();
-    void read("profiles", { sourceId }, c.signal)
+    void readCatalogue("profiles", { sourceId }, c.signal)
       .then((r) => setProfiles(entries(r.rows)))
       .catch((e) => {
         if (!c.signal.aborted) setError(e);
@@ -708,7 +714,7 @@ export function MissionPlanner({
                     <button
                       className={css.mini}
                       onClick={() =>
-                        void read("recipes", { q: recipeSearch })
+                        void readCatalogue("recipes", { q: recipeSearch })
                           .then((r) =>
                             setCatalogue([
                               ...entries(r.rows),
@@ -789,10 +795,10 @@ export function MissionPlanner({
                   >
                     <option value="">—</option>
                     {sources
-                      .filter((x) => x.approved === true && x.enabled === true)
+                      .filter((x) => (x.approved === true && x.enabled === true) || x.id===sourceId)
                       .map((r) => (
                         <option key={text(r.id)} value={text(r.id)}>
-                          {text(r.name)}
+                          {text(r.name)}{r.approved!==true||r.enabled!==true?" · "+copy(locale,"Disabled","Désactivée","معطل"):""}
                         </option>
                       ))}
                   </select>
@@ -838,7 +844,7 @@ export function MissionPlanner({
                       onChange={(e) => setSearch(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter")
-                          void read("sources", { q: search })
+                          void readCatalogue("sources", { q: search })
                             .then((r) => setSources(entries(r.rows)))
                             .catch(setError);
                       }}
@@ -846,7 +852,7 @@ export function MissionPlanner({
                     <button
                       className={css.mini}
                       onClick={() =>
-                        void read("sources", { q: search })
+                        void readCatalogue("sources", { q: search })
                           .then((r) => setSources(entries(r.rows)))
                           .catch(setError)
                       }

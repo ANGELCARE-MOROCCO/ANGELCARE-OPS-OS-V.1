@@ -111,6 +111,8 @@ jobs:
           echo "=== CONSOLIDATED KIDFLIX AND MEGA-COMMERCE SOURCE GATES ==="
           node --experimental-strip-types --test scripts/verify-kidflix-native-engagement-r2.test.mjs scripts/kidflix-home-merchandising.test.mjs
           node --test scripts/homepage-megacommerce-r1/verify.cjs scripts/kidflix-broad-home.test.cjs scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs
+          node --test scripts/verify-store-xray-r14.test.mjs scripts/checkout-approved-r1/verify.cjs scripts/service-detail-approved/verify.cjs scripts/service-detail-approved/database.cjs scripts/service-configurator-approved/verify.cjs scripts/service-configurator-approved/database.cjs scripts/customer-portal-approved/verify.cjs
+          node --test scripts/verify-store-xray-r14-database.cjs
           echo "=== HOMEPAGE / PUBLISHER VERIFIED SOURCE GATES ==="
           node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
           node scripts/publisher-discovery-r1.test.mjs
@@ -151,6 +153,32 @@ jobs:
           export PRODUCT_DETAIL_PLAYWRIGHT="playwright"
           export PRODUCT_DETAIL_EVIDENCE="$RUNNER_TEMP/product-detail-approved-evidence"
           timeout --signal=TERM --kill-after=15s 5m node scripts/product-detail-approved/browser.cjs
+      - name: Verify approved checkout, service and customer portal browser contracts
+        timeout-minutes: 25
+        working-directory: apps/marketplace-web
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
+          CHROME="$(command -v google-chrome)"
+          export CHECKOUT_CHROME="$CHROME" SERVICE_DETAIL_CHROME="$CHROME" SERVICE_CONFIGURATOR_CHROME="$CHROME" CUSTOMER_PORTAL_CHROME="$CHROME"
+          export CHECKOUT_EVIDENCE="$RUNNER_TEMP/approved-checkout" SERVICE_DETAIL_EVIDENCE="$RUNNER_TEMP/approved-service-detail" SERVICE_CONFIGURATOR_EVIDENCE="$RUNNER_TEMP/approved-configurator" CUSTOMER_PORTAL_EVIDENCE="$RUNNER_TEMP/approved-customer-portal"
+          node --test scripts/service-detail-approved/api.cjs scripts/service-configurator-approved/repository.cjs
+          timeout --signal=TERM --kill-after=15s 5m node scripts/checkout-approved-r1/browser.cjs
+          timeout --signal=TERM --kill-after=15s 5m node scripts/service-detail-approved/browser.cjs
+          timeout --signal=TERM --kill-after=15s 5m node scripts/service-configurator-approved/browser.cjs
+          timeout --signal=TERM --kill-after=15s 8m node scripts/customer-portal-approved/browser.cjs
+      - name: Retain consolidated commerce and customer acceptance
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: approved-commerce-customer-${{ env.TARGET_SHA }}
+          path: |
+            ${{ runner.temp }}/approved-checkout
+            ${{ runner.temp }}/approved-service-detail
+            ${{ runner.temp }}/approved-configurator
+            ${{ runner.temp }}/approved-customer-portal
+          if-no-files-found: warn
       - name: Retain broad home and product-detail acceptance
         if: always()
         uses: actions/upload-artifact@v4

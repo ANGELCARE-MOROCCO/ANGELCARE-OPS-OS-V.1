@@ -1,0 +1,13 @@
+{
+  "base": "8faba7e54591f12f47a7287ad76270df8f33130c",
+  "handlersSha256": "be96a24e817a9034b7ec7562be49106cd683c6fffbd41c0d4e9767dd97bce225",
+  "files": {
+    "angelcare-marketplace/customer-commerce/components/CheckoutPaymentStage.tsx": "35e4edeecb003856d050b79c804fe2e80b7069bcbfaf2bc1b1aa6ffd82c179d8",
+    "angelcare-marketplace/customer-experience/client.ts": "ecf6922e947edbd981b94164e4aefb8751e450f6dd2b1d8bda456f1975739960",
+    "angelcare-marketplace/customer-experience/contracts.ts": "e627302538a7a5acd0bc82c658e42c8d5ebe67e2985a55e607dda88a2f80f3ec",
+    "app/angelcare-marketplace/[locale]/checkout/page.tsx": "54ceec8d4698e775414c7379998b8e929ef53070c5b58eddfc31eed69767a4b9",
+    "angelcare-marketplace/customer-experience/commerce.module.css": "0145ecb04bc269d39b2c65428d6823a0e33f5518d815df27a5d2ac75a7fb7d75",
+    "angelcare-marketplace/footer-studio/components/CorporatePublicFooter.tsx": "941367e1119ab1429c43d59ca1651aa769e3d6615d7e3ab088381d10b93f44f8",
+    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "238e767db6affb0abc46196778ba1dbbc4db460b14380096dfdb01156e157bcc"
+  }
+}
