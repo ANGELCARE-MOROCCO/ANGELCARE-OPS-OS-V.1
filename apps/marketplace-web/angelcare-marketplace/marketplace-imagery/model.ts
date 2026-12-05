@@ -233,7 +233,9 @@ function badges(v: any): Badge[] {
 export function validSlot(page: string, key: string) {
   return (
     PAGES.includes(page) &&
-    /^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+){1,8}$/.test(key) &&
+    // Exact registered placements include established camel-case commerce IDs.
+    // Keep unregistered keys under the original lowercase grammar.
+    (/^[a-z][a-z0-9-]*(?:\.[a-z0-9-]+){1,8}$/.test(key) || !!resolveSlot(page, key)) &&
     key.length <= 180 &&
     (page === "shared"
       ? key.startsWith("shared.header.category.")

@@ -16,8 +16,5 @@
     "angelcare-marketplace/family-experience/components/*.tsx",
     "app/angelcare-marketplace/(family)/family/**/*.tsx"
   ],
-  "exclude": [
-    "node_modules",
-    ".next"
-  ]
+  "exclude": ["node_modules", ".next"]
 }

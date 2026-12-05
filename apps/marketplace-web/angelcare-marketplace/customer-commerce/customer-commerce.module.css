@@ -198,3 +198,6 @@
 :global([data-ac-customer-portal]) .root .supportComposer>header{margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #c8dfde}
 :global([data-ac-customer-portal]) .root .topupLayout header{margin-top:7px!important}
 :global([data-ac-customer-portal]) .root .fullField{margin-top:6px!important}
+:global([data-ac-customer-portal]) .root .settingsForm,:global([data-ac-customer-portal]) .root .supportComposer form{padding:0}
+
+:global([data-ac-customer-portal]) .notificationToolbar{padding:6px;gap:6px}

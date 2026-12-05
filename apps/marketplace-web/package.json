@@ -277,7 +277,10 @@
     "service-detail:approved:browser": "node scripts/service-detail-approved/browser.cjs",
     "service:request:typecheck": "tsc -p tsconfig.service-configurator-approved.json --pretty false",
     "service:request:verify": "node --test scripts/service-configurator-approved/verify.cjs scripts/service-configurator-approved/database.cjs scripts/service-configurator-approved/repository.cjs",
-    "service:request:browser": "node scripts/service-configurator-approved/browser.cjs"
+    "service:request:browser": "node scripts/service-configurator-approved/browser.cjs",
+    "customer:portal:typecheck": "tsc -p tsconfig.customer-portal-approved.json --pretty false",
+    "customer:portal:verify": "node --test scripts/customer-portal-approved/verify.cjs",
+    "customer:portal:browser": "node scripts/customer-portal-approved/browser.cjs"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

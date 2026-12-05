@@ -59,3 +59,7 @@
 :global([data-ac-customer-portal]) .emptyState{padding:12px 7px;min-height:0;font-size:12px;color:#466078;background:#f7fbfb}
 @media(max-width:960px){:global([data-ac-customer-portal]) .journeyLayout{grid-template-columns:1fr}:global([data-ac-customer-portal]) .journeyAside{display:grid;grid-template-columns:1fr 1fr}}
 @media(max-width:600px){:global([data-ac-customer-portal]) .journeyHero h1{font-size:22px}:global([data-ac-customer-portal]) .journeyHeroFacts{grid-template-columns:1fr 1fr}:global([data-ac-customer-portal]) .journeyAside{display:flex;flex-direction:column}:global([data-ac-customer-portal]) .journeyHeroGrid{grid-template-columns:1fr}:global([data-ac-customer-portal]) .journeyProgress{justify-self:start}}
+
+:global([data-ac-customer-portal]) .fulfillmentRail{gap:6px;margin:6px 0}
+:global([data-ac-customer-portal]) .fulfillmentRail>article{padding:6px;gap:5px;background:#f3f9f9;border:1px solid #ccdce5;color:#10294d}
+:global([data-ac-customer-portal]) .fulfillmentRail>article svg{width:18px;height:18px;color:#008b86}

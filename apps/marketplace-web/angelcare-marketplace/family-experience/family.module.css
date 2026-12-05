@@ -74,3 +74,4 @@
 :global([data-ac-customer-portal]) .familyMain .metric svg{margin-bottom:0!important}
 :global([data-ac-customer-portal]) .familyMain .nextAction>strong{margin:3px 0!important}
 :global([data-ac-customer-portal]) .step[data-active=true]{background:#008b86;color:#fff;border-color:#008b86}
+:global([data-ac-customer-portal]) .familyMain .form{padding:0;margin:0;gap:6px}
