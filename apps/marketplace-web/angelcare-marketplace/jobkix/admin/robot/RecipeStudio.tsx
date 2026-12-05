@@ -620,16 +620,16 @@ export function RecipeStudio({
         sourceId,
         profileId: profileId || null,
         variables,
-        test: true,
+        test: record(identity.r18_pair).lifecycle!=="production_ready"||record(identity.r18_pair).source_id!==sourceId,
       });
       setTestMission(r);
       setPane("testing");
       setNotice(
         copy(
           locale,
-          "Verification mission queued. It cannot publish or insert public offers.",
-          "Mission de vérification en file. Elle ne peut publier ni créer d’offres publiques.",
-          "أُضيفت مهمة التحقق إلى الطابور. لا يمكنها نشر وظائف عامة.",
+          "Collection queued. Technical qualification is automatic; publication remains a separate commercial decision.",
+          "Collecte en file. La qualification technique est automatique ; la publication reste une décision commerciale.",
+          "أضيف الجمع إلى الطابور. التأهيل التقني تلقائي والنشر قرار تجاري منفصل.",
         ),
       );
     } catch (e) {
@@ -913,9 +913,9 @@ export function RecipeStudio({
             <Play size={14} />
             {copy(
               locale,
-              "Verify recipe",
-              "Vérifier la recette",
-              "التحقق من الوصفة",
+              "Run collection",
+              "Lancer la collecte",
+              "بدء الجمع",
             )}
           </button>
           <button
@@ -945,7 +945,7 @@ export function RecipeStudio({
             <Save size={14} />
             {copy(
               locale,
-              "Save draft",
+              "Save recipe",
               "Enregistrer le brouillon",
               "حفظ المسودة",
             )}
