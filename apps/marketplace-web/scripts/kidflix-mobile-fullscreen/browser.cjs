@@ -1,0 +1,46 @@
+/* Actual React players, hook and CSS; no Next build or production requests. */
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict'),esbuild=require('esbuild');
+const {chromium}=require('playwright');
+const app=path.resolve(__dirname,'../..'),out=fs.mkdtempSync(path.join(os.tmpdir(),'kf-fullscreen-'));
+esbuild.buildSync({entryPoints:[path.join(__dirname,'preview-entry.tsx')],outfile:path.join(out,'entry.js'),bundle:true,jsx:'automatic',alias:{'@':app,'next/link':path.join(app,'scripts/kidflix-dossier-workspace/next-stub.tsx'),'next/navigation':path.join(app,'scripts/kidflix-dossier-workspace/next-stub.tsx'),'next/dynamic':path.join(app,'scripts/kidflix-dossier-workspace/next-dynamic-stub.tsx')},define:{'process.env.NEXT_PUBLIC_KIDFLIX_INTERACTIVE_RUNTIME_ORIGIN':JSON.stringify('https://my.angelcarehub.com'),'process.env.NEXT_PUBLIC_KIDFLIX_OFFICIAL_LOGO_PATH':JSON.stringify('')},nodePaths:[path.join(app,'node_modules')],logLevel:'warning'});
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost');
+ if(url.pathname==='/entry.js'||url.pathname==='/entry.css'){res.setHeader('Content-Type',url.pathname.endsWith('.css')?'text/css':'text/javascript');return res.end(fs.readFileSync(out+url.pathname));}
+ if((url.pathname==='/qa.svg'||url.pathname==='/api/kidflix/media')){res.setHeader('Content-Type','image/svg+xml');return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="220"><rect width="240" height="220" fill="#edf7ff"/><text x="70" y="140" font-size="100">A</text></svg>');}
+ res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><head><link rel="stylesheet" href="/entry.css"><style>body{margin:0;font-family:Arial}#page-header{position:fixed;inset:0 0 auto;height:38px;background:#b80050;color:white;z-index:2147483647}#clipping-parent{position:relative;transform:translateZ(0);contain:paint;isolation:isolate;overflow:hidden;margin:70px 10px 0;max-height:1700px}</style></head><body><div id="root"></div><script src="/entry.js"></script></body></html>');
+});
+const names={fr:{open:'Plein écran',native:'Vue immersive',exit:'Quitter le plein écran',nativeExit:'Quitter l’affichage immersif',tools:'Outils du lecteur'},en:{open:'Fullscreen',native:'Immersive view',exit:'Exit fullscreen',nativeExit:'Exit immersive view',tools:'Player tools'},ar:{open:'ملء الشاشة',native:'عرض غامر',exit:'الخروج من ملء الشاشة',nativeExit:'الخروج من العرض الغامر',tools:'أدوات المشغل'}};
+(async()=>{let browser;const results=[];try{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const m=await import('@sparticuz/chromium');browser=await chromium.launch({headless:true,executablePath:await(m.default||m).executablePath(),args:['--no-sandbox','--disable-dev-shm-usage']});
+ for(const family of (process.env.KIDFLIX_FULLSCREEN_ONLY?[process.env.KIDFLIX_FULLSCREEN_ONLY]:['html','cards','slides']))for(const kind of ['native','popover','legacy'])for(const locale of ['fr','en','ar'])for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+  const html=family==='html',slides=family==='slides';const page=await browser.newPage({viewport});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));let loads=0;
+  await page.route('https://my.angelcarehub.com/**',async route=>{loads++;await route.fulfill({contentType:'text/html',body:`<!doctype html><html><body style="margin:0"><input aria-label="Package sentinel"><div style="height:70vh;background:#edf7ff">QA sandboxed package</div><script>const channel=new URLSearchParams(location.hash.slice(1)).get('kfchannel');parent.postMessage({contract:'kidflix.interactive.bridge.1',channel,action:'host.loaded',data:{assetsReady:true}},'*')</script></body></html>`})});
+  await page.addInitScript(({kind})=>{if(kind!=='native')HTMLElement.prototype.requestFullscreen=async()=>{throw Error('QA_NATIVE_UNAVAILABLE')};if(kind==='legacy')HTMLElement.prototype.showPopover=undefined;},{kind});
+  await page.goto(origin+'/?locale='+locale+(html?'&html=1':slides?'&slides=1':''));
+  const n=names[locale],trigger=html?page.getByRole('button',{name:n.open,exact:true}):slides?page.getByRole('button',{name:locale==='fr'?'Présenter en plein écran':locale==='ar'?'عرض بملء الشاشة':'Present fullscreen',exact:true}):page.locator('[data-kidflix-immersive-toggle]');await trigger.waitFor();
+  const sentinel=html?page.frameLocator('iframe[allow="fullscreen"]').getByRole('textbox',{name:'Package sentinel'}):page.getByRole('textbox',{name:'Continuity sentinel'});
+  await sentinel.fill('KEEP QA STATE');if(!html)await page.waitForFunction(()=>[...document.querySelectorAll('[data-native-player-persistent] img')].some(img=>img.complete&&img.naturalWidth>0));
+  const iframe=html?await page.locator('iframe[allow="fullscreen"]').elementHandle():null;const initialSrc=html?await page.locator('iframe[allow="fullscreen"]').getAttribute('src'):null;
+  const beforeParent=await page.locator('#clipping-parent').evaluate(el=>el.style.cssText);const loadCount=loads;
+  await trigger.click();
+  const active=page.locator(html?'[data-kf-player-r4][data-immersive=true]':'[data-kidflix-immersive-active=true]');await active.waitFor();
+  if(kind==='native')assert.ok(await page.evaluate(()=>!!document.fullscreenElement));else assert.equal(await active.getAttribute('data-kidflix-fallback-layer'),kind==='popover'?'popover':'fixed');
+  await page.waitForFunction(({html})=>{const el=document.querySelector(html?'[data-kf-fit-viewport]':'[data-kidflix-immersive-active=true] [data-workspace-canvas]');return el&&el.getBoundingClientRect().height>=innerHeight*.90;},{html}).catch(async e=>{console.error(await active.evaluate(el=>({stage:{height:el.clientHeight,width:el.clientWidth},children:[...el.children].map(c=>({class:c.className,height:c.getBoundingClientRect().height,display:getComputedStyle(c).display,flex:getComputedStyle(c).flex,maxHeight:getComputedStyle(c).maxHeight}))})));throw e});
+  const box=await active.boundingBox();assert.ok(Math.abs(box.x)<2&&Math.abs(box.y)<2&&box.width>=viewport.width-2&&box.height>=viewport.height-2,JSON.stringify(box));
+  const visibleAboveHeader=await active.evaluate(el=>el.contains(document.elementFromPoint(innerWidth/2,12)));assert.ok(visibleAboveHeader,'page header must not cover the experience');
+  assert.equal(await active.locator(html?'[class*="brandRow"]':'[class*="visualMaxPlayerBrand"]').isVisible(),false);
+  const exit=active.getByRole('button',{name:html?n.exit:n.nativeExit,exact:true}),tools=active.getByRole('button',{name:n.tools,exact:true});assert.equal(await exit.count(),1);assert.ok(await exit.isVisible());
+  if(!html&&!slides)assert.equal(await active.locator('[data-kidflix-view-tools]').first().isVisible(),false);
+  await tools.click();assert.equal(await tools.getAttribute('aria-expanded'),'true');if(!html&&!slides)assert.ok(await active.locator('[data-kidflix-view-tools]').first().isVisible());await tools.click();assert.equal(await tools.getAttribute('aria-expanded'),'false');
+  if(process.env.KIDFLIX_FULLSCREEN_EVIDENCE&&locale==='fr'&&kind==='popover'&&viewport.width===390){fs.mkdirSync(process.env.KIDFLIX_FULLSCREEN_EVIDENCE,{recursive:true});await page.screenshot({path:path.join(process.env.KIDFLIX_FULLSCREEN_EVIDENCE,family+'-fr-mobile.png')})}
+  await sentinel.fill('STILL RUNNING');await exit.click();await active.waitFor({state:'detached'});await page.waitForFunction(el=>document.activeElement===el,await trigger.elementHandle()).catch(async e=>{console.error({focus:await page.evaluate(()=>document.activeElement?.outerHTML.slice(0,900)),trigger:await trigger.evaluate(el=>el.outerHTML.slice(0,600))});throw e});assert.equal(await sentinel.inputValue(),'STILL RUNNING');
+  if(html){assert.equal(loads,loadCount,'fullscreen must not reload runtime');assert.equal(await page.locator('iframe[allow="fullscreen"]').getAttribute('src'),initialSrc);assert.equal(await iframe.evaluate(el=>el===document.querySelector('iframe[allow="fullscreen"]')),true);}
+  assert.equal(await page.locator('#clipping-parent').evaluate(el=>el.style.cssText),beforeParent,'ancestor styles restored');assert.equal(await page.evaluate(()=>document.body.style.overflow),'');
+  // Fallback Escape is handled without discarding the same child tree.
+  if(kind!=='native'){await trigger.click();await active.waitFor();await active.focus();await page.keyboard.press('Escape');await active.waitFor({state:'detached'});assert.equal(await sentinel.inputValue(),'STILL RUNNING');}
+  assert.deepEqual(errors,[]);results.push({family,kind,locale,viewport,pass:true});console.log('PASS '+family+' '+kind+' '+locale+' '+viewport.width+'x'+viewport.height);await page.close();
+ }
+ console.log('KIDFLIX_FULLSCREEN_BROWSER=PASS cases='+results.length);
+ if(process.env.KIDFLIX_FULLSCREEN_EVIDENCE){fs.mkdirSync(process.env.KIDFLIX_FULLSCREEN_EVIDENCE,{recursive:true});fs.writeFileSync(path.join(process.env.KIDFLIX_FULLSCREEN_EVIDENCE,'verification.json'),JSON.stringify({checks:results.length,results},null,2)+'\n');}
+}finally{await browser?.close();server.close();fs.rmSync(out,{recursive:true,force:true})}})().catch(e=>{console.error(e);process.exitCode=1});

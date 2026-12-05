@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import type { Locale } from "../../catalogue";
+import { presentFallbackStage } from "./fallback-stage";
 
 const message = (l: Locale, en: string, fr: string, ar: string) =>
   l === "fr" ? fr : l === "ar" ? ar : en;
@@ -29,6 +30,7 @@ export function useImmersiveStage(
   const fullscreenOwner = useRef(false);
   const triggerBefore = useRef<HTMLElement | null>(null);
   const savedScroll = useRef<{ x: number; y: number } | null>(null);
+  const restoreFallback = useRef<(() => void) | null>(null);
 
   const unlock = useCallback(() => {
     if (!locked.current) return;
@@ -55,6 +57,8 @@ export function useImmersiveStage(
       }
     }
     unlock();
+    restoreFallback.current?.();
+    restoreFallback.current = null;
     fullscreenOwner.current = false;
     activeRef.current = false;
     setActive(false);
@@ -63,9 +67,12 @@ export function useImmersiveStage(
     setNotice("");
     const previous = savedScroll.current;
     savedScroll.current = null;
-    if (previous) window.scrollTo(previous.x, previous.y);
     const button = triggerBefore.current || trigger.current;
-    if (button?.isConnected) button.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (activeRef.current) return;
+      if (previous) window.scrollTo(previous.x, previous.y);
+      if (button?.isConnected) button.focus({ preventScroll: true });
+    });
   }, [locale, stage, trigger, unlock]);
 
   const open = useCallback(async (requestLandscape: boolean) => {
@@ -87,6 +94,7 @@ export function useImmersiveStage(
       // Browser feature policy or iOS support may deny native fullscreen.
     }
     fullscreenOwner.current = native;
+    if (!native) restoreFallback.current = presentFallbackStage(el);
     setFallback(!native);
     setActive(true);
     setLandscape(requestLandscape);
@@ -131,9 +139,12 @@ export function useImmersiveStage(
       setNotice("");
       const previous = savedScroll.current;
       savedScroll.current = null;
-      if (previous) window.scrollTo(previous.x, previous.y);
       const button = triggerBefore.current || trigger.current;
-      if (button?.isConnected) button.focus({ preventScroll: true });
+      requestAnimationFrame(() => {
+        if (activeRef.current) return;
+        if (previous) window.scrollTo(previous.x, previous.y);
+        if (button?.isConnected) button.focus({ preventScroll: true });
+      });
     };
     document.addEventListener("fullscreenchange", changed);
     return () => document.removeEventListener("fullscreenchange", changed);
@@ -144,7 +155,9 @@ export function useImmersiveStage(
     const el = stage.current;
     if (!el) return;
     const original = document.body.style.overflow;
+    const rootOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && fallback) {
         event.preventDefault();
@@ -173,6 +186,7 @@ export function useImmersiveStage(
     document.addEventListener("keydown", key);
     return () => {
       document.body.style.overflow = original;
+      document.documentElement.style.overflow = rootOverflow;
       document.removeEventListener("keydown", key);
     };
   }, [active, fallback, stage, close]);
@@ -184,6 +198,8 @@ export function useImmersiveStage(
       void document.exitFullscreen().catch(() => undefined);
     }
     unlock();
+    restoreFallback.current?.();
+    restoreFallback.current = null;
   }, [stage, unlock]);
 
   return { active, landscape, fallback, notice, open, close, toggle };

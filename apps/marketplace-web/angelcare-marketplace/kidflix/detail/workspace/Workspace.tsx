@@ -75,6 +75,8 @@ export function DetailWorkspace({
     rail = useRef<HTMLElement>(null);
   const policy = immersivePolicy(p);
   const immersive = useImmersiveStage(stage, focusButton, l);
+  const [immersiveTools,setImmersiveTools] = useState(false);
+  useEffect(()=>{if(!immersive.active)setImmersiveTools(false)},[immersive.active]);
   const current = entries.findIndex((e) => e.current),
     position = Math.max(0, current),
     selectable = entries.some((e) => e.patch),
@@ -181,6 +183,13 @@ export function DetailWorkspace({
     window.addEventListener("kidflix:classroom-open", classroomOpened);
     return () => window.removeEventListener("kidflix:classroom-open", classroomOpened);
   }, [immersive.active, immersive.close]);
+  useEffect(() => {
+    const host = stage.current;
+    if (!host || policy.ownsFullscreen) return;
+    const requested = (event: Event) => { event.stopPropagation(); void immersive.open(false); };
+    host.addEventListener("kidflix:request-immersive", requested);
+    return () => host.removeEventListener("kidflix:request-immersive", requested);
+  }, [policy.ownsFullscreen, immersive.open]);
   function openPlayer() {
     requestAnimationFrame(() =>
       document
@@ -447,7 +456,12 @@ export function DetailWorkspace({
             data-kidflix-immersive-kind={policy.kind}
             data-kidflix-immersive-landscape={immersive.landscape ? "true" : "false"}
             data-kidflix-immersive-active={immersive.active ? "true" : "false"}
+            data-kidflix-immersive-tools={immersiveTools ? "true" : "false"}
           >
+            {immersive.active ? <div className={s.immersiveActions}>
+              <button type="button" onClick={()=>setImmersiveTools(v=>!v)} aria-expanded={immersiveTools} aria-label={tr(["Player tools","Outils du lecteur","أدوات المشغل"],l)}><I name="SlidersHorizontal" size={17}/></button>
+              <button type="button" onClick={()=>void immersive.close()} aria-label={tr(["Exit immersive view","Quitter l’affichage immersif","الخروج من العرض الغامر"],l)}><I name="Minimize" size={17}/></button>
+            </div> : null}
             <div className={s.visualMaxPlayerBrand}>
               <span><I name={profile.icon} size={17} /> KidFlix Experience Player</span>
               <small>
