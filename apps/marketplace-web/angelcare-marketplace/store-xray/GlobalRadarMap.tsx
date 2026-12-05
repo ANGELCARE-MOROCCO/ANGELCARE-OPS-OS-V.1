@@ -1,92 +1,46 @@
 'use client'
-
 import 'leaflet/dist/leaflet.css'
-import { useEffect, useMemo } from 'react'
-import type { ComponentType } from 'react'
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from 'react-leaflet'
-import type { XraySession } from './types'
-import type { RadarDisplay } from './GlobalRadarCommand'
+import L from 'leaflet'
+import {useEffect,useMemo,useState,useCallback} from 'react'
+import type {ComponentType} from 'react'
+import {MapContainer,useMap} from 'react-leaflet'
+import type {Feature,FeatureCollection,Geometry} from 'geojson'
+import type {XraySession} from './types'
+import {coordinates,countryName,flagPath,density,palettes,radarCategory,radarColors} from './radar-model-r15'
+import type {RadarDisplay,CountryCount,Palette,Category} from './radar-model-r15'
 import styles from './global-intelligence.module.css'
-
-// Country-only signals are summarized in the radar country table, never plotted as
-// individual positions. Raw IP-derived coordinates are approximate, never GPS.
-const COLORS = { presence: '#2787df', intent: '#9a5cda', commerce: '#19ae86', risk: '#ee6276' }
-type Category = keyof typeof COLORS
-export type MapPoint = { id: string; lat: number; lng: number; precision: 'observed'; session: XraySession; category: Category }
-type Group = { key: string; lat: number; lng: number; members: MapPoint[]; category: Category; precision: 'observed' }
-
-const LeafletMapContainer = MapContainer as unknown as ComponentType<Record<string, unknown>>
-const LeafletTileLayer = TileLayer as unknown as ComponentType<Record<string, unknown>>
-const LeafletCircleMarker = CircleMarker as unknown as ComponentType<Record<string, unknown>>
-const LeafletTooltip = Tooltip as unknown as ComponentType<Record<string, unknown>>
-
-function category(s: XraySession): Category {
-  if (s.errors + s.apiFailures + s.resourceErrors > 0 || s.scores.friction.value >= 30) return 'risk'
-  if (s.orders + s.checkoutsCompleted + s.bookingsConfirmed > 0 || ['checkout', 'cart', 'booking', 'order'].includes(s.intent)) return 'commerce'
-  if (s.scores.intent.value >= 70) return 'intent'
-  return 'presence'
+type GeoProps={code:string|null;name:string;labelLat:number;labelLng:number;large:boolean}
+type World=FeatureCollection<Geometry,GeoProps>
+export type RadarVisual={palette:Palette;opacity:number;radius:number;motion:boolean;labels:boolean;grid:boolean;tiles:boolean}
+type Props={activeCountries:string[];sessions:XraySession[];totals:CountryCount[];available:boolean;unit:string;display:RadarDisplay;country:string;selectedKey:string|null;reset:number;visual:RadarVisual;onCountry:(code:string)=>void;onGroup:(members:XraySession[])=>void}
+const Container=MapContainer as unknown as ComponentType<Record<string,unknown>>
+const bounds:L.LatLngBoundsExpression=[[-58,-179],[82,179]]
+const geoUrl='/angelcare-marketplace/xray/world-r15.geojson'
+function addFlag(node:HTMLElement,code:string|null){const src=flagPath(code);if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.width=14;img.height=10;img.style.cssText='vertical-align:-1px;margin-right:3px;object-fit:contain';node.prepend(img)}
+function MapLayers({activeCountries,sessions,totals,available,unit,display,country,selectedKey,reset,visual,onCountry,onGroup,geometry,onTileError}:Props&{geometry:World|null;onTileError:()=>void}){
+ const map=useMap();const [zoom,setZoom]=useState(map.getZoom())
+ useEffect(()=>{const update=()=>setZoom(map.getZoom());map.on('zoomend',update);return()=>{map.off('zoomend',update)}},[map])
+ useEffect(()=>{const observer=new ResizeObserver(()=>map.invalidateSize({pan:false}));observer.observe(map.getContainer());return()=>observer.disconnect()},[map])
+ useEffect(()=>{map.fitBounds(bounds,{padding:[12,12],animate:false})},[map,reset])
+ useEffect(()=>{if(!geometry||country==='all'||country==='??')return;const f=geometry.features.find(f=>f.properties.code===country);if(f){const area=L.geoJSON(f).getBounds();if(area.isValid())map.fitBounds(area,{padding:[32,32],maxZoom:7,animate:false})}},[map,country,geometry,reset])
+ useEffect(()=>{if(!visual.tiles)return;const tile=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors',noWrap:true,maxZoom:15});let errors=0;tile.on('tileerror',()=>{if(++errors>=3)onTileError()});tile.addTo(map);return()=>{tile.remove()}},[map,visual.tiles,onTileError])
+ const counts=useMemo(()=>new Map(totals.map(x=>[x.code,x.count])),[totals]),max=useMemo(()=>Math.max(1,...totals.map(x=>x.count)),[totals])
+ const activeCodes=useMemo(()=>new Set(activeCountries),[activeCountries])
+ useEffect(()=>{if(!geometry)return;const polygons=L.geoJSON(geometry,{style:(f?:Feature<Geometry,GeoProps>)=>{const code=f?.properties.code||'',count=counts.get(code)||0;return {fillColor:count?palettes[visual.palette]:'#e0e8ed',fillOpacity:count?density(count,max)*visual.opacity/100:visual.tiles ? .08 : .8,color:code===country?'#184d83':'#fff',weight:code===country?2.3:.65,opacity:.95,className:visual.motion&&activeCodes.has(code)?'ac-global-radar-active':''}},onEachFeature:(f:Feature<Geometry,GeoProps>,layer:L.Layer)=>{const code=f.properties.code,node=document.createElement('div');node.textContent=(code?countryName(code):f.properties.name)+' · '+(available?String(counts.get(code||'')||0)+' '+unit:'Source indisponible');addFlag(node,code);layer.bindTooltip(node,{sticky:true});if(code){layer.on('click',()=>onCountry(code));layer.on('mouseover',()=>{if(layer instanceof L.Path)layer.setStyle({weight:2,color:'#1d5d9a'})});layer.on('mouseout',()=>polygons.resetStyle(layer))}}}).addTo(map);return()=>{polygons.remove()}},[map,geometry,counts,max,visual.palette,visual.opacity,visual.tiles,visual.motion,country,onCountry,unit,available,activeCodes])
+ useEffect(()=>{if(!geometry||!visual.labels)return;const layer=L.layerGroup().addTo(map);for(const f of geometry.features){const {code,name,labelLat,labelLng,large}=f.properties,count=counts.get(code||'')||0;if(!count&&(!large||zoom<2.5))continue;if(!Number.isFinite(labelLat)||!Number.isFinite(labelLng))continue;const node=document.createElement('span');node.textContent=(code?countryName(code):name)+(count?' · '+count.toLocaleString('fr-FR'):'');addFlag(node,code);L.marker([labelLat,labelLng],{interactive:false,keyboard:false,icon:L.divIcon({className:styles.countryMapLabel,html:node,iconSize:[130,18],iconAnchor:[65,9]})}).addTo(layer)}return()=>{layer.remove()}},[map,geometry,counts,zoom,visual.labels])
+ const points=useMemo(()=>sessions.flatMap(session=>{const xy=coordinates(session);return xy?[{session,xy,category:radarCategory(session)}]:[]}),[sessions])
+ const groups=useMemo(()=>{const buckets=new Map<string,typeof points>();for(const p of points){const xy=map.project(p.xy,zoom),size=visual.radius*1.6,k=display==='points'?p.session.sessionKey:Math.floor(xy.x/size)+':'+Math.floor(xy.y/size);const g=buckets.get(k)||[];g.push(p);buckets.set(k,g)}return [...buckets.values()].map(g=>({lat:g.reduce((n,p)=>n+p.xy[0],0)/g.length,lng:g.reduce((n,p)=>n+p.xy[1],0)/g.length,members:g.map(p=>p.session),category:(['risk','commerce','intent','presence'] as Category[]).find(c=>g.some(p=>p.category===c))||'presence'}))},[map,zoom,points,display,visual.radius])
+ useEffect(()=>{if(display==='countries'||display==='heat')return;const layer=L.layerGroup().addTo(map);for(const g of groups){const size=Math.min(38,Math.max(9,visual.radius/3+Math.sqrt(g.members.length)*3)),node=document.createElement('span');node.className=styles.signalMarker;node.style.setProperty('--signal',radarColors[g.category]);node.style.width=size+'px';node.style.height=size+'px';node.dataset.active=String(g.members.some(s=>s.active)&&visual.motion);node.dataset.selected=String(g.members.some(s=>s.sessionKey===selectedKey));node.textContent=g.members.length>1?String(g.members.length):'';L.marker([g.lat,g.lng],{title:g.members.length+' sessions · coordonnées IP approximatives',keyboard:true,icon:L.divIcon({className:styles.signalIcon,html:node,iconSize:[size,size],iconAnchor:[size/2,size/2]})}).on('click',()=>onGroup(g.members)).addTo(layer)}return()=>{layer.remove()}},[map,display,groups,onGroup,selectedKey,visual.motion,visual.radius])
+ useEffect(()=>{if(display!=='heat')return;const canvas=document.createElement('canvas');canvas.className=styles.densityCanvas;canvas.setAttribute('aria-hidden','true');map.getPanes().overlayPane.appendChild(canvas);const draw=()=>{const dim=map.getSize();canvas.width=dim.x;canvas.height=dim.y;L.DomUtil.setPosition(canvas,map.containerPointToLayerPoint([0,0]));const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx||!dim.x||!dim.y)return;const maxWeight=Math.max(1,...groups.map(g=>g.members.length)),radius=visual.radius*(zoom<4?1:1.5);for(const g of groups){const p=map.latLngToContainerPoint([g.lat,g.lng]),gradient=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,radius);gradient.addColorStop(0,'rgba(0,0,0,'+(0.12+0.85*Math.sqrt(g.members.length/maxWeight))+')');gradient.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=gradient;ctx.fillRect(p.x-radius,p.y-radius,2*radius,2*radius)}const image=ctx.getImageData(0,0,dim.x,dim.y),data=image.data;for(let i=0;i<data.length;i+=4){const a=data[i+3]/255;if(a<.025){data[i+3]=0;continue}const rgb=a<.35?[39,135,223]:a<.68?[154,92,218]:[238,98,118];data[i]=rgb[0];data[i+1]=rgb[1];data[i+2]=rgb[2];data[i+3]=Math.min(210,data[i+3])*visual.opacity/100}ctx.putImageData(image,0,0)};map.on('moveend zoomend resize',draw);draw();return()=>{map.off('moveend zoomend resize',draw);canvas.remove()}},[map,display,groups,zoom,visual.radius,visual.opacity])
+ return null
 }
-
-function point(session: XraySession): MapPoint | null {
-  const rawLat = session.network.latitude
-  const rawLng = session.network.longitude
-  if (typeof rawLat === 'number' && typeof rawLng === 'number' && Number.isFinite(rawLat) && Number.isFinite(rawLng) && Math.abs(rawLat) <= 90 && Math.abs(rawLng) <= 180 && !(rawLat === 0 && rawLng === 0)) {
-    return { id: session.sessionKey, lat: rawLat, lng: rawLng, precision: 'observed', session, category: category(session) }
-  }
-  return null
-}
-
-function Frame({ groups }: { groups: Group[] }) {
-  const map = useMap()
-  const bbox = useMemo(() => groups.map((group) => [group.lat, group.lng] as [number, number]), [groups])
-  useEffect(() => {
-    if (!bbox.length) { map.setView([18, 5], 2); return }
-    if (bbox.length === 1) { map.setView(bbox[0], 4); return }
-    map.fitBounds(bbox, { padding: [54, 54], maxZoom: 6 })
-  }, [bbox, map])
-  return null
-}
-
-export function GlobalRadarMap({ sessions, display, selectedKey, onSelect }: {
-  sessions: XraySession[]; display: RadarDisplay; selectedKey: string | null; onSelect: (session: XraySession) => void
-}) {
-  const markers = useMemo(() => sessions.map(point).filter((p): p is MapPoint => Boolean(p)), [sessions])
-  const groups = useMemo<Group[]>(() => {
-    if (display === 'points') return markers.map((item) => ({ key: item.id, lat: item.lat, lng: item.lng, members: [item], category: item.category, precision: item.precision }))
-    const buckets = new Map<string, MapPoint[]>()
-    for (const item of markers) {
-      const granularity = 2
-      const key = `${Math.round(item.lat * granularity) / granularity}:${Math.round(item.lng * granularity) / granularity}`
-      buckets.set(key, [...(buckets.get(key) || []), item])
-    }
-    return [...buckets.entries()].map(([key, members]) => ({
-      key, members, lat: members.reduce((sum, item) => sum + item.lat, 0) / members.length,
-      lng: members.reduce((sum, item) => sum + item.lng, 0) / members.length,
-      category: members.some((item) => item.category === 'risk') ? 'risk' : members.some((item) => item.category === 'commerce') ? 'commerce' : members.some((item) => item.category === 'intent') ? 'intent' : 'presence',
-      precision: 'observed',
-    }))
-  }, [markers, display])
-  const unmapped = sessions.length - markers.length
-
-  return <div className={styles.leafletFrame}>
-    <LeafletMapContainer center={[18, 5]} zoom={2} minZoom={2} maxZoom={15} scrollWheelZoom={true} className={styles.leafletMap}>
-      <LeafletTileLayer attribution="&copy; OpenStreetMap contributors" url={process.env.NEXT_PUBLIC_OSM_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}/>
-      <Frame groups={groups}/>
-      {groups.map((group) => {
-        const isSelected = group.members.some((member) => member.id === selectedKey)
-        return <LeafletCircleMarker key={group.key} center={[group.lat, group.lng]} radius={display === 'heat' ? Math.min(34, 11 + Math.sqrt(group.members.length) * 7) : Math.min(18, 5 + Math.sqrt(group.members.length) * 4)}
-          pathOptions={{ color: COLORS[group.category], fillColor: COLORS[group.category], fillOpacity: display === 'heat' ? 0.18 : isSelected ? 0.95 : 0.72, weight: isSelected ? 4 : 2, className: group.members.some((member) => member.session.active) ? 'ac-global-radar-active' : '' }}
-          eventHandlers={{ click: () => onSelect(group.members[0].session) }}>
-          <LeafletTooltip direction="top" sticky={true}>
-            <strong>{group.members.length} signal{group.members.length > 1 ? 'aux' : ''} · {group.category}</strong>
-            <div>{group.members[0].session.network.city || group.members[0].session.network.country || 'Localisation limitée'}</div>
-            <div>{'Coordonnées IP approximatives, jamais position GPS'}</div>
-            <div>{group.members[0].session.currentPage}</div>
-          </LeafletTooltip>
-        </LeafletCircleMarker>
-      })}
-    </LeafletMapContainer>
-    <div className={styles.mapAccuracy} aria-live="polite"><strong>{markers.length}</strong> sessions cartographiées <span>·</span> <strong>{unmapped}</strong> non localisées</div>
-    {markers.length === 0 ? <div className={styles.mapEmpty}>Aucune position cartographiable pour la sélection actuelle. La carte reste réelle ; aucun point n’est simulé.</div> : null}
-  </div>
+export function GlobalRadarMap(props:Props){
+ const [geometry,setGeometry]=useState<World|null>(null),[error,setError]=useState(false),[attempt,setAttempt]=useState(0),[tileError,setTileError]=useState(false)
+ useEffect(()=>{const c=new AbortController();setError(false);fetch(geoUrl,{signal:c.signal}).then(async r=>{if(!r.ok)throw Error('geo');const d=await r.json() as World;if(d.type!=='FeatureCollection'||!d.features?.length)throw Error('geo');if(!c.signal.aborted)setGeometry(d)}).catch(()=>{if(!c.signal.aborted)setError(true)});return()=>c.abort()},[attempt])
+ const onTileError=useCallback(()=>setTileError(true),[])
+ useEffect(()=>{setTileError(false)},[props.visual.tiles])
+ const visual=useMemo(()=>({...props.visual,tiles:props.visual.tiles&&!tileError}),[props.visual,tileError])
+ const located=props.sessions.filter(s=>coordinates(s)).length,covered=new Set(geometry?.features.map(f=>f.properties.code)||[]),missing=props.totals.filter(c=>c.code!=='??'&&!covered.has(c.code)).reduce((n,c)=>n+c.count,0)
+ return <div className={styles.leafletFrame} data-grid={visual.grid} data-motion={visual.motion} data-live={props.activeCountries.length>0}><Container center={[18,5]} zoom={2} minZoom={1} maxZoom={12} scrollWheelZoom={false} className={styles.leafletMap} maxBounds={[[-85,-180],[85,180]]} maxBoundsViscosity={.8}><MapLayers {...props} visual={visual} geometry={geometry} onTileError={onTileError}/></Container><div className={styles.radarGridOverlay} aria-hidden="true"/>
+ <div className={styles.mapAccuracy} role="status">{error?<><b>Fond local indisponible</b> <button onClick={()=>setAttempt(v=>v+1)}>Réessayer</button></>:!geometry?'Chargement du fond local…':!props.available?'Source indisponible':<><b>{props.totals.filter(c=>c.code!=='??').length}</b> pays résolus · {props.totals.find(c=>c.code==='??')?.count||0} non résolus{missing>0?' · '+missing+' hors polygones':''}{props.display!=='countries'?' · '+located+' positions / '+props.sessions.length:''}</>}{tileError?' · OSM indisponible, fond local actif':''}</div><div className={styles.mapSource}>Natural Earth · frontières indicatives</div></div>
 }

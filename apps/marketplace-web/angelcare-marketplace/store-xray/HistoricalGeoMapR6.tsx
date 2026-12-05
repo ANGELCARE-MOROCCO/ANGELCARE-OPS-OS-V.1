@@ -1,4 +1,5 @@
 'use client'
+import { CountryLabel } from './CountryFlagR15'
 
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useMemo, useState } from 'react'
@@ -107,7 +108,7 @@ export function HistoricalGeoMapR6({ locations, mode, selected, onSelect }: {
         pathOptions={{color:palette[mode],fillColor:palette[mode],fillOpacity:g.locations.some(x=>x.city===selected)?0.9:0.57,weight:2}}
         eventHandlers={{click:()=>onSelect(g.locations[0])}}>
         <Tip sticky={true}><strong>{number(g.sessions)} sessions</strong>
-          <div>{g.locations[0].city}, {g.locations[0].code}</div>
+          <div>{g.locations[0].city} <CountryLabel code={g.locations[0].code}/></div>
           <div>{number(g.commerce)} commerce · {number(g.errors)} incidents</div>
           <div>Région/ville approximative, jamais position précise</div>
           {g.locations.length>1?<div>{g.locations.length} cellules géographiques regroupées</div>:null}

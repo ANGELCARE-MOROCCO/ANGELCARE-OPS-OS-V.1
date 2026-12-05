@@ -28,7 +28,7 @@ test('empty, invalid and zero-zero coordinates cannot be plotted',()=>{
  assert.match(repo,/if \(!input \|\| !\/\^\[\+-\]/)
  assert.match(repo,/Math\.abs\(parsed\) > \(axis === 'latitude' \? 90 : 180\)/)
  assert.match(repo,/!\(rawLatitude === 0 && rawLongitude === 0\)/)
- assert.match(map,/!\(rawLat === 0 && rawLng === 0\)/)
+ assert.match(read(xr+'radar-model-r15.ts'),/!\(rawLat === 0 && rawLng === 0\)/)
  assert.doesNotMatch(map,/COUNTRY_CENTROIDS/)
  assert.doesNotMatch(map,/centroid\[/)
  assert.match(geo,/Math\.abs\(x\.lat\)>90/)

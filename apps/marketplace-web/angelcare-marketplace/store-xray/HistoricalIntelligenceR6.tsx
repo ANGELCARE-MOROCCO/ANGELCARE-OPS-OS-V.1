@@ -1,4 +1,6 @@
 'use client'
+import { CountryFlag, CountryLabel } from './CountryFlagR15'
+import { countryName } from './radar-model-r15'
 
 import dynamic from 'next/dynamic'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -12,7 +14,6 @@ type ViewMode = 'world'|'region'|'density'|'live'|'evolution'
 const presets=[['24h',1],['7 jours',7],['30 jours',30],['90 jours',90],['180 jours',180],['1 an',365]] as const
 const zones=['Africa/Casablanca','UTC','Europe/Paris','Europe/London','America/New_York','Asia/Dubai']
 const formatInt=(n:number)=>Number(n||0).toLocaleString('fr-FR')
-const flag=(code:string)=>/^[A-Z]{2}$/.test(code)?String.fromCodePoint(...code.split('').map(x=>x.charCodeAt(0)+127397)):'🌐'
 const inputFromUtc=(iso:string,zone:string)=>{
   const value=new Date(iso)
   if(!Number.isFinite(value.getTime()))return ''
@@ -84,7 +85,7 @@ function CountryEvolution({history}:{history:XrayHistoricalSummary}){
         const pts=times.map((bucket,i)=>(36+(times.length<=1?0:i/(times.length-1)*844))+','+(208-(data.get(bucket)||0)/maximum*188)).join(' ')
         return <polyline key={code} fill="none" stroke={colors[j%colors.length]} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" points={pts}/>
       })}
-    </svg><div className={css.countryLegend}>{top.map((code,i)=><span key={code}><i style={{background:colors[i%colors.length]}}/>{flag(code)} {code}</span>)}</div>
+    </svg><div className={css.countryLegend}>{top.map((code,i)=><span key={code}><i style={{background:colors[i%colors.length]}}/><CountryLabel code={code}/></span>)}</div>
     <div className={css.trendRange}>{times[0]?.slice(0,10)} — {times[times.length-1]?.slice(0,10)}</div>
     </>:<p>Aucune série géographique disponible pour la sélection. Aucune trajectoire n’est simulée.</p>}
   </div>
@@ -263,18 +264,18 @@ export function HistoricalIntelligenceR6(){
         <aside className={css.countries}>{view==='region'?<>
           <div className={css.countryHeading}><h4>Régions & villes</h4><span>{formatInt(history.locations.length)} cellules</span></div>
           {history.locations.map((l,i)=><button key={l.code+l.city+i} onClick={()=>setSelected(l)} className={css.countryRow}>
-            <span>{flag(l.code)}</span><div><strong>{l.city||l.region||l.code}</strong><small>{l.region||'Région non renseignée'} · {formatInt(l.commerce)} commerce</small></div><b>{formatInt(l.sessions)}</b>
+            <span><CountryFlag code={l.code}/></span><div><strong>{l.city||l.region||countryName(l.code)}</strong><small>{l.region||'Région non renseignée'} · {formatInt(l.commerce)} commerce</small></div><b>{formatInt(l.sessions)}</b>
           </button>)}
           {!history.locations.length?<p className={css.empty}>Aucune ville géographiquement qualifiée disponible.</p>:null}
         </>:<>
           <div className={css.countryHeading}><h4>Pays & territoires</h4><span>{formatInt(countries.length)} zones</span></div>
           {countries.map((c,i)=><button key={c.code+String(i)} onClick={()=>{const next={...draft,country:c.code};setDraft(next);apply(next)}} className={css.countryRow}>
-            <span>{flag(c.code)}</span><div><strong>{c.code==='??'?'Non résolu':c.code}</strong><small>{formatInt(c.events)} événements · {formatInt(c.commerce)} commerce</small></div><b>{formatInt(c.sessions)}</b>
+            <span><CountryFlag code={c.code}/></span><div><strong>{countryName(c.code)}</strong><small>{formatInt(c.events)} événements · {formatInt(c.commerce)} commerce</small></div><b>{formatInt(c.sessions)}</b>
           </button>)}
           {!countries.length?<p className={css.empty}>Aucun pays observé pour les filtres sélectionnés.</p>:null}
         </>}</aside>
       </div>}
-      {selected?<div className={css.locationDetail}><MapPin size={16}/><strong>{selected.city||selected.region||selected.code}</strong><span>{formatInt(selected.sessions)} sessions · {formatInt(selected.commerce)} commerce · {formatInt(selected.errors)} risques</span><small>Position approximative par IP, cellule de 0,1 degré, jamais adresse ou GPS</small><button onClick={()=>setSelected(null)}><X size={14}/></button></div>:null}
+      {selected?<div className={css.locationDetail}><MapPin size={16}/><strong>{selected.city||selected.region||countryName(selected.code)}</strong><span>{formatInt(selected.sessions)} sessions · {formatInt(selected.commerce)} commerce · {formatInt(selected.errors)} risques</span><small>Position approximative par IP, cellule de 0,1 degré, jamais adresse ou GPS</small><button onClick={()=>setSelected(null)}><X size={14}/></button></div>:null}
       <div className={css.foot}><CheckCircle2 size={16}/> {formatInt(mapped)} sessions distinctes associées à des villes approximatives · {formatInt(unmapped)} sans zone de ville fiable. Les cellules de carte peuvent représenter plusieurs visites ; les sessions sans ville valide ne reçoivent aucun marqueur.</div>
     </>:!loading&&!error?<div className={css.empty}>Choisissez une période et appliquez les filtres.</div>:null}
   </section>

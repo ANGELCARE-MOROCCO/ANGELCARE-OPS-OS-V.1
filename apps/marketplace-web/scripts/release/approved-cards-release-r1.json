@@ -119,7 +119,7 @@
     },
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "gitBlob": "36672bc2dcab03639048e01c91569dcfd795c990"
+      "gitBlob": "7c7861280268f1b43f0c0dab24293dc61f98ad5d"
     },
     {
       "path": ".github/workflows/jobkix-r24-verify.yml",
@@ -1231,11 +1231,11 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/global-intelligence.module.css",
-      "gitBlob": "8b6c421bbf6de99778b8480077f4d49b03c63b7c"
+      "gitBlob": "759c9820db44789d7b0691d532ca3a6f11df3541"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/GlobalRadarCommand.tsx",
-      "gitBlob": "04f9548599902b240952a4b28f4bb30c4e936f11"
+      "gitBlob": "8dea9143bac23723e690db1e29005dae8d2ba555"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/MarketplaceTelemetry.tsx",
@@ -1255,7 +1255,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/StoreXrayCommand.tsx",
-      "gitBlob": "f3b7bdcaab86b1705bcf479d3bab5de2e25626cd"
+      "gitBlob": "551d314f2159e88146e59abf6822ed0336599698"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/types.ts",
@@ -1263,7 +1263,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/XrayLedgerR14.tsx",
-      "gitBlob": "15e78c83beeaa8b8f310368c0ef7fc9389dcd490"
+      "gitBlob": "3b471c5fecee373cb73aafb626edc52663268c5e"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/storefront-immersive/ExperienceUI.tsx",
@@ -1899,6 +1899,42 @@
     {
       "path": "docs/releases/approved-cards-r1/references.json",
       "sha256": "d1a439865add5075890d3e94727d32e8a4a10712e60275346f33d43286bf3cf3"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/CountryFlagR15.tsx",
+      "gitBlob": "b0c80fb58df79d873ba92d997188dcf9cf9b3039"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/GlobalRadarMap.tsx",
+      "gitBlob": "9b76c3c0b0b9915abd309206e2659ca386b92a9d"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/HistoricalGeoMapR6.tsx",
+      "gitBlob": "801588265abd8605280df41361c74e16954a87d1"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/HistoricalIntelligenceR6.tsx",
+      "gitBlob": "0d67e62eaa48383d2a425d4e470b66f8c73a27d4"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/R15_RADAR.md",
+      "gitBlob": "ee4a1954846e5dba7e898390269d967bcea79dea"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/radar-model-r15.ts",
+      "gitBlob": "f261af834616be962336c6b67905384309c6bb0e"
+    },
+    {
+      "path": "apps/marketplace-web/public/angelcare-marketplace/xray/world-r15.geojson",
+      "gitBlob": "4496caa0a29746c7744bcf440830a39d9cfa1050"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-store-xray-r15.test.mjs",
+      "gitBlob": "7ce90eb8ae211a272a6bec16e68176b93b9220f7"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-store-xray-r6.test.mjs",
+      "gitBlob": "062592bdf10f05a6f09c5c08ff7fa98a0fe43c28"
     }
   ]
 }
