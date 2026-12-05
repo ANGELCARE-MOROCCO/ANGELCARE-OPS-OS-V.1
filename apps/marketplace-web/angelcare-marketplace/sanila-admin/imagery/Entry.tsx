@@ -14,7 +14,7 @@ export function SanilaImageryEntry(){
  const ui:ContextType<typeof UI>={
   locale:'fr',boot,refresh,
   notify:(message)=>setNotice(message),
-  open:(id,tab,language)=>{const url=new URL(BASE,window.location.origin);url.searchParams.set('record',id);if(tab)url.searchParams.set('tab',tab);if(language)url.searchParams.set('edition',language);window.location.assign(url.toString())},
+  open:(id,tab,language)=>{const url=new URL(BASE,window.location.origin);url.searchParams.set('record',id);if(tab)url.searchParams.set('tab',tab);if(language)url.searchParams.set('edition',language);window.open(url.toString(),'_blank','noopener,noreferrer')},
   create:()=>{},preview:()=>{},
  }
  return <UI.Provider value={ui}>{notice?<p role="status">{notice}</p>:null}<ImageryStudio/></UI.Provider>

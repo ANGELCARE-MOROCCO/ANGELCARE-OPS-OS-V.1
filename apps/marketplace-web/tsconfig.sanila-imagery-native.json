@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "types/**/*.d.ts",
+    "angelcare-marketplace/marketplace-imagery/**/*.ts",
+    "angelcare-marketplace/marketplace-imagery/**/*.tsx",
+    "angelcare-marketplace/sanila-admin/imagery/**/*.ts",
+    "angelcare-marketplace/sanila-admin/imagery/**/*.tsx",
+    "app/api/angelcare-marketplace/admin/imagery/route.ts",
+    "app/api/angelcare-marketplace/admin/sanila/imagery/route.ts",
+    "app/api/angelcare-marketplace/public/sanila/imagery/route.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

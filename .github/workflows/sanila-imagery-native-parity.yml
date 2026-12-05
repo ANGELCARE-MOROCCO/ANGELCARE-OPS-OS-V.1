@@ -1,0 +1,44 @@
+name: SANILA native Imagery Studio parity
+on:
+  push:
+    branches: [feat/sanila-admin-360-imagery-20261204]
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/marketplace-imagery/**'
+      - 'apps/marketplace-web/angelcare-marketplace/sanila-admin/imagery/**'
+      - 'apps/marketplace-web/app/api/angelcare-marketplace/**/imagery/**'
+      - 'apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-imagery-*'
+      - '.github/workflows/sanila-imagery-native-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Native editor and publication contracts
+        run: |
+          node --test apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-imagery-native-parity.test.mjs
+          node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-imagery-native-url-contract.test.mjs apps/marketplace-web/scripts/angelcare-marketplace/verify-imagery-public-runtime.test.mjs
+      - name: Install existing Marketplace dependencies
+        working-directory: apps/marketplace-web
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Typecheck native editor and SANILA integration
+        working-directory: apps/marketplace-web
+        run: NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.sanila-imagery-native.json --pretty false
+      - name: Install browser
+        working-directory: apps/marketplace-web
+        run: npx playwright install --with-deps chromium
+      - name: Browser parity at desktop and mobile widths
+        working-directory: apps/marketplace-web
+        run: node scripts/angelcare-marketplace/verify-sanila-imagery-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sanila-imagery-browser-evidence
+          path: apps/marketplace-web/.imagery-parity-evidence/
+          if-no-files-found: ignore

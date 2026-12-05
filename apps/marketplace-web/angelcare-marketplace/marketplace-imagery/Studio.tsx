@@ -38,13 +38,8 @@ import {
   GripVertical,
   FolderOpen,
 } from "lucide-react";
-import {
-  useUI,
-  query,
-  mutate,
-} from "./client";
-import { pageTitle, pagePath } from "./pages";
-import { imageryPlacementPreviewUrl } from "./establishments-r12-preview";
+import { useUI } from "./client";
+import { marketplaceStudioAdapter, type StudioAdapter, type StudioSlot as Slot } from "./StudioAdapter";
 import { imageReferenceIssue } from "./asset-url";
 import { NativeImagePicker } from "../kidflix/StudioPickers";
 
@@ -53,16 +48,13 @@ import { NativeImagePicker } from "../kidflix/StudioPickers";
 import { BadgeIcon } from "./Runtime";
 import { BatchTools, CopyPageImagery } from "./BatchTools";
 import { LiveDeliveryInspector } from "./LiveDeliveryInspector";
-import { pageSlots, resolveSlot, type Slot } from "./registry";
 import {
-  PAGES,
   ICONS,
   PRESETS,
   emptyConfig,
   placement,
   newId,
   newBadge,
-  normalizeConfig,
   type Config,
   type Scene,
   type Badge,
@@ -103,11 +95,11 @@ function Toggle({
   );
 }
 function Thumbnail({ slot, src }: { slot: Slot; src?: string }) {
+  if(slot.art&&slot.source&&(!src||src===slot.source))return <span style={{display:'block',width:'100%',height:'100%',backgroundImage:'url('+slot.source+')',backgroundSize:'300% 200%',backgroundPosition:(slot.art.index%3)*50+'% '+Math.floor(slot.art.index/3)*100+'%'}}/>;
   if (src || slot.source)
     return <img src={src || slot.source} alt="" loading="lazy" />;
   return <Images size={25} />;
 }
-const title = pageTitle;
 type UploadItem = {
   id: string;
   name: string;
@@ -131,12 +123,16 @@ async function nativePost(url: string, data: any) {
     throw Error(j.error?.message || j.message || "Media request failed.");
   return j.data || j;
 }
-export function ImageryStudio() {
+export function ImageryStudio({adapter=marketplaceStudioAdapter}:{adapter?:StudioAdapter}={}) {
+  const {pages:PAGES,pageTitle:title,pagePath,previewUrl:imageryPlacementPreviewUrl,pageSlots,resolveSlot,normalizeConfig,query,mutate,namespace}=adapter;
+  const draftPrefix=namespace+".imagery.draft.v1.";
+  const favouriteKey=namespace+".imagery.badge-favourites";
+  const eventPrefix=namespace+"-imagery-";
   const { boot, open: openDossier } = useUI(),
     canEdit = boot.actor.rights.manage,
     canPublish = boot.actor.rights.publish;
   const [scopeKey, setScopeKey] = useState(""),
-    [page, setPage] = useState("home"),
+    [page, setPage] = useState(adapter.initialPage),
     [directory, setDirectory] = useState(false),
     [summaries, setSummaries] = useState<any[]>([]),
     [config, setConfig] = useState<Config>(emptyConfig),
@@ -146,7 +142,7 @@ export function ImageryStudio() {
     [saved, setSaved] = useState<Config>(emptyConfig),
     [revision, setRevision] = useState(0),
     [draftHash, setDraftHash] = useState(""),
-    [selected, setSelected] = useState("home.opening.hero"),
+    [selected, setSelected] = useState(adapter.initialSlot),
     [queryText, setQueryText] = useState(""),
     [filter, setFilter] = useState("all"),
     [tab, setTab] = useState("images"),
@@ -190,8 +186,8 @@ export function ImageryStudio() {
   activePage.current = page;
   activeSlot.current = selected;
   const storageKey =
-    "angelcare.imagery.draft.v1." + boot.actor.id + "." + scopeKey + "." + page;
-  const slots = useMemo(() => [...new Map([...pageSlots(page), ...Object.keys(config.slots).map(id => resolveSlot(page,id)).filter((s): s is Slot => !!s), ...(discovered[page] || [])].map(s => [s.id, s])).values()], [page, discovered, config]),
+    draftPrefix + boot.actor.id + "." + scopeKey + "." + page;
+  const slots = useMemo(() => [...new Map([...pageSlots(page), ...Object.keys(config.slots).map(id => resolveSlot(page,id)).filter((s): s is Slot => !!s), ...(discovered[page] || [])].map(s => [s.id, s])).values()], [page, discovered, config,pageSlots,resolveSlot]),
     descriptor = slots.find((x) => x.id === selected) || slots[0],
     current = config.slots[descriptor?.id] || placement(),
     images = current.images,
@@ -227,7 +223,7 @@ export function ImageryStudio() {
         setRendered([]);
         try {
           const raw = localStorage.getItem(
-            "angelcare.imagery.draft.v1." +
+            draftPrefix +
               boot.actor.id +
               "." +
               v.scopeKey +
@@ -249,16 +245,23 @@ export function ImageryStudio() {
         if (activePage.current === p) setLoading(false);
       }
     },
-    [boot.actor.id],
+    [boot.actor.id,query,normalizeConfig,draftPrefix],
   );
+  useEffect(()=>{
+    if(!adapter.deepLinks)return;
+    const route=new URLSearchParams(window.location.search).get("route");
+    const key=route?(adapter.pageKey?.(route)||route):"";
+    if(key&&PAGES.includes(key))setPage(key);
+  },[adapter,PAGES]);
   useEffect(() => {
     void read(page);
     setFrameReady(false);
-    setSelected(pageSlots(page)[0]?.id || "");
+    const requested=adapter.deepLinks?new URLSearchParams(window.location.search).get("slot"):null;
+    setSelected(pageSlots(page).find(slot=>slot.id===requested)?.id||pageSlots(page)[0]?.id||"");
     setHistory(null);
     setSlideId("");
     setReview(false);
-  }, [page, read]);
+  }, [page, read,adapter,pageSlots]);
   useEffect(() => {
     alive.current = true;
     query<any>({ op: "angelcare_imagery", page: "all" })
@@ -267,7 +270,7 @@ export function ImageryStudio() {
     try {
       setFavourites(
         JSON.parse(
-          localStorage.getItem("angelcare.imagery.badge-favourites") || "[]",
+          localStorage.getItem(favouriteKey) || "[]",
         ),
       );
     } catch {}
@@ -300,8 +303,8 @@ export function ImageryStudio() {
   const send = useCallback(() => {
     frame.current?.contentWindow?.postMessage(
       {
-        type: "angelcare-imagery-preview",
-        page: page === "shared" ? "home" : page,
+        type: eventPrefix+"preview",
+        page: page === "shared" ? adapter.initialPage : page,
         config: before ? live : config,
         shared: page === "shared" ? (before ? live : config) : shared,
         selected,
@@ -310,7 +313,7 @@ export function ImageryStudio() {
       },
       location.origin,
     );
-  }, [page, config, live, shared, before, selected, slideId, editing]);
+  }, [page, config, live, shared, before, selected, slideId, editing,eventPrefix,adapter.initialPage]);
   useEffect(() => {
     if (frameReady) send();
   }, [frameReady, send]);
@@ -322,12 +325,12 @@ export function ImageryStudio() {
       )
         return;
       const v = e.data;
-      if (v?.type === "angelcare-imagery-ready" && v.page === page) {
+      if (v?.type === eventPrefix+"ready" && v.page === page) {
         setFrameReady(true);
         send();
       }
       if (
-        v?.type === "angelcare-imagery-owned" &&
+        v?.type === eventPrefix+"owned" &&
         /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(v.record || "")
       ) {
         setMessage(
@@ -336,7 +339,7 @@ export function ImageryStudio() {
         openDossier(v.record);
         return;
       }
-      if (v?.type === "angelcare-imagery-select" && v.page === page && resolveSlot(page, v.id)) {
+      if (v?.type === eventPrefix+"select" && v.page === page && resolveSlot(page, v.id)) {
         if (v.id?.startsWith("shared.") && page !== "shared") {
           setMessage(
             "This image is shared. Open Shared category navigation to edit it consistently.",
@@ -346,7 +349,7 @@ export function ImageryStudio() {
         setSelected(v.id);
         setSlideId("");
       }
-      if (v?.type === "angelcare-imagery-slots" && v.page === page && Array.isArray(v.slots)) {
+      if (v?.type === eventPrefix+"slots" && v.page === page && Array.isArray(v.slots)) {
         const safe = v.slots.filter((d: Slot) => resolveSlot(page, d.id));
         setRendered(safe.map((d: Slot) => d.id));
         setDiscovered(old => ({...old, [page]: [...new Map([...(old[page] || []), ...safe].map(d => [d.id, d])).values()]}));
@@ -354,7 +357,7 @@ export function ImageryStudio() {
     };
     addEventListener("message", receive);
     return () => removeEventListener("message", receive);
-  }, [send, page]);
+  }, [send, page,eventPrefix,resolveSlot,openDossier]);
   function edit(next: Config) {
     if (!canEdit) return;
     setUndo((old) => [...old.slice(-39), config]);
@@ -519,7 +522,7 @@ export function ImageryStudio() {
             mimeType: item.file.type,
             sizeBytes: item.file.size,
             checksumSha256: sha,
-            folder: "angelcare-imagery",
+            folder: namespace+"-imagery",
             title: item.name,
           });
           if (!session.assetId || !session.uploadUrl)
@@ -695,13 +698,13 @@ export function ImageryStudio() {
               config.slots[d.id]?.images.some((i) => !i.enabled)))),
     );
   return (
-    <div className={s.studio}>
+    <div className={s.studio} data-native-imagery-studio={namespace}>
       <header className={s.title}>
         <div className={s.titleLead}>
           <span className={s.titleSymbol}><Images size={23} /></span>
-          <div><span className={s.eyebrow}>ANGELCARE MARKETPLACE · VISUAL OPERATIONS</span>
-            <h1>AngelCare Imagery Studio</h1>
-            <p>Homepage + 12 storefronts · Images, framing, slideshows and visual effects.</p></div>
+          <div><span className={s.eyebrow}>{adapter.eyebrow}</span>
+            <h1>{adapter.title}</h1>
+            <p>{adapter.subtitle}</p></div>
         </div>
         <div className={s.headerActions}>
           <span className={s.status} data-state={dirty ? "unsaved" : changed.length || hostChanged ? "pending" : "saved"}>
@@ -716,8 +719,8 @@ export function ImageryStudio() {
       </header>
       <section className={s.scopeBar} aria-label="Publication scope">
         <label>Public hostname<input aria-label="Public hostname" value={publicHostname} disabled={!canEdit || busy || loading} onChange={e=>setPublicHostname(e.target.value)} placeholder="my.angelcarehub.com" /></label>
-        <label>Preview language<select aria-label="Preview language" value={previewLocale} onChange={e=>setPreviewLocale(e.target.value as "fr"|"en"|"ar")}><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select></label>
-        <p>Live: {liveHostname || "No published imagery override"} · Native product images retain their catalogue authority.</p>
+        <label>Preview language<select aria-label="Preview language" value={previewLocale} onChange={e=>setPreviewLocale(e.target.value as "fr"|"en"|"ar")}>{adapter.languages.map(language=><option key={language} value={language}>{{fr:"Français",en:"English",ar:"العربية"}[language]}</option>)}</select></label>
+        <p>Live: {liveHostname || "No published imagery override"} · {adapter.scopeNote}</p>
       </section><div className={s.topbar}>
         <button onClick={() => setDirectory(!directory)}>
           <Images size={17} />
@@ -763,7 +766,7 @@ export function ImageryStudio() {
           <History size={16} />
           Publication history
         </button>
-        <span className={s.shared}>Shared across public languages</span>
+        <span className={s.shared}>{adapter.languageNote}</span>
         <a
           href={url.replace("?imageryPreview=1", "")}
           target="_blank"
@@ -811,7 +814,7 @@ export function ImageryStudio() {
       {directory ? (
         <section className={s.directory}>
           <div className={s.directoryHeading}>
-            <BatchTools
+            <BatchTools adapter={adapter}
               disabled={!canPublish || dirty || busy}
               onComplete={() => {
                 void read(page);
@@ -939,7 +942,7 @@ export function ImageryStudio() {
                 <br />
                 <Lock size={11} /> Official brand marks protected
               </p>
-              {page !== "shared" ? (
+              {adapter.sharedNavigation && page !== "shared" ? (
                 <button onClick={() => changePage("shared")}>
                   Manage shared category images
                 </button>
@@ -981,7 +984,7 @@ export function ImageryStudio() {
               <div ref={stage} className={s.stage}>
                 <div style={{ width: device * scale, height: 1050 * scale }}>
                   <iframe
-                    title="Actual AngelCare page imagery preview"
+                    title={adapter.previewTitle}
                     key={page + ":" + url}
                     ref={frame}
                     src={url}
@@ -1160,6 +1163,43 @@ export function ImageryStudio() {
                             patchImage({ mobile: asset.url, mobileAssetId: asset.id }); setMobilePick(false);
                           }} /> : null}
                           <small className={s.usageNote}>Settings apply only to this placement. The original media-vault asset is preserved.</small>
+                        <details className={s.usage}>
+                          <summary>Where this image is assigned</summary>
+                          <p>
+                            Saved drafts across your pages. Removing an
+                            assignment keeps the original media file.
+                          </p>
+                          {[
+                            ...new Set([
+                              ...Object.entries(config.slots).flatMap(
+                                ([id, value]) =>
+                                  value.images.some(
+                                    (i) =>
+                                      i.assetId === image.assetId ||
+                                      i.mobileAssetId === image.assetId,
+                                  )
+                                    ? [title(page) + " · " + id]
+                                    : [],
+                              ),
+                              ...summaries
+                                .filter((row) => row.page !== page)
+                                .flatMap((row) =>
+                                  (row.usage || [])
+                                    .filter(
+                                      (u: any) =>
+                                        u.assetId === image.assetId ||
+                                        u.mobileAssetId === image.assetId,
+                                    )
+                                    .map(
+                                      (u: any) =>
+                                        title(row.page) + " · " + u.slot,
+                                    ),
+                                ),
+                            ]),
+                          ].map((item) => (
+                            <small key={item}>{item}</small>
+                          ))}
+                        </details>
                         </>) : <p className={s.help}>Upload or choose an image to edit its framing and alternative text.</p>}
                       </section>
                       <section className={s.detailCard}>
@@ -1343,7 +1383,7 @@ export function ImageryStudio() {
                           {images.filter((i) => i.enabled).length > 1
                             ? "Slideshow"
                             : "Single image / original artwork"}{" "}
-                          · timing is shared across public languages.
+                          · {adapter.timingNote}
                         </p>
                         <Field label="Display mode">
                           <select
@@ -1513,7 +1553,7 @@ export function ImageryStudio() {
                                     setFavourites(next);
                                     try {
                                       localStorage.setItem(
-                                        "angelcare.imagery.badge-favourites",
+                                        favouriteKey,
                                         stringify(next),
                                       );
                                     } catch {}
@@ -1803,7 +1843,7 @@ export function ImageryStudio() {
               </fieldset>
             </aside>
           </div>
-          <CopyPageImagery page={page} disabled={!canEdit || dirty || busy} />
+          <CopyPageImagery adapter={adapter} page={page} disabled={!canEdit || dirty || busy} />
           <div className={s.reviewStrip}>
             <strong>{changed.length} placements differ from live</strong>
             {changed.slice(0, 5).map((id) => (
@@ -2084,8 +2124,7 @@ export function ImageryStudio() {
             </button>
             <h2>Apply to other placements on this page</h2>
             <p>
-              Choose exact destinations. Shared header images use their separate
-              shared configuration.
+              {adapter.copyNote}
             </p>
             {slots
               .filter(
