@@ -4,7 +4,8 @@ export class PublicReadCache {
   private pending=new Map<string,Promise<unknown>>();
   private usedBytes=0;
   private hits=0; private misses=0; private coalesced=0;
-  constructor(private readonly ttlMs=5000,private readonly maxEntries=512,private readonly maxBytes=16*1024*1024,private readonly maxPending=256,private readonly clock=()=>Date.now()){}
+  private readonly ttlMs:number; private readonly maxEntries:number; private readonly maxBytes:number; private readonly maxPending:number; private readonly clock:()=>number;
+  constructor(ttlMs=5000,maxEntries=512,maxBytes=16*1024*1024,maxPending=256,clock=()=>Date.now()){this.ttlMs=ttlMs;this.maxEntries=maxEntries;this.maxBytes=maxBytes;this.maxPending=maxPending;this.clock=clock}
   private remove(key:string){const e=this.entries.get(key);if(e){this.usedBytes-=e.bytes;this.entries.delete(key)}}
   private put(key:string,value:unknown){
     if(this.ttlMs<=0)return;
