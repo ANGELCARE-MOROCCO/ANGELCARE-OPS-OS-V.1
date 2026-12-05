@@ -514,3 +514,30 @@ test("optional added products coexist with native products without duplicates",a
   assert.equal(result.collections[0].items.length,1);
   assert.equal(result.collections[0].items[0].id,native.id);
 });
+
+test("R7 scoped discovery consumes additive union across twelve storefronts and three locales",async()=>{
+ const {searchDiscovery}=require(path.join(area,"catalog-discovery/repository.ts"));
+ const keys=model.STOREFRONTS.map(r=>r.key);
+ const row=seed(1,manual(keys,["conseil","partner-os","produits"]));
+ for(const locale of ["fr","en","ar"])for(const category of keys){
+ const result=await searchDiscovery({locale,category,territoryCode:"MA-MASTER",limit:1});
+ assert.equal(result.total,1,locale+":"+category);assert.equal(result.items[0].id,row.id);assert.equal(result.items[0].category_key,"kits");
+ }
+});
+test("R7 filters and pagination operate on complete union",async()=>{
+ const {searchDiscovery}=require(path.join(area,"catalog-discovery/repository.ts"));
+ for(let n=1;n<=125;n++)seed(n,undefined);
+ const target=seed(126,manual(["kits"]),{category_key:"other",name_fr:"Kit Montessori spécial",price_amount:1});
+ const all=await searchDiscovery({locale:"fr",category:"kits",territoryCode:"MA-MASTER",limit:1,sort:"price_asc"});
+ assert.equal(all.total,126);assert.equal(all.items[0].id,target.id);
+ const found=await searchDiscovery({locale:"fr",category:"kits",query:"Montessori",territoryCode:"MA-MASTER",limit:1});
+ assert.equal(found.total,1);assert.equal(found.items[0].id,target.id);
+ const page=await searchDiscovery({locale:"fr",category:"kits",territoryCode:"MA-MASTER",limit:5,offset:120});
+ assert.equal(page.total,126);assert.equal(page.items.length,5);
+});
+test("R7 search preserves native and additional establishment subviews",async()=>{
+ const {searchDiscovery}=require(path.join(area,"catalog-discovery/repository.ts"));
+ const row=seed(1,manual(["establishments"],["conseil"]));
+ for(const view of ["conseil","produits"]){const result=await searchDiscovery({locale:"fr",category:"establishments",establishmentView:view,territoryCode:"MA-MASTER"});assert.equal(result.items[0].id,row.id)}
+ assert.equal((await searchDiscovery({locale:"fr",category:"establishments",establishmentView:"partner-os",territoryCode:"MA-MASTER"})).total,0);
+});

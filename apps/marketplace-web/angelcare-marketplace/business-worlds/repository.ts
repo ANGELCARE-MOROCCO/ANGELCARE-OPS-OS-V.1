@@ -25,7 +25,8 @@ import {
   type PublicFact,
 } from "./merchandising";
 
-import { normalizePlacement } from "../storefront-placement/model";
+import { normalizePlacement,storefrontTerritory } from "../storefront-placement/model";
+import {attachCardAttributes} from "../approved-cards/server";
 
 type Row = Record<string, unknown>;
 const rows = (value: unknown): Row[] =>
@@ -67,10 +68,7 @@ export interface BusinessExposure {
 export function businessTerritoryFromSearch(
   search: Record<string, string | string[] | undefined> | undefined,
 ): string | null {
-  const value = search?.territory;
-  return typeof value === "string" && /^[A-Z0-9][A-Z0-9_-]{1,39}$/.test(value)
-    ? value
-    : null;
+  const value=search?.territory;return storefrontTerritory("establishments",typeof value==="string"?value:null);
 }
 
 function check(error: { message?: string } | null, operation: string): void {
@@ -186,6 +184,7 @@ function mapPublicItem(
       experience_configuration: projectedConfig,
       business_storefront: business,
       storefront_placement: normalizePlacement(row.storefront_placement),
+      storefront_published_at:string(row.published_at),
     },
   };
 }
@@ -425,9 +424,9 @@ export async function businessExposure(
         ? `/angelcare-marketplace/${locale}/marketplace/item/${encodeURIComponent(string(row.slug))}`
         : null,
     });
-    if (valid)
-      items.push(mapPublicItem(row, locale, world, categories, reason!));
+    if(valid){const item=mapPublicItem(row,locale,world,categories,reason!);item.metadata={...item.metadata,storefront_membership:{key:world,native:Boolean(nativeReason),additional:optionalAddition}};items.push(item)}
   }
+  await attachCardAttributes(await createServiceClient(),items);
   return {
     version: BUSINESS_COMMERCE_REVISION,
     world,
@@ -485,6 +484,7 @@ export async function prepareBusinessStorefront(
       ...experience.experienceConfig,
       business_commerce_revision: BUSINESS_COMMERCE_REVISION,
       business_eligible_count: exposure.items.length,
+      storefront_placement_resolved:true,
     },
   };
 }

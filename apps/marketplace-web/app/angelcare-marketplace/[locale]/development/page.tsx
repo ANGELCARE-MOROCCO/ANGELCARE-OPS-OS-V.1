@@ -1,3 +1,4 @@
+import {businessTerritoryFromSearch} from '@/angelcare-marketplace/business-worlds/repository'
 import { storefrontMetadata,storefrontNativeMetadata } from '@/angelcare-marketplace/seo-power/storefronts'
 import {notFound} from 'next/navigation'
 import {PublicDevelopmentExperience} from '@/angelcare-marketplace/development-engine/components/PublicDevelopmentExperience'
@@ -8,7 +9,7 @@ import {storefrontExperience} from '@/angelcare-marketplace/catalog-discovery/re
 import type {CatalogLocale} from '@/angelcare-marketplace/catalog-discovery/types'
 import {developmentContext} from '@/angelcare-marketplace/storefront-immersive/native-context'
 
-export default async function Page({params}:{params:Promise<{locale:string}>}){
+export default async function Page({params,searchParams}:{params:Promise<{locale:string}>;searchParams?:Promise<Record<string,string|string[]|undefined>>}){
  const {locale}=await params
  if(!['fr','en','ar'].includes(locale))notFound()
  const safe=locale as CatalogLocale
@@ -17,7 +18,7 @@ export default async function Page({params}:{params:Promise<{locale:string}>}){
   listDevelopmentActivities({status:'published'}),
   listDevelopmentKits(),
   getPublishedSurface('development',{locale:safe}).catch(()=>null),
-  storefrontExperience({locale:safe,key:'development'}),
+  storefrontExperience({locale:safe,key:'development',territoryCode:businessTerritoryFromSearch(await searchParams)}),
  ])
  return <Storefront experience={storefront} nativeContext={developmentContext(safe,categories,activities,kits,experience)} nativeFallback={<PublicDevelopmentExperience locale={safe} categories={categories} activities={activities} kits={kits} experience={experience}/>}/>
 }
