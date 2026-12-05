@@ -82,6 +82,18 @@ export async function robotRead(view: string, p: URLSearchParams) {
     size = 50,
     q = str(p.get("q")).slice(0, 150),
     state = str(p.get("state"));
+  if(view==="commercial_jobs_r24"){
+    const r=await need(await db.from("jobkix_commercial_job_summary_r24").select("id,action,state,total,done,failed,running,queued,cancelled,created_at,updated_at",{count:"exact"}).order("created_at",{ascending:false}).range((page-1)*25,page*25-1));
+    return {rows:r.data||[],count:r.count||0,page,size:25};
+  }
+  if(view==="commercial_job_r24"){
+    const id=uuid(p.get("id"));
+    const [j,r]=await Promise.all([
+      need(await db.from("jobkix_commercial_job_summary_r24").select("*").eq("id",id).single()),
+      need(await db.from("jobkix_commercial_job_items_r24").select("vacancy_id,state,result,attempts",{count:"exact"}).eq("job_id",id).in("state",["done","failed","cancelled"]).order("vacancy_id").range((page-1)*100,page*100-1))
+    ]);
+    return {job:j.data,rows:r.data||[],count:r.count||0,page,size:100};
+  }
   if(view==="commercial_rules_r24"){
     const r=await need(await db.from("jobkix_commercial_rules_r24").select("*",{count:"exact"}).eq("enabled",true).order("updated_at",{ascending:false}).range((page-1)*50,page*50-1));
     return {rows:r.data||[],count:r.count||0,page,size:50};
@@ -613,6 +625,15 @@ export async function robotCommand(body: Data) {
     }
     return {outcomes};
   }
+  if(action==="commercial.job.start"){
+    const op=str(body.operation);
+    if(!["assess","preview","reconcile","confirm","undo","publish"].includes(op))throw new RobotError("INVALID_INPUT");
+    const filter=record(body.filter);
+    const pfilter={allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):""};
+    return rpc("jobkix_commercial_job_start_r24",{p_actor:user,p_key:uuid(body.key),p_action:op,p_payload:{confirmed:body.confirmed===true,field:str(body.field),value:str(body.value).trim().slice(0,100),remember:body.remember===true},p_filter:pfilter,p_items:pfilter.allMatching?null:body.items});
+  }
+  if(action==="commercial.job.cancel"||action==="commercial.job.retry")
+    return rpc(action==="commercial.job.cancel"?"jobkix_commercial_job_cancel_r24":"jobkix_commercial_job_retry_r24",{p_job:uuid(body.id),p_actor:user});
   if(action==="commercial.rule.disable")return rpc("jobkix_commercial_rule_disable_r24",{p_id:uuid(body.id),p_version:Number(body.version),p_actor:user});
   if(["commercial.reconcile","commercial.publish","commercial.assess","commercial.confirm","commercial.undo"].includes(action)){
     if(!Array.isArray(body.items)||body.items.length<1||body.items.length>50)throw new RobotError("BATCH_INVALID");
@@ -1452,6 +1473,46 @@ function quality(n: ReturnType<typeof normalizeVacancy>) {
       (n.normalized.countryEvidence === "source" ? 5 : 0),
   );
 }
+// Existing native supervisor executes bounded commercial work independently of UI sessions.
+async function processCommercialJobs():Promise<Data>{
+  const db=await createServiceClient();
+  // Keep legacy installations operational during staged deployment.
+  const claim=await db.rpc("jobkix_commercial_job_claim_r24",{p_limit:8});
+  if(claim.error){const e=record(claim.error);if(str(e.code)==="PGRST202"||str(e.code)==="42883")return {installed:false};await need(claim);}
+  const items=Array.isArray(claim.data)?claim.data:[];
+  if(!items.length)return {processed:0};
+  const needsPreparation=items.filter(i=>["preview","reconcile"].includes(i.action));
+  const taxonomy=needsPreparation.length?(await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"))).data||[]:[];
+  const vacancies=needsPreparation.length?(await need(await db.from("jobkix_supply_vacancies").select("*").in("id",needsPreparation.map(i=>i.vacancy_id)))).data||[]:[];
+  const sources=[...new Set(vacancies.map(v=>v.source_id))], titles=[...new Set(vacancies.map(v=>str(v.title).trim().toLowerCase()))];
+  const rules=sources.length&&titles.length&&items.some(i=>i.action==="preview")?
+    (await need(await db.from("jobkix_commercial_rules_r24").select("*").eq("enabled",true).in("source_id",sources).in("title_key",titles))).data||[]:[];
+  let processed=0;
+  for(const i of items){
+    let patch:Data={},country:string|null=null,suggestions:Data[]=[],error:string|null=null;
+    try{
+      if(["preview","reconcile"].includes(i.action)){
+        const v=vacancies.find(x=>x.id===i.vacancy_id);
+        if(!v)throw new RobotError("NOT_FOUND");
+        const raw=record(v.raw),old=record(v.normalized);
+        const prepared=normalizeVacancy(prepareRobotSource({...raw,title:v.title,company:v.company,city:v.city,description:v.description,url:v.canonical_url},taxonomy),"");
+        if(!prepared)throw new RobotError("OFFER_INVALID");
+        const missing=(x:unknown)=>x===undefined||x===null||x===""||x==="unknown"||(Array.isArray(x)&&!x.length);
+        for(const k of ["settingId","occupationId","workSchedule","contractType","duties","requirements","benefits","region","workLocation","originalLocale","languages","ageCohorts"]){
+          const val=record(prepared.normalized)[k];if(missing(old[k])&&!missing(val))patch[k]=val;
+        }
+        const proof=record(record(raw._provenance).country);
+        country=proof.observed===true&&proof.url===v.canonical_url?prepared.country||null:null;
+        if(i.action==="preview")suggestions=rules.filter(r=>r.source_id===v.source_id&&r.title_key===str(v.title).trim().toLowerCase()&&missing(old[r.field])).map(r=>({field:r.field,value:r.value,ruleId:r.id}));
+      }
+    }catch(e){error=e instanceof Error?e.message:"PREPARATION_FAILED"}
+    try{
+      await rpc("jobkix_commercial_job_finish_r24",{p_job:i.job_id,p_vacancy:i.vacancy_id,p_token:i.claim_token,p_patch:patch,p_country:country,p_suggestions:suggestions,p_error:error});
+      processed++;
+    }catch(e){console.error("JOBKIX_COMMERCIAL_JOB_ITEM_DEFERRED",i.job_id,i.vacancy_id,e instanceof RobotError?e.code:"DEPENDENCY_UNAVAILABLE")}
+  }
+  return {processed};
+}
 export async function robotWorker(key: string, body: Data) {
   if (!workerAuthorized(key)) throw new RobotError("FORBIDDEN");
   const worker = str(body.worker);
@@ -1466,6 +1527,8 @@ export async function robotWorker(key: string, body: Data) {
       time: new Date().toISOString(),
     };
   if (action === "tick") {
+    let commercial:Data={};
+    try{commercial=await processCommercialJobs()}catch(e){commercial={error:e instanceof RobotError?e.code:"COMMERCIAL_TICK_DEFERRED"}}
     const control = (
       await need(
         await db
@@ -1475,7 +1538,7 @@ export async function robotWorker(key: string, body: Data) {
           .single(),
       )
     ).data;
-    if (record(control.settings).globalPause !== false) return { paused: true };
+    if (record(control.settings).globalPause !== false) return { paused: true,commercial };
     const rows =
       (
         await need(
@@ -1514,7 +1577,7 @@ export async function robotWorker(key: string, body: Data) {
         });
         outcomes.push({ id: s.id, error: code });
       }
-    return { outcomes };
+    return { outcomes,commercial };
   }
   if (action === "reconcile") {
     if (!Array.isArray(body.sessionIds)) throw new RobotError("INVALID_INPUT");
