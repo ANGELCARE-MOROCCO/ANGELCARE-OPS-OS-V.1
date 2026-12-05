@@ -7,7 +7,8 @@ import {PublicReadCache} from './public-read-cache-r25';
 // Never share the cookie-bound client, saved records, applications, account or command RPCs.
 type PublicReadName='jobkix_search'|'jobkix_public_employers'|'jobkix_public_geography'|'jobkix_public_taxonomy';
 const publicReads=new Set<string>(['jobkix_search','jobkix_public_employers','jobkix_public_geography','jobkix_public_taxonomy']);
-const cache=new PublicReadCache(5000);
+const requestedTtl=Number(process.env.JOBKIX_PUBLIC_LIST_CACHE_MS??5000);
+const cache=new PublicReadCache(Number.isFinite(requestedTtl)?Math.min(5000,Math.max(0,requestedTtl)):5000);
 let client:ReturnType<typeof createClient>|undefined;
 function anon(){
  if(!client){const env=getSupabaseEnv();if(!env.url||!env.anonKey)throw Error('Public Supabase configuration missing');

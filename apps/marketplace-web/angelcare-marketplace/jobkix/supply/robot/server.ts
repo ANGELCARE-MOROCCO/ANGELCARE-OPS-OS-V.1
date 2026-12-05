@@ -1512,7 +1512,7 @@ async function processCommercialJobs():Promise<Data>{
   async function processItem(i:Data){
     let patch:Data={},country:string|null=null,suggestions:Data[]=[],error:string|null=null;
     try{
-      if(["preview","reconcile"].includes(i.action)){
+      if(["preview","reconcile"].includes(str(i.action))){
         const v=vacancies.find(x=>x.id===i.vacancy_id);
         if(!v)throw new RobotError("NOT_FOUND");
         const raw=record(v.raw),old=record(v.normalized);

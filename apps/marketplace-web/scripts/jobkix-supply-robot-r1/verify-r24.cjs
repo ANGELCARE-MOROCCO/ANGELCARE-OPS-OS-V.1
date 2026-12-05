@@ -7,7 +7,7 @@ const cut=source.indexOf(" const files=");
 if(cut<0)throw Error("Fixture bootstrap changed");
 source=source.slice(0,cut);
 source+=String.raw`
- const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=96)).sort();
+ const files=fs.readdirSync(root).filter(name=>/^\d+_.*\.sql$/.test(name)&&!/rollback/i.test(name)&&(Number(name.slice(0,3))<=38||Number(name.slice(0,3))>=90&&Number(name.slice(0,3))<=97)).sort();
  // String.raw in this outer generator is deliberate: the compiled inner script is real JS.
  const scalar=async(sql,args=[])=>Object.values((await db.query(sql,args)).rows[0])[0];
  await test("canonical and R24 SQL install",async()=>{for(const file of files){try{await db.exec(fs.readFileSync(path.join(root,file),"utf8").replace("create extension if not exists pgcrypto;",""))}catch(e){throw Error(file+": "+e.message)}}});
@@ -76,6 +76,27 @@ source+=String.raw`
   assert.equal(await scalar("select state from jobkix_commercial_jobs_r24 where id=$1",[apply.id]),"completed");
   await assert.rejects(scalar("select jobkix_commercial_job_finish_r24($1,$2,$3)",[apply.id,vacancy,c.claim_token]),/LEASE_LOST/);
   assert.equal(await scalar("select version from jobkix_supply_vacancies where id=$1",[vacancy]),5);
+ });
+ await test("R25 public geographic projection preserves the canonical result and source withdrawal",async()=>{
+  const old=fs.readFileSync(path.join(root,"032_external_native_bridge_r3.sql"),"utf8");
+  const original=old.match(/create or replace function public\.jobkix_public_geography\([\s\S]*?\nend \$\$;/)[0].replace("public.jobkix_public_geography(","public.jobkix_public_geography_legacy_fixture(");
+  await db.exec(original);
+  const ext=await scalar("select id from jobkix_supply_vacancies where fingerprint=$1",[item.fingerprint]);
+  const v=await scalar("select version from jobkix_supply_vacancies where id=$1",[ext]);
+  const published=await scalar("select jobkix_robot_approve_publish($1,$2,$3,$4,null,null)",[ext,v,actor,crypto.randomUUID()]);
+  assert.equal(published.ok,true,JSON.stringify(published));
+  for(const args of [[null,null,"",1,null,false],["MA",null,"",1,null,false],[null,null,"Rabat",1,null,false],[null,null,"",1,"FR",true]]){
+   const newResult=await scalar("select jobkix_public_geography($1,$2,$3,$4,$5,$6)",args);
+   const oldResult=await scalar("select jobkix_public_geography_legacy_fixture($1,$2,$3,$4,$5,$6)",args);
+   assert.deepEqual(newResult,oldResult);
+  }
+  const search=await scalar("select jobkix_search($1)",[{destination:"MA",sort:"newest",page:1}]);
+  assert(search.items.some(x=>x.id===ext));
+  await db.query("update jobkix_supply_sources set enabled=false,version=version+1 where id=$1",[sourceId]);
+  const hidden=await scalar("select jobkix_search($1)",[{destination:"MA",sort:"newest",page:1}]);
+  assert(!hidden.items.some(x=>x.id===ext));
+  assert.deepEqual(await scalar("select jobkix_public_geography()"),await scalar("select jobkix_public_geography_legacy_fixture()"));
+  await db.query("update jobkix_supply_sources set enabled=true,version=version+1 where id=$1",[sourceId]);
  });
  await test("new private tables and RPCs are not public",async()=>{
   assert.equal(await scalar("select has_table_privilege('anon','public.jobkix_commercial_job_items_r24','select')"),false);
