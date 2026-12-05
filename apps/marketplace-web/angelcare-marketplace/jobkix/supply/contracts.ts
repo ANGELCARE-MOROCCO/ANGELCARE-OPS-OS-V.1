@@ -1,5 +1,6 @@
 /** Strict, shared Strategic Supply PM7 contracts. No arbitrary JavaScript, SQL or XPath code from admin inputs. */
 import {officialApplyHosts,publicHttpsUrl} from './native-gate';
+import {normalizeSourceCountry} from './country-normalization-r28';
 export const SUPPLY_SECTIONS=['overview','countries','sources','missions','bucket','review','publications','audit','feeds','schedules','imports'] as const;
 export type SupplySection=typeof SUPPLY_SECTIONS[number];
 export const SOURCE_KINDS=['api','scrapy','jobspy'] as const;
@@ -67,8 +68,8 @@ const isoLanguage=(value:unknown):string|null=>{const v=plain(value,12);return /
 export function normalizeVacancy(input:unknown,country:string){
  const p=obj(input),title=plain(p.title,240),company=plain(p.company,240),city=plain(p.city,160),link=plain(p.url,1400),description=plain(p.description,12000),externalId=plain(p.externalId,180);
  const normalizedUrl=publicHttpsUrl(link);if(title.length<3||!normalizedUrl)return null;
- const sourceCountry=plain(p.country,2).toUpperCase(),explicitCountry=/^[A-Z]{2}$/.test(sourceCountry);
- const verifiedCountry=explicitCountry?sourceCountry:country;
+ const sourceCountry=normalizeSourceCountry(p.country),explicitCountry=Boolean(sourceCountry);
+ const verifiedCountry=explicitCountry?sourceCountry:normalizeSourceCountry(country);
  const mode=choiceField(p.workLocation,['on_site','remote','hybrid'])||(
   /^(true|yes|remote|1)$/i.test(plain(p.remote,20))?'remote':null
  );
@@ -91,5 +92,5 @@ export function normalizeVacancy(input:unknown,country:string){
    duties:listField(p.duties),requirements:listField(p.requirements),benefits:listField(p.benefits),
    languages:lang,ageCohorts:listField(p.ageCohorts,12),compensation,
    expiresAt:plain(p.expiresAt,60)?(instantField(p.expiresAt)||'__INVALID_SOURCE_DATE__'):null,hoursPerWeek:amountField(p.hoursPerWeek),
-   liveIn:choiceField(p.liveIn,['yes','no']),applicationUrl:publicHttpsUrl(plain(p.applyUrl,1400))},raw:p};
+   liveIn:choiceField(p.liveIn,['yes','no']),applicationUrl:publicHttpsUrl(plain(p.applyUrl,1400))||publicHttpsUrl(plain(p.applicationUrl,1400))||publicHttpsUrl(plain(p.apply_url,1400))||publicHttpsUrl(plain(p.application_url,1400))},raw:p};
 }

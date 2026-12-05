@@ -26,9 +26,20 @@ jobs:
           node apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs
       - name: R25 public read cache regression
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/public-read-cache-r25.test.mjs
+      - name: R29 library and URL contract
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs
       - name: Existing native publication regression
         working-directory: apps/marketplace-web
         run: node --experimental-strip-types --test scripts/jobkix/strategic-supply-r4.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify actual worker browser and HTTP execution
+        run: |
+          pip install -c apps/marketplace-web/workers/jobkix-robot/constraints.txt -r apps/marketplace-web/workers/jobkix-robot/requirements-test.txt
+          python -m patchright install --with-deps chromium
+          export PYTHONPATH="$GITHUB_WORKSPACE/apps/marketplace-web/workers/jobkix-robot"
+          python -m pytest apps/marketplace-web/workers/jobkix-robot/tests -q
       - name: Typecheck the complete connected JobKix robot routes
         working-directory: apps/marketplace-web
         env:

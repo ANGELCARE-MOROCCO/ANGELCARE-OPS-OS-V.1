@@ -8,6 +8,8 @@ from scrapling.parser import Selector
 from .contracts import RobotFailure, metadata, children, validate
 from .security import permitted, safe_url
 from .browser import SECRET_SELECTOR
+from .smart_extract import enrich
+from .discovery import MARKER, discover, run_discovery
 
 
 class Executor:
@@ -50,6 +52,14 @@ class Executor:
         self.frame = None
         self.assertions = 0
         self.action_count = 0
+        self.pending = []
+        self.last_flush = self.last_save = time.monotonic()
+        self.last_durable = json.loads(json.dumps(self.checkpoint))
+        self.rejected = int(self.checkpoint.get("rejectedRecords",0))
+        self.duplicates = int(self.checkpoint.get("duplicateRecords",0))
+        self.discovered = int(self.checkpoint.get("discoveredRecords",self.record_count))
+        self.incomplete = int(self.checkpoint.get("incompleteRecords",0))
+        self.qualified_records = int(self.checkpoint.get("qualifiedRecords",0))
 
     def resolve(self, value):
         if isinstance(value, dict) and "ref" in value:
@@ -95,6 +105,40 @@ class Executor:
         )
         return self.checkpoint
 
+    async def flush(self):
+        if not self.pending:
+            return
+        items = list(self.pending)
+        result = await self.emit(items) if self.emit else None
+        accepted = len(items) if result is None else int(result.get("accepted", 0))
+        duplicates = 0 if result is None else int(result.get("duplicates", 0))
+        rejected = len(items) - accepted - duplicates
+        if min(accepted, duplicates, rejected) < 0:
+            raise RobotFailure("BATCH_ACK_INVALID", "blocked")
+        self.record_count += accepted
+        # This count is conservative when a batch contains any incomplete/rejected items.
+        self.qualified_records += max(0,accepted-sum(bool(x.get("_r28_missingFields")) for x in items))
+        self.duplicates += duplicates
+        self.rejected += rejected
+        self.pending.clear()
+        self.last_flush = time.monotonic()
+
+    async def persist(self, force=False):
+        now = time.monotonic()
+        if not force and now-self.last_save < 10 and len(self.pending)<40:
+            if self.pending and now-self.last_flush>=5:
+                await self.flush()
+            return
+        await self.flush()
+        self.snapshot()
+        self.checkpoint.update(rejectedRecords=self.rejected,duplicateRecords=self.duplicates,discoveredRecords=self.discovered,incompleteRecords=self.incomplete,qualifiedRecords=self.qualified_records)
+        self.progress.update(records=self.record_count, rejectedRecords=self.rejected,
+                             duplicateRecords=self.duplicates, discoveredRecords=self.discovered,incompleteRecords=self.incomplete,qualifiedRecords=self.qualified_records)
+        if self.save:
+            await self.save(self.checkpoint, self.progress)
+        self.last_durable = json.loads(json.dumps(self.checkpoint))
+        self.last_save = now
+
     async def boundary(self, step=None):
         self.action_count += 1
         elapsed = time.monotonic() - self.start
@@ -107,10 +151,9 @@ class Executor:
             label=step["data"].get("label", "") if step else "",
             url=safe_url(self.session.page.url),
         )
-        if self.save:
-            await self.save(self.checkpoint, self.progress)
         if self.stop_state:
             raise RobotFailure("OPERATOR_CONTROL", self.stop_state)
+        await self.persist()
         while self.session.manual:
             if self.stop_state:
                 raise RobotFailure("OPERATOR_CONTROL", self.stop_state)
@@ -129,7 +172,7 @@ class Executor:
             raise RobotFailure("PAGE_BUDGET_REACHED", "partial")
         if (
             self.controls.get("maxResults") is not None
-            and self.record_count >= self.controls["maxResults"]
+            and self.record_count + len(self.pending) >= self.controls["maxResults"]
         ):
             raise RobotFailure("RESULT_BUDGET_REACHED", "partial")
         if elapsed >= self.controls["sliceSeconds"]:
@@ -204,6 +247,8 @@ class Executor:
         for url in self.meta["startUrls"]:
             value = self.resolve(url)
             routes.extend(value if isinstance(value, list) else [value])
+        if str(self.meta.get("description","")).startswith(MARKER):
+            return await run_discovery(self,routes)
         for index, url in enumerate(routes):
             token = str(index) + ":" + hashlib.sha256(url.encode()).hexdigest()
             if index < self.next_route:
@@ -214,12 +259,16 @@ class Executor:
             self.remember_page(url)
             await self.execute(children(self.recipe), f"route:{token}")
             self.next_route = index + 1
-            await self.boundary()
+            await self.persist(force=True)
+            if index+1<len(routes):
+                await self.boundary()
         return {
             "records": self.record_count,
             "pages": self.page_count,
             "assertions": self.assertions,
-            "assertionsPassed": self.record_count > 0,
+            "assertionsPassed": self.qualified_records > 0,
+            "rejected": self.rejected,
+            "duplicates": self.duplicates,
             "samples": self.samples,
         }
 
@@ -289,7 +338,8 @@ class Executor:
                     raise RobotFailure(
                         "BROWSER_ACTION_FAILED", "intervention_required"
                     ) from None
-            await self.nap(self.controls["paceMs"] / 1000)
+            if data.get("action") in ("open_url","click","follow_link","press_key","select_option","scroll","hover","fill"):
+                await self.nap(self.controls["paceMs"] / 1000)
 
     async def loop(self, row, path):
         d, parent_page, parent_root = row["data"], self.session.page, self.root
@@ -333,7 +383,7 @@ class Executor:
         while True:
             await self.boundary(row)
             self.root = parent_root
-            before = self.record_count
+            before = self.discovered
             await self.execute(body, path + "/page:" + self.session.page.url)
             cursor.update(url=self.session.page.url, pages=cursor["pages"] + 1)
             if d.get("end") and await self.condition(d["end"]):
@@ -343,8 +393,18 @@ class Executor:
                     next_link = (
                         await self.session.locator(d["next"], self.frame)
                     ).first
-                except RobotFailure:
-                    break  # Current page was collected before checking the terminal next control.
+                except RobotFailure as error:
+                    if error.code!="LOCATOR_DRIFT":raise
+                    _,fallback=discover(await self.session.page.content(),self.session.page.url)
+                    if fallback:
+                        permitted(fallback,self.meta["allowedDomains"],self.meta.get("includeRoutes",[]),self.meta.get("excludeRoutes",[]))
+                        await self.session.navigate(fallback)
+                        self.remember_page(fallback)
+                        cursor["url"]=self.session.page.url
+                        await self.nap(self.controls["paceMs"]/1000)
+                        continue
+                    if cursor["pages"]<=1:raise RobotFailure("PAGINATION_END_UNCONFIRMED","partial")
+                    break  # Prior actual next transition plus absence of further controls.
                 if (
                     await next_link.is_disabled()
                     or await next_link.get_attribute("aria-disabled") == "true"
@@ -384,11 +444,12 @@ class Executor:
                     + await self.result_signature(d["target"])
                 )
                 cursor["url"] = self.session.page.url
+                await self.nap(self.controls["paceMs"] / 1000)
             else:
                 async with self.session.lock:
                     await self.session.page.mouse.wheel(0, 800)
                 await self.nap(max(0.3, self.controls["paceMs"] / 1000))
-                if self.record_count == before:
+                if self.discovered == before:
                     no_progress += 1
                 else:
                     no_progress = 0
@@ -426,6 +487,7 @@ class Executor:
                 self.variables = old
             return
         if action == "checkpoint":
+            await self.persist(force=True)
             await self.boundary(row)
             return
         if action == "assert":
@@ -602,6 +664,7 @@ class Executor:
 
     async def extract(self, row):
         collected, proofs = {}, {}
+        required_fields=set(self.meta.get("requiredFields",["title","url"]))
         structured = None
         async with self.session.lock:
             html = await self.session.page.content()
@@ -614,6 +677,8 @@ class Executor:
                 key=lambda r: r["position"],
             ):
                 d, value = field["data"], None
+                if d.get("required"):
+                    required_fields.add(d["destination"])
                 try:
                     if "value" in d:
                         value = self.resolve(d["value"])
@@ -676,17 +741,12 @@ class Executor:
                             else await target.inner_text()
                         )
                     value = await self.transform(value, d)
-                except RobotFailure:
-                    if d.get("required"):
+                except RobotFailure as error:
+                    if error.code in ("SECRET_EXTRACTION_BLOCKED","PRIVATE_DESTINATION_BLOCKED","SOURCE_SCOPE_INVALID","LEASE_LOST","HUMAN_INTERVENTION_REQUIRED"):
                         raise
-                except (ValueError, TypeError):
-                    raise RobotFailure(
-                        "FIELD_TRANSFORM_FAILED", "intervention_required"
-                    ) from None
-                if d.get("required") and value in (None, "", []):
-                    raise RobotFailure(
-                        "REQUIRED_FIELD_MISSING", "intervention_required"
-                    )
+                    value=None  # Shared detail extractor gets the next chance.
+                except (ValueError, TypeError, IndexError):
+                    value=None
                 if value not in (None, "", []):
                     collected[d["destination"]] = value
                     proofs[d["destination"]] = {
@@ -694,6 +754,8 @@ class Executor:
                         "observed": "value" not in d,
                         "step": field["id"],
                     }
+        collected.setdefault("url", self.session.page.url)
+        enrich(collected, proofs, self.session.page.url, html, detail_scope=self.root is None and self.frame is None)
         for label in (r["data"] for r in self.recipe["rows"] if r["type"] == "label"):
             if label.get("scope"):
                 import fnmatch
@@ -705,11 +767,16 @@ class Executor:
             else:
                 collected.setdefault("tags", []).append(label["key"])
         collected.setdefault("url", self.session.page.url)
-        if any(
-            collected.get(k) in (None, "", [])
-            for k in self.meta.get("requiredFields", ["title", "url"])
-        ):
-            raise RobotFailure("REQUIRED_FIELD_MISSING", "intervention_required")
+        missing=sorted(k for k in required_fields if collected.get(k) in (None,"",[]))
+        if not collected.get("title") or not collected.get("url"):
+            self.rejected+=1
+            return
+        if missing:
+            collected["_r28_missingFields"]=missing
+            self.incomplete+=1
+        await self.queue_record(collected,proofs)
+
+    async def queue_record(self,collected,proofs):
         permitted(str(collected["url"]), self.meta["allowedDomains"])
         if len(json.dumps(collected).encode()) > 500000:
             raise RobotFailure("RECORD_TRANSPORT_TOO_LARGE", "intervention_required")
@@ -720,11 +787,12 @@ class Executor:
         self.record = collected
         if identity in self.identities:
             return
-        result = await self.emit([collected]) if self.emit else None
+        self.pending.append(collected)
+        self.discovered += 1
+        if len(self.pending) >= 40 or time.monotonic()-self.last_flush >= 5:
+            await self.flush()
         self.identities[identity] = None
         if len(self.identities) > 1024:
             self.identities.pop(next(iter(self.identities)))
-        if result is None or result.get("accepted", 0) > 0:
-            self.record_count += 1
         if len(self.samples) < 10:
             self.samples.append(collected)

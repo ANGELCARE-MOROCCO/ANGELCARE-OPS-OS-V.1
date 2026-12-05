@@ -454,6 +454,8 @@ def test_claimed_source_scope_is_rechecked_before_starting_a_browser(monkeypatch
                 "endpoint": "https://another.fixture.test",
                 "config": {},
                 "version": 1,
+                "approved": True,
+                "enabled": True,
             },
         }
         await service.execute_mission(base)
@@ -463,6 +465,10 @@ def test_claimed_source_scope_is_rechecked_before_starting_a_browser(monkeypatch
         base["source"]["version"] = 2
         await service.execute_mission(base)
         assert results[-1][1]["error"] == "SOURCE_REVERIFICATION_REQUIRED"
+        base["id"] = str(uuid.uuid4())
+        base["source"]["enabled"] = False
+        await service.execute_mission(base)
+        assert results[-1][1]["error"] == "SOURCE_UNAUTHORIZED"
         assert not started
 
     asyncio.run(run())

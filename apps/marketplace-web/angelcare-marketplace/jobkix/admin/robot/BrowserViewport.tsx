@@ -65,7 +65,8 @@ export function BrowserViewport({
     [connected, setConnected] = useState(false),
     [selected, setSelected] = useState<Data | null>(null),
     [input, setInput] = useState(""),
-    [secret, setSecret] = useState(false);
+    [secret, setSecret] = useState(false),
+    [hints,setHints]=useState<Data|null>(null);
   const canvas = useRef<HTMLDivElement>(null),
     live = useRef<Frame | null>(null),
     eventsKey = useRef(""),
@@ -153,7 +154,9 @@ export function BrowserViewport({
     setBusy(true);
     setError(undefined);
     try {
-      await control(body);
+      const result=await control(body);
+      if(body.action==="scan_page")setHints(record(result.nativeHints));
+      else setHints(null);
       if (body.action === "fill") setInput("");
     } catch (e) {
       setError(e);
@@ -318,6 +321,9 @@ export function BrowserViewport({
               "تحديد عنصر",
             )}
           </button>
+          <button className={css.mini} disabled={busy||!canEdit} onClick={()=>void perform({action:"scan_page"})}>
+            <ScanLine size={12}/>{copy(locale,"Discover fields","Détecter les champs","اكتشاف الحقول")}
+          </button>
           <button
             className={css.iconButton}
             disabled={busy || !canEdit}
@@ -372,6 +378,7 @@ export function BrowserViewport({
           </span>
         </div>
       ) : null}
+      {session&&hints?<div className={css.browserBar} role="status"><span>{copy(locale,"Observed job links","Liens d’offres observés","روابط الوظائف المرصودة")}: {Number(hints.jobLinkCount||0)} · {copy(locale,"Next page","Page suivante","الصفحة التالية")}: {hints.nextObserved===true?"✓":"—"} · {copy(locale,"Fields","Champs","الحقول")}: {Array.isArray(hints.observedFields)?hints.observedFields.join(", "):"—"}</span></div>:null}
       {error ? (
         <div style={{ padding: "10px 10px 0" }}>
           <Notice error={error} />

@@ -10,7 +10,14 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
  const [q,setQ]=useState(""),[country,setCountry]=useState(""),[page,setPage]=useState(1),[size,setSize]=useState(100);
  const [rows,setRows]=useState<Data[]>([]),[count,setCount]=useState(0),[selection,setSelection]=useState<Data[]>([]);
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState<unknown>(),[results,setResults]=useState<Data[]>([]),[rev,setRev]=useState(0);
- const [progress,setProgress]=useState({done:0,total:0}),[previewed,setPreviewed]=useState(false);
+ const [progress,setProgress]=useState({done:0,total:0}),[previewed,setPreviewed]=useState(false),[recovery,setRecovery]=useState<Data>({});
+ async function recover(){
+  setBusy(true);setError(undefined);
+  try{
+   const r=await command({action:"commercial.recover",filter:{allMatching,q,country},items:allMatching?null:selection.map(x=>({id:x.id,version:x.version}))});
+   setRecovery(r);setSelection([]);setAllMatching(false);setPreviewed(false);
+  }catch(e){setError(e)}finally{setBusy(false)}
+ }
  const [allMatching,setAllMatching]=useState(false),[jobId,setJobId]=useState(""),[previewJobId,setPreviewJobId]=useState(""),[job,setJob]=useState<Data>({}),[jobs,setJobs]=useState<Data[]>([]),[resultPage,setResultPage]=useState(1),[jobHistory,setJobHistory]=useState(false);
  const activeJob=job.state==="queued"||job.state==="running";
  useEffect(()=>{
@@ -68,6 +75,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
   </div>
   <div className={css.bar}><strong>{selectedCount} / {count}</strong><button disabled={disabled} onClick={selectPage}>{t("Select page","Sélectionner la page","تحديد الصفحة")}</button><button disabled={disabled||!count} onClick={()=>void selectAll()}>{t("All matching","Tous les résultats","كل النتائج")}</button><button disabled={busy} onClick={()=>{setSelection([]);setAllMatching(false);setPreviewed(false)}}>{t("Clear","Effacer","مسح")}</button></div>
   {canEdit&&<div className={css.actions}>
+   <button disabled={disabled||!selectedCount} onClick={()=>void recover()}>{t("Recover missing data","Récupérer les données manquantes","استعادة البيانات الناقصة")}</button>
    <button disabled={disabled||!selectedCount} onClick={()=>void run("commercial.reconcile",true)}>{t("Preview suggestions","Aperçu des suggestions","معاينة الاقتراحات")}</button>
    <button disabled={disabled||!selectedCount||!previewed} onClick={()=>void run("commercial.reconcile")}>{t("Apply missing fields","Compléter les champs","إكمال الحقول")}</button>
    <button disabled={disabled||!selectedCount} onClick={()=>void run("commercial.assess")}>{t("Check readiness","Évaluer les offres","تقييم الجاهزية")}</button>
@@ -85,6 +93,7 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
   </div>}
   {rulePage>0&&<div className={css.receipts}><h3>{t("Reusable mapping suggestions","Suggestions réutilisables","اقتراحات قابلة لإعادة الاستخدام")}</h3>{rules.map(r=><div key={text(r.id)}><b>{text(r.title_key)}</b><small>{text(r.field)} → {text(r.value)}</small>{canEdit&&<button disabled={busy} onClick={()=>void disableRule(r)}>{t("Disable","Désactiver","تعطيل")}</button>}</div>)}<button disabled={busy||rulePage<=1} onClick={()=>void loadRules(rulePage-1)}>‹</button><button disabled={busy||rules.length<50} onClick={()=>void loadRules(rulePage+1)}>›</button><button onClick={()=>setRulePage(0)}>{t("Close","Fermer","إغلاق")}</button></div>}
   <Notice error={error}/>
+  {!!recovery.selected&&<div className={css.receipts}><strong>{t("Recovery queued","Récupération en file","الاستعادة في الطابور")} · {text(recovery.queued)}/{text(recovery.selected)}</strong>{entries(recovery.missions).map(m=><div key={text(m.id)}><small>{text(m.id)} · {text(m.count)}</small></div>)}{entries(recovery.failures).map((f,i)=><div key={i}><small>{text(f.reason)} · {text(f.count)}</small></div>)}</div>}
   <div className={css.bar}>
    <button disabled={busy} onClick={()=>void loadJobs()}>{t("Bulk job history","Historique des lots","سجل العمليات")}</button>
    {jobId&&<><strong>{text(job.state)} · {progress.done} / {progress.total}</strong><small>{t("Errors","Erreurs","أخطاء")}: {Number(job.failed||0)}</small>
@@ -93,8 +102,8 @@ export function CommercialReconciliationR24({locale,canEdit,refresh}:{locale:str
    <button disabled={resultPage<=1} onClick={()=>setResultPage(p=>p-1)}>‹</button><button disabled={results.length<100} onClick={()=>setResultPage(p=>p+1)}>›</button></>}
   </div>
   {jobHistory&&<div className={css.receipts}>{jobs.map(j=><div key={text(j.id)}><b>{text(j.action)}</b><small>{text(j.state)} · {text(j.done)}/{text(j.total)}</small><button disabled={activeJob} onClick={()=>{setJob(j);setJobId(text(j.id));setResultPage(1);setJobHistory(false)}}>{t("Open","Ouvrir","فتح")}</button></div>)}<button onClick={()=>setJobHistory(false)}>{t("Close","Fermer","إغلاق")}</button></div>}
-  <div className={css.table} data-compact="true"><table><thead><tr><th/><th>{t("Vacancy","Offre","الوظيفة")}</th><th>{t("Country","Pays","البلد")}</th><th>{t("Missing fields","Champs manquants","الحقول الناقصة")}</th><th>{t("State","État","الحالة")}</th></tr></thead>
-  <tbody>{rows.map(r=><tr key={text(r.id)}><td><input aria-label={text(r.title)} type="checkbox" disabled={busy||activeJob||allMatching} checked={allMatching||selection.some(x=>x.id===r.id)} onChange={()=>toggle(r)}/></td><td><b>{text(r.title)}</b><small>{text(r.company)}</small><a href={text(r.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original","Original","الأصل")}</a></td><td>{text(r.country)||"—"}</td><td>{["country","settingId","occupationId","duties","requirements","contractType"].filter(k=>missing(r,k)).join(" · ")||"—"}</td><td>{text(r.state)}</td></tr>)}</tbody></table></div>
+  <div className={css.table} data-compact="true"><table><thead><tr><th/><th>{t("Vacancy","Offre","الوظيفة")}</th><th>{t("Country","Pays","البلد")}</th><th>{t("Missing fields","Champs manquants","الحقول الناقصة")}</th><th>{t("Publication readiness","Prêt à publier","جاهزية النشر")}</th></tr></thead>
+  <tbody>{rows.map(r=><tr key={text(r.id)}><td><input aria-label={text(r.title)} type="checkbox" disabled={busy||activeJob||allMatching} checked={allMatching||selection.some(x=>x.id===r.id)} onChange={()=>toggle(r)}/></td><td><b>{text(r.title)}</b><small>{text(r.company)}</small><a href={text(r.canonical_url)} target="_blank" rel="noopener noreferrer nofollow">{t("Original","Original","الأصل")}</a></td><td>{text(r.country)||"—"}</td><td>{["applicationUrl","country","settingId","occupationId","duties","requirements"].filter(k=>missing(r,k)).join(" · ")||"—"}</td><td>{record(r.assessment).eligible===true?t("Ready","Prête","جاهزة"):t("Needs recovery","À compléter","تحتاج استكمال")}<small>{Array.isArray(record(r.assessment).reasons)?(record(r.assessment).reasons as unknown[]).map(text).join(" · "):""}</small></td></tr>)}</tbody></table></div>
   <footer className={css.bar}><span>{page}/{pages}</span><select value={size} disabled={busy} onChange={e=>setSize(Number(e.target.value))}>{[50,100,500,1000].map(n=><option key={n}>{n}</option>)}</select><button disabled={disabled||page<=1} onClick={()=>setPage(p=>p-1)}>‹</button><button disabled={disabled||page>=pages} onClick={()=>setPage(p=>p+1)}>›</button></footer>
   {!!results.length&&<section className={css.receipts}><h3>{t("Results","Résultats","النتائج")} · {results.length}</h3>{results.map((r,i)=><div key={i}><b>{text(r.title)}</b><small>{text(r.status)} · {text(r.message)} {JSON.stringify({patch:r.patch,country:r.country,rules:r.ruleSuggestions,reasons:r.reasons||record(r.assessment).reasons,issues:r.issues})}</small></div>)}</section>}
  </section>

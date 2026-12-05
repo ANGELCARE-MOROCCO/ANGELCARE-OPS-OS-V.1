@@ -10,6 +10,7 @@ from .security import PublicProxy
 from .browser import BrowserSession, ProfileStore
 from .evidence import EvidenceStore
 from .executor import Executor
+from .recovery import RecoveryExecutor
 from .http_session import HttpSession
 
 logging.getLogger("scrapling").setLevel(logging.CRITICAL)
@@ -109,9 +110,7 @@ async def _execute_mission(mission):
         token = uuid.uuid5(
             uuid.UUID(id), str(fence) + ":" + json.dumps(items, sort_keys=True)
         )
-        result = await owned("batch", {"items": items, "key": str(token)})
-        if result.get("accepted", 0) + result.get("duplicates", 0) < len(items):
-            raise RobotFailure("NORMALIZATION_REJECTED", "intervention_required")
+        result = await owned("batch", {"items": items, "key": str(token), "r28Streaming": True})
         return result
 
     async def save(checkpoint, progress):
@@ -126,7 +125,9 @@ async def _execute_mission(mission):
         source = mission["source"]
         from urllib.parse import urlsplit
 
-        if source.get("version") != mission.get("source_version"):
+        if not source.get("approved") or not source.get("enabled"):
+            raise RobotFailure("SOURCE_UNAUTHORIZED", "blocked")
+        if source.get("version") != mission.get("source_version") and source.get("executionCompatible") is not True:
             raise RobotFailure("SOURCE_REVERIFICATION_REQUIRED", "blocked")
         allowed = [
             urlsplit(source["endpoint"]).hostname,
@@ -168,6 +169,15 @@ async def _execute_mission(mission):
         SESSIONS[id] = session
         await session.start()
         await owned("session.started", {})
+        targets=(mission.get("config_snapshot") or {}).get("r28_recovery")
+        if isinstance(targets,list) and targets:
+            async def recover(target,data,error):
+                return await owned("recover.item",{"targetId":target,"record":data,"error":error})
+            executor=RecoveryExecutor(session,targets,controls,mission.get("robot_checkpoint") or {},save,recover)
+            result=await executor.run()
+            await executor.persist(force=True)
+            await owned("finish",{"state":"completed","checkpoint":executor.last_durable,"progress":executor.progress,"assertionsPassed":False})
+            return
         executor = Executor(
             session,
             recipe,
@@ -183,6 +193,7 @@ async def _execute_mission(mission):
             capture,
         )
         result = await executor.run()
+        await executor.persist(force=True)
         await owned(
             "finish",
             {
@@ -199,7 +210,7 @@ async def _execute_mission(mission):
                 {
                     "state": "queued",
                     "checkpoint": (
-                        executor.checkpoint
+                        executor.last_durable
                         if executor
                         else mission.get("robot_checkpoint", {})
                     ),
@@ -228,19 +239,24 @@ async def _execute_mission(mission):
                     session.page.url,
                 )
         if not lease_lost.is_set():
+            # If persistence fails, resume from the last acknowledged cursor.
+            if executor and failure.state in ("queued", "partial", "intervention_required"):
+                with contextlib.suppress(Exception):
+                    await executor.persist(force=True)
             with contextlib.suppress(Exception):
                 await owned(
                     "finish",
                     {
                         "state": failure.state,
                         "checkpoint": (
-                            executor.checkpoint
+                            executor.last_durable
                             if executor
                             else mission.get("robot_checkpoint", {})
                         ),
                         "progress": executor.progress if executor else {},
                         "error": failure.code,
-                        "assertionsPassed": False,
+                        "assertionsPassed": bool(executor and getattr(executor,"qualified_records",0)>0 and failure.code in ("RESULT_BUDGET_REACHED","TIME_BUDGET_REACHED","PAGE_BUDGET_REACHED")),
+                        "r28BoundedSuccess": bool(executor and getattr(executor,"qualified_records",0)>0 and failure.code in ("RESULT_BUDGET_REACHED","TIME_BUDGET_REACHED","PAGE_BUDGET_REACHED")),
                     },
                 )
     finally:
@@ -278,6 +294,17 @@ async def execute_mission(mission):
         RUNS.pop(mission["id"], None)
 
 
+async def commercial_tick():
+    while not SHUTDOWN.is_set():
+        try:
+            await callback("tick")
+        except (RobotFailure, httpx.HTTPError):
+            pass
+        except Exception:
+            logging.error("ROBOT_COMMERCIAL_TICK_FAILED")
+        await asyncio.sleep(2)
+
+
 async def supervise():
     last_persist = 0.0
     while not SHUTDOWN.is_set():
@@ -293,10 +320,11 @@ async def supervise():
                     ):
                         await session.persist_profile()
                 last_persist = time.monotonic()
-            await callback("tick")
-            mission = await callback("claim")
-            if mission and mission["id"] not in RUNS:
-                # No in-process total quota; the transactional pool owns capacity and fairness.
+            # The transactional pool owns all capacity/fairness decisions.
+            for _ in range(8):
+                mission = await callback("claim")
+                if not mission or mission["id"] in RUNS:
+                    break
                 task = asyncio.create_task(execute_mission(mission))
                 RUNS[mission["id"]] = task
             for id, session in list(SESSIONS.items()):
@@ -345,10 +373,13 @@ async def lifespan(app):
     )
     SHUTDOWN.clear()
     supervisor = asyncio.create_task(supervise())
+    tick_task = asyncio.create_task(commercial_tick())
     try:
         yield
     finally:
         SHUTDOWN.set()
+        tick_task.cancel()
+        await asyncio.gather(tick_task, return_exceptions=True)
         supervisor.cancel()
         for task in list(RUNS.values()):
             task.cancel()

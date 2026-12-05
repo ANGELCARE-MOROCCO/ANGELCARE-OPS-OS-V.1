@@ -28,6 +28,7 @@ import { Modal, Notice, Status, Busy, Field, css } from "./shared";
 import { BrowserViewport } from "./BrowserViewport";
 import { ControlsPanel } from "./ControlsPanel";
 import studioCss from "./operations-r3.module.css";
+import {MissionSignalsR29} from "./MissionSignalsR29";
 export function MissionInspector({
   id,
   locale,
@@ -211,6 +212,7 @@ export function MissionInspector({
               <small>{text(progress.url)}</small>
             </div>
           </div>
+          <MissionSignalsR29 locale={locale} mission={m} commercial={record(data.commercial)} serverTime={text(data.serverTime)}/>
           <nav className={css.sectionList}>
             {onResults&&<button onClick={onResults}>{copy(locale,"Collected results","Résultats collectés","النتائج المجموعة")}</button>}
             {[

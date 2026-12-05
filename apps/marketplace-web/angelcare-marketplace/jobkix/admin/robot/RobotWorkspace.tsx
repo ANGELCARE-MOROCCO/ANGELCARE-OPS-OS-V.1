@@ -41,6 +41,8 @@ import { MissionPlanner, ProfileForm, DictionaryForm } from "./OperationForms";
 import { MissionInspector, OfferReview } from "./ReviewAndRuns";
 import { RobotResultsR3 } from "./RobotResultsR3";
 import { CommercialReconciliationR24 } from "./CommercialReconciliationR24";
+import {IntelligentLauncherR29} from "./IntelligentLauncherR29";
+import {PortfolioMonitorR29} from "./PortfolioMonitorR29";
 
 const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
 const tabs = [
@@ -418,7 +420,7 @@ export function RobotWorkspace({
   function startAllEnabled() {
     const targets = (view === "sources" ? sources : recipes).filter(r =>
       view === "sources" ? r.kind==="browser" && r.approved===true && r.enabled===true && !r.archived_at
-        : !r.archived && Number(r.r18_pair_count)===1 && !["source_disabled","template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle)));
+        : !r.archived && Number(r.r18_pair_count)===1 && !["source_disabled","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle)));
     if (!targets.length) {
       setNotice(copy(locale,"No enabled matching pairs. Check the catalogue and its scope.","Aucune paire active correspondante. Vérifiez le catalogue et son périmètre.","لا توجد أزواج مطابقة مفعلة."));
       return;
@@ -499,7 +501,7 @@ export function RobotWorkspace({
               {copy(locale, "Advanced settings", "Réglages avancés", "إعدادات متقدمة")}
             </button>
           ) : null}
-          {canEdit && !r.archived && <button className={css.primary} disabled={!!busy||Number(r.r18_pair_count)!==1||["source_disabled","template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))} onClick={()=>void startPairs([r])}>
+          {canEdit && !r.archived && <button className={css.primary} disabled={!!busy||Number(r.r18_pair_count)!==1||["source_disabled","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))} onClick={()=>void startPairs([r])}>
             <Play size={11}/>{copy(locale,"Start","Démarrer","بدء")}
           </button>}
           {canEdit && <button className={css.mini} disabled={!!busy} onClick={()=>{if(r.archived || window.confirm(copy(locale,"Archive this recipe? Existing mission history is retained.","Archiver cette recette ? L'historique est conservé.","أرشفة الوصفة؟ سيبقى السجل.")))void act({action:r.archived?"recipe.restore":"recipe.archive",id:r.id,version:r.version})}}>
@@ -772,14 +774,14 @@ export function RobotWorkspace({
           <button
             className={css.primary}
             disabled={!canEdit}
-            onClick={() => setDialog({ kind: "mission" })}
+            onClick={() => setDialog({ kind: "intelligent" })}
           >
             <Plus size={14} />
             {copy(
               locale,
-              "Assign mission",
-              "Affecter une mission",
-              "تعيين مهمة",
+              "New mission",
+              "Nouvelle mission",
+              "مهمة جديدة",
             )}
           </button>
         </div>
@@ -840,6 +842,7 @@ export function RobotWorkspace({
             )}
           </div>
         ) : null}
+        {["overview","missions"].includes(view)&&<PortfolioMonitorR29 locale={locale} canEdit={canEdit} onMission={id=>setDialog({kind:"missionInspector",id})}/>}
         {view === "overview" ? (
           <>
             {loading && !data.counts ? (
@@ -1705,7 +1708,7 @@ export function RobotWorkspace({
                                 (view === "recipes"
                                   ? r.archived
                                     ? "archived"
-                                    : r.r24_mission_state || (text(record(r.r18_pair).lifecycle)==="production_ready"?"operational":text(record(r.r18_pair).lifecycle)==="source_disabled"?"paused":["template_incomplete","binding_scope_changed"].includes(text(record(r.r18_pair).lifecycle))||Number(r.r18_pair_count)!==1?"needs_repair":"qualifies_on_run")
+                                    : r.r24_mission_state || (text(record(r.r18_pair).lifecycle)==="production_ready"?"operational":text(record(r.r18_pair).lifecycle)==="source_disabled"?"paused":text(record(r.r18_pair).lifecycle)==="template_incomplete"?"discovery_on_run":text(record(r.r18_pair).lifecycle)==="binding_scope_changed"||Number(r.r18_pair_count)!==1?"needs_repair":"qualifies_on_run")
                                   : view === "sources"
                                     ? r.archived_at ? "archived" : r.enabled
                                       ? "active"
@@ -2006,6 +2009,7 @@ export function RobotWorkspace({
           />
         </Modal>
       ) : null}
+      {dialog?.kind === "intelligent" ? <IntelligentLauncherR29 locale={locale} sources={sources} recipes={recipes} onClose={closeDialog} onChanged={changed} onMission={id=>setDialog({kind:"missionInspector",id})} onAdvanced={()=>setDialog({kind:"mission"})}/> : null}
       {dialog?.kind === "mission" || dialog?.kind === "schedule" ? (
         <MissionPlanner
           locale={locale}
