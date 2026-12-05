@@ -1,0 +1,62 @@
+{
+  "id": "2d4c03f6-7ec1-4e89-8cac-deab83829a03",
+  "public_reference": "CAT-889407E33D",
+  "slug": "accueil-parent-premium-a-l-entree",
+  "name_fr": "Accueil parent premium à l'entrée",
+  "short_description_fr": "Transformer l'accueil en un moment de confiance dès les dix premières secondes.",
+  "description_fr": "Transformer l'accueil en un moment de confiance dès les dix premières secondes. Conçu pour directions, responsables d'accueil, éducatrices, caregivers et équipes en contact avec les familles à l'arrivée ou au départ., ce parcours transforme la relation parents en expérience plus cohérente, rassurante et professionnelle. Il aide l'équipe à réduire l'improvisation, harmoniser ses pratiques et rendre la valeur délivrée aux familles plus visible. Le format starter s'adresse à 3 à 8 participants; la durée pédagogique est adaptée entre 6 et 15 heures selon le cadrage.",
+  "price_amount": 4100,
+  "price_mode": "starting_from",
+  "currency_label": "MAD",
+  "attributes": {
+    "format": "onsite",
+    "audience": "Directions, responsables d'accueil, éducatrices, caregivers et équipes en contact avec les familles à l'arrivée ou au départ.",
+    "doctrine": "course",
+    "duration": "6 h minimum · parcours adaptable de 6 à 15 h selon cadrage",
+    "keywords": [
+      "accueil parent",
+      "premières impressions",
+      "relation familles",
+      "service premium",
+      "confiance"
+    ],
+    "language": "fr",
+    "age_range": "Professionnels de la petite enfance · crèches · maternelles · préscolaire",
+    "certificate": false,
+    "filter_tags": [
+      "academy",
+      "formation sur site",
+      "service excellence",
+      "expérience parent",
+      "fidélisation",
+      "petite enfance",
+      "accueil parent",
+      "premières impressions",
+      "relation familles",
+      "service premium",
+      "confiance"
+    ],
+    "duration_hours": 6,
+    "learning_outcomes": [
+      "Installer un standard d'accueil clair dès les premières secondes de contact.",
+      "Adopter une posture, un langage et des micro-attentions qui renforcent la confiance.",
+      "Réduire les variations d'expérience entre les différents membres de l'équipe.",
+      "Faire de l'entrée un moment cohérent avec le positionnement premium de l'établissement."
+    ]
+  },
+  "commercial_metadata": {
+    "promise": "Faites de l'entrée un point fort de votre expérience parent avec un accueil cohérent, humain et professionnel qui rassure dès les premières secondes.",
+    "highlights": "Installer un standard d'accueil clair dès les premières secondes de contact. • Adopter une posture, un langage et des micro-attentions qui renforcent la confiance. • Réduire les variations d'expérience entre les différents membres de l'équipe. • Faire de l'entrée un moment cohérent avec le positionnement premium de l'établissement.",
+    "inclusions": "Formation professionnelle présentielle sur site; workbook de formation; checklist opérationnelle; supports techniques adaptés au module; kit participant offert; accès au refresh e-learning à vie après la formation.",
+    "preparation": "Cadrage préalable du parcours parent actuel, du niveau de l'équipe, des objectifs relationnels, des canaux utilisés et des situations terrain; la durée, les exercices et les cas pratiques sont confirmés avant planification.",
+    "eligibility": "Directions, responsables d'accueil, éducatrices, caregivers et équipes en contact avec les familles à l'arrivée ou au départ. Groupe starter de 3 à 8 participants.",
+    "exclusions": "Le tarif starter couvre le format de base pour 3 à 8 participants. Les besoins au-delà de 8 participants, les adaptations spécifiques, les prestations de conseil étendues, la gestion de crise externalisée et toute intervention hors périmètre ne sont pas inclus sauf cadrage contractuel distinct.",
+    "after_purchase": "Après validation: cadrage du besoin, confirmation du groupe et du planning, préparation des supports, session sur site, remise du kit participant et des outils opérationnels, puis accès au refresh e-learning à vie.",
+    "cancellation_copy": "Les conditions d'annulation ou de replanification sont confirmées pendant le cadrage commercial et dans le devis applicable; aucune condition supplémentaire n'est présumée au-delà des documents contractuels validés."
+  },
+  "fulfillment_config": {
+    "lead_time": "Planification après cadrage et confirmation du devis.",
+    "customer_handover": "Session sur site, workbook, checklist opérationnelle, supports techniques du module et kit participant.",
+    "delivery_method": "onsite_training"
+  }
+}

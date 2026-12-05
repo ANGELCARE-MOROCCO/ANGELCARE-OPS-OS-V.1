@@ -1,0 +1,256 @@
+{
+  "checks": 56,
+  "results": [
+    {
+      "name": "detail fr 1440px",
+      "pass": true
+    },
+    {
+      "name": "detail fr 1024px",
+      "pass": true
+    },
+    {
+      "name": "detail fr 768px",
+      "pass": true
+    },
+    {
+      "name": "detail fr 390px",
+      "pass": true
+    },
+    {
+      "name": "detail fr 320px",
+      "pass": true
+    },
+    {
+      "name": "detail en 1440px",
+      "pass": true
+    },
+    {
+      "name": "detail en 1024px",
+      "pass": true
+    },
+    {
+      "name": "detail en 768px",
+      "pass": true
+    },
+    {
+      "name": "detail en 390px",
+      "pass": true
+    },
+    {
+      "name": "detail en 320px",
+      "pass": true
+    },
+    {
+      "name": "detail ar 1440px",
+      "pass": true
+    },
+    {
+      "name": "detail ar 1024px",
+      "pass": true
+    },
+    {
+      "name": "detail ar 768px",
+      "pass": true
+    },
+    {
+      "name": "detail ar 390px",
+      "pass": true
+    },
+    {
+      "name": "detail ar 320px",
+      "pass": true
+    },
+    {
+      "name": "enrollment fr 1440px",
+      "pass": true
+    },
+    {
+      "name": "enrollment fr 1024px",
+      "pass": true
+    },
+    {
+      "name": "enrollment fr 768px",
+      "pass": true
+    },
+    {
+      "name": "enrollment fr 390px",
+      "pass": true
+    },
+    {
+      "name": "enrollment fr 320px",
+      "pass": true
+    },
+    {
+      "name": "enrollment en 1440px",
+      "pass": true
+    },
+    {
+      "name": "enrollment en 1024px",
+      "pass": true
+    },
+    {
+      "name": "enrollment en 768px",
+      "pass": true
+    },
+    {
+      "name": "enrollment en 390px",
+      "pass": true
+    },
+    {
+      "name": "enrollment en 320px",
+      "pass": true
+    },
+    {
+      "name": "enrollment ar 1440px",
+      "pass": true
+    },
+    {
+      "name": "enrollment ar 1024px",
+      "pass": true
+    },
+    {
+      "name": "enrollment ar 768px",
+      "pass": true
+    },
+    {
+      "name": "enrollment ar 390px",
+      "pass": true
+    },
+    {
+      "name": "enrollment ar 320px",
+      "pass": true
+    },
+    {
+      "name": "missing detail state",
+      "pass": true
+    },
+    {
+      "name": "missing enrollment state",
+      "pass": true
+    },
+    {
+      "name": "studio detail state",
+      "pass": true
+    },
+    {
+      "name": "studio enrollment state",
+      "pass": true
+    },
+    {
+      "name": "structured detail state",
+      "pass": true
+    },
+    {
+      "name": "structured enrollment state",
+      "pass": true
+    },
+    {
+      "name": "blocked detail state",
+      "pass": true
+    },
+    {
+      "name": "blocked enrollment state",
+      "pass": true
+    },
+    {
+      "name": "academy-cohort detail state",
+      "pass": true
+    },
+    {
+      "name": "academy-cohort enrollment state",
+      "pass": true
+    },
+    {
+      "name": "certification-pathway detail state",
+      "pass": true
+    },
+    {
+      "name": "certification-pathway enrollment state",
+      "pass": true
+    },
+    {
+      "name": "parent-workshop detail state",
+      "pass": true
+    },
+    {
+      "name": "parent-workshop enrollment state",
+      "pass": true
+    },
+    {
+      "name": "institutional-training detail state",
+      "pass": true
+    },
+    {
+      "name": "institutional-training enrollment state",
+      "pass": true
+    },
+    {
+      "name": "native selection persists into the enrollment request and is not a paid booking",
+      "pass": true
+    },
+    {
+      "name": "published curriculum filtering and session selection stay functional",
+      "pass": true
+    },
+    {
+      "name": "empty reviews load, submit with receipt and refresh real counts",
+      "pass": true
+    },
+    {
+      "name": "review failure preserves the draft and never claims success",
+      "pass": true
+    },
+    {
+      "name": "advice enquiry uses native receipt and compact square dialog",
+      "pass": true
+    },
+    {
+      "name": "enrollment authority success",
+      "pass": true
+    },
+    {
+      "name": "enrollment authority commit-retry",
+      "pass": true
+    },
+    {
+      "name": "enrollment authority unavailable",
+      "pass": true
+    },
+    {
+      "name": "enrollment authority expired",
+      "pass": true
+    },
+    {
+      "name": "enrollment authority invalid",
+      "pass": true
+    }
+  ],
+  "browserErrors": [],
+  "nextBuild": false,
+  "productionWrites": false,
+  "typecheck": "passed: tsconfig.course-approved.json",
+  "courseApiDatabaseTests": {
+    "passed": 8,
+    "failed": 0
+  },
+  "productServiceRegressionTests": {
+    "passed": 27,
+    "failed": 0
+  },
+  "locales": [
+    "fr",
+    "en",
+    "ar"
+  ],
+  "widths": [
+    1440,
+    1024,
+    768,
+    390,
+    320
+  ],
+  "sourceBaseCommit": "a1caeec2a80e62dbe5a1475c25306ec0d64b2e89",
+  "sqlInstallation": "INSTALL_COURSE_REVIEWS_R1.sql required for new course review API; not run in production",
+  "deploymentTriggered": false
+}
