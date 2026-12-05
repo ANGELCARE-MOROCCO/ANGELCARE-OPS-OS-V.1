@@ -56,10 +56,11 @@ const rows:readonly Row[]=[
 ["marketplace_digest","commerce","",["Votre sélection AngelCare","Your AngelCare selection","مختارات AngelCare"],["Retrouvez les nouveautés et offres correspondant à vos choix de communication. Vérifiez les conditions propres à chaque offre ; aucune disponibilité n’est garantie par cette sélection.","Explore updates and offers matching your communication choices. Check each offer’s terms; availability is not guaranteed by this selection.","اكتشف المستجدات والعروض التي تناسب خيارات التواصل لديك. راجع شروط كل عرض، فهذه المختارات لا تضمن التوفر."],["Découvrir la sélection","Explore the selection","استكشاف المختارات"]]
 ]
 const marketing=new Set(['product_review','saved_available','basket_reminder','service_feedback','course_feedback','wishlist_price','personalized_offer','marketplace_digest'])
+const timed=new Set(['appointment_reminder','service_upcoming','service_rescheduled','recurring_reminder','course_upcoming','course_reminder','course_schedule_changed'])
 const financial=new Set(['payment_failed','refund_started','wallet_debit'])
 export const supplementalCustomerDefinitions=Object.fromEntries(rows.map(([key,family,page,title,intro,button])=>{
  const nextTitle:T=button
  const nextBody:T=family==='security'?['Utilisez uniquement les canaux officiels AngelCare.','Use only official AngelCare channels.','استخدم قنوات AngelCare الرسمية فقط.']:['Les informations détaillées restent disponibles dans votre dossier sécurisé.','Detailed information remains available in your secure account.','تظل التفاصيل متاحة في حسابك الآمن.']
- return [key,{family,page,title,intro,status:title,nextTitle,nextBody,button,states:[key],...(financial.has(key)?{amountLabel:['Montant enregistré','Recorded amount','المبلغ المسجل'] as T}:{}),marketing:marketing.has(key)}]
+ return [key,{family,page,title,intro,status:title,nextTitle,nextBody,button,states:[key],...(financial.has(key)?{amountLabel:['Montant enregistré','Recorded amount','المبلغ المسجل'] as T}:{}),marketing:marketing.has(key),schedule:timed.has(key)}]
 }))
 export const supplementalCustomerKeys=rows.map(row=>row[0])
