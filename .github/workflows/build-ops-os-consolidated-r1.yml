@@ -1,0 +1,233 @@
+name: Build Consolidated OPS OS Image R1
+
+on:
+  push:
+    branches: [integration/ops-os-consolidated-r1-20261129]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: ops-consolidated-image-r1
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: ${{ github.sha }}
+  RECIPE_SHA: 3a46a7cc65857806f676ea96312320733a0366db
+  IMAGE: ghcr.io/angelcare-morocco/angelcare-saas-ops
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout exact corrected application source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          path: source
+
+      - name: Retrieve established OPS container recipe
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RECIPE_SHA }}
+          path: recipe
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Dockerfile.coolify
+            /Dockerfile.coolify.dockerignore
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify exact source and email regression tests
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          node --test scripts/email-host-consistency.test.cjs scripts/ops-readiness.test.cjs scripts/windows-node-email-credentials-r1.test.cjs scripts/windows-node-monitoring-r2.test.cjs
+          node --check apps/ops-web/bridge/windows-email-bridge/server.js
+
+      - name: Verify CareLink merged auth, APK-web bridge and bounded OPS OS TypeScript
+        shell: bash
+        working-directory: source/apps/ops-web
+        run: |
+          set -euo pipefail
+          node - <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const p = fs.readFileSync('proxy.ts','utf8');
+          const r = fs.readFileSync('lib/carelink/realtime.ts','utf8');
+          const links = JSON.parse(fs.readFileSync('public/.well-known/assetlinks.json','utf8'));
+          assert(p.includes("hasCookie(request, ['angelcare_ops_session'])"));
+          assert(!p.includes('consumeAngelCareGlobalBurstToken'));
+          assert(r.includes("!Array.isArray(payload?.records)"));
+          assert(r.includes("window.addEventListener('carelink-native-sync', nativeSync)"));
+          assert(r.includes("window.removeEventListener('carelink-native-sync', nativeSync)"));
+          assert(links.some(item=>item.target?.package_name==='com.angelcare.carelink.staff'));
+          console.log('OPS_CONSOLIDATION_SOURCE_INTEGRITY=PASS');
+          JS
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/carelink-auth-integrity-r1.mjs
+          # Full-root tsc exhausts the stock GitHub runner's Node heap (CI exit 134).
+          # All changed CareLink server and UI files are typechecked in two isolated
+          # programs; the unmodified full Next production build remains mandatory
+          # and must succeed before the image can be published.
+          NODE_OPTIONS=--max-old-space-size=4096 ./node_modules/.bin/tsc --noEmit -p tsconfig.carelink-consolidated-server-r1.json --pretty false
+          NODE_OPTIONS=--max-old-space-size=4096 ./node_modules/.bin/tsc --noEmit -p tsconfig.carelink-consolidated-ui-r1.json --pretty false
+
+      - name: Prepare existing build environment without exposing credentials
+        env:
+          BUILD_ENV_B64: ${{ secrets.SAAS_OPS_STAGING_ENV_B64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          printf '%s' "$BUILD_ENV_B64" | base64 --decode > "$RUNNER_TEMP/ops-build.env"
+          test -s "$RUNNER_TEMP/ops-build.env"
+          python3 - <<'PY'
+          import os, pathlib, urllib.parse
+          values = {}
+          for line in pathlib.Path(os.environ['RUNNER_TEMP'], 'ops-build.env').read_text().splitlines():
+              line = line.strip()
+              if line.startswith('export '):
+                  line = line[7:]
+              if not line or line.startswith('#') or '=' not in line:
+                  continue
+              key, value = line.split('=', 1)
+              values[key.strip()] = value.strip().strip('\"\'')
+          url = urllib.parse.urlsplit(values.get('NEXT_PUBLIC_SUPABASE_URL', ''))
+          if url.scheme != 'https' or url.hostname != 'angelcare-supabase.duckdns.org':
+              raise SystemExit('BUILD_ENV_ORIGIN_MISMATCH: existing OPS build secret must use the accepted self-hosted Supabase origin; no credentials printed.')
+          if not values.get('NEXT_PUBLIC_SUPABASE_ANON_KEY'):
+              raise SystemExit('BUILD_ENV_ANON_KEY_MISSING: existing OPS build secret is incomplete; no credentials printed.')
+          print('BUILD_ENV_ORIGIN=PASS; BUILD_ENV_ANON_KEY_PRESENT=PASS')
+          PY
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Login to existing GHCR registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compile exact OPS OS candidate image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./source
+          file: ./recipe/Dockerfile.coolify
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ env.IMAGE }}:${{ env.SOURCE_SHA }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.SOURCE_SHA }}
+            org.opencontainers.image.source=https://github.com/ANGELCARE-MOROCCO/ANGELCARE-OPS-OS-V.1
+          secret-files: |
+            envfile=${{ runner.temp }}/ops-build.env
+          cache-from: type=gha,scope=angelcare-saas-ops
+          cache-to: type=gha,mode=max,scope=angelcare-saas-ops
+
+      - name: Verify compiled email endpoints before publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$SOURCE_SHA"
+          docker run --rm --entrypoint node "$IMAGE:$SOURCE_SHA" --check bridge/windows-email-bridge/server.js
+          docker run --rm -i --entrypoint node "$IMAGE:$SOURCE_SHA" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const path = require('node:path');
+          const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json', 'utf8'));
+          assert(manifest['/api/email-os/sync/route'], 'Compiled OPS email sync route missing');
+          assert(manifest['/api/opsos/windows-node/mailbox-credentials/route'], 'Compiled credential route missing');
+          assert(manifest['/api/opsos/windows-node/public-brand/route'], 'Compiled brand route missing');
+          assert(manifest['/api/opsos-control-plane/health/ready/route'], 'Configured readiness route missing from candidate');
+          let smtp = false, pop = false, count = 0;
+          function scan(dir) {
+            for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+              const file = path.join(dir, entry.name);
+              if (entry.isDirectory()) scan(file);
+              else if (entry.name.endsWith('.js')) {
+                const code = fs.readFileSync(file, 'utf8');
+                smtp ||= code.includes('smtp-auth.angelcarehub.ma');
+                pop ||= code.includes('pop.angelcarehub.ma');
+                count++;
+              }
+            }
+          }
+          scan('.next/server');
+          assert(smtp, 'Personalized SMTP fallback missing from compiled server');
+          assert(pop, 'Personalized POP3 fallback missing from compiled server');
+          assert(!fs.existsSync('.env.production.local'), 'Build secret unexpectedly present in candidate image');
+          console.log(`COMPILED_EMAIL_ENDPOINTS=PASS; SERVER_JS_FILES=${count}; BUILD_ENV_ABSENT=PASS`);
+          JS
+
+      - name: Verify candidate readiness HTTP contract with empty credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          CID="$(docker run -d -p 127.0.0.1::3000 -e SUPABASE_SERVICE_ROLE_KEY= -e NEXT_PUBLIC_SUPABASE_URL= "$IMAGE:$SOURCE_SHA")"
+          BODY="$RUNNER_TEMP/ops-readiness-candidate.json"
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true; rm -f "$BODY"' EXIT
+          PORT="$(docker port "$CID" 3000/tcp | head -1 | awk -F: '{print $NF}')"
+          STATUS=000
+          for ATTEMPT in $(seq 1 15); do
+            echo "READINESS_CONTRACT_ATTEMPT=$ATTEMPT/15"
+            STATUS="$(curl -sS --connect-timeout 1 --max-time 2 -o "$BODY" -w '%{http_code}' "http://127.0.0.1:$PORT/api/opsos-control-plane/health/ready" || true)"
+            if [ "$STATUS" = 503 ]; then break; fi
+            sleep 1
+          done
+          test "$STATUS" = 503
+          node - "$BODY" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const result = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(result.service, 'angelcare-saas-ops');
+          assert.equal(result.ok, false);
+          assert.equal(result.checks.configuration.ok, false);
+          console.log('CANDIDATE_READINESS_ROUTE=PASS; MISSING_CONFIG_RETURNS_503=PASS');
+          JS
+
+
+      - name: Verify CareLink compiled routes and Android association in image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -i --entrypoint node "$IMAGE:$SOURCE_SHA" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json','utf8'));
+          for (const route of ['/api/carelink/login/route','/api/carelink/mobile-login/route']) {
+            assert(manifest[route], 'CareLink route absent from compiled OPS OS: '+route);
+          }
+          const links = JSON.parse(fs.readFileSync('public/.well-known/assetlinks.json','utf8'));
+          assert(links.some(x=>x.target?.package_name==='com.angelcare.carelink.staff'));
+          assert(!fs.existsSync('.env.production.local'), 'Build secret in runtime image');
+          console.log('OPS_CONSOLIDATED_AUTH_ROUTES_AND_ANDROID_ASSOCIATION=PASS');
+          JS
+
+      - name: Publish immutable OPS OS image and record digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker push "$IMAGE:$SOURCE_SHA"
+          docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}'
+          {
+            echo '## Consolidated OPS OS image (CareLink + email + all existing OPS source)'
+            echo "Source: $SOURCE_SHA"
+            echo "Image: $IMAGE:$SOURCE_SHA"
+            docker image inspect "$IMAGE:$SOURCE_SHA" --format '{{range .RepoDigests}}{{println .}}{{end}}'
+            echo 'Built and published only; no Coolify deployment or mailbox operation performed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary build environment
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/ops-build.env"

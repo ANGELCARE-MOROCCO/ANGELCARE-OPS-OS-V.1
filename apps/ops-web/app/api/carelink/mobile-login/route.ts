@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
-    const status = typeof error === 'object' && error && 'status' in error ? Number((error as {status?: unknown}).status) || 401 : 401
+    const status = typeof error === 'object' && error && 'status' in error ? Number((error as {status?: unknown}).status) || 500 : 500
     return NextResponse.json(
       {
         ok: false,
