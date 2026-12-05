@@ -106,7 +106,9 @@ export async function robotRead(view: string, p: URLSearchParams) {
     if(p.get("country"))query=query.eq("country",str(p.get("country")).toUpperCase().slice(0,2));
     if(q)query=query.ilike("title","%"+q.replaceAll("%","\\%").replaceAll("_","\\_")+"%");
     const result=await need(await query.order("id").range((page-1)*limit,page*limit-1));
-    return {rows:result.data||[],count:result.count||0,page,size:limit};
+    const rows=result.data||[];
+    const assessments=rows.length?record(await rpc("jobkix_commercial_assess_page_r28",{p_ids:rows.map(r=>r.id)})):{};
+    return {rows:rows.map(r=>({...r,assessment:assessments[r.id]})),count:result.count||0,page,size:limit};
   }
   if(view==="result_r3"){
     const r=await need(await db.from("jobkix_robot_results_view_r3").select("*").eq("id",uuid(p.get("id"))).single());
@@ -582,6 +584,10 @@ export async function robotCommand(body: Data) {
   let payload: Data = { ...body };
   delete payload.action;
   delete payload.key;
+  if(action==="commercial.recover"){
+    const filter=record(body.filter);
+    return rpc("jobkix_robot_recovery_launch_r28",{p_actor:user,p_key:uuid(body.key),p_filter:{allMatching:filter.allMatching===true,q:str(filter.q).slice(0,150),country:str(filter.country).slice(0,2).toUpperCase(),sourceId:filter.sourceId?uuid(filter.sourceId):""},p_items:filter.allMatching===true?null:body.items});
+  }
   if (action === "source.lifecycle") {
     return rpc("jobkix_robot_source_lifecycle_r18",{p_id:uuid(body.id),p_version:Number(body.version),
       p_operation:str(body.operation),p_actor:user});
@@ -1658,6 +1664,17 @@ export async function robotWorker(key: string, body: Data) {
       source: s,
       dictionaries: Object.fromEntries(d.map((r) => [r.key, r.entries])),
     };
+  }
+  if(action==="recover.item"){
+    const raw=record(body.record);
+    let data:Data={},error=str(body.error).slice(0,150)||null;
+    if(!error){
+      const taxonomy=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
+      const normalized=normalizeVacancy(prepareRobotSource(raw,taxonomy.data||[]),"");
+      if(!normalized)error="OFFER_INVALID";
+      else data={...normalized,raw,country:normalized.country||null};
+    }
+    return rpc("jobkix_robot_recovery_item_r28",{p_worker:worker,p_mission:uuid(body.missionId),p_fence:Number(body.fence),p_target:uuid(body.targetId),p_data:data,p_error:error});
   }
   if (action === "batch") {
     if (!Array.isArray(body.items) || body.items.length > 40)

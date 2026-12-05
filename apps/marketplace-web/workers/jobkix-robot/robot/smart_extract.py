@@ -138,3 +138,4 @@ def enrich(collected,proofs,page_url,source_html,detail_scope=True):
                 if isinstance(amount,(int,float)) and not isinstance(amount,bool) and 0<=amount<=1_000_000_000: put(field,str(amount),"JobPosting.baseSalary")
             put("currency",currency,"JobPosting.baseSalary");put("compensationUnit",unit,"JobPosting.baseSalary")
     put("applyUrl",apply_link(tree,base,posting),"observed_application_control")
+    return True

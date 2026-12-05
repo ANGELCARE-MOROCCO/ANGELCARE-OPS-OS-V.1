@@ -10,6 +10,7 @@ from .security import PublicProxy
 from .browser import BrowserSession, ProfileStore
 from .evidence import EvidenceStore
 from .executor import Executor
+from .recovery import RecoveryExecutor
 from .http_session import HttpSession
 
 logging.getLogger("scrapling").setLevel(logging.CRITICAL)
@@ -166,6 +167,15 @@ async def _execute_mission(mission):
         SESSIONS[id] = session
         await session.start()
         await owned("session.started", {})
+        targets=(mission.get("config_snapshot") or {}).get("r28_recovery")
+        if isinstance(targets,list) and targets:
+            async def recover(target,data,error):
+                return await owned("recover.item",{"targetId":target,"record":data,"error":error})
+            executor=RecoveryExecutor(session,targets,controls,mission.get("robot_checkpoint") or {},save,recover)
+            result=await executor.run()
+            await executor.persist(force=True)
+            await owned("finish",{"state":"completed","checkpoint":executor.last_durable,"progress":executor.progress,"assertionsPassed":False})
+            return
         executor = Executor(
             session,
             recipe,
