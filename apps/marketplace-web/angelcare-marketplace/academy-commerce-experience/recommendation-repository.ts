@@ -8,7 +8,7 @@ import {selectAcademyRecommendations,type RecommendationRow} from './recommendat
 import type {Locale,Related} from './model'
 const rows=(v:unknown):RecommendationRow[]=>Array.isArray(v)?v.filter((r):r is RecommendationRow=>!!r&&typeof r==='object'&&!Array.isArray(r)):[]
 const text=(v:unknown)=>typeof v==='string'?v:''
-function checked(result:{data:unknown;error:unknown}){if(result.error)throw new MarketplaceError('INTERNAL_ERROR','La sélection de formations est momentanément indisponible.');return rows(result.data).map(row=>({...row,one_world_distribution_authorized:true}))}
+function checked(result:{data:unknown;error:unknown}):RecommendationRow[]{if(result.error)throw new MarketplaceError('INTERNAL_ERROR','La sélection de formations est momentanément indisponible.');return rows(result.data).map<RecommendationRow>(row=>({...row,one_world_distribution_authorized:true}))}
 export async function readAcademyRecommendations(input:{slug:string;locale:Locale}):Promise<{items:Related[]}>{
  const current=await getDiscoveryItem({slug:input.slug,locale:input.locale})
  if(!current)throw new MarketplaceError('NOT_FOUND','Formation introuvable.')
