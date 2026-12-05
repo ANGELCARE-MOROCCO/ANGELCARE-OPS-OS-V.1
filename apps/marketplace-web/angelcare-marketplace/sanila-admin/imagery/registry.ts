@@ -24,3 +24,5 @@ export function pageSlots(page:string):Slot[]{
  if(page==='contact')add('contact.photo','Contact','Équipe et accompagnement',photo('group'))
  return out
 }
+
+export function resolveSlot(page:string,id:string){return pageSlots(page).find(s=>s.id===id)}

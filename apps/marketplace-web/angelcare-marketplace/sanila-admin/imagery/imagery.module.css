@@ -222,6 +222,19 @@
 .selectionLabel {
   display: none;
 }
+.unavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #eef4fb, #f9fbff);
+  color: #607696;
+  font: 600 12px/1.5 system-ui, sans-serif;
+  text-align: center;
+  padding: 18px;
+  z-index: 1;
+}
 .error {
   position: absolute;
   bottom: 0;
@@ -315,8 +328,8 @@
     animation: none !important;
   }
 }
-:global([data-kidflix-motion="no"]) .badge,
-:global([data-kidflix-motion="no"]) .badge svg {
+:global([data-angelcare-motion="no"]) .badge,
+:global([data-angelcare-motion="no"]) .badge svg {
   animation: none !important;
 }
 .art:has(> .layer) > .originalSprite {
@@ -355,4 +368,5 @@
   animation-iteration-count: var(--badge-repeat);
 }
 
-.art[data-imagery-kind="sprite"]>.originalSprite{height:100%;width:100%}
+.scope [data-imagery-art] { display:block; width:100%; height:100%; object-fit:inherit; border-radius:inherit; }
+.scope [data-imagery-art] > img { max-width:none; }

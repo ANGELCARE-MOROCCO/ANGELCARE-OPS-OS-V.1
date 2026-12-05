@@ -8,8 +8,8 @@ import {
 } from "../../digital-customer-experience/repository";
 import { stable } from "../../digital-customer-experience/experience-contract";
 import { isId } from "../../digital-customer-experience/model";
-
-import { imageReferenceIssue } from "../../marketplace-imagery/asset-url";
+import { publicHost, imageReferenceIssue } from "../../marketplace-imagery/asset-url";
+import { reconcilePublishedImagery, type NativeImageRecord } from "../../marketplace-imagery/public-runtime-contract";
 import {
   emptyConfig,
   normalizeConfig,
@@ -20,6 +20,13 @@ import {
 const hash = (v: unknown) =>
   createHash("sha256").update(stable(v)).digest("hex");
 const key = (page: string) => "sanila-imagery-" + page;
+// Legacy SANILA publications predate hostname binding. Keep serving them until
+// the operator explicitly republishes; never rewrite their persisted snapshots.
+const DEFAULT_HOST = "my.angelcarehub.com";
+const draftHost = (data:any) => data?.draftHost || data?.liveHost || DEFAULT_HOST;
+const liveHost = (data:any) => data?.liveHost || (data?.publishedAt ? DEFAULT_HOST : "");
+const viewRecord = (record:any) => record ? {...record,data:{...record.data,draftHost:draftHost(record.data),liveHost:liveHost(record.data)}} : null;
+const draftDigest = (data:any) => hash({config:data?.draft || emptyConfig(),host:draftHost(data)});
 const err = (code: any, message: string) => new MarketplaceError(code, message);
 function scope(q: any, c: { tenantId: any; territoryId: any }) {
   q = c.tenantId ? q.eq("tenant_id", c.tenantId) : q.is("tenant_id", null);
@@ -67,7 +74,7 @@ export async function imageryRead(c: Context, page: string, history = false) {
         publishedAt: r.data?.publishedAt || null,
         changed:
           hash(r.data?.draft || emptyConfig()) !==
-          hash(r.data?.live || emptyConfig()),
+          hash(r.data?.live || emptyConfig()) || draftHost(r.data) !== liveHost(r.data),
         images: Object.values(r.data?.live?.slots || {}).reduce(
           (n: number, s: any) => n + (s.images?.length || 0),
           0,
@@ -83,8 +90,20 @@ export async function imageryRead(c: Context, page: string, history = false) {
       })),
     };
   }
-  if(page === "shared") return {scopeKey:hash([c.tenantId,c.territoryId]),record:null,draft:emptyConfig(),live:emptyConfig(),draftHash:hash(emptyConfig()),versions:[]};
   const r = await current(c, page);
+  // The operator's live report follows the same exact hostname and native-vault
+  // reconciliation path as the public endpoint. A draft is never mistaken for live.
+  let liveDelivery: Awaited<ReturnType<typeof publicImagery>> | null = null;
+  if (r?.data?.publishedAt) {
+    try {
+      liveDelivery = await publicImagery(page, liveHost(r.data));
+    } catch {
+      liveDelivery = {
+        config: emptyConfig(), shared: emptyConfig(),
+        diagnostics: { status: "delivery-error", page, slots: {} },
+      };
+    }
+  }
   let versions: any[] = [];
   if (history && r) {
     const db = await createServiceClient(),
@@ -99,10 +118,11 @@ export async function imageryRead(c: Context, page: string, history = false) {
   }
   return {
     scopeKey: hash([c.tenantId, c.territoryId]),
-    record: r,
+    record: viewRecord(r),
     draft: r?.data?.draft || emptyConfig(),
     live: r?.data?.live || emptyConfig(),
-    draftHash: hash(r?.data?.draft || emptyConfig()),
+    liveDelivery,
+    draftHash: draftDigest(r?.data),
     versions,
   };
 }
@@ -114,6 +134,7 @@ async function validateMedia(c: Context, config: Config) {
     if (
       !a ||
       !a.mime?.startsWith("image/") ||
+      a.processingState === "failed" ||
       (a.expiresAt && Date.parse(a.expiresAt) <= Date.now())
     )
       throw err(
@@ -169,9 +190,8 @@ export async function imageryCommand(c: Context, cmd: any) {
       throw err("CONFLICT", "This receipt belongs to another operation.");
     return {
       ...receipt.data.response,
-      draftHash: hash(
-        receipt.data.response?.record?.data?.draft || emptyConfig(),
-      ),
+      record: viewRecord(receipt.data.response?.record),
+      draftHash: draftDigest(receipt.data.response?.record?.data),
     };
   }
   const prior = await current(c, page);
@@ -185,13 +205,15 @@ export async function imageryCommand(c: Context, cmd: any) {
       "DEPENDENCY_BLOCKED",
       "Restore the configuration before editing.",
     );
-  const data = { ...(prior?.data || {}) };
+  const data = { ...(prior?.data || {}), draftHost: draftHost(prior?.data) };
   let draft: Config, live: Config;
   try {
     draft = normalizeConfig(data.draft || emptyConfig(), page);
     live = normalizeConfig(data.live || emptyConfig(), page);
-    if (action === "sanila_imagery_save")
+    if (action === "sanila_imagery_save") {
       draft = normalizeConfig(cmd.config, page);
+      data.draftHost = publicHost(String(cmd.publicHost || data.draftHost || ''));
+    }
     if (action === "sanila_imagery_restore") {
       if (!prior || !isId(cmd.versionId))
         throw Error("Choose a recorded version.");
@@ -202,6 +224,7 @@ export async function imageryCommand(c: Context, cmd: any) {
         .eq("record_id", prior.id)
         .maybeSingle();
       if (v.error || !v.data) throw Error("Version unavailable.");
+      data.draftHost = draftHost(v.data.snapshot?.data);
       draft = normalizeConfig(
         v.data.snapshot?.data?.live ||
           v.data.snapshot?.data?.draft ||
@@ -210,11 +233,12 @@ export async function imageryCommand(c: Context, cmd: any) {
       );
     }
     if (action === "sanila_imagery_publish") {
-      if (cmd.draftHash !== hash(draft))
+      if (cmd.draftHash !== hash({config:draft,host:data.draftHost || ""}))
         throw err(
           "CONFLICT",
           "Save and review this exact imagery draft first.",
         );
+      data.liveHost = publicHost(String(data.draftHost || ""));
       const selected = cmd.slots;
       if (
         selected !== undefined &&
@@ -292,67 +316,46 @@ export async function imageryCommand(c: Context, cmd: any) {
         : "DEPENDENCY_BLOCKED",
       "Imagery was not changed. Keep your draft and retry after reconciliation.",
     );
-  return { ...result.data, draftHash: hash(draft) };
+  return { ...result.data, record: viewRecord(result.data?.record), draftHash: draftDigest(data) };
 }
-export async function publicImagery(page: string) {
-  const db = await createServiceClient(), c = {tenantId:null,territoryId:null},
-    keys = [
-      key("shared"),
-      ...(PAGES.includes(page) && page !== "shared" ? [key(page)] : []),
-    ],
-    r = await scope(
-      db
-        .from("ac_dce_records")
-        .select("key,data")
-        .eq("kind", "setting")
-        .in("key", keys)
-        .neq("lifecycle", "archived"),
-      c,
-    );
-  if (r.error) throw Error("IMAGERY_UNAVAILABLE");
-  let config = emptyConfig(),
-    shared = emptyConfig();
-  for (const record of r.data || []) {
-    const p = record.key.slice("sanila-imagery-".length);
-    const value = normalizeConfig(record.data?.live || emptyConfig(), p, true);
-    if (p === "shared") shared = value;
-    else config = value;
-  }
-  const ids = mediaRefs([config, shared]);
-  if (ids.length) {
-    const a = await db
-      .from("angelcare_marketplace_media_assets")
-      .select(
-        "id,status,mime_type,public_url,desktop_url,rights_expires_at,metadata",
-      )
-      .in("id", ids)
+export async function publicImagery(page: string, hostValue = DEFAULT_HOST) {
+  if (!PAGES.includes(page))
+    return { config: emptyConfig(), shared: emptyConfig(), diagnostics: { status: "unsupported-page", page, slots: {} } };
+  const host = publicHost(hostValue), db = await createServiceClient();
+  // SANILA public imagery belongs to the existing global platform namespace.
+  const result = await scope(db.from('ac_dce_records').select('data').eq('kind','setting').eq('key',key(page)).neq('lifecycle','archived'),{tenantId:null,territoryId:null}).maybeSingle();
+  if(result.error)throw Error('SANILA_IMAGERY_AUTHORITY_UNAVAILABLE');
+  if (!result.data?.data?.publishedAt || (result.data.data.liveHost && result.data.data.liveHost !== host))
+    return { config: emptyConfig(), shared: emptyConfig(), diagnostics: { status: "not-published-for-host", page, slots: {} } };
+  const config = normalizeConfig(result.data.data.live || emptyConfig(), page, true);
+  const ids = mediaRefs([config]);
+  const records: NativeImageRecord[] = [];
+  for (let start = 0; start < ids.length; start += 100) {
+    const query = await db.from("angelcare_marketplace_media_assets")
+      .select("id,status,mime_type,public_url,desktop_url,rights_expires_at,metadata")
+      .in("id", ids.slice(start, start + 100))
       .eq("status", "active");
-    if (a.error) throw Error("IMAGES_UNAVAILABLE");
-    const assets = new Map(
-      (a.data || [])
-        .filter(
-          (m: any) =>
-            m.mime_type?.startsWith("image/") &&
-            m.metadata?.status !== "failed" &&
-            (!m.rights_expires_at ||
-              Date.parse(m.rights_expires_at) > Date.now()),
-        )
-        .map((m: any) => [m.id, m.public_url || m.desktop_url]),
-    );
-    for (const v of [config, shared])
-      for (const [slot, s] of Object.entries(v.slots)) {
-        s.images = s.images.filter(
-          (i) =>
-            assets.get(i.assetId) === i.src &&
-            (!i.mobile || assets.get(i.mobileAssetId) === i.mobile),
-        );
-        if (!s.images.length && recordHasImages(r.data, slot)) {
-          delete v.slots[slot];
-        }
-      }
+    if (query.error) throw Error("SANILA_IMAGES_UNAVAILABLE");
+    records.push(...(query.data || []));
   }
-  return { config, shared };
-}
-function recordHasImages(records: any[], slot: string) {
-  return records.some((r) => r.data?.live?.slots?.[slot]?.images?.length);
+  // URLs can change after publishing, but a new URL is trusted only if the
+  // matching native asset is still active, authorized and an image.
+  const resolved = reconcilePublishedImagery(
+    config, records, (url, id) => imageReferenceIssue(url, id) === null,
+  );
+  if (resolved.rejected || resolved.refreshed || resolved.mobileFallbacks) {
+    console.warn("SANILA_PUBLIC_IMAGERY_RECONCILIATION", {
+      page,
+      rejected: resolved.rejected,
+      refreshed: resolved.refreshed,
+      mobileFallbacks: resolved.mobileFallbacks,
+    });
+  }
+  return {
+    config: resolved.config, shared: emptyConfig(),
+    diagnostics: {
+      status: "published", page, slots: resolved.slotCounts,
+      totals: { rejected: resolved.rejected, refreshed: resolved.refreshed, mobileFallbacks: resolved.mobileFallbacks },
+    },
+  };
 }

@@ -40,17 +40,21 @@ import {
 } from "lucide-react";
 import {
   useUI,
-} from "../../digital-customer-experience/components/ui";
-import {query,mutate} from "./client";
-import { path, title, pageKey } from "./registry";
-import { NativeImagePicker } from "../../kidflix/StudioPickers";
+  query,
+  mutate,
+} from "./client";
+import { title as pageTitle, path, pageKey } from "./registry";
+const pagePath=(page:string,locale="fr")=>path(locale,page==="accueil"?"":"/"+page);
+const imageryPlacementPreviewUrl=(page:string,locale:"fr"|"en"|"ar",selected:string)=>pagePath(page,locale)+"?"+new URLSearchParams({imageryPreview:"1",imageryPlacement:selected}).toString();
 import { imageReferenceIssue } from "../../marketplace-imagery/asset-url";
+import { NativeImagePicker } from "../../kidflix/StudioPickers";
 
 
 
 import { BadgeIcon } from "./Runtime";
 import { BatchTools, CopyPageImagery } from "./BatchTools";
-import { pageSlots, type Slot } from "./registry";
+import { LiveDeliveryInspector } from "../../marketplace-imagery/LiveDeliveryInspector";
+import { pageSlots, resolveSlot, type Slot } from "./registry";
 import {
   PAGES,
   ICONS,
@@ -105,6 +109,7 @@ function Thumbnail({ slot, src }: { slot: Slot; src?: string }) {
     return <img src={src || slot.source} alt="" loading="lazy" />;
   return <Images size={25} />;
 }
+const title = pageTitle;
 type UploadItem = {
   id: string;
   name: string;
@@ -139,6 +144,7 @@ export function ImageryStudio() {
     [config, setConfig] = useState<Config>(emptyConfig),
     [shared, setShared] = useState<Config>(emptyConfig),
     [live, setLive] = useState<Config>(emptyConfig),
+    [liveDelivery, setLiveDelivery] = useState<any>(null),
     [saved, setSaved] = useState<Config>(emptyConfig),
     [revision, setRevision] = useState(0),
     [draftHash, setDraftHash] = useState(""),
@@ -148,6 +154,10 @@ export function ImageryStudio() {
     [tab, setTab] = useState("images"),
     [device, setDevice] = useState(1440),
     [previewLocale, setPreviewLocale] = useState<"fr" | "en" | "ar">("fr"),
+    [publicHostname, setPublicHostname] = useState(""),
+    [savedHostname, setSavedHostname] = useState(""),
+    [liveHostname, setLiveHostname] = useState(""),
+    [discovered, setDiscovered] = useState<Record<string, Slot[]>>({}),
     [editing, setEditing] = useState(true),
     [before, setBefore] = useState(false),
     [busy, setBusy] = useState(false),
@@ -183,16 +193,16 @@ export function ImageryStudio() {
   activeSlot.current = selected;
   const storageKey =
     "sanila.imagery.draft.v1." + boot.actor.id + "." + scopeKey + "." + page;
-  const slots = useMemo(() => pageSlots(page), [page]),
+  const slots = useMemo(() => [...new Map([...pageSlots(page), ...Object.keys(config.slots).map(id => resolveSlot(page,id)).filter((s): s is Slot => !!s), ...(discovered[page] || [])].map(s => [s.id, s])).values()], [page, discovered, config]),
     descriptor = slots.find((x) => x.id === selected) || slots[0],
     current = config.slots[descriptor?.id] || placement(),
     images = current.images,
     image = images.find((x) => x.id === slideId) || images[0],
-    dirty = stringify(config) !== stringify(saved),
+    hostChanged = savedHostname !== liveHostname,
+    dirty = stringify(config) !== stringify(saved) || publicHostname !== savedHostname,
     changed = [
       ...new Set([...Object.keys(config.slots), ...Object.keys(live.slots)]),
     ].filter((k) => stringify(config.slots[k]) !== stringify(live.slots[k]));
-  useEffect(()=>{const route=new URLSearchParams(window.location.search).get("route");if(route&&PAGES.includes(pageKey(route)))setPage(pageKey(route))},[]);
   const read = useCallback(
     async (p: string) => {
       setLoading(true);
@@ -205,9 +215,13 @@ export function ImageryStudio() {
             "Workspace scope is unavailable. Reload before editing imagery.",
           );
         setScopeKey(v.scopeKey);
+        setPublicHostname(v.record?.data?.draftHost || location.hostname);
+        setSavedHostname(v.record?.data?.draftHost || location.hostname);
+        setLiveHostname(v.record?.data?.liveHost || "");
         setConfig(v.draft);
         setSaved(v.draft);
         setLive(v.live);
+        setLiveDelivery(v.liveDelivery || null);
         setRevision(v.record?.revision || 0);
         setDraftHash(v.draftHash);
         setUndo([]);
@@ -239,6 +253,7 @@ export function ImageryStudio() {
     },
     [boot.actor.id],
   );
+  useEffect(()=>{const route=new URLSearchParams(window.location.search).get("route");if(route&&PAGES.includes(pageKey(route)))setPage(pageKey(route))},[]);
   useEffect(() => {
     void read(page);
     setFrameReady(false);
@@ -250,9 +265,6 @@ export function ImageryStudio() {
   }, [page, read]);
   useEffect(() => {
     alive.current = true;
-    query<any>({ op: "sanila_imagery", page: "shared" })
-      .then((v) => setShared(v.live))
-      .catch(() => {});
     query<any>({ op: "sanila_imagery", page: "all" })
       .then((v) => setSummaries(v.pages))
       .catch(() => {});
@@ -279,7 +291,7 @@ export function ImageryStudio() {
       try {
         localStorage.setItem(
           storageKey,
-          stringify({ config, revision, at: Date.now() }),
+          stringify({ config, revision, publicHost: publicHostname, at: Date.now() }),
         );
       } catch {
         setMessage(
@@ -288,7 +300,7 @@ export function ImageryStudio() {
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [config, dirty, loading, storageKey, revision]);
+  }, [config, dirty, loading, storageKey, revision, publicHostname]);
   const send = useCallback(() => {
     frame.current?.contentWindow?.postMessage(
       {
@@ -314,7 +326,7 @@ export function ImageryStudio() {
       )
         return;
       const v = e.data;
-      if (v?.type === "sanila-imagery-ready") {
+      if (v?.type === "sanila-imagery-ready" && v.page === page) {
         setFrameReady(true);
         send();
       }
@@ -328,7 +340,7 @@ export function ImageryStudio() {
         openDossier(v.record);
         return;
       }
-      if (v?.type === "sanila-imagery-select") {
+      if (v?.type === "sanila-imagery-select" && v.page === page && resolveSlot(page, v.id)) {
         if (v.id?.startsWith("shared.") && page !== "shared") {
           setMessage(
             "This image is shared. Open Shared category navigation to edit it consistently.",
@@ -338,8 +350,11 @@ export function ImageryStudio() {
         setSelected(v.id);
         setSlideId("");
       }
-      if (v?.type === "sanila-imagery-slots")
-        setRendered(v.slots.map((d: any) => d.id));
+      if (v?.type === "sanila-imagery-slots" && v.page === page && Array.isArray(v.slots)) {
+        const safe = v.slots.filter((d: Slot) => resolveSlot(page, d.id));
+        setRendered(safe.map((d: Slot) => d.id));
+        setDiscovered(old => ({...old, [page]: [...new Map([...(old[page] || []), ...safe].map(d => [d.id, d])).values()]}));
+      }
     };
     addEventListener("message", receive);
     return () => removeEventListener("message", receive);
@@ -364,20 +379,20 @@ export function ImageryStudio() {
       });
   }
   function addAssets(assets: { id: string; url: string; title: string }[]) {
-    const seen = new Set(images.map(item => item.assetId));
-    const incoming = assets.filter(item => !seen.has(item.id) && (seen.add(item.id), true));
+    const used = new Set(images.map(item => item.assetId));
+    const incoming = assets.filter(item => !used.has(item.id) && (used.add(item.id), true));
     const limit = descriptor.sequence ? 12 - images.length : 1;
-    if (incoming.length > limit) { setError("Use up to twelve images."); return; }
+    if (incoming.length > limit) { setError("Use up to twelve images per placement."); return; }
     for (const asset of incoming) {
       const issue = imageReferenceIssue(asset.url, asset.id);
       if (issue) { setError("Unable to assign this native image: " + issue); return; }
     }
     if (!incoming.length) return;
     const next: Scene[] = incoming.map(asset => ({
-      id: newId(), src: asset.url, assetId: asset.id, mobile: "", mobileAssetId: "",
-      enabled: true, alt: asset.title, focal: { x: 50, y: 50 },
-      mobileFocal: { x: 50, y: 50 }, fit: "cover", zoom: 1, mobileZoom: 1,
-      duration: 0,
+      id: newId(), src: asset.url, assetId: asset.id,
+      mobile: "", mobileAssetId: "", enabled: true, alt: asset.title,
+      focal: { x: 50, y: 50 }, mobileFocal: { x: 50, y: 50 },
+      fit: "cover", zoom: 1, mobileZoom: 1, duration: 0,
     }));
     patch({ images: descriptor.sequence ? [...images, ...next] : [next[0]] });
     setSlideId(next[0].id);
@@ -386,7 +401,10 @@ export function ImageryStudio() {
   function addAsset(asset: { id: string; url: string; title: string }, mobile = false) {
     const issue = imageReferenceIssue(asset?.url, asset?.id);
     if (issue) { setError("Unable to assign this native image: " + issue); return; }
-    if (mobile && image) { patchImage({ mobile: asset.url, mobileAssetId: asset.id }); setError(""); return; }
+    if (mobile && image) {
+      patchImage({ mobile: asset.url, mobileAssetId: asset.id });
+      return;
+    }
     addAssets([asset]);
   }
   async function operate(action: string, extra: any = {}) {
@@ -401,13 +419,16 @@ export function ImageryStudio() {
         requestId: newId(),
         page,
         revision,
-        ...(action === "sanila_imagery_save" ? { config: value } : {}),
+        ...(action === "sanila_imagery_save" ? { config: value, publicHost: publicHostname } : {}),
         ...(action === "sanila_imagery_publish" ? { draftHash } : {}),
         ...extra,
       } as any);
       const record = r.record;
       if (record) {
         setRevision(record.revision);
+        setPublicHostname(record.data.draftHost || publicHostname);
+        setSavedHostname(record.data.draftHost || publicHostname);
+        setLiveHostname(record.data.liveHost || "");
         setConfig(record.data.draft || emptyConfig());
         setSaved(record.data.draft || emptyConfig());
         setLive(record.data.live || emptyConfig());
@@ -427,6 +448,15 @@ export function ImageryStudio() {
       );
       const v = await query<any>({ op: "sanila_imagery", page: "all" });
       setSummaries(v.pages);
+      if (action === "sanila_imagery_publish") {
+        try {
+          const verification = await query<any>({ op: "sanila_imagery", page });
+          setLiveDelivery(verification.liveDelivery || null);
+        } catch {
+          setLiveDelivery(null);
+          setMessage("Published, but the public delivery audit is unavailable. Verify before confirming live imagery.");
+        }
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -540,7 +570,8 @@ export function ImageryStudio() {
             "Uploaded image is not available in the native media vault.",
           );
         const uploadedIssue = imageReferenceIssue(asset.url, asset.id);
-        if (uploadedIssue) throw Error("Native upload cannot be assigned: " + uploadedIssue);
+        if (uploadedIssue)
+          throw Error("Native upload cannot be assigned: " + uploadedIssue);
         if (
           activePage.current !== item.page ||
           activeSlot.current !== item.slot
@@ -565,7 +596,7 @@ export function ImageryStudio() {
             mobileZoom: 1,
             duration: 0,
           };
-          const sequential = !!pageSlots(item.page).find((slot) => slot.id === item.slot)?.sequence;
+          const sequential = !!resolveSlot(item.page, item.slot)?.sequence;
           if (item.replaceFor) {
             if (!p.images.some((scene) => scene.id === item.replaceFor)) return old;
             return {
@@ -588,11 +619,7 @@ export function ImageryStudio() {
               ...old.slots,
               [item.slot]: {
                 ...p,
-                images: pageSlots(item.page).find(
-                  (slot) => slot.id === item.slot,
-                )?.sequence
-                  ? [...p.images, image]
-                  : [image],
+                images: sequential ? [...p.images, image] : [image],
               },
             },
           };
@@ -611,8 +638,8 @@ export function ImageryStudio() {
       return;
     }
     const pending = queue.current.filter((item) =>
-      item.page === page && item.slot === descriptor.id && !item.replaceFor &&
-      !["ready", "failed"].includes(item.state)).length;
+      item.page === page && item.slot === descriptor.id &&
+      !item.replaceFor && !["ready", "failed"].includes(item.state)).length;
     if (descriptor.sequence && files.length + images.length + pending > 12) {
       setError("Use up to twelve images per placement.");
       return;
@@ -657,10 +684,7 @@ export function ImageryStudio() {
   const source = image?.src || descriptor?.source,
     scale = Math.min(1, (stageWidth - 24) / device),
     url =
-      path(
-        previewLocale,
-        page === "accueil" || page === "shared" ? "" : "/explore/" + page,
-      ) + "?imageryPreview=1",
+      imageryPlacementPreviewUrl(page, previewLocale, selected),
     visibleSlots = slots.filter(
       (d) =>
         (!queryText ||
@@ -671,7 +695,7 @@ export function ImageryStudio() {
           (filter === "changed" && changed.includes(d.id)) ||
           (filter === "defaults" && !config.slots[d.id]) ||
           (filter === "attention" &&
-            (!rendered.includes(d.id) ||
+            ((!d.condition && !rendered.includes(d.id)) ||
               config.slots[d.id]?.images.some((i) => !i.enabled)))),
     );
   return (
@@ -679,30 +703,26 @@ export function ImageryStudio() {
       <header className={s.title}>
         <div className={s.titleLead}>
           <span className={s.titleSymbol}><Images size={23} /></span>
-          <div><span className={s.eyebrow}>KIDFLIX · VISUAL OPERATIONS</span>
+          <div><span className={s.eyebrow}>SANILA · VISUAL OPERATIONS</span>
             <h1>SANILA — Hard-coded Imagery Studio</h1>
-            <p>SANILA public pages · Native images, framing, slideshows and visual effects.</p></div>
+            <p>SANILA public pages · Images, framing, slideshows and visual effects.</p></div>
         </div>
         <div className={s.headerActions}>
-          <span className={s.status} data-state={dirty ? "unsaved" : changed.length ? "pending" : "saved"}>
-            {dirty || changed.length ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
-            {dirty ? "Unsaved changes" : changed.length ? "Draft differs from live" : "Saved configuration"}
+          <span className={s.status} data-state={dirty ? "unsaved" : changed.length || hostChanged ? "pending" : "saved"}>
+            {dirty || changed.length || hostChanged ? <AlertCircle size={15} /> : <CheckCircle2 size={15} />}
+            {dirty ? "Unsaved changes" : changed.length || hostChanged ? "Draft differs from live" : "Saved configuration"}
             <small>r{revision}</small>
           </span>
           <button type="button" className={s.headerSecondary} disabled={!canEdit || busy || loading || !dirty} onClick={() => void operate("sanila_imagery_save")}><Save size={15} /> Save draft</button>
           <button type="button" className={s.headerSecondary} onClick={() => { setDirectory(false); setEditing(false); setBefore(false); }}><Eye size={15} /> Preview</button>
-          <button type="button" className={s.headerPublish} disabled={!canPublish || busy || loading || dirty || !changed.length} onClick={() => { setPublishTargets(changed); setReview(true); }}><Send size={15} /> Publish</button>
+          <button type="button" className={s.headerPublish} disabled={!canPublish || busy || loading || dirty || (!changed.length && !hostChanged)} onClick={() => { setPublishTargets(changed); setReview(true); }}><Send size={15} /> Publish</button>
         </div>
       </header>
-      <section className={s.scopeBar} aria-label="SANILA preview settings">
-        <label>Preview language
-          <select aria-label="SANILA preview language" value={previewLocale} onChange={(e) => setPreviewLocale(e.target.value as "fr" | "en" | "ar")}>
-            <option value="fr">Français</option>
-          </select>
-        </label>
-        <p>Hard-coded SANILA commercial imagery only · Logos, forms and protected runtime remain unchanged · Drafts are private until published.</p>
-      </section>
-      <div className={s.topbar}>
+      <section className={s.scopeBar} aria-label="Publication scope">
+        <label>Public hostname<input aria-label="Public hostname" value={publicHostname} disabled={!canEdit || busy || loading} onChange={e=>setPublicHostname(e.target.value)} placeholder="my.angelcarehub.com" /></label>
+        <label>Preview language<select aria-label="Preview language" value={previewLocale} onChange={e=>setPreviewLocale(e.target.value as "fr"|"en"|"ar")}><option value="fr">Français</option></select></label>
+        <p>Live: {liveHostname || "No published imagery override"} · Official logos, forms and protected SANILA assets retain their native authority.</p>
+      </section><div className={s.topbar}>
         <button onClick={() => setDirectory(!directory)}>
           <Images size={17} />
           {directory ? "Choose a page" : title(page)}
@@ -957,7 +977,7 @@ export function ImageryStudio() {
                   {before ? "Before" : "After"}
                 </button>
               </div>
-              <div className={s.previewAddress}><span>{path(previewLocale, page === "accueil" || page === "shared" ? "" : "/explore/" + page)}</span><small>{previewLocale.toUpperCase()} · {Math.round(scale * 100)}%</small></div>
+              <div className={s.previewAddress}><span>{pagePath(page, previewLocale)}</span><small>{previewLocale.toUpperCase()} · {Math.round(scale * 100)}%</small></div>
               <div ref={stage} className={s.stage}>
                 <div style={{ width: device * scale, height: 1050 * scale }}>
                   <iframe
@@ -999,6 +1019,18 @@ export function ImageryStudio() {
                 <small>{descriptor?.sequence ? "Up to 12 images per placement" : "One static image for this placement"}</small>
                 <span className={s.capacity} data-full={images.length === (descriptor?.sequence ? 12 : 1)}>{images.length} / {descriptor?.sequence ? 12 : 1} used</span>
               </div>
+              <LiveDeliveryInspector
+                placementId={descriptor?.id || ""}
+                live={live}
+                liveDelivery={liveDelivery}
+                liveHostname={liveHostname}
+                draft={config}
+                previewVisible={rendered.includes(descriptor?.id || "")}
+                onRefresh={async () => {
+                  const result = await query<any>({ op: "sanila_imagery", page });
+                  setLiveDelivery(result.liveDelivery || null);
+                }}
+              />
               <div className={s.tabs}>
                 {["images", "framing", "playback", "badges"].map((t) => (
                   <button
@@ -1165,7 +1197,6 @@ export function ImageryStudio() {
                             <small key={item}>{item}</small>
                           ))}
                         </details>
-
                         </>) : <p className={s.help}>Upload or choose an image to edit its framing and alternative text.</p>}
                       </section>
                       <section className={s.detailCard}>
@@ -1349,7 +1380,7 @@ export function ImageryStudio() {
                           {images.filter((i) => i.enabled).length > 1
                             ? "Slideshow"
                             : "Single image / original artwork"}{" "}
-                          · timing is shared across public languages.
+                          · timing applies to this SANILA placement.
                         </p>
                         <Field label="Display mode">
                           <select
@@ -1863,7 +1894,7 @@ export function ImageryStudio() {
         {dirty ? (
           <button
             onClick={() => {
-              setConfig(saved);
+              setConfig(saved); setPublicHostname(savedHostname);
               setUndo([]);
               setRedo([]);
               try {
@@ -1893,7 +1924,7 @@ export function ImageryStudio() {
         </button>
         <button
           className={s.publish}
-          disabled={!canPublish || busy || loading || dirty || !changed.length}
+          disabled={!canPublish || busy || loading || dirty || (!changed.length && !hostChanged)}
           onClick={() => {
             setPublishTargets(changed);
             setReview(true);
@@ -1923,6 +1954,7 @@ export function ImageryStudio() {
               {title(page)} · only selected image placements, framing, playback
               and badge settings will publish.
             </p>
+            {hostChanged ? <p>Publication hostname: {liveHostname || "unbound"} → {savedHostname}. Saved hostname changes publish with this review.</p> : null}
             {changed.map((id) => (
               <label className={s.reviewRow} key={id}>
                 <input
@@ -1958,7 +1990,7 @@ export function ImageryStudio() {
             {dirty ? <p>Save your draft before publishing.</p> : null}
             <button
               className={s.publish}
-              disabled={dirty || busy || !canPublish || !publishTargets.length}
+              disabled={dirty || busy || !canPublish || (!publishTargets.length && !hostChanged)}
               onClick={() =>
                 void operate("sanila_imagery_publish", {
                   slots: publishTargets,
@@ -2089,8 +2121,7 @@ export function ImageryStudio() {
             </button>
             <h2>Apply to other placements on this page</h2>
             <p>
-              Choose exact destinations. Shared header images use their separate
-              shared configuration.
+              Choose exact destinations. Protected header and brand assets remain unchanged.
             </p>
             {slots
               .filter(

@@ -2,8 +2,9 @@
 import { useState } from "react";
 import { query, mutate } from "./client";
 import { PAGES, newId, emptyConfig, type Config } from "./model";
-import { title as name } from "./registry";
+import { title as pageTitle } from "./registry";
 import s from "./studio.module.css";
+const name = pageTitle;
 export function BatchTools({
   disabled,
   onComplete,
@@ -26,6 +27,7 @@ export function BatchTools({
         pages.push({
           page,
           ...r,
+          hostChanged: r.record?.data?.draftHost !== r.record?.data?.liveHost,
           changes: [
             ...new Set([
               ...Object.keys(r.draft.slots),
@@ -49,7 +51,7 @@ export function BatchTools({
     setBusy(true);
     setResults([]);
     for (const r of review || []) {
-      if (!r.changes.length) {
+      if (!r.changes.length && !r.hostChanged) {
         setResults((old) => [
           ...old,
           { page: r.page, status: "No changes; skipped" },
@@ -113,7 +115,7 @@ export function BatchTools({
           <h3>Publication review</h3>
           {review.map((r) => (
             <p key={r.page}>
-              {name(r.page)} · {r.changes.length} changed placements · revision{" "}
+              {name(r.page)} · {r.changes.length} changed placements {r.hostChanged ? "· hostname change" : ""} · revision{" "}
               {r.record?.revision || 0}
             </p>
           ))}
@@ -170,6 +172,7 @@ export function CopyPageImagery({
         page: target,
         revision: dest.record?.revision || 0,
         config: { version: 1, slots },
+        publicHost: dest.record?.data?.draftHost || location.hostname,
       } as any);
       setMessage(
         count +

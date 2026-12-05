@@ -1,4 +1,4 @@
-import { pageSlots } from "./registry";
+import { resolveSlot } from "./registry";
 import { PAGES } from "./registry";
 import { imageReferenceIssue } from "../../marketplace-imagery/asset-url";
 export { PAGES };
@@ -101,10 +101,10 @@ export const placement = (): Placement => ({
   hidden: false,
   autoplay: true,
   loop: true,
-  interval: 2000,
+  interval: 3000,
   transition: "fade",
   speed: 400,
-  controls: true,
+  controls: false,
   slowZoom: false,
   badgesEnabled: false,
   badges: [],
@@ -259,7 +259,7 @@ export function normalizeConfig(
   for (const [key, raw] of Object.entries(x.slots)) {
     if (
       !validSlot(page, key) ||
-      !pageSlots(page).some((slot) => slot.id === key)
+      !resolveSlot(page, key)
     )
       throw Error("Unknown image placement.");
     const v = obj(raw),
@@ -267,7 +267,7 @@ export function normalizeConfig(
     if (!Array.isArray(v.images) || v.images.length > 12)
       throw Error("Use up to twelve images.");
     if (
-      !pageSlots(page).find((slot) => slot.id === key)?.sequence &&
+      !resolveSlot(page, key)?.sequence &&
       v.images.length > 1
     )
       throw Error("Small navigation artwork uses one static image.");

@@ -1107,7 +1107,10 @@
   }
 }
 
-/* KIDFLIX IMAGERY STUDIO PRO MAX BODY R2 — isolated; never styles the admin shell. */
+.scopeBar {display:flex;align-items:end;flex-wrap:wrap;gap:14px;padding:16px 20px;border:1px solid #dce5ed;border-radius:14px;background:#f7fafc;margin:16px 0}.scopeBar label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#263d56}.scopeBar input,.scopeBar select{min-height:40px;padding:8px 12px;border:1px solid #cdd9e5;border-radius:8px;background:white;color:#20344a}.scopeBar p{flex:1;min-width:200px;color:#5f7288;font-size:12px;line-height:1.6;margin:0}
+
+
+/* ANGELCARE IMAGERY STUDIO PRO MAX BODY R2 — isolated; never styles the admin shell. */
 .studio{--pm-ink:#142845;--pm-muted:#66758a;--pm-line:#e0e8f3;--pm-blue:#1564f6;background:#f7faff;color:var(--pm-ink);border:1px solid var(--pm-line);border-radius:17px;overflow:hidden;box-shadow:0 12px 38px #224a8310}
 .studio .title{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 22px;border-bottom:1px solid var(--pm-line);background:#fff;margin:0;min-height:92px}
 .studio .titleLead{display:flex;align-items:center;gap:14px;min-width:0}
@@ -1271,6 +1274,3 @@
   .studio .headerActions{justify-content:flex-start}
   .studio .inspectAux{flex-wrap:wrap}
 }
-
-/* SANILA administration density; original KidFlix stylesheet remains unchanged. */
-.studio,.studio :is(button,input,select,textarea),.studio :is(section,article,aside,details){border-radius:0;box-shadow:none}.studio{font-size:12px;line-height:1.35;background:white}.studio button{padding:4px 6px;gap:4px;min-height:28px}.title{padding:6px 8px;gap:6px}.title h1{font-size:19px}.title p{font-size:11px}.scopeBar,.topbar,.canvasHeading,.mapHeading,.canvasBar{padding:4px 6px!important;gap:4px!important}.studio :is(h2,h3){font-size:14px}.studio [role=dialog]{border-radius:0}.studio :is(input,select,textarea){padding:4px 6px}.studio button:focus-visible{outline-offset:1px}
