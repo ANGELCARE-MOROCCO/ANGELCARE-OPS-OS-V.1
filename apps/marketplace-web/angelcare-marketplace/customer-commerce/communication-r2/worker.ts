@@ -1,0 +1,43 @@
+import 'server-only'
+import {createServiceClient} from '@/lib/supabase/server'
+import {sendEmailOSDirect} from '@/lib/email-os-core/send-mail'
+import {resolveEmailOSMailboxIdentityFromDb} from '@/lib/email-os-core/multi-mailbox-resolver'
+import {composeCustomerEmail,type CustomerEmailEvent,type CustomerEmailContext} from '../customer-email-design/catalog'
+import {classifyDeliveryError} from '../auth-email-native/messages'
+const sender='supports@angelcarehub.ma'
+export async function processCustomerMail(){
+ const db=await createServiceClient()
+ const native=await resolveEmailOSMailboxIdentityFromDb({fromEmail:sender})
+ if(!native||native.smtp.user.toLowerCase()!==sender||native.smtp.from.toLowerCase()!==sender||native.credential?.status!=='active'||native.provider?.status!=='active')return false
+ const mailbox=await db.from('email_os_core_mailboxes').select('status').eq('id',native.mailboxId).maybeSingle()
+ if(mailbox.error||mailbox.data?.status!=='active')return false
+ const claim=await db.rpc('ac_customer_mail_claim_r2')
+ if(claim.error)throw Error('CUSTOMER_MAIL_QUEUE_UNAVAILABLE')
+ const job=claim.data?.[0];if(!job)return false
+ let state='failed',code:string|null=null,messageId:string|null=null,startedSend=false
+ try{
+  const account=await db.from('angelcare_marketplace_customer_accounts').select('email,email_verified_at,status,display_name,preferred_locale').eq('id',job.customer_id).maybeSingle()
+  if(account.error){state='retry_wait';code='ACCOUNT_LOOKUP_FAILED'}
+  else if(!account.data?.email||!account.data.email_verified_at||account.data.status!=='active'){state='cancelled';code='RECIPIENT_NOT_ELIGIBLE'}
+  else{
+   const recipient=String(account.data.email)
+   const locale=['fr','en','ar'].includes(account.data.preferred_locale)?account.data.preferred_locale:'fr'
+   const context={...job.context,name:account.data.display_name,locale,origin:process.env.ANGELCARE_AUTH_EMAIL_MARKETPLACE_ORIGIN||'https://my.angelcarehub.com'} as CustomerEmailContext
+   const mail=composeCustomerEmail(job.event_type as CustomerEmailEvent,context)
+   startedSend=true
+   const sent=await sendEmailOSDirect({fromEmail:sender,toEmail:recipient,subject:mail.subject,body:mail.html,bodyHtml:mail.html,bodyText:mail.text,headers:{'X-AngelCare-Customer-Delivery':job.id},attachments:[]})
+   if(sent.info.bridge&&sent.info.accepted.some(x=>String(x).toLowerCase()===recipient.toLowerCase())&&!sent.info.rejected.length&&sent.info.senderIdentity.fromAddress.toLowerCase()===sender){state='provider_accepted';messageId=sent.info.messageId||null}
+   else{state='delivery_unknown';code='DELIVERY_ACKNOWLEDGEMENT_UNKNOWN'}
+  }
+ }catch(e){if(startedSend){const x=classifyDeliveryError(e);state=x.state;code=x.code}else{state='failed';code='CUSTOMER_MAIL_RENDER_FAILED'}}
+ const result=await db.rpc('ac_customer_mail_finish_r2',{p_id:job.id,p_lease:job.lease_token,p_state:state,p_code:code,p_message_id:messageId})
+ if(result.error||result.data!==true)throw Error('CUSTOMER_MAIL_RESULT_NOT_RECORDED')
+ return true
+}
+let started=false,busy=false
+export function startCustomerCommunicationR2(){
+ if(started||process.env.NODE_ENV!=='production'||process.env.NEXT_RUNTIME!=='nodejs'||process.env.NEXT_PHASE==='phase-production-build'||process.env.npm_lifecycle_event==='build'||process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED!=='true'||!process.env.EMAIL_OS_BRIDGE_URL||!process.env.EMAIL_OS_BRIDGE_TOKEN)return
+ started=true
+ const tick=async()=>{if(busy)return;busy=true;try{await Promise.all(Array.from({length:Math.max(1,Math.min(8,Number(process.env.ANGELCARE_CUSTOMER_MAIL_R2_CONCURRENCY)||2))},()=>processCustomerMail()))}catch{console.warn('[CUSTOMER MAIL R2] Queue processing unavailable')}finally{busy=false}}
+ const timer=setInterval(()=>void tick(),5000);timer.unref();void tick()
+}

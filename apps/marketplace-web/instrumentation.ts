@@ -5,6 +5,8 @@ export async function register(){
   mod.startJobkixSupplyScheduler();
   const fx=await import('./angelcare-marketplace/one-world-currency/fx-scheduler');
   fx.startOneWorldFxScheduler();
+  const customerMail=await import('./angelcare-marketplace/customer-commerce/communication-r2/worker');
+  customerMail.startCustomerCommunicationR2();
   // Separate explicit opt-in: this drains the existing SHARED Auth email ledger.
   if(process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true'){
    const mail=await import('./angelcare-marketplace/customer-commerce/auth-email-native/inline-runner');
