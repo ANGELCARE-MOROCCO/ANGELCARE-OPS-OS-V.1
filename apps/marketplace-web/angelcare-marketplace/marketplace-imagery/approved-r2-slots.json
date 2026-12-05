@@ -1,0 +1,1178 @@
+[
+  {
+    "id": "development.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Petites mains. Grandes découvertes.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/development.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-curiosity",
+    "section": "Vitrine R2 · Campagne",
+    "label": "La curiosité n’attend pas.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/games.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-autonomy",
+    "section": "Vitrine R2 · Campagne",
+    "label": "L’autonomie se construit dans les petits gestes.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/montessori.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-materials",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Des matériaux adaptés pour nourrir la curiosité.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/development.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-small-steps",
+    "section": "Vitrine R2 · Campagne",
+    "label": "De petits gestes. De grandes découvertes.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/games.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-again",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un autre jour. Une autre façon d’explorer.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/flashcards.webp"
+  },
+  {
+    "id": "development.approved-r2.campaign-together",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Familles et professionnels, ensemble pour grandir.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/family.webp"
+  },
+  {
+    "id": "development.approved-r2.contexts-audience-0",
+    "section": "Vitrine R2 · contexts",
+    "label": "En famille",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/family.webp"
+  },
+  {
+    "id": "development.approved-r2.contexts-audience-1",
+    "section": "Vitrine R2 · contexts",
+    "label": "En structure",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/development.webp"
+  },
+  {
+    "id": "development.approved-r2.contexts-audience-2",
+    "section": "Vitrine R2 · contexts",
+    "label": "Avec un professionnel",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/montessori.webp"
+  },
+  {
+    "id": "development.approved-r2.related-kits",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "kits",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/flashcards.webp"
+  },
+  {
+    "id": "development.approved-r2.story-0",
+    "section": "Vitrine R2 · exploration",
+    "label": "Apprendre commence par jouer",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/games.webp"
+  },
+  {
+    "id": "development.approved-r2.story-1",
+    "section": "Vitrine R2 · exploration",
+    "label": "De la découverte à la maison",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/montessori.webp"
+  },
+  {
+    "id": "development.approved-r2.story-2",
+    "section": "Vitrine R2 · exploration",
+    "label": "Le plaisir de recommencer",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/development.webp"
+  },
+  {
+    "id": "development.approved-r2.settings-audience-0",
+    "section": "Vitrine R2 · settings",
+    "label": "En famille",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/family.webp"
+  },
+  {
+    "id": "development.approved-r2.settings-audience-1",
+    "section": "Vitrine R2 · settings",
+    "label": "En structure",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/development.webp"
+  },
+  {
+    "id": "development.approved-r2.settings-audience-2",
+    "section": "Vitrine R2 · settings",
+    "label": "Avec un professionnel",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/development/montessori.webp"
+  },
+  {
+    "id": "kits.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Le prochain « wow » tient dans leurs mains.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/kits.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-worlds",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Ouvrez un monde de conversations.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/flashcards.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-box",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Une boîte. Mille façons d’échanger.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/family.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-observe",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Regarder. Nommer. Associer.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/flashcards.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-gesture",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Le geste fait partie de l’apprentissage.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/montessori.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-everyone",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Pour les parents, les éducateurs et les professionnels.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/games.webp"
+  },
+  {
+    "id": "kits.approved-r2.campaign-support",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Choisissez le support qui vous ressemble.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/digital.webp"
+  },
+  {
+    "id": "kits.approved-r2.uses-audience-0",
+    "section": "Vitrine R2 · uses",
+    "label": "À la maison",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/family.webp"
+  },
+  {
+    "id": "kits.approved-r2.uses-audience-1",
+    "section": "Vitrine R2 · uses",
+    "label": "En classe & en atelier",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/montessori.webp"
+  },
+  {
+    "id": "kits.approved-r2.uses-audience-2",
+    "section": "Vitrine R2 · uses",
+    "label": "Avec un professionnel",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/games.webp"
+  },
+  {
+    "id": "kits.approved-r2.story-0",
+    "section": "Vitrine R2 · learning",
+    "label": "Le détail fait la différence",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/kits.webp"
+  },
+  {
+    "id": "kits.approved-r2.story-1",
+    "section": "Vitrine R2 · learning",
+    "label": "Une sélection qui a du sens",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/flashcards.webp"
+  },
+  {
+    "id": "kits.approved-r2.story-2",
+    "section": "Vitrine R2 · learning",
+    "label": "Le jeu continue",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/games.webp"
+  },
+  {
+    "id": "kits.approved-r2.languages-module-0",
+    "section": "Vitrine R2 · languages",
+    "label": "Français",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/flashcards.webp"
+  },
+  {
+    "id": "kits.approved-r2.languages-module-1",
+    "section": "Vitrine R2 · languages",
+    "label": "English",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/digital.webp"
+  },
+  {
+    "id": "kits.approved-r2.languages-module-2",
+    "section": "Vitrine R2 · languages",
+    "label": "العربية",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/games.webp"
+  },
+  {
+    "id": "kits.approved-r2.related-development",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "development",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/flashcards.webp"
+  },
+  {
+    "id": "kits.approved-r2.related-academy",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/kits/family.webp"
+  },
+  {
+    "id": "academy.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Faites de vos compétences votre prochaine force.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/academy.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-field",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Le terrain fait la différence.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/academy.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-skills",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Le terrain mérite des compétences solides.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/care.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-goal",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un objectif clair. Un parcours concret.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/desk.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-workshop",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Au cœur d’un atelier professionnel.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/professional.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-team",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Faites progresser les pratiques, ensemble.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/school.webp"
+  },
+  {
+    "id": "academy.approved-r2.campaign-next",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Prêt pour la prochaine étape ?",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/academy.webp"
+  },
+  {
+    "id": "academy.approved-r2.learners-audience-0",
+    "section": "Vitrine R2 · learners",
+    "label": "Je démarre mon parcours",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/academy.webp"
+  },
+  {
+    "id": "academy.approved-r2.learners-audience-1",
+    "section": "Vitrine R2 · learners",
+    "label": "Je renforce ma pratique",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/professional.webp"
+  },
+  {
+    "id": "academy.approved-r2.learners-audience-2",
+    "section": "Vitrine R2 · learners",
+    "label": "Je prépare mon équipe",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/school.webp"
+  },
+  {
+    "id": "academy.approved-r2.story-0",
+    "section": "Vitrine R2 · skills-story",
+    "label": "Passez de l’envie à l’action",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/academy.webp"
+  },
+  {
+    "id": "academy.approved-r2.story-1",
+    "section": "Vitrine R2 · skills-story",
+    "label": "Apprendre au plus près du terrain",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/professional.webp"
+  },
+  {
+    "id": "academy.approved-r2.story-2",
+    "section": "Vitrine R2 · skills-story",
+    "label": "Une équipe, un projet de progression",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/school.webp"
+  },
+  {
+    "id": "academy.approved-r2.related-development",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "development",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/professional.webp"
+  },
+  {
+    "id": "academy.approved-r2.related-kits",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "kits",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/academy/professional.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Entourer les familles. Avec attention et clarté.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/health.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-continuum",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Avant, pendant, après : clarifier le relais.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/family.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-attention",
+    "section": "Vitrine R2 · Campagne",
+    "label": "L’attention continue, au-delà du rendez-vous.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/newborn.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-children",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Accueillez les enfants dans vos espaces d’attente.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/care.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-framework",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Une présence. Un cadre. Une continuité.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/support.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-parents",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Des ateliers parents pour avancer ensemble.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/academy.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.campaign-inclusion",
+    "section": "Vitrine R2 · Campagne",
+    "label": "L’inclusion, pour des parcours familiaux plus ouverts.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/family.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.family-partner-audience-0",
+    "section": "Vitrine R2 · family-partner",
+    "label": "Maternités & cliniques",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/health.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.family-partner-audience-1",
+    "section": "Vitrine R2 · family-partner",
+    "label": "Cabinets & espaces d’accueil",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/care.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.family-partner-audience-2",
+    "section": "Vitrine R2 · family-partner",
+    "label": "Familles & entourage",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/family.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-0",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Autour de la naissance",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/newborn.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-1",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Accueil des enfants",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/care.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-2",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Relais pour les familles",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/family.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-3",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Inclusion & accompagnement",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/support.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-4",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Ateliers parents",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/academy.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.inspiration-module-5",
+    "section": "Vitrine R2 · inspiration",
+    "label": "Coordination non médicale",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/health.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.story-0",
+    "section": "Vitrine R2 · continuity-story",
+    "label": "Une présence qui compte",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/health.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.story-1",
+    "section": "Vitrine R2 · continuity-story",
+    "label": "Des limites expliquées",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/newborn.webp"
+  },
+  {
+    "id": "health-partners.approved-r2.story-2",
+    "section": "Vitrine R2 · continuity-story",
+    "label": "Relier les besoins aux bons parcours",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/health-partners/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Le travail continue. La vie aussi.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-life",
+    "section": "Vitrine R2 · Campagne",
+    "label": "La vie familiale fait partie de la vie professionnelle.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-unexpected",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un imprévu familial ne se programme pas. Son accompagnement, oui.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/urgent.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-budget",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Des budgets sociaux. Des usages concrets.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-moments",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Des moments familles qui rassemblent.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/holidays.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-enterprise",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Une offre entreprise pensée pour vos réalités.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/desk.webp"
+  },
+  {
+    "id": "corporates.approved-r2.campaign-signature",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Une signature Family-First à construire avec vos équipes.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.employee-employer-audience-0",
+    "section": "Vitrine R2 · employee-employer",
+    "label": "Salariés & familles",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.employee-employer-audience-1",
+    "section": "Vitrine R2 · employee-employer",
+    "label": "RH & avantages sociaux",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.employee-employer-audience-2",
+    "section": "Vitrine R2 · employee-employer",
+    "label": "Directions & sites",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/desk.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-0",
+    "section": "Vitrine R2 · services",
+    "label": "Garde & imprévus",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/urgent.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-1",
+    "section": "Vitrine R2 · services",
+    "label": "Retour de parentalité",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/newborn.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-2",
+    "section": "Vitrine R2 · services",
+    "label": "Après l’école",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/homework.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-3",
+    "section": "Vitrine R2 · services",
+    "label": "Vacances scolaires",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/holidays.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-4",
+    "section": "Vitrine R2 · services",
+    "label": "Événements familles",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-5",
+    "section": "Vitrine R2 · services",
+    "label": "Soutien à la parentalité",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-6",
+    "section": "Vitrine R2 · services",
+    "label": "Besoins spécifiques",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/desk.webp"
+  },
+  {
+    "id": "corporates.approved-r2.services-module-7",
+    "section": "Vitrine R2 · services",
+    "label": "Cadre entreprise",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.story-0",
+    "section": "Vitrine R2 · benefits-story",
+    "label": "Une politique RH plus proche du quotidien",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/corporate.webp"
+  },
+  {
+    "id": "corporates.approved-r2.story-1",
+    "section": "Vitrine R2 · benefits-story",
+    "label": "Un cadre lisible pour les collaborateurs",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/family.webp"
+  },
+  {
+    "id": "corporates.approved-r2.story-2",
+    "section": "Vitrine R2 · benefits-story",
+    "label": "Connecter les bonnes solutions",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/corporates/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Un espace. Une équipe. Un pilotage clair.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-structure",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Des services mieux structurés pour les enfants et les familles.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-clarity",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Moins de dispersion. Plus de lisibilité.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-network",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Multi-site, territoires, réseau : un cadre unifié.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-teams",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un espace cohérent pour des équipes qui avancent.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-context",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Voyez le fonctionnement dans votre contexte.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/academy.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.campaign-direction",
+    "section": "Vitrine R2 · Campagne",
+    "label": "De l’organisation au réseau, gardez une direction lisible.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-0",
+    "section": "Vitrine R2 · modules",
+    "label": "Organisation",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-1",
+    "section": "Vitrine R2 · modules",
+    "label": "Équipes & accès",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-2",
+    "section": "Vitrine R2 · modules",
+    "label": "Opérations",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-3",
+    "section": "Vitrine R2 · modules",
+    "label": "Academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/academy.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-4",
+    "section": "Vitrine R2 · modules",
+    "label": "Qualité",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.modules-module-5",
+    "section": "Vitrine R2 · modules",
+    "label": "Analyses",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.preview",
+    "section": "Vitrine R2 · Aperçu",
+    "label": "Fonctionnement · illustration éditoriale",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.roles-audience-0",
+    "section": "Vitrine R2 · roles",
+    "label": "Direction",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.roles-audience-1",
+    "section": "Vitrine R2 · roles",
+    "label": "Responsables de site",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.roles-audience-2",
+    "section": "Vitrine R2 · roles",
+    "label": "Équipes opérationnelles",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/academy.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.story-0",
+    "section": "Vitrine R2 · organisation-network",
+    "label": "Votre organisation, structurée",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/desk.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.story-1",
+    "section": "Vitrine R2 · organisation-network",
+    "label": "Des équipes qui coopèrent",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/professional.webp"
+  },
+  {
+    "id": "partner-os.approved-r2.story-2",
+    "section": "Vitrine R2 · organisation-network",
+    "label": "Du site au réseau",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/partner-os/academy.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Voir plus clair. Agir avec une direction.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-prepare",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Préparez votre démarche d’évaluation.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-action",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un constat prend de la valeur quand il prépare une action.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-questions",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Vos questions méritent un cadre précis.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-progress",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Une équipe, un contexte, une progression.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-direction",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Donnez une direction à votre prochain pas.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.campaign-context",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Votre contexte mérite une démarche précise.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-0",
+    "section": "Vitrine R2 · contexts",
+    "label": "Crèches & petite enfance",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-1",
+    "section": "Vitrine R2 · contexts",
+    "label": "Établissements éducatifs",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-2",
+    "section": "Vitrine R2 · contexts",
+    "label": "Accueil & hospitalité",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-3",
+    "section": "Vitrine R2 · contexts",
+    "label": "Espaces familles",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-4",
+    "section": "Vitrine R2 · contexts",
+    "label": "Organisation multi-site",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.contexts-audience-5",
+    "section": "Vitrine R2 · contexts",
+    "label": "Équipes & pratiques",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.story-0",
+    "section": "Vitrine R2 · report",
+    "label": "Constats",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.story-1",
+    "section": "Vitrine R2 · report",
+    "label": "Priorités",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.story-2",
+    "section": "Vitrine R2 · report",
+    "label": "Actions à préparer",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.preparation-module-0",
+    "section": "Vitrine R2 · preparation",
+    "label": "Périmètre & objectifs",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.preparation-module-1",
+    "section": "Vitrine R2 · preparation",
+    "label": "Pratiques & organisation",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/professional.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.preparation-module-2",
+    "section": "Vitrine R2 · preparation",
+    "label": "Documents & procédures",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.preparation-module-3",
+    "section": "Vitrine R2 · preparation",
+    "label": "Priorités & suivi",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/desk.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.related-academy",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "quality-check.approved-r2.related-partner-os",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "partner-os",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/quality-check/school.webp"
+  },
+  {
+    "id": "professionals.approved-r2.hero",
+    "section": "Vitrine R2 · Hero",
+    "label": "Votre savoir-faire a un prochain chapitre.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/professional.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-future",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Votre pratique a de l’avenir.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/professional.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-skills",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Les compétences se construisent dans la pratique.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/care.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-situations",
+    "section": "Vitrine R2 · Campagne",
+    "label": "La compétence prend vie dans les situations.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/preschool.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-chapter",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Un prochain chapitre, à votre mesure.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/academy.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-engagement",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Votre engagement mérite un parcours à sa mesure.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/professional.webp"
+  },
+  {
+    "id": "professionals.approved-r2.campaign-together",
+    "section": "Vitrine R2 · Campagne",
+    "label": "Apprendre, coopérer et préparer la suite.",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/games.webp"
+  },
+  {
+    "id": "professionals.approved-r2.story-0",
+    "section": "Vitrine R2 · practice-story",
+    "label": "Votre engagement a de la valeur",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/professional.webp"
+  },
+  {
+    "id": "professionals.approved-r2.story-1",
+    "section": "Vitrine R2 · practice-story",
+    "label": "Renforcer sa pratique",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/academy.webp"
+  },
+  {
+    "id": "professionals.approved-r2.story-2",
+    "section": "Vitrine R2 · practice-story",
+    "label": "Choisir la bonne prochaine étape",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/care.webp"
+  },
+  {
+    "id": "professionals.approved-r2.fields-audience-0",
+    "section": "Vitrine R2 · fields",
+    "label": "À domicile",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/care.webp"
+  },
+  {
+    "id": "professionals.approved-r2.fields-audience-1",
+    "section": "Vitrine R2 · fields",
+    "label": "En établissement",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/preschool.webp"
+  },
+  {
+    "id": "professionals.approved-r2.fields-audience-2",
+    "section": "Vitrine R2 · fields",
+    "label": "En atelier",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/games.webp"
+  },
+  {
+    "id": "professionals.approved-r2.related-academy",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "academy",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/academy.webp"
+  },
+  {
+    "id": "professionals.approved-r2.related-professionals",
+    "section": "Vitrine R2 · À découvrir",
+    "label": "professionals",
+    "sequence": true,
+    "owner": "editable",
+    "source": "/angelcare-marketplace/storefront-imagery-r3/professionals/academy.webp"
+  }
+]

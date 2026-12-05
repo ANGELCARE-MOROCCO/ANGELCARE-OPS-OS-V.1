@@ -10,6 +10,7 @@ import {preparePublicStorefrontWorld} from '@/angelcare-marketplace/public-exper
 import {CanonicalAtomicStorefrontWorld} from '@/angelcare-marketplace/public-experience-authority/components/CanonicalAtomicStorefrontWorld'
 import {FamiliesStorefrontProMax} from '@/angelcare-marketplace/families-storefront/components/FamiliesStorefrontProMax'
 import type {NativeContext} from '@/angelcare-marketplace/storefront-immersive/native-context'
+import {isApprovedStorefront} from '@/angelcare-marketplace/approved-storefronts-r2/model'
 
 const text=(v:unknown,f='')=>typeof v==='string'?v:f
 const truth=(v:unknown,f=true)=>typeof v==='boolean'?v:f
@@ -19,6 +20,7 @@ export async function Storefront({experience,nativeFallback,nativeContext,discov
  if(businessKey(experience.key)){const {prepareBusinessStorefront}=await import('@/angelcare-marketplace/business-worlds/repository');experience=await prepareBusinessStorefront(experience,experience.key)}
  const world=await preparePublicStorefrontWorld(experience)
  if(world.status==='READY'&&world.data){const {AssignedBusinessCommerce,AssignedBusinessAccess}=await import('@/angelcare-marketplace/business-worlds/AssignedCommerce');return <div data-ac-storefront-runtime="public-experience-authority" data-ac-storefront-key={experience.key} data-ac-template-key={world.templateKey||undefined} data-ac-template-revision={world.revisionId||undefined}>{businessKey(experience.key)?<AssignedBusinessAccess experience={experience}/>:null}<StudioPublishedDataRenderer data={world.data} locale={experience.locale} territoryId={experience.territoryId||null} audienceId={null} attribution={world.attribution||undefined} dynamicAlreadyApplied dynamicReport={world.dynamicReport}/>{businessKey(experience.key)?<AssignedBusinessCommerce experience={experience} native={nativeContext}/>:null}</div>}
+ if(isApprovedStorefront(experience.key)){const {ApprovedStorefrontPage}=await import('@/angelcare-marketplace/approved-storefronts-r2/ApprovedStorefrontPage');return <ApprovedStorefrontPage experience={experience} native={nativeContext} builtinWorldId={world.status==='BUILTIN_READY'?world.builtinWorldId:null}/>}
  if(experience.key==='families')return <FamiliesStorefrontProMax experience={experience} builtinWorldId={world.status==='BUILTIN_READY'?world.builtinWorldId:null}/>
  if(experience.key==='home-services'){const {HomeServicesStorefront}=await import('@/angelcare-marketplace/home-services-storefront/components/HomeServicesStorefront');return <HomeServicesStorefront experience={experience} initialSearch={discoveryState} builtinWorldId={world.status==='BUILTIN_READY'?world.builtinWorldId:null}/>}
  if(businessWorldKeys.includes(experience.key)){const [{BusinessWorlds},{GlobalPublicShell}]=await Promise.all([import('@/angelcare-marketplace/business-worlds/BusinessWorlds'),import('@/angelcare-marketplace/public-universe/components/GlobalPublicShell')]);return <GlobalPublicShell locale={experience.locale} navigation={[]} variant="marketplace"><BusinessWorlds experience={experience} native={nativeContext} builtinWorldId={world.status==='BUILTIN_READY'?world.builtinWorldId:null}/></GlobalPublicShell>}
