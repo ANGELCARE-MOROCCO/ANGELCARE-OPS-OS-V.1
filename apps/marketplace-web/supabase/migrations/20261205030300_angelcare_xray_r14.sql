@@ -28,7 +28,7 @@ returns void language sql security invoker set search_path=pg_catalog,public as 
  on conflict(bucket,country,shard,channel) do update set n=p.n+1;
 $$;
 create or replace function public.angelcare_xray_rollup_r14()
-returns trigger language plpgsql security definer set search_path=pg_catalog,public as $
+returns trigger language plpgsql security definer set search_path=pg_catalog,public as $$
 begin
  insert into public.ac_xray_r14_events as e(bucket,country,shard,n,last_event)
  select date_trunc('minute',created_at),coalesce(metadata #>> '{network,countryCode}','??'),(hashtextextended(coalesce(session_key,id::text),0)&63)::smallint,count(*),max(created_at)
