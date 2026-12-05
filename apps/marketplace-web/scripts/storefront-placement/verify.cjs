@@ -565,3 +565,16 @@ test("R7 paginated card surface preserves every eligible manual product beyond S
  const hidden={...items[0],availability_status:"hidden"};
  assert.equal(model.effectiveCatalogueItems({...e,items:[hidden,...items.slice(1),items[1]]},false).length,79);
 });
+
+test("Unified R5 explicit global distribution augments native territorial scope, exclusions take precedence, and unknown visitor cannot bypass exclusions",async()=>{
+ const native=seed(1,manual(["families"]));
+ const foreign=seed(2,manual(["families"]),{territory_id:"other"});
+ const blocked=seed(3,manual(["families"]));
+ fixture.tables.ac_owc_distribution_r5.push({item_id:foreign.id,global_scope:true,exclude_countries:["FR"]},{item_id:blocked.id,global_scope:true,exclude_regions:["Africa"]});
+ const read=()=>applyStorefrontPlacements(experience("families"),async()=>{throw Error("unexpected page")});
+ assert.deepEqual(new Set((await read()).items.map(x=>x.id)),new Set([native.id,foreign.id]));
+ fixture.visitorCountry=null;
+ assert.deepEqual((await read()).items.map(x=>x.id),[native.id]);
+ fixture.visitorCountry="FR";
+ assert.deepEqual(new Set((await read()).items.map(x=>x.id)),new Set([native.id,blocked.id]));
+});

@@ -5,7 +5,7 @@ const fs = require("node:fs"),
 const ts = require("typescript");
 const app = path.resolve(__dirname, "../.."),
   area = path.join(app, "angelcare-marketplace");
-let tables, role, scope, audits, invalidations, failTable, race;
+let tables, role, scope, audits, invalidations, failTable, race, visitorCountry;
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const readPath = (row, key) =>
   key.split(/->>?/).reduce((value, part) => value?.[part], row);
@@ -112,7 +112,19 @@ const rpcTables={ac_owc_discovery_r5:"angelcare_marketplace_catalog_discovery_v"
 const db = { from: (table) => new Query(table), rpc:(name,args)=>{
  const table=rpcTables[name];if(!table)throw Error("Unexpected RPC "+name);
  const query=new Query(table);
- query.filters.push(row=>row.status==="published"&&(args.p_native_all||!row.territory_id||row.territory_id===args.p_territory_id||row.territory_code===args.p_territory_code));
+ query.filters.push(row=>{
+  if(row.status!=="published")return false;
+  const territoryCode=name==="ac_owc_catalogue_r5"?tables.angelcare_marketplace_territories.find(t=>t.id===row.territory_id)?.territory_code:row.territory_code;
+  const native=args.p_native_all||!row.territory_id||(args.p_territory_id!=null&&row.territory_id===args.p_territory_id)||(args.p_territory_code!=null&&territoryCode===args.p_territory_code);
+  const rule=tables.ac_owc_distribution_r5.find(d=>d.item_id===row.id);
+  if(!rule)return !!native;
+  const country=tables.ac_owc_countries.find(c=>c.code===args.p_country);
+  const includes=(key,value)=>value!=null&&(rule[key]||[]).includes(value);
+  const include=rule.global_scope||includes("include_countries",args.p_country)||includes("include_regions",country?.region)||includes("include_currencies",country?.currency);
+  const exclude=includes("exclude_countries",args.p_country)||includes("exclude_regions",country?.region)||includes("exclude_currencies",country?.currency);
+  const unresolvedExclusion=args.p_country==null&&["exclude_countries","exclude_regions","exclude_currencies"].some(k=>(rule[k]||[]).length);
+  return !!include&&!exclude&&!unresolvedExclusion;
+ });
  return query;
 } };
 const originalLoad = Module._load,
@@ -133,7 +145,7 @@ Module._load = function (request, parent, ...rest) {
       cache: (fn) => fn,
     };
   const resolved = Module._resolveFilename(request, parent);
-  if (resolved === path.join(area, "one-world-currency/distribution-runtime.ts")) return {distributionArgs:async(territoryCode=null,territoryId=null,nativeAll=false)=>({p_country:"MA",p_territory_code:territoryCode,p_territory_id:territoryId,p_native_all:nativeAll})};
+  if (resolved === path.join(area, "one-world-currency/distribution-runtime.ts")) return {distributionArgs:async(territoryCode=null,territoryId=null,nativeAll=false)=>({p_country:visitorCountry,p_territory_code:territoryCode,p_territory_id:territoryId,p_native_all:nativeAll})};
   if (resolved === path.join(app, "lib/supabase/server.ts"))
     return { createServiceClient: async () => db };
   if (resolved === path.join(area, "auth/context.ts"))
@@ -250,6 +262,8 @@ function seed(n, config, extra = {}) {
     },
     ...extra,
   };
+  // Discovery SQL views derive territory_code from the row's territory FK.
+  row.territory_code=tables.angelcare_marketplace_territories.find(t=>t.id===row.territory_id)?.territory_code??null;
   tables.angelcare_marketplace_catalog_items.push(row);
   tables.angelcare_marketplace_catalog_discovery_v.push({
     ...clone(row),
@@ -333,10 +347,14 @@ function reset() {
     angelcare_marketplace_catalog_item_categories: [],
     angelcare_marketplace_territories: [
       { id: "ma", territory_code: "MA-MASTER" },
+      { id: "other", territory_code: "FR-MASTER" },
     ],
+    ac_owc_distribution_r5: [],
+    ac_owc_countries:[{code:"MA",region:"Africa",currency:"MAD"},{code:"FR",region:"Europe",currency:"EUR"}],
     angelcare_marketplace_category_discovery_v: [],
     angelcare_marketplace_catalog_collections_v: [],
   };
+  visitorCountry="MA";
   role = "manager";
   scope = "ma";
   audits = [];
@@ -367,6 +385,7 @@ module.exports = {
   item,
   experience,
   req,
+  set visitorCountry(value){visitorCountry=value;},
   get tables() {
     return tables;
   },

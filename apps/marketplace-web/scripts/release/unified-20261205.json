@@ -1643,12 +1643,12 @@
     },
     {
       "path": "apps/marketplace-web/scripts/storefront-placement/fixture.cjs",
-      "blob": "7614dfbc2b151d5712864c9774bd4f32a8a5536d",
+      "blob": "3c8dd1197c559c8a6c30dc7ccc179caa5a133e82",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/storefront-placement/verify.cjs",
-      "blob": "bbe8c2bf5d81dcbcf2df2747fc42e291166998fb",
+      "blob": "0c3e2f2e8cd027ac871931e468e9d4ca0f72dd0c",
       "mode": "100644"
     },
     {
