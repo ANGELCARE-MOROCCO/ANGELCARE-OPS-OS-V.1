@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import type { MarketplaceRequestContext } from '../domain/types'
 import { MarketplaceError } from '../server/errors'
 import { getCustomerContext } from '../customer-commerce/customer-auth'
+import { trackingAllowedOnPath } from '@/components/compliance/consent-policy'
 import type {
   XrayAlert,
   XrayDeviceContext,
@@ -153,7 +154,8 @@ function safeMetadata(value: unknown) {
 export async function recordXrayBatch(input: Record<string, unknown>, request: Request) {
   const sessionKey = text(input.sessionKey).slice(0, 160)
   const visitorKey = text(input.visitorKey).slice(0, 160)
-  const events = array(input.events).slice(0, 25).map((item) => object(item))
+  const events = array(input.events).map((item) => object(item))
+  if (events.length > 50) throw new MarketplaceError('VALIDATION_ERROR', 'Maximum 50 events per batch.')
   if (!sessionKey || !visitorKey || !events.length) throw new MarketplaceError('VALIDATION_ERROR', 'Telemetry batch is incomplete.')
   const db = await createServiceClient()
   const since = new Date(Date.now() - 60_000).toISOString()
@@ -164,7 +166,7 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
     .like('event_type', 'xray_%')
     .gte('created_at', since)
   if (countError && !missing(countError)) fail('contrôler le débit X-Ray', countError)
-  if ((count || 0) >= 240) throw new MarketplaceError('RATE_LIMITED', 'Telemetry rate limit reached.')
+  if ((count || 0) >= 600) throw new MarketplaceError('RATE_LIMITED', 'Telemetry rate limit reached.')
 
   const network = await requestNetwork(request)
   const userAgent = text(request.headers.get('user-agent')).slice(0, 500)
@@ -172,11 +174,17 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
   const now = new Date().toISOString()
   const rows = events.flatMap((event) => {
     const pathname = text(event.pathname).slice(0, 500) || '/'
-    if (!pathname.startsWith('/angelcare-marketplace') || pathname.includes('/admin')) return []
+    if (!pathname.startsWith('/angelcare-marketplace/') || !trackingAllowedOnPath(pathname.split('?')[0])) return []
+    const eventId = text(event.id).slice(0, 160)
+    if (!eventId) return []
+    // Deterministic UUID: a retry of the same session/event has the same primary key.
+    const hex = createHash('sha256').update(JSON.stringify([sessionKey,eventId])).digest('hex').slice(0,32)
+    const id = hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20,32)
     const kind = text(event.kind).replace(/[^a-z0-9_]/gi, '_').toLowerCase().slice(0, 48) || 'event'
     const payload = safeMetadata(event.metadata)
     const device = clientDevice(object(payload.device), userAgent)
     return [{
+      id,
       campaign_id: null,
       event_type: `xray_${kind}`,
       session_key: sessionKey,
@@ -198,10 +206,10 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
       created_at: now,
     }]
   })
-  if (!rows.length) return { recorded: 0 }
-  const { error } = await db.from('angelcare_marketplace_live_experience_interactions').insert(rows)
+  if (!rows.length) return { recorded: 0, acknowledged: events.length }
+  const { error } = await db.from('angelcare_marketplace_live_experience_interactions').upsert(rows, {onConflict:'id',ignoreDuplicates:true})
   if (error) fail('enregistrer la télémétrie X-Ray', error)
-  return { recorded: rows.length }
+  return { recorded: rows.length, acknowledged: events.length }
 }
 
 function eventIntent(pathname: string, metadata: Record<string, unknown>): XrayIntent {
@@ -598,27 +606,28 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
   const db = await createServiceClient()
   const asOf = new Date().toISOString()
   const since = new Date(Date.parse(asOf) - minutes * 60_000).toISOString()
-  const limit = minutes > 180 ? 10000 : 6000
+  // Fast overview only. Complete retained records are available through the R14 cursor ledger.
+  const limit = 1000
   const rows: Row[] = []
-  let total: number | null = null
+  const healthResult = await db.rpc('angelcare_xray_health_r14', {p_minutes: minutes})
+  const health = !healthResult.error && healthResult.data && typeof healthResult.data === 'object' ? healthResult.data as unknown as XrayHealthR13 : null
+  const coverageError = health ? undefined : 'Diagnostic R14 indisponible : vérifier migration, RPC et connexion PostgreSQL.'
+  let total: number | null = health?.eventsWindow ?? null
   // PostgREST may cap each response. Read stable pages and label partial samples.
   while (rows.length < limit) {
     const offset = rows.length
     const {data, error, count} = await db
       .from('angelcare_marketplace_live_experience_interactions')
-      .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at', offset === 0 ? {count:'exact'} : undefined)
+      .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at', offset === 0 && !health ? {count:'exact'} : undefined)
       .like('event_type','xray_%').gte('created_at',since).lte('created_at',asOf)
       .order('created_at',{ascending:false}).order('id',{ascending:false})
       .range(offset, Math.min(limit, offset + 1000) - 1)
     if (error) fail('charger Live Store X-Ray', error)
-    if (offset === 0) total = count
+    if (offset === 0 && !health) total = count
     const page = (data || []) as Row[]
     rows.push(...page)
     if (!page.length || (total !== null && rows.length >= total)) break
   }
-  const healthResult = await db.rpc('angelcare_xray_health_r13', {p_minutes: minutes})
-  const health = !healthResult.error && healthResult.data && typeof healthResult.data === 'object' ? healthResult.data as unknown as XrayHealthR13 : null
-  const coverageError = health ? undefined : 'Diagnostic R13 indisponible : vérifier migration, RPC et connexion PostgreSQL.'
   const sessions = rowsToSessions(rows)
   const active = sessions.filter((s) => s.active)
   const visitorProfiles = buildVisitorProfiles(sessions)
@@ -812,7 +821,15 @@ export async function getXrayHistoricalR6(
 export async function recordXrayPageSignalR13(request: Request) {
   const country = await countryForHeaders(request.headers)
   const db = await createServiceClient()
-  const {error} = await db.rpc('angelcare_xray_page_signal_r13', {p_country: country.code || '??'})
+  const {error} = await db.rpc('angelcare_xray_page_signal_r14', {p_country: country.code || '??'})
   if (error) fail('enregistrer le signal de page agrégé', error)
   return {recorded: 1}
+}
+
+/** Permission is enforced by the snapshot API. No unbounded downloads or raw metadata. */
+export async function getXrayLedgerR14(_context: MarketplaceRequestContext, input: {minutes:number;mode:string;beforeAt:string|null;beforeId:string|null;country:string;session:string;kind:string}) {
+  const db = await createServiceClient()
+  const {data,error} = await db.rpc('angelcare_xray_ledger_r14', {p_minutes: input.minutes===0?0:Math.max(5,Math.min(129600,Math.round(input.minutes || 30))),p_mode:input.mode==='sessions'?'sessions':'events',p_before_at:input.beforeAt,p_before_id:input.beforeId,p_country:input.country.slice(0,2),p_session:input.session.slice(0,160),p_kind:input.kind.slice(0,48)})
+  if(error) fail('charger le registre X-Ray R14',error)
+  return data
 }

@@ -1,6 +1,6 @@
 import { requireMarketplaceApiContext } from '@/angelcare-marketplace/auth/context'
 import { apiFailure, apiSuccess, requestId } from '@/angelcare-marketplace/server/request'
-import { getStoreXraySnapshot } from '@/angelcare-marketplace/store-xray/repository'
+import { getStoreXraySnapshot, getXrayLedgerR14 } from '@/angelcare-marketplace/store-xray/repository'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -9,7 +9,14 @@ export async function GET(request: Request) {
   const id = requestId(request)
   try {
     const context = await requireMarketplaceApiContext('marketplace.analytics.view')
-    const minutes = Number(new URL(request.url).searchParams.get('window') || 30)
+    const params=new URL(request.url).searchParams
+    const minutes = Number(params.get('window') || 30)
+    const mode=params.get('mode')
+    if(mode==='events'||mode==='sessions') {
+      const beforeAt=params.get('beforeAt'),beforeId=params.get('beforeId');
+      if ((beforeAt&&!beforeId)||(!beforeAt&&beforeId)||(beforeAt&&!Number.isFinite(Date.parse(beforeAt)))||(mode==='events'&&beforeId&&!/^[0-9a-f-]{36}$/i.test(beforeId))) return apiSuccess({rows:[],coverageSince:null},{requestId:id})
+      return apiSuccess(await getXrayLedgerR14(context,{minutes,mode,beforeAt,beforeId,country:params.get('country')||'',session:params.get('session')||'',kind:params.get('kind')||''}),{requestId:id})
+    }
     return apiSuccess(await getStoreXraySnapshot(context, minutes), { requestId: id })
   } catch (error) {
     return apiFailure(error, id)

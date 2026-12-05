@@ -78,3 +78,14 @@
 @media(min-width:1350px){.shell[data-xray-r13] .r13Layout[data-inspecting=true]{grid-template-columns:minmax(0,1fr) minmax(300px,25%)}.shell[data-xray-r13] .drawerBackdrop{position:sticky;top:4px;inset:auto;background:none;backdrop-filter:none;z-index:30;display:block}.shell[data-xray-r13] .drawer{width:100%;height:min(90vh,1100px);box-shadow:none;border:1px solid #ccdbea;animation:none}}
 @media(max-width:900px){.r13Triple{grid-template-columns:repeat(2,minmax(0,1fr))}.shell[data-xray-r13] .hero{flex-wrap:wrap}}
 @media(max-width:600px){.r13Triple{grid-template-columns:1fr}.shell[data-xray-r13] .kpiGridMax{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* R14 native register; existing X-Ray/admin shell unchanged. */
+.r14Register{display:grid;gap:4px;min-width:0}
+.r14Bar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid #ccdbea;background:#f4f8fc}
+.r14Bar :is(button,select,input){min-height:32px;border:1px solid #b9cde2;border-radius:0;padding:4px 7px;background:#fff;color:#183b60;font-size:12px}
+.r14Bar button{cursor:pointer;font-weight:700}.r14Bar button:disabled{opacity:.5;cursor:default}
+.r14Bar button[data-active=true]{background:#1763ac;color:#fff}
+.r14Bar input{min-width:90px;max-width:100%}.r14Bar .r14SessionInput{flex:1;min-width:160px}
+.r14Caption{font-size:11px;color:#526e87;padding:3px 5px}
+.r14Register .table td{overflow-wrap:anywhere}
+.r14Register .table button{border:1px solid #bad0e5;background:#f0f7ff;color:#16558a;cursor:pointer;padding:3px 6px;font-size:11px;border-radius:0}

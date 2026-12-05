@@ -7,7 +7,12 @@ export const runtime = 'nodejs'
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
+    if (request.headers.get('dnt')==='1' || request.headers.get('sec-gpc')==='1') return NextResponse.json({recorded:0},{status:403})
+    const length=Number(request.headers.get('content-length')||0)
+    if (length>65536) return NextResponse.json({recorded:0},{status:413})
+    const raw=await request.text()
+    if (new TextEncoder().encode(raw).length>65536) return NextResponse.json({recorded:0},{status:413})
+    const body=JSON.parse(raw)
     if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ recorded: 0 }, { status: 400 })
     const payload = body as Record<string, unknown>
     if (payload.mode === 'page-signal-r13') {
@@ -18,10 +23,11 @@ export async function POST(request: Request) {
       const result = await recordXrayPageSignalR13(request)
       return NextResponse.json(result,{headers:{'cache-control':'no-store'}})
     }
+    if (request.headers.get('sec-fetch-site') !== 'same-origin') return NextResponse.json({recorded:0},{status:403})
     const result = await recordXrayBatch(payload, request)
     return NextResponse.json(result, { headers: { 'cache-control': 'no-store' } })
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Telemetry rejected.'
-    return NextResponse.json({ recorded: 0, error: message }, { status: error instanceof MarketplaceError ? error.status : 400, headers: { 'cache-control': 'no-store' } })
+    return NextResponse.json({ recorded: 0, error: message }, { status: error instanceof MarketplaceError ? error.status : 400, headers: { 'cache-control': 'no-store', ...(error instanceof MarketplaceError && error.status===429 ? {'retry-after':'60'} : {}) } })
   }
 }

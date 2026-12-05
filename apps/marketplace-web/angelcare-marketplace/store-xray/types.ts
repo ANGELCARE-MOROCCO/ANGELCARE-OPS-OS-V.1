@@ -342,6 +342,8 @@ export interface XrayHistoricalSummary {
 
 /** Exact ledger diagnostics and non-identifying page signals are separate populations. */
 export interface XrayHealthR13 {
+  summaryMode?: 'legacy' | 'minute_rollup'; coverageSince?: string;
+  originRequests?: number; originCountries?: Array<{code:string;signals:number}>;
   events24h: number; events5m: number; eventsWindow: number; sessionsWindow: number; activeSessions: number;
   lastEventAt: string | null; lastPageSignalAt: string | null; pageSignals: number;
   countries: Array<{code: string; events: number; sessions: number}>;

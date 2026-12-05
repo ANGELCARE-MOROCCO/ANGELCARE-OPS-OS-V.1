@@ -13,9 +13,10 @@ import type { XraySession, XraySummary, XrayVisitorProfile } from './types'
 import styles from './store-xray.module.css'
 import { GlobalRadarCommand } from './GlobalRadarCommand'
 import { HistoricalIntelligenceR6 } from './HistoricalIntelligenceR6'
+import { XrayLedgerR14 } from './XrayLedgerR14'
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string } }
-type Tab = 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
+type Tab = 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
 type Segment = 'all' | 'active' | 'returning' | 'known' | 'high-intent' | 'friction' | 'errors' | 'sanila' | 'checkout' | 'booking'
 
 function flag(code: string | null | undefined) {
@@ -79,7 +80,7 @@ const capabilities = [
   ['Friction', ['Rage-click detection', 'Dead-click high-confidence signal', 'Form invalid count', 'API failure correlation', 'Resource-load failure', 'Client error', 'Unhandled promise', 'Friction score', 'Technical score', 'Engagement score', 'Intent score']],
   ['Performance', ['DNS duration', 'Connect duration', 'TTFB', 'DOM interactive', 'DOMContentLoaded', 'Page load', 'Transfer size', 'Encoded body size', 'LCP', 'CLS', 'INP', 'Long tasks', 'API latency', 'Route performance X-Ray']],
   ['Analysis', ['Top transitions', 'Route X-Ray', 'Session comparison', 'Saved quick segments', 'Click-density heatmap', 'Scroll-depth curve', 'Exit analysis', 'Alert center', '24h time machine', 'Source breakdown', 'Device breakdown', 'Country breakdown']],
-  ['Governance', ['Admin routes excluded', 'No input values captured', 'Sensitive query stripping', 'DNT respected', 'Buffered batching', 'sendBeacon exit flush', 'Rate limit', 'Hidden-tab live pause', 'Bounded admin snapshot', 'Marketplace analytics permission', 'No SQL migration', 'Existing telemetry table reused']],
+  ['Governance', ['Admin routes excluded', 'No input values captured', 'Sensitive query stripping', 'DNT respected', 'Buffered batching', 'sendBeacon exit flush', 'Rate limit', 'Hidden-tab live pause', 'Fast overview + cursor ledger', 'Marketplace analytics permission', 'R14 incremental rollups', 'Existing telemetry table reused']],
 ] as const
 
 export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
@@ -102,6 +103,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
   async function refresh() {
     if (document.visibilityState !== 'visible' || tab === 'historical' || refreshLock.current) return
+    if(tab==='ledger') return
     refreshLock.current = true
     setLoading(true)
     try {
@@ -122,6 +124,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
   useEffect(() => {
     if (paused || tab === 'historical') return
+    if(tab==='ledger') return
     void refresh()
     const id = window.setInterval(() => { void refresh() }, refreshMs)
     return () => window.clearInterval(id)
@@ -158,7 +161,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const compareSessions = compare.map((key) => snapshot.sessionsLive.find((session) => session.sessionKey === key)).filter((value): value is XraySession => Boolean(value))
 
   const tabs: Array<[Tab, string]> = [
-    ['live', 'Vue globale'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
+    ['live', 'Vue globale'], ['ledger', 'Registre intégral R14'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
     ['experience', 'Experience'], ['performance', 'Performance'], ['errors', 'Erreurs'], ['alerts', `Alertes ${snapshot.alerts.filter((x) => x.level !== 'success').length || ''}`.trim()], ['capabilities', 'X-Ray MAX'],
   ]
 
@@ -178,14 +181,16 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
     <nav className={styles.tabs}>{tabs.map(([key, label]) => <button key={key} className={tab === key ? styles.tabActive : ''} onClick={() => setTab(key)}>{label}</button>)}<Link className={styles.tabLink} href="/angelcare-marketplace/admin/analytics/data-quality">Data Quality <ArrowUpRight size={12}/></Link></nav>
     {lastError ? <div className={styles.errorBanner}><AlertTriangle size={14}/>{lastError}</div> : null}
-    {snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Fenêtre volumineuse plafonnée au registre de sécurité. Réduisez la période pour une lecture exhaustive session par session.</div> : null}
+    {snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Vue globale échantillonnée pour la performance. Le registre intégral permet de parcourir les événements conservés.</div> : null}
 
     <div className={styles.r13Layout} data-inspecting={Boolean(selected)}><main className={styles.r13Main}>
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
+    {tab === 'ledger' ? <XrayLedgerR14/> : null}
     {tab === 'live' ? <>
       <section className={styles.kpiGridMax}>
         <Kpi icon={UsersRound} label="Sessions actives" value={health?.activeSessions ?? snapshot.activeNow} note="90 s · sessions observées" emphasis/>
-        <Kpi icon={Eye} label="Signaux de page" value={health?.pageSignals ?? '—'} note="Agrégés · non uniques"/>
+        <Kpi icon={Eye} label="Signaux de page" value={health?.pageSignals ?? '—'} note="Navigateur · non uniques"/>
+        <Kpi icon={Network} label="Requêtes origine" value={health?.originRequests ?? '—'} note="Documents publics · non uniques"/>
         <Kpi icon={Activity} label="Événements / 5 min" value={health?.events5m ?? '—'} note="Registre détaillé"/>
         <Kpi icon={BarChart3} label="Événements / 24 h" value={health?.events24h ?? '—'} note="Registre détaillé"/>
         <Kpi icon={Globe2} label="Pays · signaux" value={health ? countryTotals.filter(c=>c.code!=='??').length : '—'} note="Attribution pays"/>
@@ -193,7 +198,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
         <Kpi icon={ShoppingBag} label="Conversions observées" value={snapshot.orders + snapshot.sessionsLive.reduce((s,x)=>s+x.bookingsConfirmed+x.demoSubmissions,0)} note="Échantillon détaillé"/>
         <Kpi icon={Gauge} label="LCP / INP" value={snapshot.avgLcpMs ? snapshot.avgLcpMs+' ms' : '—'} note={snapshot.avgInpMs ? 'INP '+snapshot.avgInpMs+' ms' : 'INP indisponible'}/>
         <Kpi icon={Clock3} label="Dernier événement" value={health?.lastEventAt ? formatAgo(health.lastEventAt) : '—'} note={health?.lastEventAt ? 'Dernier reçu' : 'Aucune observation / indisponible'}/>
-        <Kpi icon={ShieldCheck} label="Diagnostic SQL" value={health ? 'Connecté' : 'Indisponible'} note={lastError ? 'Actualisation en échec' : 'RPC R13'} risk={!health || !!lastError}/>
+        <Kpi icon={ShieldCheck} label="Diagnostic SQL" value={health ? 'Connecté' : 'Indisponible'} note={lastError ? 'Actualisation en échec' : 'RPC R14'} risk={!health || !!lastError}/>
       </section>
       {snapshot.coverageError ? <div className={styles.warningBanner}><AlertTriangle size={14}/>{snapshot.coverageError}</div> : null}
       <AlertStrip alerts={snapshot.alerts} onOpen={() => setTab('alerts')}/>
@@ -201,21 +206,21 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
       <div className={styles.r13Triple}>
         <section className={styles.panel}><div className={styles.cardHead}><h3><Globe2 size={14}/> Géographie · signaux agrégés</h3><span>{snapshot.windowMinutes} min</span></div>
         {countryTotals.length ? <div className={styles.r13Rows}>{countryTotals.map(c=><div key={c.code}><span>{flag(c.code)} {c.code==='??'?'Non résolu':c.code}</span><i><b style={{width:100*c.signals/Math.max(1,health?.pageSignals||0)+'%'}}/></i><strong>{c.signals.toLocaleString('fr-FR')}</strong></div>)}</div> : <p className={styles.r13Empty}>{health?'Aucun signal agrégé reçu.':'Source indisponible.'}</p>}
-        <small>Pays uniquement · aucune position individuelle inventée.</small></section>
+        <small>Pays uniquement · aucune position individuelle inventée.</small>{health?.originCountries?.length?<><div className={styles.cardHead}><h3>Origine · requêtes documents</h3></div><div className={styles.r13Rows}>{health.originCountries.map(c=><div key={c.code}><span>{flag(c.code)} {c.code==='??'?'Non résolu':c.code}</span><i><b style={{width:100*c.signals/Math.max(1,health.originRequests||0)+'%'}}/></i><strong>{c.signals.toLocaleString('fr-FR')}</strong></div>)}</div></>:null}</section>
         <Breakdown title="Acquisition · sessions échantillonnées" icon={Route} items={snapshot.sources}/>
         <Breakdown title="Appareils · sessions actives échantillonnées" icon={Smartphone} items={snapshot.devices}/>
         <section className={styles.panel}><div className={styles.cardHead}><h3>Pages et routes observées</h3><button className={styles.linkButton} onClick={()=>setTab('journeys')}>Détails <ChevronRight size={12}/></button></div><RouteInsightTable snapshot={{...snapshot,routeInsights:snapshot.routeInsights.slice(0,7)}}/></section>
         <section className={styles.panel}><div className={styles.cardHead}><h3>Santé & couverture</h3><Link href="/angelcare-marketplace/admin/analytics/data-quality">Diagnostic</Link></div><div className={styles.r13Facts}>
-        <div><span>Événements exacts · fenêtre</span><strong>{health?.eventsWindow ?? '—'}</strong></div><div><span>Événements chargés</span><strong>{snapshot.observedEvents ?? '—'}</strong></div>
-        <div><span>Sessions exactes · fenêtre</span><strong>{health?.sessionsWindow ?? '—'}</strong></div><div><span>Dossiers disponibles</span><strong>{snapshot.sessionsLive.length}</strong></div>
-        <div><span>Dernier signal de page</span><strong>{health?.lastPageSignalAt ? formatAgo(health.lastPageSignalAt) : '—'}</strong></div><div><span>Couverture détaillée</span><strong>{snapshot.truncated?'Partielle':'Échantillon complet'}</strong></div>
+        <div><span>Événements · fenêtre</span><strong>{health?.eventsWindow ?? '—'}</strong></div><div><span>Événements chargés</span><strong>{snapshot.observedEvents ?? '—'}</strong></div>
+        <div><span>Sessions · fenêtre</span><strong>{health?.sessionsWindow ?? '—'}</strong></div><div><span>Dossiers disponibles</span><strong>{snapshot.sessionsLive.length}</strong></div>
+        <div><span>Dernier signal de page</span><strong>{health?.lastPageSignalAt ? formatAgo(health.lastPageSignalAt) : '—'}</strong></div><div><span>Couverture de l’aperçu</span><strong>{snapshot.truncated?'Partielle':'Échantillon complet'}</strong></div><div><span>Autorité de synthèse</span><strong>{health?.summaryMode==='minute_rollup'?'Agrégats minute R14':health?.summaryMode==='legacy'?'Transition R13/R14':'Indisponible'}</strong></div>
         <div><span>Erreurs API / ressources</span><strong>{snapshot.apiFailures} / {snapshot.resourceErrors}</strong></div></div></section>
         <section className={styles.panel}><div className={styles.cardHead}><h3>Alertes & anomalies</h3><button className={styles.linkButton} onClick={()=>setTab('alerts')}>Toutes</button></div><div className={styles.r13Facts}>{snapshot.alerts.slice(0,6).map(a=><div key={a.id}><span><AlertTriangle size={12}/> {a.title}</span><strong>{a.value}</strong></div>)}{!snapshot.alerts.length?<p>Aucune alerte calculée.</p>:null}</div></section>
         <Funnel title="Commerce · sessions observées" stages={snapshot.commerceFunnel}/>
         <section className={styles.panel}><div className={styles.cardHead}><h3>Évolution des signaux de page</h3><span>Par heure</span></div><div className={styles.r13Trend}>{health?.timeline.map(t=><div key={t.bucket} title={new Date(t.bucket).toLocaleString('fr-FR')+' : '+t.signals}><b style={{height:Math.max(2,100*t.signals/Math.max(1,...health.timeline.map(v=>v.signals)))+'%'}}/><small>{new Date(t.bucket).getHours()}h</small></div>)}</div>{!health?.timeline.length?<p className={styles.r13Empty}>Aucune série disponible.</p>:null}</section>
         <Breakdown title="Intentions · sessions observées" icon={Target} items={snapshot.intents.map(item=>({...item,key:intentLabel(item.key)}))}/>
       </div>
-      <section className={styles.panel}><VisitorToolbar filtered={filtered.length} snapshot={snapshot} query={query} setQuery={setQuery} country={country} setCountry={setCountry} device={device} setDevice={setDevice} intent={intent} setIntent={setIntent} segment={segment} setSegment={setSegment} reset={()=>{setQuery('');setCountry('all');setDevice('all');setIntent('all');setSegment('all')}}/><SegmentBar segment={segment} setSegment={setSegment}/><VisitorTable sessions={filtered.slice(0,50)} onOpen={setSelected} compare={compare} onCompare={setCompare}/><button className={styles.linkButton} onClick={()=>setTab('visitors')}>Toutes les sessions de l’échantillon <ChevronRight size={14}/></button><small>{activeSessions.length} actives dans le filtre · maximum 300 dossiers dans le snapshot</small></section>
+      <section className={styles.panel}><VisitorToolbar filtered={filtered.length} snapshot={snapshot} query={query} setQuery={setQuery} country={country} setCountry={setCountry} device={device} setDevice={setDevice} intent={intent} setIntent={setIntent} segment={segment} setSegment={setSegment} reset={()=>{setQuery('');setCountry('all');setDevice('all');setIntent('all');setSegment('all')}}/><SegmentBar segment={segment} setSegment={setSegment}/><VisitorTable sessions={filtered.slice(0,50)} onOpen={setSelected} compare={compare} onCompare={setCompare}/><button className={styles.linkButton} onClick={()=>setTab('visitors')}>Toutes les sessions de l’échantillon <ChevronRight size={14}/></button><small>{activeSessions.length} actives dans l’aperçu · <button className={styles.linkButton} onClick={()=>setTab('ledger')}>Ouvrir le registre intégral R14</button></small></section>
     </> : null}
 
     {tab === 'visitors' ? <section className={styles.panel}>

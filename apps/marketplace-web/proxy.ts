@@ -1,4 +1,5 @@
-import { NextResponse, NextRequest } from 'next/server'
+import { NextResponse, NextRequest, type NextFetchEvent } from 'next/server'
+import { isXrayOriginDocumentR14, recordXrayOriginR14 } from '@/angelcare-marketplace/store-xray/origin-r14'
 import { refreshCustomerSession } from '@/angelcare-marketplace/customer-commerce/customer-session-proxy'
 import { refreshJobkixSession } from '@/angelcare-marketplace/jobkix/session-proxy'
 import { withoutJobkixPresentation } from '@/angelcare-marketplace/jobkix/presentation-context'
@@ -82,8 +83,9 @@ function buildCareLinkMobileLoginRequiredResponse(request: NextRequest) {
   return redirectWithNext(request, '/carelink/login')
 }
 
-export async function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest, event?: NextFetchEvent) {
   const pathname = request.nextUrl.pathname
+  if(event&&isXrayOriginDocumentR14(request,pathname))event.waitUntil(recordXrayOriginR14(request).catch(error=>console.warn('[X-Ray R14] Origin collection failed',error instanceof Error?error.message:'unavailable')))
   const marketplaceLocale = marketplaceLocaleFromPath(pathname)
   const untrustedLocaleHint = request.headers.has(MARKETPLACE_LOCALE_HEADER)
   const untrustedJobkixHints = request.headers.has('x-jobkix-path') || request.headers.has('x-jobkix-locale')

@@ -13,6 +13,11 @@ type EventPayload = {
   metadata: Record<string, unknown>
 }
 
+// Memory-only delivery queue: retained across client route changes, never written to storage.
+const pendingBySession = new Map<string, EventPayload[]>()
+const activeDelivery = new Set<string>()
+const retryDelay = new Map<string, number>()
+const retryUntil = new Map<string, number>()
 const SESSION_KEY = 'ac_marketplace_xray_session'
 const VISITOR_KEY = 'ac_marketplace_xray_visitor'
 const LANDING_KEY = 'ac_marketplace_xray_landing'
@@ -301,10 +306,10 @@ export function MarketplaceTelemetry() {
   }, [pathname])
   useEffect(() => {
     // Privacy boundary: no session/visitor IDs, fetch hooks or beacons without opt-in.
-    if (!telemetryConsent) return
+    if (!telemetryConsent) { pendingBySession.clear(); retryDelay.clear(); retryUntil.clear(); return }
     if (!pathname || !trackingAllowedOnPath(pathname) || pathname.includes('/admin')) return
     if (!pathname.startsWith('/angelcare-marketplace')) return
-    if (navigator.doNotTrack === '1') return
+    if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
 
     const sessionKey = getSessionKey()
     const visitorKey = getVisitorKey()
@@ -313,7 +318,10 @@ export function MarketplaceTelemetry() {
     ensureTouchContext()
 
     const nativeFetch = window.fetch.bind(window)
-    let queue: EventPayload[] = []
+    const queue = pendingBySession.get(sessionKey) || []
+    pendingBySession.set(sessionKey,queue)
+    let disposed = false
+    let retryTimer: number | null = null
     let flushTimer: number | null = null
     let maxScroll = 0
     let lastActivity = Date.now()
@@ -326,23 +334,54 @@ export function MarketplaceTelemetry() {
     const formSteps = new WeakMap<HTMLFormElement, string>()
     const recentClicks = new Map<string, number[]>()
 
-    const send = (payload: unknown, beacon = false) => {
-      const body = JSON.stringify(payload)
-      if (beacon && navigator.sendBeacon) {
-        if (navigator.sendBeacon('/api/angelcare-marketplace/analytics/xray/collect', new Blob([body], { type: 'application/json' }))) return
-      }
-      void nativeFetch('/api/angelcare-marketplace/analytics/xray/collect', {
-        method: 'POST', headers: { 'content-type': 'application/json' }, body,
-        keepalive: beacon && new Blob([body]).size < 60000, cache: 'no-store', credentials: 'same-origin',
-      }).then((response) => { if (!response.ok) console.warn('[X-Ray] Telemetry batch rejected',response.status) }).catch(() => console.warn('[X-Ray] Telemetry delivery unavailable'))
+    const allowed = () => consentAnalyticsAllowed('angelcare') && navigator.doNotTrack !== '1' && !(navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl && trackingAllowedOnPath(window.location.pathname)
+    const scheduleRetry = (delay: number) => {
+      if (disposed || retryTimer != null || !allowed()) return
+      retryTimer = window.setTimeout(() => { retryTimer = null; flush() }, delay)
     }
-
     const flush = (beacon = false) => {
+      if (!allowed() || !queue.length || activeDelivery.has(sessionKey)) return
+      if (!beacon && disposed) return
+      const wait = (retryUntil.get(sessionKey) || 0) - Date.now()
+      if (!beacon && wait > 0) { scheduleRetry(wait); return }
+      // Bound the recovery window, not daily server-side record access.
+      while (queue.length && Date.parse(queue[0].at) < Date.now() - 10*60_000) {
+        queue.shift(); console.warn('[X-Ray] Expired undelivered telemetry')
+      }
       if (!queue.length) return
-      const events = queue.splice(0, 25)
-      while (events.length > 1 && new Blob([JSON.stringify({sessionKey,visitorKey,events})]).size > 55000) queue.unshift(events.pop()!)
-      send({ sessionKey, visitorKey, events }, beacon)
-      if (queue.length) window.setTimeout(() => flush(beacon), 20)
+      const events = queue.slice(0,50)
+      let body = JSON.stringify({sessionKey,visitorKey,events})
+      while (events.length>1 && new Blob([body]).size>55000) { events.pop(); body=JSON.stringify({sessionKey,visitorKey,events}) }
+      if (beacon && navigator.sendBeacon && navigator.sendBeacon('/api/angelcare-marketplace/analytics/xray/collect',new Blob([body],{type:'application/json'}))) return
+      activeDelivery.add(sessionKey)
+      void nativeFetch('/api/angelcare-marketplace/analytics/xray/collect',{
+        method:'POST',headers:{'content-type':'application/json'},body,
+        keepalive:beacon && new Blob([body]).size<60000,cache:'no-store',credentials:'same-origin',
+      }).then(async response=>{
+        if (!allowed()) { queue.length=0; return }
+        if (response.ok) {
+          const ack = await response.json() as {acknowledged?:number}
+          if (ack.acknowledged!==events.length) throw Error('Missing batch acknowledgement')
+          const ids=new Set(events.map(event=>event.id))
+          for(let i=queue.length-1;i>=0;i--) if(ids.has(queue[i].id)) queue.splice(i,1)
+          retryDelay.delete(sessionKey); retryUntil.delete(sessionKey)
+        } else if (response.status===429 || response.status>=500) {
+          const delay=response.status===429?60000:Math.min(30000,(retryDelay.get(sessionKey)||1000)*2)
+          retryDelay.set(sessionKey,delay);retryUntil.set(sessionKey,Date.now()+delay)
+          console.warn('[X-Ray] Retrying telemetry',response.status)
+        } else {
+          const ids=new Set(events.map(event=>event.id))
+          for(let i=queue.length-1;i>=0;i--) if(ids.has(queue[i].id)) queue.splice(i,1)
+          console.warn('[X-Ray] Permanently rejected telemetry',response.status)
+        }
+      }).catch(()=>{
+        const delay=Math.min(30000,(retryDelay.get(sessionKey)||1000)*2)
+        retryDelay.set(sessionKey,delay);retryUntil.set(sessionKey,Date.now()+delay)
+        console.warn('[X-Ray] Retrying unacknowledged telemetry')
+      }).finally(()=>{
+        activeDelivery.delete(sessionKey)
+        if(queue.length && allowed()) scheduleRetry(Math.max(100,(retryUntil.get(sessionKey)||0)-Date.now()))
+      })
     }
 
     const scheduleFlush = () => {
@@ -357,6 +396,8 @@ export function MarketplaceTelemetry() {
       const current = sanitizeUrl(window.location.href) || window.location.pathname
       const label = typeof metadata.label === 'string' ? metadata.label : ''
       const href = typeof metadata.href === 'string' ? metadata.href : ''
+      if (!allowed()) return
+      if (queue.length >= 2000) { queue.shift(); console.warn('[X-Ray] Recovery buffer saturated') }
       queue.push({
         id: randomKey('e'), kind, at: new Date().toISOString(), pathname: current,
         locale: locale(), metadata: {
@@ -372,7 +413,7 @@ export function MarketplaceTelemetry() {
           idleMs: Date.now() - lastActivity,
         },
       })
-      if (queue.length >= 10 || immediate) flush()
+      if (queue.length >= 20 || immediate) flush()
       else scheduleFlush()
     }
 
@@ -589,7 +630,9 @@ export function MarketplaceTelemetry() {
       window.removeEventListener('offline', onOffline)
       window.removeEventListener('pagehide', onPageHide)
       observers.forEach((observer) => observer.disconnect())
-      if(consentAnalyticsAllowed('angelcare'))flush(true)
+      disposed = true
+      if (retryTimer != null) window.clearTimeout(retryTimer)
+      if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey) }
     }
   }, [pathname, searchParams, telemetryConsent])
 
