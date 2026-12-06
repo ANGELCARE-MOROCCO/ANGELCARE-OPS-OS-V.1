@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/store-xray/**/*.ts",
+    "angelcare-marketplace/store-xray/**/*.tsx",
+    "app/api/angelcare-marketplace/analytics/xray/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}

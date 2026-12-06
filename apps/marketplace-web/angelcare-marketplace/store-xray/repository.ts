@@ -601,7 +601,7 @@ function buildAlerts(sessions: XraySession[], routeInsights: XrayRouteInsight[])
   return alerts.slice(0, 12)
 }
 
-export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, requestedMinutes = 30): Promise<XraySummary> {
+export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, requestedMinutes = 30, country = ''): Promise<XraySummary> {
   const minutes = Math.max(5, Math.min(1440, Math.round(requestedMinutes || 30)))
   const db = await createServiceClient()
   const asOf = new Date().toISOString()
@@ -615,9 +615,10 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
   let total: number | null = health?.eventsWindow ?? null
   // PostgREST may cap each response. Read stable pages and label partial samples.
   // Fair sampling prevents one high-frequency browser from consuming every dossier slot.
-  const fair = await db.rpc('angelcare_xray_snapshot_fair_r16', {p_since:since,p_as_of:asOf})
+  const fair = await db.rpc('angelcare_xray_snapshot_fair_r17', {p_since:since,p_as_of:asOf,p_country:country})
   if (!fair.error && Array.isArray(fair.data)) rows.push(...fair.data as Row[])
   else if (fair.error && !['PGRST202','42883'].includes(fair.error.code || '')) fail('charger l’aperçu X-Ray R16',fair.error)
+  if (country && (fair.error || !Array.isArray(fair.data))) throw new MarketplaceError('CONFIGURATION_ERROR','R17 country query unavailable.')
   while ((fair.error || !Array.isArray(fair.data)) && rows.length < limit) {
     const offset = rows.length
     const {data, error, count} = await db
@@ -714,20 +715,39 @@ export async function getVisitorXrayProfile(_context: MarketplaceRequestContext,
   if (!key) return null
   const db = await createServiceClient()
   const since = new Date(Date.now() - 90 * 24 * 60 * 60_000).toISOString()
-  const { data, error } = await db
-    .from('angelcare_marketplace_live_experience_interactions')
-    .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at')
-    .like('event_type', 'xray_%')
-    .contains('metadata', { visitorKey: key })
-    .gte('created_at', since)
-    .order('created_at', { ascending: false })
-    .limit(5000)
+  const data: Row[] = []
+  let error: DbError = null
+  // PostgREST applies a per-response ceiling even when limit(5000) is requested.
+  // Stable ID cursor retains all pages up to the existing bounded dossier budget.
+  const asOf = new Date().toISOString()
+  let cursor: Row | undefined
+  while (data.length < 5000) {
+    let q = db.from('angelcare_marketplace_live_experience_interactions')
+      .select('id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at')
+      .like('event_type','xray_%').contains('metadata',{visitorKey:key})
+      .gte('created_at',since).lte('created_at',asOf)
+    if (cursor) q = q.or(`created_at.lt.${text(cursor.created_at)},and(created_at.eq.${text(cursor.created_at)},id.lt.${text(cursor.id)})`)
+    const result = await q.order('created_at',{ascending:false}).order('id',{ascending:false}).limit(Math.min(1000,5000-data.length))
+    if (result.error) { error=result.error; break }
+    const page = (result.data || []) as Row[]
+    if (!page.length) break
+    data.push(...page)
+    cursor=page[page.length-1]
+  }
   if (error) {
     if (missing(error)) return null
     fail('charger Visitor 360', error)
   }
   const sessions = rowsToSessions((data || []) as Row[])
   return buildVisitorProfiles(sessions)[0] || null
+}
+
+/** Protected detailed dossier, independent of the overview's event budget. */
+export async function getXraySessionR17(_context: MarketplaceRequestContext, key:string, minutes:number): Promise<XraySession|null> {
+  const db=await createServiceClient()
+  const {data,error}=await db.rpc('angelcare_xray_session_detail_r17',{p_session:key.slice(0,160),p_minutes:Math.max(5,Math.min(1440,Math.round(minutes||30)))})
+  if(error) fail('charger le dossier X-Ray R17',error)
+  return rowsToSessions(Array.isArray(data)?data as Row[]:[])[0] || null
 }
 
 
@@ -842,7 +862,7 @@ export async function recordXrayPageSignalR13(request: Request) {
 /** Permission is enforced by the snapshot API. No unbounded downloads or raw metadata. */
 export async function getXrayLedgerR14(_context: MarketplaceRequestContext, input: {minutes:number;mode:string;beforeAt:string|null;beforeId:string|null;country:string;session:string;kind:string}) {
   const db = await createServiceClient()
-  const {data,error} = await db.rpc('angelcare_xray_ledger_r14', {p_minutes: input.minutes===0?0:Math.max(5,Math.min(129600,Math.round(input.minutes || 30))),p_mode:input.mode==='sessions'?'sessions':'events',p_before_at:input.beforeAt,p_before_id:input.beforeId,p_country:input.country.slice(0,2),p_session:input.session.slice(0,160),p_kind:input.kind.slice(0,48)})
+  const {data,error} = await db.rpc('angelcare_xray_ledger_r17', {p_minutes: input.minutes===0?0:Math.max(5,Math.min(129600,Math.round(input.minutes || 30))),p_mode:input.mode==='sessions'?'sessions':'events',p_before_at:input.beforeAt,p_before_id:input.beforeId,p_country:input.country.slice(0,2),p_session:input.session.slice(0,160),p_kind:input.kind.slice(0,48)})
   if(error) fail('charger le registre X-Ray R14',error)
   return data
 }

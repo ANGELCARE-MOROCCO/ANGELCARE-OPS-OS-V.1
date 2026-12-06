@@ -16,6 +16,7 @@ type EventPayload = {
 // Memory-only delivery queue: retained across client route changes, never written to storage.
 const pendingBySession = new Map<string, EventPayload[]>()
 const activeDelivery = new Set<string>()
+const deliveryWake = new Map<string,()=>void>()
 const retryDelay = new Map<string, number>()
 const retryUntil = new Map<string, number>()
 const SESSION_KEY = 'ac_marketplace_xray_session'
@@ -366,7 +367,8 @@ export function MarketplaceTelemetry() {
       retryTimer = window.setTimeout(() => { retryTimer = null; flush() }, delay)
     }
     const flush = (beacon = false) => {
-      if (!allowed() || !queue.length || activeDelivery.has(sessionKey)) return
+      if (!allowed() || !queue.length) return
+      if (activeDelivery.has(sessionKey)) { if (!disposed) deliveryWake.set(sessionKey,()=>scheduleRetry(100)); return }
       if (!beacon && disposed) return
       const wait = (retryUntil.get(sessionKey) || 0) - Date.now()
       if (!beacon && wait > 0) { scheduleRetry(wait); return }
@@ -413,7 +415,10 @@ export function MarketplaceTelemetry() {
         console.warn('[X-Ray] Retrying unacknowledged telemetry')
       }).finally(()=>{
         activeDelivery.delete(sessionKey)
-        if(queue.length && allowed() && !disposed) scheduleRetry(Math.max(100,(retryUntil.get(sessionKey)||0)-Date.now()))
+        const wake=deliveryWake.get(sessionKey)
+        deliveryWake.delete(sessionKey)
+        if(wake) wake()
+        else if(queue.length && allowed() && !disposed) scheduleRetry(Math.max(100,(retryUntil.get(sessionKey)||0)-Date.now()))
       })
     }
 
@@ -529,8 +534,8 @@ export function MarketplaceTelemetry() {
     const onOffline = () => enqueue('offline', { label: 'Connexion perdue' }, true)
     const onPageHide = () => {
       const started = Number(storageGet('session', START_KEY) || Date.now())
-      enqueue('web_vital', { metric: 'FINAL', lcpMs: Math.round(lcp), cls: Math.round(cls * 1000) / 1000, inpMs: Math.round(inp), longTaskMs: Math.round(longTaskMs) }, true)
-      enqueue('exit', { durationMs: Date.now() - started, maxScroll }, true)
+      enqueue('web_vital', { metric: 'FINAL', lcpMs: Math.round(lcp), cls: Math.round(cls * 1000) / 1000, inpMs: Math.round(inp), longTaskMs: Math.round(longTaskMs) })
+      enqueue('exit', { durationMs: Date.now() - started, maxScroll })
       flush(true)
     }
 
@@ -665,7 +670,7 @@ export function MarketplaceTelemetry() {
       observers.forEach((observer) => observer.disconnect())
       disposed = true
       if (retryTimer != null) window.clearTimeout(retryTimer)
-      if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey) }
+      if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey); deliveryWake.delete(sessionKey) }
     }
   }, [pathname, searchParams, telemetryConsent])
 

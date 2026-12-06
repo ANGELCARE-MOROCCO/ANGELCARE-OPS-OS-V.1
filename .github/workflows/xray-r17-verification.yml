@@ -1,0 +1,43 @@
+name: X-Ray R17 disposable verification
+on:
+  push:
+    branches:
+      - fix/angelcare-xray-r16-ingestion-authority
+  pull_request:
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/store-xray/**'
+      - 'apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/**'
+      - 'apps/marketplace-web/supabase/migrations/*xray*'
+      - 'apps/marketplace-web/scripts/verify-xray-r17*'
+      - '.github/workflows/xray-r17-verification.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: PostgreSQL regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/verify-xray-r17-postgres.sql
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx tsc -p tsconfig.store-xray-r17.json --noEmit --pretty false
