@@ -1,0 +1,9 @@
+# JobKix R31 — Publication recovery
+
+Apply `101_commercial_publication_r30.sql` first, then `102_publication_recovery_r31.sql` on the same JobKix database. Deploy the paired Marketplace image and existing robot worker. Verify the worker tick includes commercial.r31.
+
+The inventory action **Repair, reassess and publish** first calls the canonical R30 writer. Exact stored source fields can repair missing title/employer/country, without using a mission default as proof. The shared assessment also recognizes additional specific school and early-years occupations. Remaining repairable failures are sent through the existing R28 source recovery system; accepted recovery launches create bounded, explicitly operator-authorized continuation records. Worker ticks reassess changed rows through the same writer. Pending continuations expire after 48 hours or eight attempts, and rejection/withdrawal cancels them. Source rights, freshness, identity, country evidence, sector relevance and permissions remain enforced.
+
+R28 may report unsupported sources or unavailable recipes; these are visible failures, not successful publications. The original source must provide evidence. No invented company/country or unconditional auto-publication is allowed. Existing published rows are not modified by the intake repair trigger.
+
+Regression command from apps/marketplace-web: `node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs` (requires existing JobKix test dependencies and JOBKIX_TEST_TOOLS pointing to PGlite). Production verification: select an authorized incomplete vacancy, run recovery, observe worker and inventory tracking, and confirm anonymous search/detail once published. No production write or deployment is performed by this document.

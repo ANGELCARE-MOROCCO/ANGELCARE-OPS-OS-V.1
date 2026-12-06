@@ -25,6 +25,7 @@ import {
 import { importRecipe, recipeDownload } from "./csv";
 import { nextDue, previewSchedule, scheduleSpec } from "./schedule";
 import { prepareRobotSource } from "./prepare-r3";
+import { processRecoveryR32 } from "../recovery-r32";
 import { LIBRARY_R29, libraryStrategy, canonicalSourceUrl } from "./library-r29";
 
 const hash = (v: unknown) =>
@@ -1174,6 +1175,9 @@ export async function robotCommand(body: Data) {
             ? config.officialApplyHosts
             : [],
           publicationFreshnessDays: publicationFreshnessDays(config.publicationFreshnessDays),
+          r32DirectRecovery: config.r32DirectRecovery === true,
+          r32AutoRecover: config.r32AutoRecover === true,
+          r32AutoPublish: config.r32AutoRecover === true && config.r32AutoPublish === true,
           controls: settings(config.controls, true),
           rightsReference: str(config.rightsReference).slice(0, 1000),
           authenticationPostRoutes: Array.isArray(
@@ -1806,6 +1810,8 @@ export async function robotWorker(key: string, body: Data) {
       )
     ).data;
     if (record(control.settings).globalPause !== false) return { paused: true,commercial };
+    try{commercial.r31=await rpc('jobkix_r31_retry_pending',{p_limit:20});}catch(e){commercial.r31={error:e instanceof RobotError?e.code:'RECOVERY_TICK_DEFERRED'};}
+    try{commercial.r32Auto=await rpc('jobkix_r32_auto_enqueue',{});commercial.r32=await processRecoveryR32();}catch{commercial.r32={error:'R32_TICK_DEFERRED'};}
     let portfolios:Data={};try{portfolios=await processPortfoliosR29()}catch(e){portfolios={error:e instanceof RobotError?e.code:"PORTFOLIO_TICK_DEFERRED"}}
     const rows =
       (

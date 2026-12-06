@@ -107,7 +107,7 @@ jobs:
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
           if [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
-            JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs
+            JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs scripts/jobkix/autonomous-recovery-r32.test.cjs
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
@@ -117,6 +117,7 @@ jobs:
           node --experimental-strip-types --test scripts/verify-store-xray-r15.test.mjs
           node --test scripts/verify-cross-world-r31.test.cjs
           node --experimental-strip-types --test scripts/verify-promo-studio-r1.test.mjs
+          NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.promo-studio-r1.json --noEmit --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.store-xray-r17.json --noEmit --pretty false
           node --test scripts/verify-store-xray-r14.test.mjs scripts/checkout-approved-r1/verify.cjs scripts/service-detail-approved/verify.cjs scripts/service-detail-approved/database.cjs scripts/service-configurator-approved/verify.cjs scripts/service-configurator-approved/database.cjs scripts/customer-portal-approved/verify.cjs
           node --test scripts/verify-store-xray-r14-database.cjs

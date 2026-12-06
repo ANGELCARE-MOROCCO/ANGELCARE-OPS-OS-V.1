@@ -17,7 +17,7 @@ import { getJobkixSession } from './server/identity';
 import { jobkixPresentation } from './presentation-context';
 import s from './jobkix.module.css';
 
-export function Brand({locale,tone='color'}:{locale:Locale;tone?:'color'|'white'}){return <Link href={href(locale)} className={s.brand} aria-label="JOBKIX · GLOBAL CAREERS PLATFORM">{tone==='color'?<PromoLogo><img src={`/jobkix/brand/jobkix-logo-${tone}.png`} width={tone==='white'?1347:1349} height={tone==='white'?515:518} alt="JOBKIX · GLOBAL CAREERS PLATFORM"/></PromoLogo>:<img src={`/jobkix/brand/jobkix-logo-${tone}.png`} width={tone==='white'?1347:1349} height={tone==='white'?515:518} alt="JOBKIX · GLOBAL CAREERS PLATFORM"/>}</Link>;}
+export function Brand({locale,tone='color'}:{locale:Locale;tone?:'color'|'white'}){return <Link href={href(locale)} className={s.brand} aria-label="JOBKIX · GLOBAL CAREERS PLATFORM">{tone==='color'?<PromoLogo><img src="/jobkix/brand/jobkix-logo-color.png" width={1349} height={518} alt="JOBKIX · GLOBAL CAREERS PLATFORM"/></PromoLogo>:<img src="/jobkix/brand/jobkix-logo-white.png" width={1347} height={515} alt="JOBKIX · GLOBAL CAREERS PLATFORM"/>}</Link>;}
 export async function Shell({locale,children}:{locale:Locale;children:ReactNode}){
  const session=await getJobkixSession().catch(()=>null),presentation=jobkixPresentation(await headers());
  const preferences=session?.state==='active'?{version:session.accountVersion,timezone:session.timezone,emailNotifications:session.emailNotifications}:undefined;
