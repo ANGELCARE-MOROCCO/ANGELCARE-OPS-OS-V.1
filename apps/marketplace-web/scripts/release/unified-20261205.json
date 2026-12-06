@@ -20,7 +20,8 @@
     "1f0d2d917395a7bd048dcf5a12f341c28b4e5d6d",
     "4795d24502672b37fa83a70f1bf1db21917cf105",
     "91b41f4fe58f64383bcb629d055ecabb71562075",
-    "e0bcbc830bc1f8229f832e06bb86e339ee4ae1e1"
+    "e0bcbc830bc1f8229f832e06bb86e339ee4ae1e1",
+    "785ccdc0f45b2efab496ba46b0a6084f4f5f4413"
   ],
   "files": [
     {
@@ -41,6 +42,11 @@
     {
       "path": ".github/workflows/build-ops-os-consolidated-r1.yml",
       "blob": "2dcf512faf811261dac89a2dc6a5686656eb0cf4",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/customer-email-signup-r5.yml",
+      "blob": "df9ae16327015f98d31354f605f6af6dc528ded0",
       "mode": "100644"
     },
     {
@@ -1845,7 +1851,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/customer-access/verify-runtime.mjs",
-      "blob": "a8696d5c21ea3ffbd58fd507a51e8d760aaf4d38",
+      "blob": "5808cb05e35c1eba79392bac5a15923f306dbab5",
       "mode": "100644"
     },
     {
