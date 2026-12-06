@@ -228,10 +228,14 @@ test("header/footer and original shell contents are unchanged apart from scoped 
     shell.indexOf("<StorefrontLogoPlacement") <
       shell.indexOf("<EnterpriseFooter"),
   );
-  assert.ok(shell.includes('<MarketCurrencyProvider enabled={!preview}>'));
+  assert.ok(shell.includes('<MarketCurrencyProvider enabled={!preview} seed={currencySeed}>'));
   shell = shell
     .replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","")
-    .replace('<MarketCurrencyProvider enabled={!preview}>','')
+    .replace("import {headers} from 'next/headers'\n","")
+    .replace("import {countryForHeaders} from '../../visitor-country/lookup'\n","")
+    .replace("import {publicCurrency} from '../../one-world-currency/public-projection'\n","")
+    .replace("const [structuredData,currencySeed]=await Promise.all([preview?Promise.resolve(null):buildStructuredData('MARKETPLACE'),preview?Promise.resolve(null):headers().then(countryForHeaders).then(({code})=>publicCurrency(code))])","const structuredData=preview?null:await buildStructuredData('MARKETPLACE')")
+    .replace('<MarketCurrencyProvider enabled={!preview} seed={currencySeed}>','')
     .replace('</MarketCurrencyProvider>','')
     .replace(
       "import { StorefrontLogoBoundary, StorefrontLogoPlacement } from '../../reference-logo-rails/StorefrontLogoPlacement'\n",

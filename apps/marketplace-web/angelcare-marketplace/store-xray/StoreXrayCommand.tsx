@@ -185,7 +185,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     {lastError ? <div className={styles.errorBanner}><AlertTriangle size={14}/>{lastError}</div> : null}
     {snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Vue globale échantillonnée pour la performance. Le registre intégral permet de parcourir les événements conservés.</div> : null}
 
-    <div className={styles.r13Layout} data-inspecting={Boolean(selected)}><main className={styles.r13Main}>
+    <div className={styles.r13Layout} data-inspecting={Boolean(selected || record)}><main className={styles.r13Main}>
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
     {tab === 'ledger' ? <XrayLedgerR14 key={ledgerCountry+'|'+ledgerSession} initialCountry={ledgerCountry} initialSession={ledgerSession} initialMinutes={ledgerSession?0:ledgerCountry?windowMinutes:1440} onRecord={value=>{setSelected(null);setRecord(value)}}/> : null}
     {tab === 'live' ? <>

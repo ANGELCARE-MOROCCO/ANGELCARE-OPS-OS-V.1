@@ -904,7 +904,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/store-xray/StoreXrayCommand.tsx",
-      "blob": "481119e6a266798be8b60c22b818f7b1fb60bb6c",
+      "blob": "a50763f1d1702dd67c3d6e2f059867a89af44d56",
       "mode": "100644"
     },
     {
@@ -1499,7 +1499,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/angelcare-marketplace/verify-approved-header-localization-r6.mjs",
-      "blob": "b5cf07a5d11cb89e016b5674e5c87d70c653f544",
+      "blob": "270e926c9286e48c11d88f8ee82e556b07e5b07f",
       "mode": "100644"
     },
     {
@@ -1784,7 +1784,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/reference-logo-rails/verify.cjs",
-      "blob": "24b2f988006a025233f2059db4588554bd2cff55",
+      "blob": "77e6c346c37366b3a03380afb63f577f3ac1e050",
       "mode": "100644"
     },
     {
