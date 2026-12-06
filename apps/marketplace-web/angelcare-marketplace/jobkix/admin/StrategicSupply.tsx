@@ -1,5 +1,6 @@
 'use client';
 import { SupplyDossier } from './SupplyDossier';
+import { RecoveryR32 } from './RecoveryR32';
 import type { Locale } from '../contracts';
 import {useEffect,useMemo,useState} from 'react';
 import Link from 'next/link';
@@ -48,6 +49,7 @@ export function StrategicSupply({section,locale='en',canEdit=false,embedded=fals
   {!embedded&&<><header className={css.header}><div><span className={css.kicker}>JOBKIX / INTERNAL OPERATIONS / SUPPLY INTELLIGENCE</span><h1>Strategic Supply Command</h1><p>Country-controlled acquisition · API connectors · Scrapy · JobSpy · Vacancy 360</p></div><div className={css.headerEnd}><span className={css.private}><ShieldCheck size={14}/> RESTRICTED WORKSPACE</span><button className={css.secondary} onClick={()=>void fetchData()} disabled={busy}><RefreshCw size={15}/> Refresh</button></div></header>
   <nav className={css.nav} aria-label="Supply sub-workspaces">{views.map(v=><Link key={v.key} href={v.key==='overview'?root:root+'/'+v.key} aria-current={section===v.key?'page':undefined} className={`${css.navItem} ${section===v.key?css.active:''}`}><v.icon size={16}/>{v.name}</Link>)}</nav></>}
   <div className={css.content}>
+   {section==='bucket'||section==='review'||section==='publications'?<RecoveryR32 locale={locale} canEdit={canEdit} query={query}/>:null}
    {error?<div className={css.error} role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>:null}
    {result.recoveryUnavailable?<div className={css.error} role="alert">Publication recovery tracking unavailable. Check that migration 102 is installed.</div>:null}
    {notice?<div className={css.notice} role="status"><Check size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>:null}
