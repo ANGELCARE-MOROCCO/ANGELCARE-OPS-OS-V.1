@@ -118,7 +118,10 @@ export async function adminRead(section:string,params:URLSearchParams){await sup
  if(section==='bucket'||section==='review'||section==='publications'){
   const page=Math.max(1,Math.min(1000,Number(params.get('page'))||1));let q=db.from('jobkix_supply_vacancies').select('id,source_id,mission_id,title,company,country,city,canonical_url,description,salary_text,work_mode,posted_at,state,quality_score,first_seen,last_seen,version,external_ref,published_at,raw,normalized,review_notes',{count:'exact'}).order('last_seen',{ascending:false}).range((page-1)*75,page*75-1);
   if(section==='review')q=q.in('state',['ready','needs_review','approved']);if(section==='publications')q=q.in('state',['published','withdrawn']);
-  const result=await q;await mandatory(result);return {rows:result.data||[],count:result.count||0,page};
+  const result=await q;await mandatory(result);const rows=result.data||[];
+  const tracking=rows.length?await db.from('jobkix_r31_recovery').select('vacancy_id,state,attempts,updated_at,result').in('vacancy_id',rows.map(x=>x.id)):null;
+  const status=new Map((tracking?.data||[]).map(x=>[x.vacancy_id,x]));
+  return {rows:rows.map(x=>({...x,r31_recovery:status.get(x.id)||null})),count:result.count||0,page,recoveryUnavailable:!!tracking?.error};
  }
  if(section==='audit'){const result=await db.from('jobkix_supply_events').select('id,actor,action,source_id,mission_id,vacancy_id,data,created_at').order('created_at',{ascending:false}).limit(120);await mandatory(result);return {rows:result.data||[]};}
  if(section==='record'&&id){
@@ -147,11 +150,31 @@ export async function adminCommand(body:Row):Promise<unknown>{const actor=await 
  }
  if(a==='source.test'){const p=sourceInput(body.source);return {valid:true,engine:p.kind,details:p.kind==='api'?'JSON/RSS field mapping configured':p.kind==='scrapy'?'CSS selectors configured':'JobSpy board parameters configured',note:'Configuration validation only; remote collection is verified by a real mission.'};}
  if(a==='vacancy.batch'){
+  if(!hasMarketplaceWorkspaceAccess(actor,'jobkix.editorial'))throw new JobkixFault('FORBIDDEN');
   const ids=Array.isArray(body.items)?body.items:[];if(ids.length<1||ids.length>20)fail('Choose 1–20 records');
   const results:Row[]=[];for(const item of ids){if(!item||typeof item!=='object')fail('Invalid batch record');
    const record=item as Row;try{const value=await adminCommand({action:'vacancy.decide',id:record.id,version:record.version,decision:body.decision,key:randomUUID()});results.push({id:record.id,status:body.decision==='published'?'published':'completed',value});}
    catch(error){results.push({id:record.id,status:'failed',code:error instanceof SupplyError?error.code:'INTERNAL_ERROR',blockers:error instanceof SupplyError?error.blockers:[]});}
-  }return {changed:results.filter(x=>x.status!=='failed').length,failed:results.filter(x=>x.status==='failed').length,rows:results};
+  }
+  let recovery:Row={};
+  if(body.decision==='published'&&body.recover===true){
+   const repairable=new Set(['IDENTITY_INCOMPLETE','SOURCE_COUNTRY_REQUIRED','CHILD_SECTOR_EVIDENCE_REQUIRED','SOURCE_OBSERVATION_STALE','APPLICATION_DESTINATION_REQUIRED']);
+   const targets=results.filter(x=>x.status==='failed'&&x.code==='PUBLICATION_NOT_ELIGIBLE'&&Array.isArray(x.blockers)&&x.blockers.length>0&&(x.blockers as Row[]).every(b=>repairable.has(String(b.code))));
+   if(targets.length){
+    try{
+     const fresh=await db.from('jobkix_supply_vacancies').select('id,version').in('id',targets.map(x=>uuid(x.id)));await mandatory(fresh);
+     const launch=await db.rpc('jobkix_robot_recovery_launch_r28',{p_actor:user,p_key:randomUUID(),p_filter:{},p_items:fresh.data||[]});await mandatory(launch);
+     if(launch.data?.ok===false)throw Error(String(launch.data.code||'RECOVERY_LAUNCH_FAILED'));
+     recovery=launch.data||{};
+     if(Number(recovery.queued)>0){
+      const tracked=await db.rpc('jobkix_r31_track',{p_ids:targets.map(x=>uuid(x.id)),p_actor:user});await mandatory(tracked);
+      recovery={...recovery,tracked:tracked.data?.tracked??0};
+     }
+    }catch(e){recovery={...recovery,error:e instanceof Error?e.message:'RECOVERY_LAUNCH_FAILED'};}
+   }
+  }
+  return {changed:results.filter(x=>x.status!=='failed').length,failed:results.filter(x=>x.status==='failed').length,rows:results,recovery};
+
  }
  if(a==='mission.start'){
   const id=uuid(body.sourceId),source=await db.from('jobkix_supply_sources').select('id,name,kind,country,endpoint,config,version,enabled,approved,publication_mode,credential_cipher,credential_header').eq('id',id).maybeSingle();await mandatory(source);

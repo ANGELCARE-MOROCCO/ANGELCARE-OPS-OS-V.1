@@ -1806,6 +1806,7 @@ export async function robotWorker(key: string, body: Data) {
       )
     ).data;
     if (record(control.settings).globalPause !== false) return { paused: true,commercial };
+    try{commercial.r31=await rpc('jobkix_r31_retry_pending',{p_limit:20});}catch(e){commercial.r31={error:e instanceof RobotError?e.code:'RECOVERY_TICK_DEFERRED'};}
     let portfolios:Data={};try{portfolios=await processPortfoliosR29()}catch(e){portfolios={error:e instanceof RobotError?e.code:"PORTFOLIO_TICK_DEFERRED"}}
     const rows =
       (
