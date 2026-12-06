@@ -12,7 +12,8 @@
     "019306e6f6e0e398de0563bd514ae10cc4f07103",
     "37f00c4333b22572310d6daa964aad59a0252002",
     "993369a8a1f74a699b72fd3ba12d326d17b7976b",
-    "1c94761e90947e90f470f4544c7a1223c9301a5c"
+    "1c94761e90947e90f470f4544c7a1223c9301a5c",
+    "9216fa21eae1bfa89699bff10bf618e62086f80b"
   ],
   "files": [
     {
@@ -1807,7 +1808,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
-      "blob": "e3a28cc44abeb6654b8c9f8331553fedfe0fb36d",
+      "blob": "cdf18e209807b96c2bc94970d41f45621e7bd79c",
       "mode": "100644"
     },
     {
@@ -1832,7 +1833,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/service-detail-approved/verify.cjs",
-      "blob": "008eee6c88ecaa65afe00f06a5c7ed40fbda8aba",
+      "blob": "62d5b895d668c124348ab2d18d7944af1e8812c8",
       "mode": "100644"
     },
     {

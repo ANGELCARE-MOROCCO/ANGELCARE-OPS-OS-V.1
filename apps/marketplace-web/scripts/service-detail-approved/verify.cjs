@@ -119,8 +119,16 @@ test("native handlers and selection/booking/shared-shell contracts are preserved
     let source=fs.readFileSync(path.join(app,file),"utf8");
     // Retain the original pre-currency hash check, plus exact approved integration blobs.
     if(file.endsWith("/GlobalPublicShell.tsx")){
-      assert.ok(source.includes('<MarketCurrencyProvider enabled={!preview}>'));
-      source=source.replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","").replace('<MarketCurrencyProvider enabled={!preview}>','').replace('</MarketCurrencyProvider>','');
+      const originalProvider='<MarketCurrencyProvider enabled={!preview}>';
+      const seededProvider='<MarketCurrencyProvider enabled={!preview} seed={currencySeed}>';
+      assert.ok(source.includes(originalProvider)||source.includes(seededProvider));
+      if(source.includes(seededProvider)){
+        assert.ok(source.includes('headers().then(countryForHeaders).then(({code})=>publicCurrency(code))'));
+        assert.ok(source.includes('preview?Promise.resolve(null):headers()'));
+        assert.ok(source.includes("import {publicCurrency} from '../../one-world-currency/public-projection'"));
+        // The seeded shell must still pass the exact reviewed integration blob check below.
+      }
+      source=source.replace("import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'\n","").replace(originalProvider,'').replace('</MarketCurrencyProvider>','');
     }
     require('../release/approved-integration-contract.cjs').assertPreserved(app,file,expected,source);
   }
