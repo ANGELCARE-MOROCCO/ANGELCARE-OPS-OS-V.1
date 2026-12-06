@@ -31,6 +31,7 @@ begin
   end if;
  end if;
  if cardinality(fields)>0 then
+  v.quality_score:=least(100,coalesce(v.quality_score,0)+(case when 'title'=any(fields) then 25 else 0 end)+(case when 'company'=any(fields) then 20 else 0 end)+(case when 'country'=any(fields) then 5 else 0 end));
   v.normalized:=n||jsonb_build_object('r31Recovery',jsonb_build_object('fields',to_jsonb(fields),'evidenceUrl',v.canonical_url,'kind','stored-source'));
  end if;
  return v;
@@ -57,7 +58,7 @@ begin
   return jsonb_build_object('ok',true,'changed',false,'version',v.version);
  end if;
  update public.jobkix_supply_vacancies set title=repaired.title,company=repaired.company,country=repaired.country,
- normalized=repaired.normalized,version=version+1,updated_at=now() where id=p_id;
+ normalized=repaired.normalized,quality_score=repaired.quality_score,version=version+1,updated_at=now() where id=p_id;
  insert into public.jobkix_supply_events(actor,action,source_id,mission_id,vacancy_id,data)
  values(p_actor::text,'vacancy.repaired.r31',v.source_id,v.mission_id,p_id,repaired.normalized->'r31Recovery');
  return jsonb_build_object('ok',true,'changed',true,'version',v.version+1,'evidence',repaired.normalized->'r31Recovery');
@@ -121,7 +122,7 @@ begin
      not coalesce(n->'manualOverrides','{}'::jsonb)?'occupationId'
      or (n#>>'{nicheReview,evidenceUrl}'=v.canonical_url and n#>>'{nicheReview,occupationId}'=n->>'occupationId')
    )) is true
-   or coalesce(v.title,'') ~* '(\m(nanny|nannies|babysitter|babysitting|childcare|child care|daycare|childminder|crèche|creche|puéricultrice|nounou|pédiatre|pediatrician|paediatrician|preschool|pre-school|early childhood|kindergarten|montessori|assistante maternelle|petite enfance|garde d.enfants|early years|early learning|foundation stage|primary school|primary teacher|primary education|elementary school|elementary teacher|secondary school|secondary teacher|school teacher|school counselor|school counsellor|school psychologist|school nurse|school principal|school librarian|enseignant du primaire|enseignante du primaire|école primaire|educación infantil|educación primaria|maestro de primaria|maestra de primaria|educador infantil|educadora infantil)\M|مربية أطفال|رعاية الأطفال|رياض الأطفال)'
+   or coalesce(v.title,'') ~* '(\m(nanny|nannies|babysitter|babysitting|childcare|child care|daycare|childminder|crèche|creche|puéricultrice|nounou|pédiatre|pediatrician|paediatrician|preschool|pre-school|early childhood|kindergarten|montessori|assistante maternelle|petite enfance|garde d.enfants|early years|early learning|foundation stage|primary school|primary teacher|primary education|elementary school|elementary teacher|secondary school|secondary teacher|school teacher|special education teacher|special needs teacher|inclusion teacher|school counselor|school counsellor|school psychologist|school nurse|school principal|school librarian|enseignant du primaire|enseignante du primaire|école primaire|educación infantil|educación primaria|maestro de primaria|maestra de primaria|educador infantil|educadora infantil)\M|مربية أطفال|رعاية الأطفال|رياض الأطفال)'
  ) then
   reasons:=array_append(reasons,'CHILD_SECTOR_EVIDENCE_REQUIRED');
  end if;
@@ -241,13 +242,13 @@ declare n integer;
 begin
  if p_actor is null or coalesce(cardinality(p_ids),0) not between 1 and 20 then raise exception 'INVALID_INPUT';end if;
  insert into public.jobkix_r31_recovery(vacancy_id,actor,state,last_version)
- select v.id,p_actor,'waiting',v.version from public.jobkix_supply_vacancies v
+ select v.id,p_actor,'waiting',-1 from public.jobkix_supply_vacancies v
  where v.id=any(p_ids) and v.state in ('new','ready','needs_review','approved')
  on conflict(vacancy_id) do update set actor=excluded.actor,state='waiting',last_version=excluded.last_version,
  attempts=0,result='{}',created_at=now(),expires_at=now()+interval '48 hours',updated_at=now()
  where jobkix_r31_recovery.state<>'waiting';
  get diagnostics n=row_count;
- return jsonb_build_object('tracked',n);
+ return jsonb_build_object('tracked',(select count(*) from public.jobkix_r31_recovery where vacancy_id=any(p_ids) and state='waiting'),'newlyTracked',n);
 end $$;
 
 create or replace function public.jobkix_r31_retry_pending(p_limit integer default 20)

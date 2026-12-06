@@ -21,7 +21,7 @@ async function call(action:Record<string,unknown>|null,section='overview',page=1
 }
 const options=(vals:readonly string[])=>vals.map(x=><option key={x} value={x}>{x}</option>);
 export function StrategicSupply({section,locale='en',canEdit=false,embedded=false}:{section:SupplySection;locale?:Locale;canEdit?:boolean;embedded?:boolean}){
- const [page,setPage]=useState(1),[result,setResult]=useState<{rows?:Entry[];stats?:Entry;count?:number;page?:number}>({}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[operationOutcomes,setOperationOutcomes]=useState<Entry[]>([]);
+ const [page,setPage]=useState(1),[result,setResult]=useState<{rows?:Entry[];stats?:Entry;count?:number;page?:number;recoveryUnavailable?:boolean}>({}),[busy,setBusy]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[operationOutcomes,setOperationOutcomes]=useState<Entry[]>([]);
  const [query,setQuery]=useState(''),[editing,setEditing]=useState(false),[source,setSource]=useState(freshForm),[chosen,setChosen]=useState<Entry|null>(null),[selected,setSelected]=useState<string[]>([]),[runningAction,setRunningAction]=useState('');
  const fetchData=async(silent=false)=>{if(!silent)setBusy(true);try{const r=await call(null,section,page);setResult(r);if(!silent)setError('')}catch(e){if(!silent)setError(String(e))}finally{if(!silent)setBusy(false)}};
  useEffect(()=>{setChosen(null);setEditing(false);setSelected([]);setQuery('');setPage(1);},[section]);useEffect(()=>{setResult({});void fetchData();},[section,page]);
@@ -49,6 +49,7 @@ export function StrategicSupply({section,locale='en',canEdit=false,embedded=fals
   <nav className={css.nav} aria-label="Supply sub-workspaces">{views.map(v=><Link key={v.key} href={v.key==='overview'?root:root+'/'+v.key} aria-current={section===v.key?'page':undefined} className={`${css.navItem} ${section===v.key?css.active:''}`}><v.icon size={16}/>{v.name}</Link>)}</nav></>}
   <div className={css.content}>
    {error?<div className={css.error} role="alert">{error}<button onClick={()=>setError('')} aria-label="Dismiss error"><X size={15}/></button></div>:null}
+   {result.recoveryUnavailable?<div className={css.error} role="alert">Publication recovery tracking unavailable. Check that migration 102 is installed.</div>:null}
    {notice?<div className={css.notice} role="status"><Check size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>:null}
     {operationOutcomes.length>0?<section className={css.panel} aria-label="Per-vacancy operation results" style={{maxHeight:260,overflowY:'auto',marginBottom:16,padding:16}}>
      <strong>Individual results · {operationOutcomes.length}</strong>

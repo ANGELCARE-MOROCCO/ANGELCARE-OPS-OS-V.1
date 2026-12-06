@@ -170,7 +170,7 @@ export async function adminCommand(body:Row):Promise<unknown>{const actor=await 
       const tracked=await db.rpc('jobkix_r31_track',{p_ids:targets.map(x=>uuid(x.id)),p_actor:user});await mandatory(tracked);
       recovery={...recovery,tracked:tracked.data?.tracked??0};
      }
-    }catch(e){recovery={...recovery,error:e instanceof Error?e.message:'RECOVERY_LAUNCH_FAILED'};}
+    }catch(e){console.error('JOBKIX_R31_RECOVERY_LAUNCH_FAILED',e instanceof Error?e.message:'UNKNOWN');recovery={...recovery,error:'RECOVERY_LAUNCH_FAILED'};}
    }
   }
   return {changed:results.filter(x=>x.status!=='failed').length,failed:results.filter(x=>x.status==='failed').length,rows:results,recovery};
