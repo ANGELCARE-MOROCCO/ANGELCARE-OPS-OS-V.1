@@ -19,7 +19,8 @@
     "e59c3f1816664aafedc06e3b31928e2331c948a9",
     "1f0d2d917395a7bd048dcf5a12f341c28b4e5d6d",
     "4795d24502672b37fa83a70f1bf1db21917cf105",
-    "91b41f4fe58f64383bcb629d055ecabb71562075"
+    "91b41f4fe58f64383bcb629d055ecabb71562075",
+    "e0bcbc830bc1f8229f832e06bb86e339ee4ae1e1"
   ],
   "files": [
     {
@@ -269,7 +270,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/api-handlers.ts",
-      "blob": "78e0110d3a75233ec2ad7a0f35af501e7f8f4112",
+      "blob": "df2bc0264e428b18f50161e1993944313e6f97b5",
       "mode": "100644"
     },
     {
@@ -289,7 +290,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/customer-auth.ts",
-      "blob": "81fd92a9c3240a23cbb465060ed8a3ca0a2a186e",
+      "blob": "088a35fa93782d5e76f6a7ce05c52f937681b9fb",
       "mode": "100644"
     },
     {
@@ -1843,6 +1844,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/customer-access/verify-runtime.mjs",
+      "blob": "a8696d5c21ea3ffbd58fd507a51e8d760aaf4d38",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/customer-email-design/verify-offline.mjs",
       "blob": "a473823eb3fb92d282409e26f6ca8c3ca1b90fff",
       "mode": "100644"
@@ -1964,7 +1970,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
-      "blob": "5cff7183c455bcc21e75434e35856615a43cb071",
+      "blob": "869553f4ffe95ba99f5557aecad54a8a53ce3ab4",
       "mode": "100644"
     },
     {

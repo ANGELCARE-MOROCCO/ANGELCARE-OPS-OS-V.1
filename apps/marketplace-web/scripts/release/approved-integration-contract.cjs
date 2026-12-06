@@ -6,8 +6,8 @@ const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=requ
 // Never derive accepted hashes from the checkout or from an editable manifest.
 const approved=Object.freeze({
   "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "f8dadc461fe54f5e47042da91a8caac895ce361b",
-  "angelcare-marketplace/customer-commerce/customer-auth.ts": "81fd92a9c3240a23cbb465060ed8a3ca0a2a186e",
-  "angelcare-marketplace/customer-commerce/api-handlers.ts": "78e0110d3a75233ec2ad7a0f35af501e7f8f4112",
+  "angelcare-marketplace/customer-commerce/customer-auth.ts": "088a35fa93782d5e76f6a7ce05c52f937681b9fb",
+  "angelcare-marketplace/customer-commerce/api-handlers.ts": "df2bc0264e428b18f50161e1993944313e6f97b5",
   "angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx": "9aaaee04d33fbf9846dc2f74c948f05336551ab0",
   "angelcare-marketplace/service-commerce-experience/approved-detail/projection.ts": "79e023f091ec5b17e6c9254bd7e7ebf015202074",
   "angelcare-marketplace/atomic-offer-experience/selection.ts": "dcd8b0b3872f6da3bbcd1e6f847fbc0a8e360975",

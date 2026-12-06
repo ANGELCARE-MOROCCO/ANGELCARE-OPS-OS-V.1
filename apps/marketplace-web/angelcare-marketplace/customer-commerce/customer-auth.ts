@@ -47,10 +47,17 @@ function mapAccount(row: Row): CustomerAccount {
   }
 }
 
+export function customerSignupDiagnostic(stage:string, requestId:string|undefined, error:unknown) {
+  const safe=(v:unknown)=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(v)?v:undefined
+  const e=error&&typeof error==='object'?error as Record<string,unknown>:{}
+  const cause=e.cause&&typeof e.cause==='object'?e.cause as Record<string,unknown>:{}
+  console.warn('[customer-signup]',JSON.stringify({stage,requestId:safe(requestId),code:safe(e.code),status:typeof e.status==='number'?e.status:undefined,causeCode:safe(cause.code),causeStatus:typeof cause.status==='number'?cause.status:undefined}))
+}
+
 async function customerAccountByAuthId(authUserId: string): Promise<CustomerAccount | null> {
   const db = await createServiceClient()
   const { data, error } = await db.from('angelcare_marketplace_customer_accounts').select('*').eq('auth_user_id', authUserId).maybeSingle()
-  if (error && error.code !== '42P01') throw new MarketplaceError('INTERNAL_ERROR', 'Impossible de charger le compte client.', { cause: error })
+  if (error) throw new MarketplaceError('INTERNAL_ERROR', 'Impossible de charger le compte client.', { cause: error })
   return data ? mapAccount(data as Row) : null
 }
 
@@ -72,15 +79,22 @@ export async function recoverVerifiedEmailCustomer(user:{id:string;email?:string
 async function ensureFamilyLink(account: CustomerAccount): Promise<CustomerAccount> {
   if (account.account_kind !== 'family' || account.family_account_id) return account
   const db = await createServiceClient()
-  const { data: existing } = await db.from('angelcare_marketplace_family_accounts').select('id').eq('app_user_id', account.auth_user_id).maybeSingle()
+  const { data: existing, error: lookupError } = await db.from('angelcare_marketplace_family_accounts').select('id').eq('app_user_id', account.auth_user_id).maybeSingle()
+  if(lookupError) throw new MarketplaceError('INTERNAL_ERROR','Impossible de charger le dossier famille.',{cause:lookupError})
   let familyId = existing?.id ? String(existing.id) : null
   if (!familyId) {
     const { data, error } = await db.from('angelcare_marketplace_family_accounts').insert({
       app_user_id: account.auth_user_id, display_name: account.display_name, email: account.email,
       phone: account.phone, preferred_locale: account.preferred_locale, status: 'active', onboarding_status: 'in_progress', consent_status: 'pending',
     }).select('id').single()
-    if (error || !data) throw new MarketplaceError('INTERNAL_ERROR', 'Impossible de créer le dossier famille canonique.', { cause: error })
-    familyId = String(data.id)
+    if(error?.code==='23505') {
+      const retry=await db.from('angelcare_marketplace_family_accounts').select('id').eq('app_user_id',account.auth_user_id).maybeSingle()
+      if(retry.error||!retry.data)throw new MarketplaceError('INTERNAL_ERROR','Impossible de récupérer le dossier famille.',{cause:retry.error||error})
+      familyId=String(retry.data.id)
+    } else {
+      if (error || !data) throw new MarketplaceError('INTERNAL_ERROR', 'Impossible de créer le dossier famille canonique.', { cause: error })
+      familyId = String(data.id)
+    }
   }
   const { data: updated, error: updateError } = await db.from('angelcare_marketplace_customer_accounts').update({ family_account_id: familyId, updated_at: new Date().toISOString() }).eq('id', account.id).select('*').single()
   if (updateError || !updated) throw new MarketplaceError('INTERNAL_ERROR', 'Impossible de lier le dossier famille.', { cause: updateError })
@@ -127,7 +141,7 @@ export async function requireCustomerPageContext(locale: CatalogLocale, returnTo
   return context
 }
 
-export async function registerCustomer(input: { fullName: unknown; email: unknown; phone?: unknown; password: unknown; locale?: unknown; accountKind?: unknown; returnTo?: string; destination?: unknown; accepted?: unknown }): Promise<{ account: CustomerAccount | null; verificationRequired: boolean }> {
+export async function registerCustomer(input: { fullName: unknown; email: unknown; phone?: unknown; password: unknown; locale?: unknown; accountKind?: unknown; returnTo?: string; destination?: unknown; accepted?: unknown; requestId?: string }): Promise<{ account: CustomerAccount | null; verificationRequired: boolean }> {
   if (input.accepted !== true) throw new MarketplaceError('VALIDATION_ERROR', 'Votre accord est requis pour créer le compte.', { fieldErrors: { accepted: ['Consentement requis.'] } })
   const fullName = requiredText(input.fullName, 'fullName', 180)
   const email = emailValue(input.email)
@@ -140,10 +154,26 @@ export async function registerCustomer(input: { fullName: unknown; email: unknow
     email, password,
     options: { data: { full_name: fullName, phone, marketplace_account_kind: accountKind, locale, marketplace_return_to: customerReturnTo(input.destination, locale), marketplace_customer_consent: { version: CUSTOMER_ACCESS_REVISION, accepted_at: new Date().toISOString(), purpose: 'customer_account', marketing: false } }, emailRedirectTo: input.returnTo },
   })
-  if (error) throw new MarketplaceError('CONFLICT', error.message || 'Inscription impossible.', { cause: error })
+  if (error) {
+    customerSignupDiagnostic('auth.signup',input.requestId,error)
+    // A duplicate identity must not disclose account existence or replace its dossier.
+    if (error.code==='user_already_exists'||error.code==='email_exists') return {account:null,verificationRequired:true}
+    if(error.status===429||error.code==='over_email_send_rate_limit'||error.code==='over_request_rate_limit') throw new MarketplaceError('RATE_LIMITED','Veuillez patienter avant de réessayer.',{cause:error})
+    if(error.code==='weak_password'||error.code==='email_address_invalid'||error.code==='validation_failed') throw new MarketplaceError('VALIDATION_ERROR','Vérifiez les informations saisies.',{cause:error})
+    if(error.code==='signup_disabled'||error.code==='email_provider_disabled') throw new MarketplaceError('CONFIGURATION_ERROR','Inscription temporairement indisponible.',{cause:error})
+    throw new MarketplaceError('INTERNAL_ERROR','Inscription temporairement indisponible.',{cause:error})
+  }
   // Supabase can return an obfuscated user for an existing email. Do not reset an existing profile.
   if (!data.user?.id || data.user.identities?.length === 0) return { account: null, verificationRequired: true }
-  const existing = await customerAccountByAuthId(data.user.id)
+  // After successful Auth acceptance, a transient dossier lookup must not
+  // force the unverified customer to create the same Auth identity again.
+  let existing:CustomerAccount|null
+  try { existing=await customerAccountByAuthId(data.user.id) }
+  catch(cause) {
+    customerSignupDiagnostic('dossier.lookup',input.requestId,cause)
+    if(!data.session)return {account:null,verificationRequired:true}
+    throw cause
+  }
   if (existing) return { account: null, verificationRequired: true }
   const db = await createServiceClient()
   const { data: row, error: accountError } = await db.from('angelcare_marketplace_customer_accounts').insert({
@@ -152,6 +182,7 @@ export async function registerCustomer(input: { fullName: unknown; email: unknow
     email_verified_at: data.user.email_confirmed_at || null, premium_status: false, updated_at: new Date().toISOString(),
   }).select('*').single()
   if (accountError || !row) {
+    customerSignupDiagnostic('dossier.insert',input.requestId,accountError)
     if (!data.session) return { account: null, verificationRequired: true }
     const recovered=await recoverVerifiedEmailCustomer(data.user)
     if(recovered)return {account:recovered,verificationRequired:false}
