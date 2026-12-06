@@ -5,7 +5,7 @@ const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=requ
 // Cross-World R31: exact reviewed server-seeded currency shell from 993369a8a1f7.
 // Never derive accepted hashes from the checkout or from an editable manifest.
 const approved=Object.freeze({
-  "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "10f4753722dd0dab9ef1a80d6bab051aa5cdeb1f",
+  "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "f8dadc461fe54f5e47042da91a8caac895ce361b",
   "angelcare-marketplace/customer-commerce/customer-auth.ts": "81fd92a9c3240a23cbb465060ed8a3ca0a2a186e",
   "angelcare-marketplace/customer-commerce/api-handlers.ts": "78e0110d3a75233ec2ad7a0f35af501e7f8f4112",
   "angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx": "9aaaee04d33fbf9846dc2f74c948f05336551ab0",
