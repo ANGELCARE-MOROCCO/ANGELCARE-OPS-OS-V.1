@@ -614,7 +614,11 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
   const coverageError = health ? undefined : 'Diagnostic R14 indisponible : vérifier migration, RPC et connexion PostgreSQL.'
   let total: number | null = health?.eventsWindow ?? null
   // PostgREST may cap each response. Read stable pages and label partial samples.
-  while (rows.length < limit) {
+  // Fair sampling prevents one high-frequency browser from consuming every dossier slot.
+  const fair = await db.rpc('angelcare_xray_snapshot_fair_r16', {p_since:since,p_as_of:asOf})
+  if (!fair.error && Array.isArray(fair.data)) rows.push(...fair.data as Row[])
+  else if (fair.error && !['PGRST202','42883'].includes(fair.error.code || '')) fail('charger l’aperçu X-Ray R16',fair.error)
+  while ((fair.error || !Array.isArray(fair.data)) && rows.length < limit) {
     const offset = rows.length
     const {data, error, count} = await db
       .from('angelcare_marketplace_live_experience_interactions')
@@ -628,6 +632,7 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
     rows.push(...page)
     if (!page.length || (total !== null && rows.length >= total)) break
   }
+  rows.sort((a,b)=>text(b.created_at).localeCompare(text(a.created_at)) || text(b.id).localeCompare(text(a.id)))
   const sessions = rowsToSessions(rows)
   const active = sessions.filter((s) => s.active)
   const visitorProfiles = buildVisitorProfiles(sessions)
@@ -675,7 +680,7 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
     activeNow: active.length, sessions: sessions.length,
     known: sessions.filter((s) => s.known).length,
     anonymous: sessions.filter((s) => !s.known).length,
-    countries: tally(active.map((s) => s.network.countryCode || '??')).map(({ key, count }) => ({ code: key, count })),
+    countries: tally(sessions.map((s) => s.network.countryCode || '??')).map(({ key, count }) => ({ code: key, count })),
     devices: tally(active.map((s) => s.device.class)),
     sources: tally(sessions.map((s) => s.traffic.source)),
     campaigns: tally(sessions.map((s) => s.traffic.campaign).filter(Boolean)),
@@ -818,6 +823,14 @@ export async function getXrayHistoricalR6(
 }
 
 /** Increment one coarse country/minute counter. No session, visitor, IP, route or device is stored. */
+export async function recordXrayPageSignalR16(request: Request, receipt: string) {
+  const country = await countryForHeaders(request.headers)
+  const db = await createServiceClient()
+  const {error} = await db.rpc('angelcare_xray_page_receipt_r16',{p_receipt:receipt,p_country:country.code || '??'})
+  if (error) fail('enregistrer le signal de page R16',error)
+  return {recorded:1}
+}
+
 export async function recordXrayPageSignalR13(request: Request) {
   const country = await countryForHeaders(request.headers)
   const db = await createServiceClient()
