@@ -86,6 +86,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [snapshot, setSnapshot] = useState(initial)
   const [tab, setTab] = useState<Tab>('live')
   const [selected, setSelected] = useState<XraySession | null>(null)
+  const [countrySessions,setCountrySessions]=useState<XraySession[]|null>(null)
   const [follow, setFollow] = useState(false)
   const [query, setQuery] = useState('')
   const [device, setDevice] = useState('all')
@@ -116,8 +117,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
       setLastError('')
       if (selected && follow) {
         const next = body.data.sessionsLive.find((session) => session.sessionKey === selected.sessionKey)
-        if (next) setSelected(next)
-        else setSelected(current => current ? {...current, active: Date.now() - Date.parse(current.lastSeen) <= 90000 && current.active} : null)
+        if (next) setSelected(current=>current?.sessionKey===selected.sessionKey?{...current,active:next.active}:current)
+        else setSelected(current => current?.sessionKey===selected.sessionKey ? {...current, active: Date.now() - Date.parse(current.lastSeen) <= 90000 && current.active} : current)
       }
     } catch (error) {
       setLastError(error instanceof Error ? error.message : 'Snapshot unavailable')
@@ -138,8 +139,48 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [paused, tab, windowMinutes])
 
+  useEffect(()=>{
+    setCountrySessions(null)
+    if(country==='all'||tab!=='visitors')return
+    const controller=new AbortController()
+    let inFlight=false
+    const load=async()=>{
+      if(inFlight||controller.signal.aborted||document.visibilityState!=='visible')return
+      inFlight=true
+      try {
+        const response=await fetch('/api/angelcare-marketplace/analytics/xray/snapshot?'+new URLSearchParams({window:String(windowMinutes),country}),{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+        const body=await response.json() as ApiEnvelope<XraySummary>
+        if(!response.ok||!body.data)throw Error(body.error?.message||'Country snapshot unavailable')
+        if(!controller.signal.aborted)setCountrySessions(body.data.sessionsLive)
+      } catch(error) { if(!controller.signal.aborted)setLastError(error instanceof Error?error.message:'Country snapshot unavailable') }
+      finally {inFlight=false}
+    }
+    void load()
+    const timer=paused?null:window.setInterval(()=>void load(),refreshMs)
+    return ()=>{controller.abort();if(timer!==null)window.clearInterval(timer)}
+  },[country,tab,windowMinutes,paused,refreshMs])
+  const detailKey=selected?.sessionKey
+  useEffect(()=>{
+    if(!detailKey)return
+    const controller=new AbortController()
+    let inFlight=false
+    const load=async()=>{
+      if(inFlight||controller.signal.aborted||document.visibilityState!=='visible')return
+      inFlight=true
+      try {
+        const response=await fetch('/api/angelcare-marketplace/analytics/xray/snapshot?'+new URLSearchParams({mode:'detail',session:detailKey,window:String(windowMinutes)}),{cache:'no-store',credentials:'same-origin',signal:controller.signal})
+        const body=await response.json() as ApiEnvelope<XraySession>
+        if(!response.ok)throw Error(body.error?.message||'Session detail unavailable')
+        if(body.data&&!controller.signal.aborted)setSelected(current=>current?.sessionKey===detailKey?body.data!:current)
+      } catch(error) { if(!controller.signal.aborted)setLastError(error instanceof Error?error.message:'Session detail unavailable') }
+      finally {inFlight=false}
+    }
+    void load()
+    const timer=follow&&!paused?window.setInterval(()=>void load(),refreshMs):null
+    return ()=>{controller.abort();if(timer!==null)window.clearInterval(timer)}
+  },[detailKey,windowMinutes,follow,paused,refreshMs])
   const returningVisitors = useMemo(() => new Set(snapshot.visitorProfiles.filter((profile) => profile.sessions > 1).map((profile) => profile.visitorKey)), [snapshot.visitorProfiles])
-  const filtered = useMemo(() => snapshot.sessionsLive.filter((session) => {
+  const filtered = useMemo(() => (tab==='visitors'&&country!=='all'&&countrySessions!==null?countrySessions:snapshot.sessionsLive).filter((session) => {
     const haystack = `${session.network.ip || ''} ${session.network.country || ''} ${session.network.city || ''} ${session.currentPage} ${session.traffic.source} ${session.traffic.campaign} ${session.device.browser} ${session.device.os} ${session.intent} ${session.sessionKey} ${session.visitorKey}`.toLowerCase()
     if (query && !haystack.includes(query.toLowerCase())) return false
     if (device !== 'all' && session.device.class !== device) return false
@@ -155,7 +196,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     if (segment === 'checkout' && session.intent !== 'checkout' && !session.pathway.some((event) => /checkout/.test(textMeta(event.metadata.businessEvent)))) return false
     if (segment === 'booking' && session.intent !== 'booking' && !session.pathway.some((event) => /booking/.test(textMeta(event.metadata.businessEvent)))) return false
     return true
-  }), [snapshot.sessionsLive, query, device, country, intent, segment, returningVisitors])
+  }), [snapshot.sessionsLive, countrySessions,tab,query, device, country, intent, segment, returningVisitors])
 
   const health = snapshot.health
   const countryTotals = health?.pageCountries || []

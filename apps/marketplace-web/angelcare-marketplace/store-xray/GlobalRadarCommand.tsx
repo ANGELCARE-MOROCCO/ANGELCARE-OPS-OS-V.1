@@ -43,7 +43,7 @@ const layers: Array<{ key: RadarLayer; label: string; icon: typeof Globe2 }> = [
 ]
 
 export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisitor, onCountry, onLedger, onRecord, onTab }: Props) {
-  const [layer, setLayer] = useState<RadarLayer>(()=>snapshot.health?.originCountries?.some(c=>countryCode(c.code)!=='??'&&c.signals>0)?'origin':snapshot.health?.pageCountries?.some(c=>countryCode(c.code)!=='??'&&c.signals>0)?'pages':'all')
+  const [layer, setLayer] = useState<RadarLayer>('all')
   const [display, setDisplay] = useState<RadarDisplay>('countries')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
   const [towerCode, setTowerCode] = useState('all')

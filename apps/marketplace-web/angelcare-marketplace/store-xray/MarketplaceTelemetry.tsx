@@ -16,6 +16,7 @@ type EventPayload = {
 // Memory-only delivery queue: retained across client route changes, never written to storage.
 const pendingBySession = new Map<string, EventPayload[]>()
 const activeDelivery = new Set<string>()
+const deliveryWake = new Map<string,()=>void>()
 const retryDelay = new Map<string, number>()
 const retryUntil = new Map<string, number>()
 const SESSION_KEY = 'ac_marketplace_xray_session'
@@ -32,20 +33,33 @@ function randomKey(prefix: string) {
   return `${prefix}-${id}`
 }
 
+// Storage restrictions must not disable an already-authorized telemetry session.
+const memorySession = new Map<string,string>()
+const memoryVisitor = new Map<string,string>()
+function storageGet(scope:'session'|'local', key:string) {
+  const fallback = scope === 'session' ? memorySession : memoryVisitor
+  try { return (scope === 'session' ? window.sessionStorage : window.localStorage).getItem(key) ?? fallback.get(key) ?? null }
+  catch { return fallback.get(key) ?? null }
+}
+function storageSet(scope:'session'|'local', key:string, value:string) {
+  const fallback = scope === 'session' ? memorySession : memoryVisitor
+  fallback.set(key,value)
+  try { (scope === 'session' ? window.sessionStorage : window.localStorage).setItem(key,value) } catch { /* memory-only fallback */ }
+}
 function getSessionKey() {
-  let value = sessionStorage.getItem(SESSION_KEY)
+  let value = storageGet('session', SESSION_KEY)
   if (!value) {
     value = randomKey('s')
-    sessionStorage.setItem(SESSION_KEY, value)
+    storageSet('session', SESSION_KEY, value)
   }
   return value
 }
 
 function getVisitorKey() {
-  let value = localStorage.getItem(VISITOR_KEY)
+  let value = storageGet('local', VISITOR_KEY)
   if (!value) {
     value = randomKey('v')
-    localStorage.setItem(VISITOR_KEY, value)
+    storageSet('local', VISITOR_KEY, value)
   }
   return value
 }
@@ -115,21 +129,21 @@ function trafficContext() {
     term: (url.searchParams.get('utm_term') || '').slice(0, 220),
     referrer,
     referrerDomain,
-    landingPage: sessionStorage.getItem(LANDING_KEY) || sanitizeUrl(window.location.href),
+    landingPage: storageGet('session', LANDING_KEY) || sanitizeUrl(window.location.href),
     clickIds,
   }
 }
 
 function touchContext(key: string) {
-  const value = localStorage.getItem(key)
+  const value = storageGet('local', key)
   if (!value) return null
   try { return JSON.parse(value) as Record<string, unknown> } catch { return null }
 }
 
 function ensureTouchContext() {
   const current = trafficContext()
-  if (!localStorage.getItem(FIRST_TOUCH_KEY)) localStorage.setItem(FIRST_TOUCH_KEY, JSON.stringify(current))
-  localStorage.setItem(LAST_TOUCH_KEY, JSON.stringify(current))
+  if (!storageGet('local', FIRST_TOUCH_KEY)) storageSet('local', FIRST_TOUCH_KEY, JSON.stringify(current))
+  storageSet('local', LAST_TOUCH_KEY, JSON.stringify(current))
 }
 
 function baseDevice() {
@@ -290,31 +304,44 @@ export function MarketplaceTelemetry() {
   const searchParams = useSearchParams()
   const telemetryConsent = useSyncExternalStore(subscribeConsent, () => consentAnalyticsAllowed('angelcare'), () => false)
 
-  const lastPageSignal = useRef('')
+  const lastPageSignal = useRef<{path:string;id:string}|null>(null)
   useEffect(() => {
     // Independent coarse measurement; no storage, identifiers or personalized tracking.
-    if (!pathname || !trackingAllowedOnPath(pathname) || !pathname.startsWith('/angelcare-marketplace')) { lastPageSignal.current = ''; return }
+    if (!pathname || !trackingAllowedOnPath(pathname) || !pathname.startsWith('/angelcare-marketplace')) { lastPageSignal.current = null; return }
     if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
-    if (lastPageSignal.current === pathname) return
-    lastPageSignal.current = pathname
-    void fetch('/api/angelcare-marketplace/analytics/xray/collect', {
-      method:'POST', headers:{'content-type':'application/json'},
-      body:JSON.stringify({mode:'page-signal-r13'}), credentials:'omit',
-      referrerPolicy:'no-referrer', cache:'no-store', keepalive:true,
-    }).then(res => { if (!res.ok) console.warn('[X-Ray] Aggregate page signal rejected',res.status) })
-      .catch(() => console.warn('[X-Ray] Aggregate page signal unavailable'))
+    if (lastPageSignal.current?.path === pathname) return
+    // Random single-event receipt, never reused across page signals or stored on device.
+    const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : null
+    lastPageSignal.current = {path:pathname,id:id || ''}
+    const send = async () => {
+      const body = JSON.stringify(id ? {mode:'page-signal-r16',receipt:id} : {mode:'page-signal-r13'})
+      for (let attempt=0;attempt<(id?3:1);attempt++) {
+        if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
+        try {
+          const response = await fetch('/api/angelcare-marketplace/analytics/xray/collect', {
+            method:'POST',headers:{'content-type':'application/json'},body,credentials:'omit',
+            referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,
+          })
+          if (response.ok) return
+          if (response.status!==429 && response.status<500) { console.warn('[X-Ray] Aggregate page signal rejected',response.status); return }
+        } catch { /* retry only idempotent signals */ }
+        if (attempt<2 && id) await new Promise<void>(resolve=>window.setTimeout(resolve,1000*(attempt+1)))
+      }
+      console.warn('[X-Ray] Aggregate page signal unavailable')
+    }
+    void send()
   }, [pathname])
   useEffect(() => {
     // Privacy boundary: no session/visitor IDs, fetch hooks or beacons without opt-in.
-    if (!telemetryConsent) { pendingBySession.clear(); retryDelay.clear(); retryUntil.clear(); return }
+    if (!telemetryConsent) { pendingBySession.clear(); retryDelay.clear(); retryUntil.clear(); memorySession.clear(); memoryVisitor.clear(); return }
     if (!pathname || !trackingAllowedOnPath(pathname) || pathname.includes('/admin')) return
     if (!pathname.startsWith('/angelcare-marketplace')) return
     if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
 
     const sessionKey = getSessionKey()
     const visitorKey = getVisitorKey()
-    if (!sessionStorage.getItem(LANDING_KEY)) sessionStorage.setItem(LANDING_KEY, sanitizeUrl(window.location.href))
-    if (!sessionStorage.getItem(START_KEY)) sessionStorage.setItem(START_KEY, String(Date.now()))
+    if (!storageGet('session', LANDING_KEY)) storageSet('session', LANDING_KEY, sanitizeUrl(window.location.href))
+    if (!storageGet('session', START_KEY)) storageSet('session', START_KEY, String(Date.now()))
     ensureTouchContext()
 
     const nativeFetch = window.fetch.bind(window)
@@ -340,7 +367,8 @@ export function MarketplaceTelemetry() {
       retryTimer = window.setTimeout(() => { retryTimer = null; flush() }, delay)
     }
     const flush = (beacon = false) => {
-      if (!allowed() || !queue.length || activeDelivery.has(sessionKey)) return
+      if (!allowed() || !queue.length) return
+      if (activeDelivery.has(sessionKey)) { if (!disposed) deliveryWake.set(sessionKey,()=>scheduleRetry(100)); return }
       if (!beacon && disposed) return
       const wait = (retryUntil.get(sessionKey) || 0) - Date.now()
       if (!beacon && wait > 0) { scheduleRetry(wait); return }
@@ -352,16 +380,24 @@ export function MarketplaceTelemetry() {
       const events = queue.slice(0,50)
       let body = JSON.stringify({sessionKey,visitorKey,events})
       while (events.length>1 && new Blob([body]).size>55000) { events.pop(); body=JSON.stringify({sessionKey,visitorKey,events}) }
-      if (beacon && navigator.sendBeacon && navigator.sendBeacon('/api/angelcare-marketplace/analytics/xray/collect',new Blob([body],{type:'application/json'}))) return
+      // A queued beacon is not a durable acknowledgement. Prefer fetch/keepalive
+      // so deterministic event IDs can be retried without duplicate writes.
+      if (new Blob([body]).size > 55000) {
+        queue.shift()
+        console.warn('[X-Ray] Oversized individual telemetry event discarded')
+        if (queue.length && !disposed) scheduleRetry(100)
+        return
+      }
       activeDelivery.add(sessionKey)
       void nativeFetch('/api/angelcare-marketplace/analytics/xray/collect',{
         method:'POST',headers:{'content-type':'application/json'},body,
-        keepalive:beacon && new Blob([body]).size<60000,cache:'no-store',credentials:'same-origin',
+        keepalive:beacon,cache:'no-store',credentials:'same-origin',
       }).then(async response=>{
         if (!allowed()) { queue.length=0; return }
         if (response.ok) {
-          const ack = await response.json() as {acknowledged?:number}
+          const ack = await response.json() as {acknowledged?:number;rejected?:number}
           if (ack.acknowledged!==events.length) throw Error('Missing batch acknowledgement')
+          if(ack.rejected) console.warn('[X-Ray] Individual invalid telemetry records rejected:',ack.rejected)
           const ids=new Set(events.map(event=>event.id))
           for(let i=queue.length-1;i>=0;i--) if(ids.has(queue[i].id)) queue.splice(i,1)
           retryDelay.delete(sessionKey); retryUntil.delete(sessionKey)
@@ -380,7 +416,10 @@ export function MarketplaceTelemetry() {
         console.warn('[X-Ray] Retrying unacknowledged telemetry')
       }).finally(()=>{
         activeDelivery.delete(sessionKey)
-        if(queue.length && allowed()) scheduleRetry(Math.max(100,(retryUntil.get(sessionKey)||0)-Date.now()))
+        const wake=deliveryWake.get(sessionKey)
+        deliveryWake.delete(sessionKey)
+        if(wake) wake()
+        else if(queue.length && allowed() && !disposed) scheduleRetry(Math.max(100,(retryUntil.get(sessionKey)||0)-Date.now()))
       })
     }
 
@@ -495,9 +534,9 @@ export function MarketplaceTelemetry() {
     const onOnline = () => enqueue('online', { label: 'Connexion rétablie' }, true)
     const onOffline = () => enqueue('offline', { label: 'Connexion perdue' }, true)
     const onPageHide = () => {
-      const started = Number(sessionStorage.getItem(START_KEY) || Date.now())
-      enqueue('web_vital', { metric: 'FINAL', lcpMs: Math.round(lcp), cls: Math.round(cls * 1000) / 1000, inpMs: Math.round(inp), longTaskMs: Math.round(longTaskMs) }, true)
-      enqueue('exit', { durationMs: Date.now() - started, maxScroll }, true)
+      const started = Number(storageGet('session', START_KEY) || Date.now())
+      enqueue('web_vital', { metric: 'FINAL', lcpMs: Math.round(lcp), cls: Math.round(cls * 1000) / 1000, inpMs: Math.round(inp), longTaskMs: Math.round(longTaskMs) })
+      enqueue('exit', { durationMs: Date.now() - started, maxScroll })
       flush(true)
     }
 
@@ -541,8 +580,8 @@ export function MarketplaceTelemetry() {
       }
     }) as typeof window.fetch
 
-    enqueue(sessionStorage.getItem(STARTED_KEY) ? 'page_view' : 'session_start', { landing: trafficContext().landingPage }, true)
-    sessionStorage.setItem(STARTED_KEY, '1')
+    enqueue(storageGet('session', STARTED_KEY) ? 'page_view' : 'session_start', { landing: trafficContext().landingPage }, true)
+    storageSet('session', STARTED_KEY, '1')
     const query = getSearchQuery()
     if (query) enqueue('search', { query, label: `Recherche “${query}”`, intent: 'search' })
 
@@ -632,7 +671,7 @@ export function MarketplaceTelemetry() {
       observers.forEach((observer) => observer.disconnect())
       disposed = true
       if (retryTimer != null) window.clearTimeout(retryTimer)
-      if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey) }
+      if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey); deliveryWake.delete(sessionKey) }
     }
   }, [pathname, searchParams, telemetryConsent])
 
