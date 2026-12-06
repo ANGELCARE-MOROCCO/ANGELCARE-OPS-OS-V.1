@@ -4,8 +4,6 @@
  */
 
 export type FieldMap=Record<string,unknown>;
-export type SourceAuthority={approved?:boolean;enabled?:boolean;archived_at?:string|null;publication_mode?:string;config?:unknown;publishedOccupations?:readonly string[];publishedSettings?:readonly string[]};
-export type ExternalCandidate={title?:unknown;company?:unknown;country?:unknown;canonical_url?:unknown;description?:unknown;quality_score?:unknown;last_seen?:unknown;normalized?:unknown};
 
 const object=(x:unknown):FieldMap=>x!==null&&typeof x==='object'&&!Array.isArray(x)?x as FieldMap:{};
 const string=(x:unknown)=>typeof x==='string'?x.trim():'';
@@ -20,6 +18,9 @@ export function publicHttpsUrl(value:unknown):string|null{
   if(u.protocol!=='https:'||u.username||u.password||u.hash||u.port||!VALID_HOST.test(u.hostname)||RESERVED_HOST.test(u.hostname))return null;
   return u.href;
  }catch{return null;}
+}
+export function publicationFreshnessDays(value:unknown):number{
+ return typeof value==='number'&&Number.isInteger(value)&&value>=0&&value<=365?value:60;
 }
 export function officialApplyHosts(config:unknown):string[]{
  const hosts=object(config).officialApplyHosts;
@@ -88,25 +89,4 @@ export function withManualEnrichment(previousNormalized:unknown,patch:unknown):F
  const editorial=verified?{duties:content('duties'),requirements:content('requirements'),evidenceUrl:string(patchData.evidenceUrl)}:null;
  const scope=patchData.nicheVerified===true&&publicHttpsUrl(patchData.evidenceUrl)?{settingId:overrides.settingId??previous.settingId,occupationId:overrides.occupationId??previous.occupationId,evidenceUrl:patchData.evidenceUrl}:previous.nicheReview;
  return {...previous,...overrides,...(editorial?{duties:editorial.duties,requirements:editorial.requirements,editorialOverrides:editorial,editorialEvidenceUrl:editorial.evidenceUrl}:{}),manualOverrides:overrides,...(scope?{nicheReview:scope}:{})};
-}
-export type PublicationAssessment={eligible:boolean;reasons:string[]};
-export function publicationAssessment(candidate:ExternalCandidate,source:SourceAuthority,now=Date.now()):PublicationAssessment{
- const n=object(candidate.normalized),reasons:string[]=[];
- if(!source.approved||!source.enabled||source.archived_at)reasons.push('SOURCE_DISABLED_OR_UNAPPROVED');
- if(source.publication_mode!=='full')reasons.push('FULL_REPUBLICATION_RIGHTS_REQUIRED');
- if(!childSectorEligible(n,candidate.canonical_url,source.publishedOccupations,source.publishedSettings))reasons.push('CHILD_SECTOR_EVIDENCE_REQUIRED');
- if(string(candidate.title).length<3||string(candidate.company).length<2)reasons.push('IDENTITY_INCOMPLETE');
- if(!/^[A-Z]{2}$/.test(string(candidate.country))||n.countryEvidence!=='source')reasons.push('SOURCE_COUNTRY_REQUIRED');
- if(!publicHttpsUrl(candidate.canonical_url))reasons.push('ORIGINAL_URL_INVALID');
- if(!officialApplyUrl(n.applicationUrl,source.config))reasons.push('OFFICIAL_APPLY_HOST_NOT_APPROVED');
- if(string(candidate.description).length<120)reasons.push('RICH_DESCRIPTION_REQUIRED');
- if(!(Array.isArray(n.duties)&&n.duties.some(x=>string(x)))&&!(Array.isArray(n.requirements)&&n.requirements.some(x=>string(x))))reasons.push('DUTIES_OR_REQUIREMENTS_REQUIRED');
- if(typeof candidate.quality_score!=='number'||candidate.quality_score<80)reasons.push('QUALITY_BELOW_80');
- const seen=Date.parse(string(candidate.last_seen));
- if(!Number.isFinite(seen)||seen>now+5*60_000||now-seen>60*86400_000)reasons.push('SOURCE_OBSERVATION_STALE');
- const expires=n.expiresAt;
- if(expires!==null&&expires!==undefined&&expires!==''){
-  const time=Date.parse(string(expires));if(!Number.isFinite(time)||time<=now)reasons.push('EXPIRED_VACANCY');
- }
- return {eligible:reasons.length===0,reasons};
 }

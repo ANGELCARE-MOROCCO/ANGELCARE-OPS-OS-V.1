@@ -7,7 +7,7 @@
   color: var(--ink);
   background: #f7f8fc;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius:0;
   min-height: 80vh;
   font-size: 13px;
   isolation: isolate;
@@ -32,7 +32,7 @@
   gap: 24px;
   padding: 25px 28px 20px;
   background: linear-gradient(115deg, #fff 45%, #f1efff);
-  border-radius: 16px 16px 0 0;
+  border-radius:0;
 }
 .header h1 {
   font-size: 29px;
@@ -59,7 +59,7 @@
   display: grid;
   place-items: center;
   border: 1px solid #dedafc;
-  border-radius: 13px;
+  border-radius:0;
   background: #fff;
   color: var(--accent);
   box-shadow: 0 5px 16px #4e43ef0c;
@@ -137,7 +137,7 @@
 .toolbar {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius:0;
   padding: 10px 12px;
   margin-bottom: 12px;
   justify-content: space-between;
@@ -162,7 +162,7 @@
 .table {
   overflow: auto;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius:0;
   background: #fff;
 }
 .table table {
@@ -219,7 +219,7 @@
 .panel {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius:0;
   overflow: hidden;
 }
 .panelHead {
@@ -247,7 +247,7 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius:0;
   background: #fff;
   margin-bottom: 18px;
 }
@@ -282,7 +282,7 @@
   padding: 17px;
   background: #f6f5ff;
   border: 1px solid #e5e0ff;
-  border-radius: 11px;
+  border-radius:0;
   line-height: 1.7;
   font-size: 12px;
 }
@@ -310,7 +310,7 @@
   place-items: center;
   background: white;
   border: 1px solid #ddd8f9;
-  border-radius: 8px;
+  border-radius:0;
   color: var(--accent);
   font-size: 11px;
   flex-shrink: 0;
@@ -335,7 +335,7 @@
   gap: 7px;
   cursor: pointer;
   border: 1px solid #dce1ed;
-  border-radius: 8px;
+  border-radius:0;
   background: #fff;
   color: #35425c;
   font-size: 11px;
@@ -387,7 +387,7 @@
   align-items: center;
   gap: 5px;
   border: 1px solid #e2e6ef;
-  border-radius: 6px;
+  border-radius:0;
   padding: 4px 7px;
   font-size: 9px;
   font-weight: 700;
@@ -396,7 +396,7 @@
 .status i {
   width: 5px;
   height: 5px;
-  border-radius: 100%;
+  border-radius:0;
   background: currentColor;
 }
 .good {
@@ -423,7 +423,7 @@
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  border-radius: 9px;
+  border-radius:0;
   padding: 11px 13px;
   margin-bottom: 13px;
   font-size: 11px;
@@ -485,7 +485,7 @@
   width: 38px;
   height: 38px;
   margin: 0 auto 13px;
-  border-radius: 11px;
+  border-radius:0;
   background: #f0edff;
   color: #6c57d6;
   font-size: 23px;
@@ -502,7 +502,7 @@
   max-width: 95vw;
   max-height: 94dvh;
   border: 1px solid #dce0ed;
-  border-radius: 15px;
+  border-radius:0;
   padding: 0;
   box-shadow: 0 24px 100px #17243d25;
   font-size: 12px;
@@ -591,7 +591,7 @@
   width: 100%;
   min-height: 35px;
   border: 1px solid #dce1ed;
-  border-radius: 7px;
+  border-radius:0;
   background: white;
   color: var(--ink);
   padding: 8px 9px;
@@ -722,7 +722,7 @@
   gap: 7px;
   width: 100%;
   border: 1px solid #e4e7f1;
-  border-radius: 8px;
+  border-radius:0;
   background: #fff;
   padding: 9px 8px;
   margin-bottom: 6px;
@@ -743,7 +743,7 @@
   place-items: center;
   background: #f2f0ff;
   color: #7160bd;
-  border-radius: 6px;
+  border-radius:0;
   flex-shrink: 0;
 }
 .stepTitle {
@@ -794,7 +794,7 @@
 }
 .inspector details {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius:0;
   padding: 10px;
   margin-top: 12px;
 }
@@ -826,7 +826,7 @@
   flex: 1;
   min-width: 120px;
   border: 1px solid #e1e5ef;
-  border-radius: 6px;
+  border-radius:0;
   font-size: 10px;
   padding: 7px;
   color: #606b83;
@@ -845,7 +845,7 @@
   width: 100%;
   height: auto;
   border: 1px solid #dfe4ee;
-  border-radius: 6px;
+  border-radius:0;
   box-shadow: 0 5px 18px #1b2c4410;
   cursor: crosshair;
 }
@@ -893,7 +893,7 @@
   min-width: 70px;
   padding: 7px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius:0;
   font-size: 11px;
 }
 .settingsGrid {
@@ -903,7 +903,7 @@
 }
 .setting {
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius:0;
   padding: 12px;
   background: #fff;
 }
@@ -925,7 +925,7 @@
 .setting input:not([type="checkbox"]),
 .setting select {
   border: 1px solid #dce1ed;
-  border-radius: 6px;
+  border-radius:0;
   width: 100%;
   padding: 7px;
   font: inherit;
@@ -946,7 +946,7 @@
 .sectionList button {
   border: 1px solid #e2e5ee;
   background: white;
-  border-radius: 7px;
+  border-radius:0;
   padding: 7px 11px;
   font-size: 11px;
   color: var(--muted);
@@ -960,7 +960,7 @@
 .inlineCard {
   background: #f8f9fd;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius:0;
   padding: 12px;
   margin-bottom: 11px;
 }
@@ -970,7 +970,7 @@
 }
 .preview {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius:0;
   background: #fafbfe;
   padding: 12px;
   max-height: 300px;
@@ -991,7 +991,7 @@
 .diff > section {
   border: 1px solid var(--line);
   padding: 12px;
-  border-radius: 9px;
+  border-radius:0;
   min-width: 0;
 }
 .diff h4 {
@@ -1007,7 +1007,7 @@
 .pill {
   display: inline-flex;
   padding: 4px 7px;
-  border-radius: 5px;
+  border-radius:0;
   background: #f0edff;
   color: #6d5abe;
   font-size: 9px;
@@ -1048,7 +1048,7 @@
   place-items: center;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius:0;
 }
 .noticeLine {
   display: flex;
@@ -1057,7 +1057,7 @@
   padding: 10px 12px;
   background: #f6f5ff;
   border: 1px solid #e7e1fb;
-  border-radius: 8px;
+  border-radius:0;
   font-size: 10px;
   color: #685d8e;
   margin-bottom: 12px;
@@ -1250,7 +1250,7 @@
     max-width: 98vw;
     height: 96dvh;
     max-height: 96dvh;
-    border-radius: 11px;
+    border-radius:0;
   }
   .dialogHeader {
     padding: 13px 15px;
@@ -1306,4 +1306,21 @@
         320px
       );
   }
+}
+
+/* Shared supply and publication shell */
+.shell { min-height: 0; }
+.header { padding: 10px 12px; gap: 10px; align-items: center; }
+.header h1 { margin: 1px 0 0; font-size: clamp(18px, 2.25vw, 26px); }
+.brand { gap: 8px; align-items: center; }
+.brandIcon { width: 32px; height: 32px; }
+.nav { padding: 0 8px; gap: 2px; }
+.nav a { min-height: 34px; padding: 5px 8px; }
+.nav + .nav { background: #fff; }
+.main { padding: 8px; }
+.titlebar { margin-bottom: 8px; gap: 8px; }
+.panel { padding: 10px; }
+@media (max-width: 720px) {
+  .header { align-items: start; flex-direction: column; }
+  .headerActions { flex-wrap: wrap; gap: 4px; }
 }

@@ -6,7 +6,7 @@ import {JobkixFault} from '../contracts';
 import {sourceInput,normalizeVacancy,type SourceInput} from './contracts';
 import {collectInlineApi} from './inline-api';
 import {collectFeed} from './r3/feed';
-import {sourceIdentityKey,publicationAssessment,withManualEnrichment,mergeEnrichment} from './native-gate';
+import {sourceIdentityKey,withManualEnrichment,mergeEnrichment} from './native-gate';
 import {randomUUID} from 'node:crypto';
 import {SupplyError,assertDecisionResult} from './errors';
 
@@ -19,41 +19,24 @@ const cfgKey=()=>{const k=process.env.JOBKIX_SUPPLY_ENCRYPTION_KEY||'';const key
 const seal=(str:string)=>{const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',cfgKey(),iv);const data=Buffer.concat([cipher.update(str,'utf8'),cipher.final()]);return [iv.toString('base64'),cipher.getAuthTag().toString('base64'),data.toString('base64')].join('.')};
 const unseal=(str:string)=>{const [iv,tag,data]=str.split('.');const dec=createDecipheriv('aes-256-gcm',cfgKey(),Buffer.from(iv,'base64'));dec.setAuthTag(Buffer.from(tag,'base64'));return Buffer.concat([dec.update(Buffer.from(data,'base64')),dec.final()]).toString('utf8')};
 
-async function publicationAuthority(db:Awaited<ReturnType<typeof createServiceClient>>,source:Row){
- const rows=await db.from('jobkix_taxonomy').select('key,kind').in('kind',['occupation','setting']).eq('status','published');
- await mandatory(rows);return {...source,publishedOccupations:(rows.data||[]).filter(row=>row.kind==='occupation').map(row=>String(row.key)),publishedSettings:(rows.data||[]).filter(row=>row.kind==='setting').map(row=>String(row.key))};
-}
-
-/** Opt-in publication for strictly verified, explicitly authorized external sources.
- * Never creates a native employer account, never fabricates applications, and never
- * exposes unlicensed descriptions. A low-quality listing remains in review. */
+// Source-level bulk publication uses the same database writer as vacancy actions.
 async function publishEligible(sourceId:string, actor:string, missionId?:string, limit=100, automatic=false){
  if(automatic)return {published:0,reason:'HUMAN_APPROVAL_REQUIRED'};
  const db=await createServiceClient();
- const src=await db.from('jobkix_supply_sources').select('id,enabled,approved,archived_at,publication_mode,config').eq('id',sourceId).maybeSingle();
- await mandatory(src);
- if(!src.data?.approved||!src.data.enabled||src.data.archived_at||src.data.publication_mode!=='full')
-  throw Error('Publication requires an active, explicitly approved source with content permissions');
- const cfg=src.data.config&&typeof src.data.config==='object'?src.data.config as Row:{},authority=await publicationAuthority(db,src.data);
- if(automatic&&cfg.autoPublish!==true) return {published:0,eligible:0};
- let q=db.from('jobkix_supply_vacancies').select('id,version,state,title,company,canonical_url,quality_score,description,city,country,normalized,last_seen').eq('source_id',sourceId).in('state',automatic?['ready']:['ready','approved']) .order('last_seen',{ascending:false}).limit(Math.max(1,Math.min(100,limit)));
+ let q=db.from('jobkix_supply_vacancies').select('id,version')
+  .eq('source_id',sourceId).in('state',['new','ready','needs_review','approved'])
+  .order('last_seen',{ascending:false}).limit(Math.max(1,Math.min(100,limit)));
  if(missionId)q=q.eq('mission_id',missionId);
  const rows=await q;await mandatory(rows);
  let published=0,skipped=0;const outcomes:Row[]=[];
  for(const vacancy of rows.data||[]){
-  const info=vacancy.normalized&&typeof vacancy.normalized==='object'&&!Array.isArray(vacancy.normalized)?vacancy.normalized as Row:{};
-  if(!automatic&&vacancy.state!=='approved'){skipped++;outcomes.push({id:vacancy.id,status:'blocked',reasons:['EDITORIAL_APPROVAL_REQUIRED']});continue;}
-  const eligibility=publicationAssessment(vacancy,{...authority,config:cfg});
-  if(!eligibility.eligible){
-   skipped++;outcomes.push({id:vacancy.id,status:'blocked',reasons:eligibility.reasons});continue;
-  }
   try {
    const {data,error}=await db.rpc('jobkix_supply_r4_decide',{p_id:vacancy.id,p_version:vacancy.version,p_action:'published',p_actor:actor,p_key:randomUUID(),p_automatic:automatic});
    await mandatory({error});const decision=assertDecisionResult(data);published++;outcomes.push({id:vacancy.id,status:'published',version:decision.version});
   }catch(error){skipped++;outcomes.push({id:vacancy.id,status:error instanceof SupplyError&&error.code==='PUBLICATION_NOT_ELIGIBLE'?'blocked':'failed',code:error instanceof SupplyError?error.code:'INTERNAL_ERROR',reasons:error instanceof SupplyError?error.blockers.map(x=>x.code):[]});}
 
  }
- return {published,eligible:(rows.data||[]).length,skipped,sourceId,automatic,outcomes};
+ return {published,assessed:(rows.data||[]).length,skipped,sourceId,automatic,outcomes};
 }
 
 export async function supplyAdmin(){const c=await requireMarketplaceApiContext('marketplace.admin.access');if(!hasMarketplaceWorkspaceAccess(c,'jobkix.vacancies'))throw new JobkixFault('FORBIDDEN');return c;}
@@ -243,7 +226,6 @@ export async function workerBatch(worker:string,body:Row){const id=uuid(body.mis
  const source=await db.from('jobkix_supply_sources').select('approved,enabled,archived_at,publication_mode,config')
   .eq('id',mission.data.source_id).maybeSingle();await mandatory(source);
  if(!source.data)throw Error('Supply source disappeared');
- const authority=await publicationAuthority(db,source.data);
  const seen=new Set<string>();
  const rows=[];
  for(const raw of items){
@@ -299,17 +281,13 @@ export async function workerBatch(worker:string,body:Row){const id=uuid(body.mis
     const editorial=normalized.editorialOverrides&&typeof normalized.editorialOverrides==='object'&&!Array.isArray(normalized.editorialOverrides)?normalized.editorialOverrides as Row:{};
     const verifiedEditor=txt(editorial.evidenceUrl)===row.canonical_url;
     const recalculatedScore=Math.min(100,row.quality_score+(!sourceRich&&mergedRich&&verifiedEditor?10:0));
-    const eligible=publicationAssessment({...row,normalized,quality_score:recalculatedScore},authority);
-    const keepPublished=state==='published'&&eligible.eligible;
-    const nextState=keepPublished?'published':['withdrawn','rejected'].includes(state)?state:
-     ['published','approved'].includes(state)?(eligible.eligible?'approved':'needs_review'):row.state;
+    const nextState=['published','approved','withdrawn','rejected'].includes(state)?state:row.state;
     const updated=await db.from('jobkix_supply_vacancies').update({
      mission_id:id,fingerprint:row.fingerprint,canonical_url:row.canonical_url,
      title:row.title,company:row.company,country:row.country,city:row.city,
      description:row.description,salary_text:row.salary_text,work_mode:row.work_mode,
      posted_at:row.posted_at,raw:row.raw,normalized,external_ref:row.external_ref,
      quality_score:recalculatedScore,last_seen:row.last_seen,state:nextState,
-     ...(state==='published'&&!keepPublished?{published_at:null}:{}),
      updated_at:new Date().toISOString(),version:Number(existing.version)+1
     }).eq('id',existing.id).eq('source_id',mission.data.source_id)
      .eq('version',existing.version).select('id').maybeSingle();
@@ -324,28 +302,23 @@ export async function workerBatch(worker:string,body:Row){const id=uuid(body.mis
  const update=await db.from('jobkix_supply_missions').update({processed:mission.data.processed+items.length,accepted:mission.data.accepted+accepted,rejected:mission.data.rejected+rejected,lease_until:new Date(Date.now()+15*60*1000).toISOString(),updated_at:new Date().toISOString()}).eq('id',id).eq('worker_id',worker).eq('state','running').select('id');await mandatory(update);return {accepted,rejected,processed:items.length};
 }
 export async function workerFinish(worker:string,body:Row){const id=uuid(body.missionId),state=body.success===true?'completed':'failed',db=await createServiceClient();const result=await db.from('jobkix_supply_missions').update({state,ended_at:new Date().toISOString(),error_message:body.success===true?null:txt(body.error).slice(0,500)}).eq('id',id).eq('state','running').eq('worker_id',worker).select('id,source_id');await mandatory(result);if(!result.data?.length)throw new JobkixFault('VERSION_CONFLICT');await event('mission.'+state,worker,{mission_id:id,source_id:result.data[0].source_id});return {id,state};}
+function externalListing(row:Row){
+ return {id:txt(row.id),title:txt(row.title),company:txt(row.employerName),country:txt(row.country),
+  city:txt(row.city),description:txt(row.description),canonical_url:txt(row.originalSourceUrl),
+  salary_text:txt(row.salaryText),work_mode:txt(row.workLocation),published_at:txt(row.publishedAt),
+  source_name:txt(row.originalSourceName),publication_mode:txt(row.sourceRightsMode)};
+}
+
 export async function publicExternal(country:string|null=null,limit=24){
  const db=await createServiceClient();
- let q=db.from('jobkix_supply_vacancies').select('id,title,company,country,city,description,canonical_url,salary_text,work_mode,published_at,source_id').eq('state','published').order('published_at',{ascending:false}).limit(Math.min(100,Math.max(1,limit*3)));
- if(country&&/^[A-Z]{2}$/.test(country))q=q.eq('country',country);
- const list=await q;if(list.error||!list.data?.length)return [];
- const checks=await Promise.all(list.data.map(async row=>{
-  const r=await db.rpc('jobkix_r3_external_visible',{p_vacancy:row.id});
-  return !r.error&&r.data===true?row:null;
- }));
- const passed=checks.filter((v):v is NonNullable<typeof v>=>v!==null).slice(0,limit);
- if(!passed.length)return [];
- const sources=await db.from('jobkix_supply_sources').select('id,name,approved,publication_mode').in('id',[...new Set(passed.map(v=>v.source_id))]).eq('approved',true).eq('publication_mode','full');
- if(sources.error)return [];const allowed=new Map((sources.data||[]).map(s=>[s.id,s]));
- return passed.filter(v=>allowed.has(v.source_id)).map(v=>({...v,source_name:allowed.get(v.source_id)?.name||'External source'}));
+ const size=Math.max(1,Math.min(100,limit));
+ const result=await db.rpc('jobkix_r30_external_list',{p_country:country,p_limit:size});
+ if(result.error||!Array.isArray(result.data))return [];
+ return result.data.map((row:Row)=>externalListing(row));
 }
 export async function externalDetail(id:string){
  uuid(id);const db=await createServiceClient();
- const visible=await db.rpc('jobkix_r3_external_visible',{p_vacancy:id});
- if(visible.error||visible.data!==true)return null;
- const r=await db.from('jobkix_supply_vacancies').select('id,title,company,country,city,description,canonical_url,salary_text,work_mode,published_at,source_id').eq('id',id).eq('state','published').maybeSingle();
- if(r.error||!r.data)return null;
- const s=await db.from('jobkix_supply_sources').select('name,approved,publication_mode').eq('id',r.data.source_id).maybeSingle();
- if(s.error||!s.data?.approved||s.data.publication_mode!=='full')return null;
- return {...r.data,source_name:s.data.name,publication_mode:s.data.publication_mode};
+ const result=await db.rpc('jobkix_r3_external_public_vacancy',{p_vacancy:id});
+ if(result.error||!result.data)return null;
+ return externalListing(result.data);
 }

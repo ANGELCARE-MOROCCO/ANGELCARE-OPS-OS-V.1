@@ -106,6 +106,9 @@ jobs:
           set -euo pipefail
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
+            JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs
+          fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
           echo "=== CONSOLIDATED KIDFLIX AND MEGA-COMMERCE SOURCE GATES ==="

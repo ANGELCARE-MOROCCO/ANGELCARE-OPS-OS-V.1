@@ -23,7 +23,7 @@
     },
     {
       "path": ".github/workflows/build-marketplace-ghcr-oneoff.yml",
-      "blob": "aa46e5a4b93f64be656522201a2f6f560724ab69",
+      "blob": "98ace7db72dcff416d1208d9b65316305cf2a5c8",
       "mode": "100644"
     },
     {
@@ -357,13 +357,28 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin-navigation/registry.ts",
+      "blob": "a66c390e98b185702eb11352f71ba510d733cb65",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/StrategicSupply.tsx",
+      "blob": "a8ba69abb8d3ffe685ed67bbdd50b86ae7ba55d7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/SupplyDossier.tsx",
+      "blob": "86c3493f358c289904c466fd94d661d425124998",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/BrowserViewport.tsx",
       "blob": "3b07f06f8660bd8cdccd49b4770a1237e437e0a7",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/CommercialReconciliationR24.tsx",
-      "blob": "840047279ce50cdf125ea838b47f6e1b422cc046",
+      "blob": "b334ed0f363ad3ed09b2a37e043a476b3d22d6f3",
       "mode": "100644"
     },
     {
@@ -388,12 +403,42 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/ReviewAndRuns.tsx",
-      "blob": "cfcc127e3b5c33685e177a8be1733c9f3cfb9a8d",
+      "blob": "1a8cd373a9abf6bc4b558fdd5e31fcf09f671508",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/RobotWorkspace.tsx",
-      "blob": "4041aa8cabac75ffe7e4d9b5b35df9b6f1754c93",
+      "blob": "36e7834875678514f9332bb27fb412c96ecde875",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/SourceForm.tsx",
+      "blob": "9800ce884a0c0ae9dc409cd67b4abdb2d47ab340",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/operations-r3.module.css",
+      "blob": "2754da881ae56f77e7d36af93c8a883c6028f7b1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/robot/robot.module.css",
+      "blob": "a1f8a117fd29acbe7a6961c5b04a358d9751cccc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/admin/strategic-supply.module.css",
+      "blob": "05a76bc8d343f4bc5b77261a74c9e95e01791308",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/client/VacancyWorkspace.tsx",
+      "blob": "2b144e79284adb781a7106fab258ab4b3aabfeb7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/components/VacancyExperience.tsx",
+      "blob": "69225253ee1576b0bf3229f2f9a7c5d9556d8518",
       "mode": "100644"
     },
     {
@@ -412,13 +457,43 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/migrations/101_commercial_publication_r30.sql",
+      "blob": "d7963f532d7773a09b8b0103a0e3e94b4f0d5477",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/opportunity-copy.ts",
+      "blob": "0b05bca147b473b3ddf5617c22ca5496894c97ab",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/opportunity.ts",
+      "blob": "d3e16f5a11d80996c29c3787fbc0106b60ad842f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/pages/JobDetail.tsx",
+      "blob": "b1d277b82f1c207bf388ba7f6091f4786718294c",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/contracts.ts",
-      "blob": "55ea2b64c3a1d990a2d3f01e2031bb3093a2ad35",
+      "blob": "5d482e3ffc161032e8c996e3470b2ce1265320c5",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/country-normalization-r28.ts",
       "blob": "cb4f6ec0fefc3c612f45685c9ab65070844412d9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/external-application.ts",
+      "blob": "f3ae9ce00a756deaa381e4fdb3a24b20ebb82101",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/native-gate.ts",
+      "blob": "fe980253b43571ced4a4b8226746f33c3ab250c5",
       "mode": "100644"
     },
     {
@@ -438,7 +513,12 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/robot/server.ts",
-      "blob": "d149f67db79a4e1bc0228fb6b1d3cdc9ded230d5",
+      "blob": "4f44b49c7d3f86b1e2df946f380c69ce9354cef6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/jobkix/supply/server.ts",
+      "blob": "ebf0eec6b9709bba8edae29825585cc78a43f811",
       "mode": "100644"
     },
     {
@@ -839,6 +919,11 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/storefront-placement/repository.ts",
       "blob": "860bddc15dc8b7391fd437ed5a032a8e3dbf86be",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/(protected)/admin/jobkix/strategic-supply/[[...section]]/page.tsx",
+      "blob": "3cbcf283bd586e7e78c47b209470df558272fb54",
       "mode": "100644"
     },
     {
@@ -1547,6 +1632,21 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/jobkix-opportunity-r8/preview-entry.tsx",
+      "blob": "1d3bcb37200f031e7ea592a104d6f8457cad25ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-opportunity-r8/verify-browser.cjs",
+      "blob": "f21e880b4557506fc232e92cbfcd527e9d958145",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix-opportunity-r8/verify.cjs",
+      "blob": "bc9689541de1a79f99188e7c672f4d1f00b4ce51",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/library-r29.test.mjs",
       "blob": "9ba1265c8f91f87e411dc51fbdaec7ce64b61027",
       "mode": "100644"
@@ -1564,6 +1664,16 @@
     {
       "path": "apps/marketplace-web/scripts/jobkix-supply-robot-r1/verify-r24.cjs",
       "blob": "743a25ceef1257f8100f0bed7c458d5d27e956e6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix/commercial-publication-r30.test.cjs",
+      "blob": "5a7ad0d1fea998a1d5bbb579688e070111028acb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/jobkix/strategic-supply-r4.test.mjs",
+      "blob": "29eab75b2379f792f3dec7aacbcf422b425adf2a",
       "mode": "100644"
     },
     {

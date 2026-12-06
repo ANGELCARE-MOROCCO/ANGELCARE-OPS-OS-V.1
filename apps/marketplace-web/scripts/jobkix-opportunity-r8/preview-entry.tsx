@@ -8,7 +8,7 @@ import {EmployerShell} from '../../angelcare-marketplace/jobkix/components/Emplo
 import {RecruitmentDossierHeader} from '../../angelcare-marketplace/jobkix/components/RecruitmentDossierHeader';
 import {SupplyDossier} from '../../angelcare-marketplace/jobkix/admin/SupplyDossier';
 import {OperationalMetrics} from '../../angelcare-marketplace/jobkix/admin/global-operations/OperationalMetrics';
-import {publicationAssessment,withManualEnrichment} from '../../angelcare-marketplace/jobkix/supply/native-gate';
+import {withManualEnrichment} from '../../angelcare-marketplace/jobkix/supply/native-gate';
 import {LOCALES,type Locale} from '../../angelcare-marketplace/jobkix/contracts';
 import {lensKeys} from '../../angelcare-marketplace/jobkix/admin/global-operations/ViewKeys';
 import s from '../../angelcare-marketplace/jobkix/jobkix.module.css';
@@ -30,9 +30,9 @@ window.fetch=async(input:RequestInfo|URL,init?:RequestInit)=>{
  else if(url.pathname.endsWith('/supply/admin')){
   if(body){if(body.version!==supply.version)return Response.json({ok:false,error:{code:'VERSION_CONFLICT',message:'This record changed. Review the current version.'}},{status:409});
    if(body.action==='vacancy.enrich'){supply={...supply,version:supply.version+1,review_notes:body.notes,normalized:withManualEnrichment(supply.normalized,body.fields)};if(failSaveReply){failSaveReply=false;throw new TypeError('Fixture reply lost after commit');}}
-   if(body.action==='vacancy.decide'){if(body.decision==='published'&&!publicationAssessment(supply,authority).eligible)return Response.json({ok:false,error:{code:'PUBLICATION_NOT_ELIGIBLE',message:'Blocked'}},{status:422});supply={...supply,version:supply.version+1,state:body.decision};}
+   if(body.action==='vacancy.decide'){supply={...supply,version:supply.version+1,state:body.decision};}
    result={ok:true,id:supply.id,version:supply.version};
-  }else{if(failFirstRead){failFirstRead=false;return Response.json({ok:false,error:{code:'DEPENDENCY_UNAVAILABLE',message:'Fixture initial read unavailable'}},{status:503});}result=structuredClone({record:supply,source:{name:'Official school careers',...authority},assessment:{...publicationAssessment(supply,authority),qualityScore:95}});if(holdRead){holdRead=false;waitingRead=true;await new Promise<void>(resolve=>{releaseRead=resolve;});waitingRead=false;}}
+  }else{if(failFirstRead){failFirstRead=false;return Response.json({ok:false,error:{code:'DEPENDENCY_UNAVAILABLE',message:'Fixture initial read unavailable'}},{status:503});}result=structuredClone({record:supply,source:{name:'Official school careers',...authority},assessment:{eligible:true,reasons:[],qualityScore:95}});if(holdRead){holdRead=false;waitingRead=true;await new Promise<void>(resolve=>{releaseRead=resolve;});waitingRead=false;}}
  }
  return Response.json({ok:true,result});
 };

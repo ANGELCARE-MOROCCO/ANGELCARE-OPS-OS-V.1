@@ -39,7 +39,7 @@ export function opportunity(job: OfferData, locale: Locale) {
   return {
     id: offerString(job,'id'), title: offerString(job,'title'), employer,
     initials: employer.split(/\s+/u).slice(0,2).map(v=>Array.from(v)[0]||'').join('').toUpperCase() || 'JK',
-    external, applicationMode: external ? o(locale,'externalApply') : o(locale,'nativeApply'),
+    external, applicationMode: external ? o(locale,job.externalApplyUrl?'externalApply':'originalVacancy') : o(locale,'nativeApply'),
     provenance: external ? o(locale,'curated') : o(locale,'employerPublished'),
     sourceName: offerString(job,'originalSourceName'), sourceUrl: publicHttpsUrl(offerString(job,'originalSourceUrl')) || '',
     sourceObserved: offerString(job,'sourceObservedAt'),

@@ -164,6 +164,10 @@ export function SourceForm({
             onChange={(e) => set("country", e.target.value.toUpperCase())}
           />
         </Field>
+        <Field label={copy(locale, "Freshness in days (0 = disabled)", "Fraîcheur en jours (0 = désactivée)", "حداثة المصدر بالأيام (0 = معطّلة)")}>
+          <input type="number" min="0" max="365" value={Number(conf.publicationFreshnessDays??60)}
+            onChange={event => config("publicationFreshnessDays",event.target.valueAsNumber)} />
+        </Field>
         <Field
           label={copy(
             locale,

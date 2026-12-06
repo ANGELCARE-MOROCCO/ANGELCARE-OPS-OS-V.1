@@ -4,7 +4,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { hasMarketplaceWorkspaceAccess } from "@/angelcare-marketplace/auth/context";
 import { supplyAdmin, workerAuthorized } from "../server";
 import { normalizeVacancy, sourceInput } from "../contracts";
-import { sourceIdentityKey, withManualEnrichment } from "../native-gate";
+import { publicationFreshnessDays, sourceIdentityKey, withManualEnrichment } from "../native-gate";
 import {
   registry,
   record,
@@ -860,8 +860,8 @@ export async function robotCommand(body: Data) {
         seen.add(id);
         const v=current.find(x=>x.id===id);
         if(!v)throw new RobotError("NOT_FOUND");
-        if(v.version!==Number(target.version))throw new RobotError("VERSION_CONFLICT");
-        if(!["new","ready","needs_review","approved"].includes(v.state))throw new RobotError("INVALID_TRANSITION");
+        if(action!=="commercial.publish"&&v.version!==Number(target.version))throw new RobotError("VERSION_CONFLICT");
+        if(!(action==="commercial.publish"?["new","ready","needs_review","approved","published"]:["new","ready","needs_review","approved"]).includes(v.state))throw new RobotError("INVALID_TRANSITION");
         if(action==="commercial.confirm"){
           const field=str(body.field),value=str(body.value).trim();
           if(!["country","settingId","occupationId"].includes(field)||!value)throw new RobotError("INVALID_INPUT");
@@ -875,11 +875,11 @@ export async function robotCommand(body: Data) {
         }
         if(action==="commercial.assess"){
           const assessment=await rpc("jobkix_supply_r4_assess",{p_id:id});
-          outcomes.push({id,status:assessment.eligible?"ready":"blocked",reasons:assessment.reasons,version:v.version});continue;
+          outcomes.push({id,status:assessment.eligible?"ready":"blocked",reasons:assessment.reasons,warnings:assessment.warnings,version:v.version});continue;
         }
         if(action==="commercial.publish"){
           const h=hash(requestKey+":"+id+":publish"),key=h.slice(0,8)+"-"+h.slice(8,12)+"-4"+h.slice(13,16)+"-8"+h.slice(17,20)+"-"+h.slice(20,32);
-          const receipt=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:v.version,p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
+          const receipt=await rpc("jobkix_robot_approve_publish",{p_id:id,p_version:Number(target.version),p_actor:user,p_key:key,p_proposal:null,p_proposal_version:null});
           outcomes.push({id,status:receipt.state==="published"?"published":"blocked",receipt});continue;
         }
         const raw=record(v.raw), old=record(v.normalized);
@@ -920,7 +920,7 @@ export async function robotCommand(body: Data) {
           outcomes.push({id:row.id,status:"ok"});continue;
         }
         if(row.archived_at)throw new RobotError("RESULT_ARCHIVED");
-        if(row.version!==Number(target.resultVersion))throw new RobotError("VERSION_CONFLICT");
+        if(row.version!==Number(target.resultVersion)&&(operation!=="dispatch"||!row.vacancy_id))throw new RobotError("VERSION_CONFLICT");
         let id=row.vacancy_id,version=Number(target.vacancyVersion);
         if(!id){
           if(!["promote","approve","dispatch","prepare"].includes(operation))throw new RobotError("PROMOTION_REQUIRED");
@@ -937,10 +937,9 @@ export async function robotCommand(body: Data) {
           result=await rpc("jobkix_supply_r4_assess",{p_id:id});
           outcomes.push({id:row.id,status:result.eligible===true?"ready":"blocked",message:Array.isArray(result.reasons)?result.reasons.join(" · "):""});continue;
         }
-        if(operation==="prepare"||operation==="dispatch"){
+        if(operation==="prepare"){
           const vacancy=(await need(await db.from("jobkix_supply_vacancies").select("*").eq("id",id).single())).data;
           if(vacancy.version!==version)throw new RobotError("VERSION_CONFLICT");
-          if(operation==="dispatch"&&vacancy.state==="published"){outcomes.push({id:row.id,status:"skipped",message:"ALREADY_PUBLISHED"});continue;}
           if(!["new","ready","needs_review","approved"].includes(vacancy.state))throw new RobotError("INVALID_TRANSITION");
           const taxonomy=await need(await db.from("jobkix_taxonomy").select("kind,key,source_name_en,localized_names,synonyms,status").eq("status","published"));
           const old=record(vacancy.normalized), raw=record(vacancy.raw);
@@ -964,7 +963,7 @@ export async function robotCommand(body: Data) {
           const decision=({approve:"approved",reject:"rejected",review:"needs_review",withdraw:"withdrawn"} as Record<string,string>)[operation];
           result=await rpc("jobkix_supply_r4_decide",{p_id:id,p_version:version,p_action:decision,p_actor:user,p_key:key,p_automatic:false});
         }
-        outcomes.push({id:row.id,status:"ok",message:result.state||id});
+        outcomes.push({id:row.id,status:operation==="dispatch"?"published":"ok",message:result.state||id,...(operation==="dispatch"?{receipt:result}:{})});
       }catch(error){
         const detail=record(error),issues=Array.isArray(detail.issues)?detail.issues.map(x=>str(record(x).code)||str(record(x).message)).filter(Boolean):[];
         outcomes.push({id:target.id,status:"blocked",message:[error instanceof Error?error.message:str(detail.code)||"COMMAND_FAILED",...issues].join(" · ")});
@@ -1174,6 +1173,7 @@ export async function robotCommand(body: Data) {
           officialApplyHosts: Array.isArray(config.officialApplyHosts)
             ? config.officialApplyHosts
             : [],
+          publicationFreshnessDays: publicationFreshnessDays(config.publicationFreshnessDays),
           controls: settings(config.controls, true),
           rightsReference: str(config.rightsReference).slice(0, 1000),
           authenticationPostRoutes: Array.isArray(

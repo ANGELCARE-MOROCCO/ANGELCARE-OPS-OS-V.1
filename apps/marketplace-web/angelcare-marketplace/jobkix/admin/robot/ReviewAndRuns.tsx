@@ -581,14 +581,10 @@ export function OfferReview({
     try {
       await command(body);
       await load(true);
-      setNotice(
-        copy(
-          locale,
-          "Revision saved and verified.",
-          "Révision enregistrée et vérifiée.",
-          "حُفظت النسخة وتم التحقق منها.",
-        ),
-      );
+      setNotice(body.action==="approve_publish"
+        ?copy(locale,"Published on JobKix.","Offre publiée sur JobKix.","نُشرت الوظيفة على JobKix.")
+        :copy(locale,"Revision saved.","Révision enregistrée.","حُفظت النسخة."));
+
       onChanged();
     } catch (e) {
       setError(e);
@@ -606,7 +602,7 @@ export function OfferReview({
       if(proposalId&&!nextProposal)throw new Error("PROPOSAL_UNAVAILABLE");
       if(proposalId?(Number(next.version)!==Number(r.version)||Number(nextProposal?.version)!==Number(savedRevision.version)):(Number(next.version)!==Number(savedRevision.version)))throw new Error("VERSION_CONFLICT");
       await command({action:"approve_publish",id,version:next.version,proposalId:proposalId||null,proposalVersion:nextProposal?.version});
-      await load(true);onChanged();setNotice(copy(locale,"Published through the native storefront engine.","Publiée via le moteur natif.","نشر عبر المحرك الأصلي."));
+      await load(true);onChanged();setNotice(copy(locale,"Published on JobKix.","Offre publiée sur JobKix.","نُشرت الوظيفة على JobKix."));
     }catch(e){setError(e);await load(true).catch(()=>{});onChanged()}finally{setBusy(false)}
   }
   function decide(decision: string) {
@@ -687,8 +683,8 @@ export function OfferReview({
             <>
               {dirty&&editable&&<button className={css.primary} disabled={busy||conflict||!confirmed} onClick={()=>void saveAndPublish()}>{copy(locale,"Save & publish","Enregistrer et publier","حفظ ونشر")}</button>}
               {dirty && editable && <button className={css.secondary} disabled={busy} onClick={()=>{const f=fieldsOf(current);setFields(f);setSaved(canonical(f));setConfirmed(false)}}>{copy(locale,"Reset edits","Réinitialiser","إعادة ضبط")}</button>}
-              {!dirty && !proposal && ["new","ready","needs_review"].includes(text(r.state)) && <button className={css.secondary} disabled={busy||conflict||r.state==="new"} onClick={()=>void decide("approved")}>{copy(locale,"Approve","Approuver","اعتماد")}</button>}
-              {!dirty && !proposal && r.state==="approved" && <button className={css.primary} disabled={busy||conflict} onClick={()=>{if(window.confirm(copy(locale,"Publish this approved revision?","Publier cette version approuvée ?","نشر هذه النسخة المعتمدة؟")))void decide("published")}}>{copy(locale,"Publish","Publier","نشر")}</button>}
+
+              {!dirty && !proposal && ["new","ready","needs_review","approved"].includes(text(r.state)) && <button className={css.primary} disabled={busy||conflict} onClick={()=>void perform({action:"approve_publish",id,version:r.version})}>{copy(locale,"Publish","Publier","نشر")}</button>}
               {proposal ? (
                 <button
                   className={css.secondary}
@@ -1060,9 +1056,9 @@ export function OfferReview({
                   <p>
                     {copy(
                       locale,
-                      "Every approval is bound to the exact saved revision. Changes to published offers remain proposals until reviewed.",
-                      "Chaque approbation porte sur la révision enregistrée exacte. Les changements d’offres publiées restent des propositions jusqu’à révision.",
-                      "ترتبط كل موافقة بالنسخة المحفوظة المحددة. تبقى تغييرات الوظائف المنشورة مقترحات حتى مراجعتها.",
+                      "Publishing checks the latest saved vacancy. Proposed changes to live offers require the selected proposal revision.",
+                      "La publication vérifie la dernière version enregistrée. Toute modification d’une offre en ligne utilise la révision de la proposition sélectionnée.",
+                      "يتحقق النشر من آخر نسخة محفوظة. وتتطلب تعديلات الوظائف المنشورة نسخة المقترح المحددة.",
                     )}
                   </p>
                 </div>

@@ -28,11 +28,16 @@ import {
   Download,
   RotateCcw,
   CheckCircle2,
-  ExternalLink,
+  Database,
+  Rss,
+  FileSpreadsheet,
 } from "lucide-react";
 import { record, canonical, type Data } from "../../supply/robot/contracts";
 import { read, readCatalogue, command, text, number, copy, entries } from "./api";
 import { Modal, Notice, Field, Status, Busy, Empty, css } from "./shared";
+import { StrategicSupply } from "../StrategicSupply";
+import type { SupplySection } from "../../supply/contracts";
+import type { Locale } from "../../contracts";
 import { RecipeStudio } from "./RecipeStudio";
 import { RecipeImport } from "./RecipeImport";
 import { SourceForm } from "./SourceForm";
@@ -44,7 +49,31 @@ import { CommercialReconciliationR24 } from "./CommercialReconciliationR24";
 import {IntelligentLauncherR29} from "./IntelligentLauncherR29";
 import {PortfolioMonitorR29} from "./PortfolioMonitorR29";
 
-const root = "/angelcare-marketplace/admin/jobkix/strategic-supply/robots";
+const root = "/angelcare-marketplace/admin/jobkix/strategic-supply";
+const intakeSections: Partial<Record<string, SupplySection>> = {
+  integrations: "sources",
+  "api-missions": "missions",
+  "api-schedules": "schedules",
+  feeds: "feeds",
+  imports: "imports",
+  countries: "countries",
+  "api-inventory": "bucket",
+  "api-publications": "publications",
+  "api-audit": "audit",
+};
+const intakeTabs = [
+  { key: "integrations", en: "API & connectors", fr: "API et connecteurs", ar: "واجهات API والموصلات", icon: Database },
+  { key: "api-missions", en: "Connector missions", fr: "Missions connecteurs", ar: "مهام الموصلات", icon: Workflow },
+  { key: "api-schedules", en: "Scheduled imports", fr: "Imports planifiés", ar: "الاستيراد المجدول", icon: CalendarClock },
+  { key: "feeds", en: "RSS feeds", fr: "Flux RSS", ar: "تغذيات RSS", icon: Rss },
+  { key: "imports", en: "CSV imports", fr: "Imports CSV", ar: "استيراد CSV", icon: FileSpreadsheet },
+  { key: "countries", en: "Countries", fr: "Pays", ar: "البلدان", icon: Globe2 },
+  { key: "api-inventory", en: "All collected vacancies", fr: "Toutes les offres collectées", ar: "كل الوظائف المجمّعة", icon: Layers3 },
+  { key: "api-publications", en: "Publication history", fr: "Historique de publication", ar: "سجل النشر", icon: ShieldCheck },
+  { key: "api-audit", en: "Connector audit", fr: "Journal connecteurs", ar: "سجل الموصلات", icon: History },
+];
+const validView = (value: string | null | undefined) =>
+  value && (tabs.some(tab => tab.key === value) || Object.hasOwn(intakeSections, value)) ? value : "overview";
 const tabs = [
   {
     key: "overview",
@@ -84,9 +113,9 @@ const tabs = [
   },
   {
     key: "review",
-    en: "Review",
-    fr: "Révision",
-    ar: "المراجعة",
+    en: "Publication desk",
+    fr: "Bureau de publication",
+    ar: "مكتب النشر",
     icon: ListChecks,
   },
   {
@@ -139,14 +168,14 @@ export function RobotWorkspace({
   initialView = "overview",
   initialId,
 }: {
-  locale?: string;
+  locale?: Locale;
   operatorId: string;
   canEdit: boolean;
   initialView?: string;
   initialId?: string;
 }) {
   const [view, setView] = useState(
-      tabs.some((t) => t.key === initialView) ? initialView : "overview",
+      validView(initialView),
     ),
     [reviewPane, setReviewPane] = useState("offers"),
     [query, setQuery] = useState(""),
@@ -169,10 +198,11 @@ export function RobotWorkspace({
     [controlVersion, setControlVersion] = useState(0),
     [savedControls, setSavedControls] = useState(""),
     [worker, setWorker] = useState<Data | null>(null),
-    [density, setDensity] = useState("comfortable"),
+    [density, setDensity] = useState("compact"),
     [showColumns, setShowColumns] = useState(false),
     [columns, setColumns] = useState(["name", "status", "details", "updated"]),
     [sort, setSort] = useState("default");
+  const intakeSection = intakeSections[view];
   const [resultMission,setResultMission] = useState<string | undefined>();
   const requestId = useRef(0),
     current = useRef({ view, page, query, state, reviewPane });
@@ -262,6 +292,7 @@ export function RobotWorkspace({
     [sort],
   );
   useEffect(() => {
+    if (intakeSection) return;
     const c = new AbortController(),
       timer = setTimeout(
         () => void fetchData(false, c.signal),
@@ -271,7 +302,7 @@ export function RobotWorkspace({
       c.abort();
       clearTimeout(timer);
     };
-  }, [view, page, query, state, reviewPane, refresh, fetchData]);
+  }, [view, page, query, state, reviewPane, refresh, fetchData, intakeSection]);
   useEffect(() => {
     if (!["overview", "missions"].includes(view) || dialog) return;
     let pending = false;
@@ -300,6 +331,17 @@ export function RobotWorkspace({
     window.addEventListener("popstate", pop);
     return () => window.removeEventListener("popstate", pop);
   }, []);
+  useEffect(() => {
+    const syncLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      const recipe = params.get("recipe");
+      resetView(validView(params.get("view")));
+      setDialog(recipe ? { kind: "recipe", id: recipe } : null);
+    };
+    window.addEventListener("popstate", syncLocation);
+    return () => window.removeEventListener("popstate", syncLocation);
+  }, []);
+
   function navigate(next: string) {
     if (busy) return;
     if (
@@ -315,6 +357,13 @@ export function RobotWorkspace({
       )
     )
       return;
+    resetView(next);
+    const u = new URL(window.location.href);
+    u.searchParams.set("view", next);
+    u.searchParams.delete("recipe");
+    window.history.pushState({}, "", u);
+  }
+  function resetView(next: string) {
     setView(next);
     setReviewPane("offers");
     setResultMission(undefined);
@@ -325,10 +374,6 @@ export function RobotWorkspace({
     setError(undefined);
     setNotice("");
     setBulk([]);
-    const u = new URL(window.location.href);
-    u.searchParams.set("view", next);
-    u.searchParams.delete("recipe");
-    window.history.pushState({}, "", u);
   }
   function openMissionResults(id: string) {
     closeDialog();
@@ -577,11 +622,11 @@ export function RobotWorkspace({
           ) : (
             <Link
               className={css.mini}
-              href="/angelcare-marketplace/admin/jobkix/strategic-supply/sources"
+              href={root + "?view=integrations"}
             >
               {copy(
                 locale,
-                "Legacy source controls",
+                "API & connector settings",
                 "Réglages de la source existante",
                 "إعدادات المصدر الحالي",
               )}
@@ -722,7 +767,7 @@ export function RobotWorkspace({
     <div
       className={css.shell}
       dir={locale === "ar" ? "rtl" : "ltr"}
-      data-jobkix-robot-r1
+      data-jobkix-publication-r30
     >
       <header className={css.header}>
         <div className={css.brand}>
@@ -730,23 +775,15 @@ export function RobotWorkspace({
             <Workflow size={22} />
           </span>
           <div>
-            <span className={css.eyebrow}>JOBKIX · STRATEGIC SUPPLY</span>
+            <span className={css.eyebrow}>JOBKIX</span>
             <h1>
               {copy(
                 locale,
-                "Robot Operations & Approval Center",
-                "Centre des opérations et validations robot",
-                "قيادة روبوتات الجمع",
+                "Supply & Publication",
+                "Collecte et publication",
+                "تجميع الوظائف ونشرها",
               )}
             </h1>
-            <p>
-              {copy(
-                locale,
-                "Search, navigate and prepare opportunities. Your team controls every publication.",
-                "Recherchez, naviguez et préparez les opportunités. Votre équipe maîtrise chaque publication.",
-                "ابحث وتصفّح وجهّز الفرص. يتحكم فريقك في كل عملية نشر.",
-              )}
-            </p>
           </div>
         </div>
         <div className={css.headerActions}>
@@ -790,9 +827,9 @@ export function RobotWorkspace({
         className={css.nav}
         aria-label={copy(
           locale,
-          "Robot workspaces",
-          "Espaces robot",
-          "مساحات الروبوت",
+          "Supply & publication",
+          "Collecte et publication",
+          "تجميع الوظائف ونشرها",
         )}
       >
         {tabs.map((t) => (
@@ -810,7 +847,17 @@ export function RobotWorkspace({
           </a>
         ))}
       </nav>
-      <main className={css.main}>
+      <nav className={css.nav} aria-label={copy(locale, "Connectors and imports", "Connecteurs et imports", "الموصلات والاستيراد")}>
+        {intakeTabs.map(tab => (
+          <a key={tab.key} href={root + "?view=" + tab.key}
+            aria-current={view === tab.key ? "page" : undefined}
+            onClick={event => { event.preventDefault(); navigate(tab.key); }}>
+            <tab.icon size={14} />
+            {copy(locale, tab.en, tab.fr, tab.ar)}
+          </a>
+        ))}
+      </nav>
+      <div className={css.main}>
         <Notice error={error} success={notice} />
         {worker ? (
           <div className={css.noticeLine}>
@@ -843,7 +890,9 @@ export function RobotWorkspace({
           </div>
         ) : null}
         {["overview","missions"].includes(view)&&<PortfolioMonitorR29 locale={locale} canEdit={canEdit} onMission={id=>setDialog({kind:"missionInspector",id})}/>}
-        {view === "overview" ? (
+        {intakeSection ? (
+          <StrategicSupply key={intakeSection} section={intakeSection} locale={locale} canEdit={canEdit} embedded />
+        ) : view === "overview" ? (
           <>
             {loading && !data.counts ? (
               <div className={css.skeleton}>
@@ -1939,33 +1988,7 @@ export function RobotWorkspace({
             )}
           </>
         )}
-        <div
-          className={css.row}
-          style={{ justifyContent: "space-between", marginTop: 18 }}
-        >
-          <Link
-            className={css.link}
-            href="/angelcare-marketplace/admin/jobkix/strategic-supply/overview"
-          >
-            {copy(
-              locale,
-              "Existing feeds, country and import workspaces",
-              "Espaces existants de flux, pays et imports",
-              "مساحات التدفقات والبلدان والاستيراد الحالية",
-            )}
-            <ExternalLink size={10} />
-          </Link>
-          <span className={css.muted}>
-            JOBKIX ·{" "}
-            {copy(
-              locale,
-              "Human-governed publication",
-              "Publication sous contrôle humain",
-              "نشر خاضع للمراجعة البشرية",
-            )}
-          </span>
-        </div>
-      </main>
+      </div>
       {dialog?.kind === "recipe" ? (
         <RecipeStudio
           key={dialog.id || "new"}

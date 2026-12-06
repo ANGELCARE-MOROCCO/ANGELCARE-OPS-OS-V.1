@@ -18,7 +18,8 @@ export async function JobDetail({locale,id,apply=false,returnTo}:{locale:Locale;
  if(!job)notFound();if(job.state==='unavailable')return <div className={`${s.container} ${s.section}`}><Empty locale={locale} title={t(locale,'closedJob')}><Link className={s.button} href={href(locale,'jobs')}>{t(locale,'findJobs')}</Link></Empty></div>;
  const external=job.sourceOrigin==='external';
  const returnUrl=safeReturnTo(returnTo,locale,'jobs'),active=job.state==='published';
- const externalDestination=external?verifiedExternalApplicationUrl(job.externalApplyUrl):null;
+ const directDestination=external?verifiedExternalApplicationUrl(job.externalApplyUrl):null;
+ const externalDestination=directDestination||(external?verifiedExternalApplicationUrl(job.originalSourceUrl):null);
  if(external&&!externalDestination)notFound();
  const applyUrl=external?externalDestination!:href(locale,'jobs/'+id,new URLSearchParams({apply:'1',returnTo:returnUrl}));
  if(external&&apply&&active)redirect(applyUrl);
@@ -36,6 +37,6 @@ export async function JobDetail({locale,id,apply=false,returnTo}:{locale:Locale;
   const profiles=await studioRows('profile',{user_id:session.userId});fitProfile=profiles[0]||null;
  }}catch{/* Profile comparison is best-effort; never block opening a vacancy. */}}
  const related=await relatedPromise;
- return <VacancyExperience locale={locale} id={id} job={job} active={active} external={external} apply={apply} applyUrl={applyUrl} returnUrl={returnUrl}
+ return <VacancyExperience locale={locale} id={id} job={job} active={active} external={external} originalLink={external&&!directDestination} apply={apply} applyUrl={applyUrl} returnUrl={returnUrl}
   preparation={preparation} prepareError={prepareError} sessionState={sessionState} savedJob={savedJob} savedError={savedError} related={related} fitProfile={fitProfile}/>;
 }
