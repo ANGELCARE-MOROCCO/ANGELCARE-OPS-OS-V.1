@@ -9,7 +9,7 @@ export const metadata = {title:'JobKix · Supply & Publication',robots:{index:fa
 const root = '/angelcare-marketplace/admin/jobkix/strategic-supply';
 const legacyViews: Record<string, string> = {
  overview:'overview', countries:'countries', sources:'integrations', missions:'api-missions',
- bucket:'api-inventory', review:'review', publications:'api-publications', audit:'api-audit',
+ bucket:'api-inventory', review:'review', publications:'publications', audit:'api-audit',
  feeds:'feeds', schedules:'api-schedules', imports:'imports',
 };
 

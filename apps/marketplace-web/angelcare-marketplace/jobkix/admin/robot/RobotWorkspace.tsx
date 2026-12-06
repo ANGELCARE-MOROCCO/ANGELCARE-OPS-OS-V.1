@@ -58,7 +58,7 @@ const intakeSections: Partial<Record<string, SupplySection>> = {
   imports: "imports",
   countries: "countries",
   "api-inventory": "bucket",
-  "api-publications": "publications",
+  publications: "publications",
   "api-audit": "audit",
 };
 const intakeTabs = [
@@ -69,11 +69,11 @@ const intakeTabs = [
   { key: "imports", en: "CSV imports", fr: "Imports CSV", ar: "استيراد CSV", icon: FileSpreadsheet },
   { key: "countries", en: "Countries", fr: "Pays", ar: "البلدان", icon: Globe2 },
   { key: "api-inventory", en: "All collected vacancies", fr: "Toutes les offres collectées", ar: "كل الوظائف المجمّعة", icon: Layers3 },
-  { key: "api-publications", en: "Publication history", fr: "Historique de publication", ar: "سجل النشر", icon: ShieldCheck },
   { key: "api-audit", en: "Connector audit", fr: "Journal connecteurs", ar: "سجل الموصلات", icon: History },
 ];
 const validView = (value: string | null | undefined) =>
-  value && (tabs.some(tab => tab.key === value) || Object.hasOwn(intakeSections, value)) ? value : "overview";
+  value==="api-publications"?"publications":
+    value&&(tabs.some(tab=>tab.key===value)||Object.hasOwn(intakeSections,value))?value:"overview";
 const tabs = [
   {
     key: "overview",
@@ -767,6 +767,7 @@ export function RobotWorkspace({
     <div
       className={css.shell}
       dir={locale === "ar" ? "rtl" : "ltr"}
+      data-jobkix-robot-r1
       data-jobkix-publication-r30
     >
       <header className={css.header}>
@@ -1150,10 +1151,10 @@ export function RobotWorkspace({
               </>
             )}
           </>
-        ) : (["collection","publications"].includes(view) || (view==="review"&&reviewPane==="offers")) ? (
+        ) : (view==="collection" || (view==="review"&&reviewPane==="offers")) ? (
           <>
             {view==="review"&&<nav className={css.sectionList}><button aria-pressed={true}>{copy(locale,"Offer inventory","Inventaire des offres","مخزون الوظائف")}</button><button onClick={()=>{setReviewPane("changes");setState("");setPage(1);setSelected([])}}>{copy(locale,"Proposed changes","Changements proposés","التغييرات المقترحة")}</button><button onClick={()=>{setReviewPane("duplicates");setState("");setPage(1);setSelected([])}}>{copy(locale,"Duplicates","Doublons","التكرارات")}</button></nav>}
-            {view==="review"&&!resultMission?<CommercialReconciliationR24 locale={locale} canEdit={canEdit} refresh={refresh}/>:<RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":view==="publications"?"published":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>}
+            {view==="review"&&!resultMission?<CommercialReconciliationR24 locale={locale} canEdit={canEdit} refresh={refresh}/>:<RobotResultsR3 locale={locale} canEdit={canEdit} missionId={resultMission} onClearMission={()=>setResultMission(undefined)} initialState={view==="review"?"review":""} onOpen={id=>setDialog({kind:"offer",id})} refresh={refresh}/>}
           </>
         ) : view === "controls" ? (
           <>

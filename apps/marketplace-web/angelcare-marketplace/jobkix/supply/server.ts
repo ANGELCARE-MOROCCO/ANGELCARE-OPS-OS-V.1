@@ -117,7 +117,7 @@ export async function adminRead(section:string,params:URLSearchParams){await sup
  if(section==='missions'){const result=await db.from('jobkix_supply_missions').select('id,source_id,state,country,created_at,started_at,ended_at,processed,accepted,rejected,error_message,lease_until').order('created_at',{ascending:false}).limit(150);await mandatory(result);return {rows:result.data||[]};}
  if(section==='bucket'||section==='review'||section==='publications'){
   const page=Math.max(1,Math.min(1000,Number(params.get('page'))||1));let q=db.from('jobkix_supply_vacancies').select('id,source_id,mission_id,title,company,country,city,canonical_url,description,salary_text,work_mode,posted_at,state,quality_score,first_seen,last_seen,version,external_ref,published_at,raw,normalized,review_notes',{count:'exact'}).order('last_seen',{ascending:false}).range((page-1)*75,page*75-1);
-  if(section==='review')q=q.in('state',['ready','needs_review','approved']);if(section==='publications')q=q.in('state',['published','withdrawn','approved']);
+  if(section==='review')q=q.in('state',['ready','needs_review','approved']);if(section==='publications')q=q.in('state',['published','withdrawn']);
   const result=await q;await mandatory(result);return {rows:result.data||[],count:result.count||0,page};
  }
  if(section==='audit'){const result=await db.from('jobkix_supply_events').select('id,actor,action,source_id,mission_id,vacancy_id,data,created_at').order('created_at',{ascending:false}).limit(120);await mandatory(result);return {rows:result.data||[]};}
@@ -149,9 +149,9 @@ export async function adminCommand(body:Row):Promise<unknown>{const actor=await 
  if(a==='vacancy.batch'){
   const ids=Array.isArray(body.items)?body.items:[];if(ids.length<1||ids.length>20)fail('Choose 1–20 records');
   const results:Row[]=[];for(const item of ids){if(!item||typeof item!=='object')fail('Invalid batch record');
-   const record=item as Row;try{const value=await adminCommand({action:'vacancy.decide',id:record.id,version:record.version,decision:body.decision,key:randomUUID()});results.push({id:record.id,status:'completed',value});}
+   const record=item as Row;try{const value=await adminCommand({action:'vacancy.decide',id:record.id,version:record.version,decision:body.decision,key:randomUUID()});results.push({id:record.id,status:body.decision==='published'?'published':'completed',value});}
    catch(error){results.push({id:record.id,status:'failed',code:error instanceof SupplyError?error.code:'INTERNAL_ERROR',blockers:error instanceof SupplyError?error.blockers:[]});}
-  }return {changed:results.filter(x=>x.status==='completed').length,failed:results.filter(x=>x.status==='failed').length,rows:results};
+  }return {changed:results.filter(x=>x.status!=='failed').length,failed:results.filter(x=>x.status==='failed').length,rows:results};
  }
  if(a==='mission.start'){
   const id=uuid(body.sourceId),source=await db.from('jobkix_supply_sources').select('id,name,kind,country,endpoint,config,version,enabled,approved,publication_mode,credential_cipher,credential_header').eq('id',id).maybeSingle();await mandatory(source);

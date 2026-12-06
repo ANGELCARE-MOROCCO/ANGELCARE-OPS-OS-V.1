@@ -38,13 +38,19 @@ const { chromium } = require("playwright"),
     page.setDefaultTimeout(8000);
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("dialog", (d) => d.accept());
-    await test("native command centre renders global totals and twelve workspaces", async () => {
+    await test("workspace renders global totals and both operation groups", async () => {
       await page.goto("http://127.0.0.1:4091/");
       await page
-        .getByRole("heading", { name: "Robot Operations & Approval Center" })
+        .getByRole("heading", { name: "Supply & Publication" })
         .waitFor();
       await page.getByText("386", { exact: true }).waitFor();
-      assert.equal(await page.locator("nav a").count(), 12);
+      assert.equal(await page.getByRole("navigation",{name:"Supply & publication",exact:true}).getByRole("link").count(),12);
+      const connectors=page.getByRole("navigation",{name:"Connectors and imports",exact:true});
+      assert.equal(await connectors.getByRole("link").count(),8);
+      await connectors.getByRole("link",{name:"API & connectors",exact:true}).click();
+      await page.getByRole("heading",{name:"Sources & collection engines",exact:true}).waitFor();
+      assert.equal(await page.locator("[data-jobkix-publication-r30]").count(),1);
+      await page.getByRole("link",{name:"Command centre",exact:true}).click();
       await page.screenshot({
         path: path.join(dir, "01-command-centre.png"),
         fullPage: true,
@@ -204,7 +210,7 @@ const { chromium } = require("playwright"),
       });
     });
     await test("review dossier exposes source confirmation, native preview and exact approval", async () => {
-      await page.getByRole("link", { name: "Review", exact: true }).click();
+      await page.getByRole("link", { name: "Publication desk", exact: true }).click();
       await page.getByRole("heading",{name:"Commercial reconciliation"}).waitFor();
       await page.getByText("Early Years Educator",{exact:true}).waitFor();
       await page.getByRole("link", { name: "Collection", exact: true }).click();
@@ -226,10 +232,10 @@ const { chromium } = require("playwright"),
         fullPage: true,
       });
       await dialog
-        .getByRole("button", { name: "Approve & publish", exact: true })
+        .getByRole("button", { name: "Publish", exact: true })
         .click();
       await dialog
-        .getByText("Revision saved and verified.", { exact: true })
+        .getByText("Published on JobKix.", { exact: true })
         .waitFor();
       assert.equal(
         await page.evaluate(
@@ -244,7 +250,7 @@ const { chromium } = require("playwright"),
     await test("read-only operators cannot launch, import or edit controls", async () => {
       await page.goto("http://127.0.0.1:4091/?readonly=1");
       await page
-        .getByRole("heading", { name: "Robot Operations & Approval Center" })
+        .getByRole("heading", { name: "Supply & Publication" })
         .waitFor();
       assert(
         await page
@@ -260,11 +266,11 @@ const { chromium } = require("playwright"),
     await test("French labels remain native and readable", async () => {
       await page.goto("http://127.0.0.1:4091/?locale=fr");
       await page
-        .getByRole("heading", { name: "Centre des opérations et validations robot" })
+        .getByRole("heading", { name: "Collecte et publication" })
         .waitFor();
       assert(
         await page
-          .getByRole("link", { name: "Révision", exact: true })
+          .getByRole("link", { name: "Bureau de publication", exact: true })
           .isVisible(),
       );
     });
@@ -272,7 +278,7 @@ const { chromium } = require("playwright"),
       await page.setViewportSize({ width: 390, height: 844 });
       await page.goto("http://127.0.0.1:4091/?locale=ar");
       await page
-        .getByRole("heading", { name: "قيادة روبوتات الجمع" })
+        .getByRole("heading", { name: "تجميع الوظائف ونشرها" })
         .waitFor();
       assert.equal(
         await page.locator("[data-jobkix-robot-r1]").getAttribute("dir"),

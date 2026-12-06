@@ -684,7 +684,6 @@ export function OfferReview({
               {dirty&&editable&&<button className={css.primary} disabled={busy||conflict||!confirmed} onClick={()=>void saveAndPublish()}>{copy(locale,"Save & publish","Enregistrer et publier","حفظ ونشر")}</button>}
               {dirty && editable && <button className={css.secondary} disabled={busy} onClick={()=>{const f=fieldsOf(current);setFields(f);setSaved(canonical(f));setConfirmed(false)}}>{copy(locale,"Reset edits","Réinitialiser","إعادة ضبط")}</button>}
 
-              {!dirty && !proposal && ["new","ready","needs_review","approved"].includes(text(r.state)) && <button className={css.primary} disabled={busy||conflict} onClick={()=>void perform({action:"approve_publish",id,version:r.version})}>{copy(locale,"Publish","Publier","نشر")}</button>}
               {proposal ? (
                 <button
                   className={css.secondary}
@@ -739,33 +738,16 @@ export function OfferReview({
                 <button
                   className={css.primary}
                   disabled={busy || conflict}
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        copy(
-                          locale,
-                          "Approve this exact revision and publish it now? All publication checks remain enforced.",
-                          "Approuver cette révision exacte et la publier ? Les contrôles de publication restent obligatoires.",
-                          "هل توافق على هذه النسخة المحددة وتنشرها الآن؟ تظل ضوابط النشر إلزامية.",
-                        ),
-                      )
-                    )
-                      void perform({
-                        action: "approve_publish",
-                        id,
-                        version: r.version,
-                        proposalId: proposalId || null,
-                        proposalVersion: proposal?.version,
-                      });
-                  }}
+                  onClick={() => void perform({
+                    action: "approve_publish",
+                    id,
+                    version: r.version,
+                    proposalId: proposalId || null,
+                    proposalVersion: proposal?.version,
+                  })}
                 >
                   <ShieldCheck size={14} />
-                  {copy(
-                    locale,
-                    "Approve & publish",
-                    "Approuver et publier",
-                    "الموافقة والنشر",
-                  )}
+                  {copy(locale, "Publish", "Publier", "نشر")}
                 </button>
               ) : null}
               {!proposal && !dirty ? (
