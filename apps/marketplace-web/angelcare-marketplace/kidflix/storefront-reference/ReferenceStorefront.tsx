@@ -637,6 +637,7 @@ export function ReferenceStorefront({
             className={`${s.resources} ${view === "list" ? s.listView : ""} ${busy ? s.refreshing : ""}`}
             aria-busy={busy}
             data-resource-grid
+            data-kidflix-storefront-grid={view === "grid" ? "true" : undefined}
           >
             {rows.map(card)}
           </div>
@@ -747,7 +748,7 @@ export function ReferenceStorefront({
         <span>{text("packNote", locale)}</span>
       </Heading>
       {featured.length ? (
-        <div className={s.resources}>{featured.map(card)}</div>
+        <div className={s.resources} data-kidflix-storefront-grid="true">{featured.map(card)}</div>
       ) : null}
       {collections
         .filter((c) => c.rows.length)
@@ -755,7 +756,7 @@ export function ReferenceStorefront({
           <div key={c.id} className={s.publishedCollection}>
             <h3>{c.title}</h3>
             {c.description ? <p>{c.description}</p> : null}
-            <div className={s.resources}>{c.rows.map(card)}</div>
+            <div className={s.resources} data-kidflix-storefront-grid="true">{c.rows.map(card)}</div>
           </div>
         ))}
       <div className={s.packs}>

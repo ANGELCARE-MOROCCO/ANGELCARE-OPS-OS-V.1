@@ -6,7 +6,7 @@
       "label": "Uber",
       "domain": "uber.com",
       "website": "https://uber.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/uber.svg"
     },
     {
@@ -15,7 +15,7 @@
       "label": "inDrive",
       "domain": "indrive.com",
       "website": "https://indrive.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/indrive.svg"
     },
     {
@@ -24,7 +24,7 @@
       "label": "AMI Montessori",
       "domain": "montessori-ami.org",
       "website": "https://montessori-ami.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ami.svg"
     },
     {
@@ -33,7 +33,7 @@
       "label": "QNB Group",
       "domain": "qnb.com",
       "website": "https://qnb.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/qnb.svg"
     },
     {
@@ -42,7 +42,7 @@
       "label": "HSBC",
       "domain": "hsbc.com",
       "website": "https://hsbc.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/hsbc.svg"
     },
     {
@@ -51,7 +51,7 @@
       "label": "Mastercard",
       "domain": "mastercard.com",
       "website": "https://mastercard.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/mastercard.svg"
     },
     {
@@ -60,7 +60,7 @@
       "label": "Visa",
       "domain": "visa.com",
       "website": "https://visa.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/visa.svg"
     },
     {
@@ -69,7 +69,7 @@
       "label": "Microsoft",
       "domain": "microsoft.com",
       "website": "https://microsoft.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/microsoft.svg"
     },
     {
@@ -78,7 +78,7 @@
       "label": "Google",
       "domain": "google.com",
       "website": "https://google.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/google.svg"
     },
     {
@@ -87,7 +87,7 @@
       "label": "Danone",
       "domain": "danone.com",
       "website": "https://danone.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/danone.svg"
     },
     {
@@ -96,7 +96,7 @@
       "label": "Schneider Electric",
       "domain": "se.com",
       "website": "https://se.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/schneider.svg"
     },
     {
@@ -105,7 +105,7 @@
       "label": "The LEGO Foundation",
       "domain": "learningthroughplay.com",
       "website": "https://learningthroughplay.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/lego-foundation.svg"
     },
     {
@@ -114,7 +114,7 @@
       "label": "Jacobs Foundation",
       "domain": "jacobsfoundation.org",
       "website": "https://jacobsfoundation.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/jacobs.svg"
     },
     {
@@ -123,7 +123,7 @@
       "label": "Van Leer Foundation",
       "domain": "vanleerfoundation.org",
       "website": "https://vanleerfoundation.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/van-leer.svg"
     },
     {
@@ -132,7 +132,7 @@
       "label": "Aga Khan Foundation",
       "domain": "akf.org",
       "website": "https://akf.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/aga-khan.svg"
     },
     {
@@ -141,7 +141,7 @@
       "label": "IFC · World Bank Group",
       "domain": "ifc.org",
       "website": "https://ifc.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ifc.svg"
     },
     {
@@ -150,7 +150,7 @@
       "label": "Global Innovation Fund",
       "domain": "globalinnovation.fund",
       "website": "https://globalinnovation.fund",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/gif.svg"
     },
     {
@@ -159,7 +159,7 @@
       "label": "Global Partnership for Education",
       "domain": "globalpartnership.org",
       "website": "https://globalpartnership.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/gpe.svg"
     },
     {
@@ -168,7 +168,7 @@
       "label": "Education Cannot Wait",
       "domain": "educationcannotwait.org",
       "website": "https://educationcannotwait.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ecw.svg"
     },
     {
@@ -177,7 +177,7 @@
       "label": "UNICEF",
       "domain": "unicef.org",
       "website": "https://unicef.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/unicef.svg"
     },
     {
@@ -186,7 +186,7 @@
       "label": "Save the Children",
       "domain": "savethechildren.net",
       "website": "https://savethechildren.net",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/save-children.svg"
     },
     {
@@ -195,7 +195,7 @@
       "label": "Plan International",
       "domain": "plan-international.org",
       "website": "https://plan-international.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/plan.svg"
     },
     {
@@ -204,7 +204,7 @@
       "label": "ChildFund International",
       "domain": "childfund.org",
       "website": "https://childfund.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/childfund.svg"
     },
     {
@@ -213,7 +213,7 @@
       "label": "World Vision",
       "domain": "wvi.org",
       "website": "https://wvi.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/world-vision.svg"
     },
     {
@@ -222,7 +222,7 @@
       "label": "Theirworld",
       "domain": "theirworld.org",
       "website": "https://theirworld.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/theirworld.svg"
     },
     {
@@ -231,7 +231,7 @@
       "label": "Samsung Electronics",
       "domain": "samsung.com",
       "website": "https://samsung.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/samsung.svg"
     },
     {
@@ -240,7 +240,7 @@
       "label": "Sony Group",
       "domain": "sony.com",
       "website": "https://sony.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/sony.svg"
     },
     {
@@ -249,7 +249,7 @@
       "label": "Toyota Motor Corporation",
       "domain": "global.toyota",
       "website": "https://global.toyota",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/toyota.svg"
     },
     {
@@ -258,7 +258,7 @@
       "label": "Alibaba Group",
       "domain": "alibabagroup.com",
       "website": "https://alibabagroup.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/alibaba.svg"
     },
     {
@@ -267,7 +267,7 @@
       "label": "Salesforce",
       "domain": "salesforce.com",
       "website": "https://salesforce.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/salesforce.svg"
     },
     {
@@ -276,7 +276,7 @@
       "label": "Cisco",
       "domain": "cisco.com",
       "website": "https://cisco.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/cisco.svg"
     },
     {
@@ -285,7 +285,7 @@
       "label": "Education Above All",
       "domain": "educationaboveall.org",
       "website": "https://educationaboveall.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/education-above-all.svg"
     },
     {
@@ -294,7 +294,7 @@
       "label": "Dubai Cares",
       "domain": "dubaicares.ae",
       "website": "https://dubaicares.ae",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/dubai-cares.svg"
     },
     {
@@ -303,7 +303,7 @@
       "label": "UBS Optimus Foundation",
       "domain": "ubs.com",
       "website": "https://ubs.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ubs-optimus.svg"
     },
     {
@@ -312,7 +312,7 @@
       "label": "Conrad N. Hilton Foundation",
       "domain": "hiltonfoundation.org",
       "website": "https://hiltonfoundation.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/hilton-foundation.svg"
     }
   ],
@@ -323,7 +323,7 @@
       "label": "LVMH",
       "domain": "lvmh.com",
       "website": "https://lvmh.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/lvmh.svg"
     },
     {
@@ -332,7 +332,7 @@
       "label": "L’Oréal Groupe",
       "domain": "loreal.com",
       "website": "https://loreal.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/loreal.svg"
     },
     {
@@ -341,7 +341,7 @@
       "label": "Unilever",
       "domain": "unilever.com",
       "website": "https://unilever.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/unilever.svg"
     },
     {
@@ -350,7 +350,7 @@
       "label": "Nestlé",
       "domain": "nestle.com",
       "website": "https://nestle.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/nestle.svg"
     },
     {
@@ -359,7 +359,7 @@
       "label": "Deloitte",
       "domain": "deloitte.com",
       "website": "https://deloitte.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/deloitte.svg"
     },
     {
@@ -368,7 +368,7 @@
       "label": "PwC",
       "domain": "pwc.com",
       "website": "https://pwc.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/pwc.svg"
     },
     {
@@ -377,7 +377,7 @@
       "label": "Capgemini",
       "domain": "capgemini.com",
       "website": "https://capgemini.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/capgemini.svg"
     },
     {
@@ -386,7 +386,7 @@
       "label": "Accor",
       "domain": "group.accor.com",
       "website": "https://group.accor.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/accor.svg"
     },
     {
@@ -395,7 +395,7 @@
       "label": "Marriott International",
       "domain": "marriott.com",
       "website": "https://marriott.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/marriott.svg"
     },
     {
@@ -404,7 +404,7 @@
       "label": "Hilton",
       "domain": "hilton.com",
       "website": "https://hilton.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/hilton.svg"
     },
     {
@@ -413,7 +413,7 @@
       "label": "IHG Hotels & Resorts",
       "domain": "ihg.com",
       "website": "https://ihg.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ihg.svg"
     },
     {
@@ -422,7 +422,7 @@
       "label": "Hyatt",
       "domain": "hyatt.com",
       "website": "https://hyatt.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/hyatt.svg"
     },
     {
@@ -431,7 +431,7 @@
       "label": "Four Seasons",
       "domain": "fourseasons.com",
       "website": "https://fourseasons.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/four-seasons.svg"
     },
     {
@@ -440,7 +440,7 @@
       "label": "Mandarin Oriental",
       "domain": "mandarinoriental.com",
       "website": "https://mandarinoriental.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/mandarin.svg"
     },
     {
@@ -449,7 +449,7 @@
       "label": "Kerzner International",
       "domain": "kerzner.com",
       "website": "https://kerzner.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/kerzner.svg"
     },
     {
@@ -458,7 +458,7 @@
       "label": "IHH Healthcare",
       "domain": "ihhhealthcare.com",
       "website": "https://ihhhealthcare.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ihh.svg"
     },
     {
@@ -467,7 +467,7 @@
       "label": "Mediclinic Group",
       "domain": "mediclinic.com",
       "website": "https://mediclinic.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/mediclinic.svg"
     },
     {
@@ -476,7 +476,7 @@
       "label": "Ramsay Health Care",
       "domain": "ramsayhealth.com",
       "website": "https://ramsayhealth.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/ramsay.svg"
     },
     {
@@ -485,7 +485,7 @@
       "label": "Cleveland Clinic",
       "domain": "clevelandclinic.org",
       "website": "https://clevelandclinic.org",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/cleveland.svg"
     },
     {
@@ -494,7 +494,7 @@
       "label": "Bupa",
       "domain": "bupa.com",
       "website": "https://bupa.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/bupa.svg"
     },
     {
@@ -503,7 +503,7 @@
       "label": "Babilou Family",
       "domain": "babilou-family.com",
       "website": "https://babilou-family.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/babilou.svg"
     },
     {
@@ -512,7 +512,7 @@
       "label": "Busy Bees",
       "domain": "busybeesglobal.com",
       "website": "https://busybeesglobal.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/busy-bees.svg"
     },
     {
@@ -521,7 +521,7 @@
       "label": "Bright Horizons",
       "domain": "brighthorizons.com",
       "website": "https://brighthorizons.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/bright-horizons.svg"
     },
     {
@@ -530,7 +530,7 @@
       "label": "Grandir Group",
       "domain": "grandir.com",
       "website": "https://grandir.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/grandir.svg"
     },
     {
@@ -539,7 +539,7 @@
       "label": "Maple Bear",
       "domain": "maplebear.ca",
       "website": "https://maplebear.ca",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/maple-bear.svg"
     },
     {
@@ -548,7 +548,7 @@
       "label": "Shangri-La Group",
       "domain": "shangri-la.com",
       "website": "https://shangri-la.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/shangrila.svg"
     },
     {
@@ -557,7 +557,7 @@
       "label": "The Peninsula Hotels",
       "domain": "peninsula.com",
       "website": "https://peninsula.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/peninsula.svg"
     },
     {
@@ -566,7 +566,7 @@
       "label": "Banyan Group",
       "domain": "groupbanyan.com",
       "website": "https://groupbanyan.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/banyan.svg"
     },
     {
@@ -575,7 +575,7 @@
       "label": "Global Schools Group",
       "domain": "globalschools.com",
       "website": "https://globalschools.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/global-schools.svg"
     },
     {
@@ -584,7 +584,7 @@
       "label": "EtonHouse",
       "domain": "etonhouse.com.sg",
       "website": "https://etonhouse.com.sg",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/etonhouse.svg"
     },
     {
@@ -593,7 +593,7 @@
       "label": "Jumeirah",
       "domain": "jumeirah.com",
       "website": "https://jumeirah.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/jumeirah.svg"
     },
     {
@@ -602,7 +602,7 @@
       "label": "Rotana",
       "domain": "rotana.com",
       "website": "https://rotana.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/rotana.svg"
     },
     {
@@ -611,7 +611,7 @@
       "label": "GEMS Education",
       "domain": "gemseducation.com",
       "website": "https://gemseducation.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/gems.svg"
     },
     {
@@ -620,7 +620,7 @@
       "label": "Qatar Airways Group",
       "domain": "qatarairways.com",
       "website": "https://qatarairways.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/qatar-airways.svg"
     },
     {
@@ -629,7 +629,7 @@
       "label": "The Emirates Group",
       "domain": "theemiratesgroup.com",
       "website": "https://theemiratesgroup.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/emirates.svg"
     },
     {
@@ -638,7 +638,7 @@
       "label": "Amazon",
       "domain": "amazon.com",
       "website": "https://amazon.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/amazon.svg"
     },
     {
@@ -647,7 +647,7 @@
       "label": "JPMorganChase",
       "domain": "jpmorganchase.com",
       "website": "https://jpmorganchase.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/jpmorgan.svg"
     },
     {
@@ -656,7 +656,7 @@
       "label": "American Express",
       "domain": "americanexpress.com",
       "website": "https://americanexpress.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/amex.svg"
     },
     {
@@ -665,7 +665,7 @@
       "label": "HCA Healthcare",
       "domain": "hcahealthcare.com",
       "website": "https://hcahealthcare.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/hca.svg"
     },
     {
@@ -674,7 +674,7 @@
       "label": "Kido International",
       "domain": "kidoschools.com",
       "website": "https://kidoschools.com",
-      "status": "prospect",
+      "status": "confirmed",
       "logo": "/angelcare-marketplace/reference-logos-r1/kido.svg"
     }
   ]

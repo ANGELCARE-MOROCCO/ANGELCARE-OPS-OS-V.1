@@ -158,7 +158,7 @@ export function ReferenceLogoRails({
       ref={root}
       className={s.rails}
       data-reference-logo-rails="r1"
-      data-relationship-status="prospect"
+      data-relationship-status="confirmed"
       dir={locale === "ar" ? "rtl" : "ltr"}
       lang={locale}
       aria-label={copy.label}

@@ -16,6 +16,7 @@ import { countryName } from './radar-model-r15'
 import { GlobalRadarCommand } from './GlobalRadarCommand'
 import { HistoricalIntelligenceR6 } from './HistoricalIntelligenceR6'
 import { XrayLedgerR14 } from './XrayLedgerR14'
+import {XrayRecordDrawer,type RecordSelection} from './XrayRecordDrawer'
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string } }
 type Tab = 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
@@ -90,6 +91,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [device, setDevice] = useState('all')
   const [country, setCountry] = useState('all')
   const [ledgerCountry,setLedgerCountry]=useState('')
+  const [ledgerSession,setLedgerSession]=useState('')
+  const [record,setRecord]=useState<RecordSelection|null>(null)
   const [intent, setIntent] = useState('all')
   const [segment, setSegment] = useState<Segment>('all')
   const [refreshMs, setRefreshMs] = useState(5000)
@@ -184,7 +187,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
     <div className={styles.r13Layout} data-inspecting={Boolean(selected)}><main className={styles.r13Main}>
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
-    {tab === 'ledger' ? <XrayLedgerR14 initialCountry={ledgerCountry} initialMinutes={ledgerCountry?windowMinutes:1440}/> : null}
+    {tab === 'ledger' ? <XrayLedgerR14 key={ledgerCountry+'|'+ledgerSession} initialCountry={ledgerCountry} initialSession={ledgerSession} initialMinutes={ledgerSession?0:ledgerCountry?windowMinutes:1440} onRecord={value=>{setSelected(null);setRecord(value)}}/> : null}
     {tab === 'live' ? <>
       <section className={styles.kpiGridMax}>
         <Kpi icon={UsersRound} label="Sessions actives" value={health?.activeSessions ?? snapshot.activeNow} note="90 s · sessions observées" emphasis/>
@@ -201,7 +204,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
       </section>
       {snapshot.coverageError ? <div className={styles.warningBanner}><AlertTriangle size={14}/>{snapshot.coverageError}</div> : null}
       <AlertStrip alerts={snapshot.alerts} onOpen={() => setTab('alerts')}/>
-      <GlobalRadarCommand snapshot={snapshot} paused={paused} refreshMs={refreshMs} error={lastError} onVisitor={setSelected} onCountry={(code)=>{setCountry(code);setTab('visitors')}} onLedger={code=>{setLedgerCountry(code);setTab('ledger')}} onTab={setTab}/>
+      <GlobalRadarCommand snapshot={snapshot} paused={paused} refreshMs={refreshMs} error={lastError} onVisitor={setSelected} onCountry={(code)=>{setCountry(code);setTab('visitors')}} onLedger={code=>{setLedgerCountry(code);setLedgerSession('');setTab('ledger')}} onRecord={value=>{setSelected(null);setRecord(value)}} onTab={setTab}/>
       <div className={styles.r13Triple}>
         <section className={styles.panel}><div className={styles.cardHead}><h3><Globe2 size={14}/> Géographie · signaux agrégés</h3><span>{snapshot.windowMinutes} min</span></div>
         {countryTotals.length ? <div className={styles.r13Rows}>{countryTotals.map(c=><div key={c.code}><span><CountryLabel code={c.code}/></span><i><b style={{width:100*c.signals/Math.max(1,health?.pageSignals||0)+'%'}}/></i><strong>{c.signals.toLocaleString('fr-FR')}</strong></div>)}</div> : <p className={styles.r13Empty}>{health?'Aucun signal agrégé reçu.':'Source indisponible.'}</p>}
@@ -238,7 +241,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     {tab === 'alerts' ? <AlertsPanel snapshot={snapshot}/> : null}
     {tab === 'capabilities' ? <CapabilitiesPanel/> : null}
 
-    </main>{selected ? <SessionDrawer session={selected} follow={follow} setFollow={setFollow} onClose={() => { setSelected(null); setFollow(false) }}/> : null}
+    </main>{record?<XrayRecordDrawer record={record} onClose={()=>setRecord(null)} onSession={session=>{setRecord(null);setSelected(session)}} onLedger={(code,session)=>{setRecord(null);setLedgerCountry(code);setLedgerSession(session||'');setTab('ledger')}}/>:null}{selected ? <SessionDrawer session={selected} follow={follow} setFollow={setFollow} onClose={() => { setSelected(null); setFollow(false) }}/> : null}
     </div>
   </div>
 }
@@ -266,7 +269,7 @@ function VisitorTable({ sessions, onOpen, compare, onCompare }: { sessions: Xray
   const toggle = (key: string) => onCompare(compare.includes(key) ? compare.filter((x) => x !== key) : [...compare.slice(-9), key])
   return <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Cmp</th><th>Live</th><th>Visiteur</th><th>Réseau</th><th>Appareil</th><th>Source</th><th>Page actuelle</th><th>Scores</th><th>Intent</th><th/></tr></thead><tbody>{sessions.length ? sessions.map((session) => {
     const Device = deviceIcon(session.device.class)
-    return <tr key={session.sessionKey} onDoubleClick={() => onOpen(session)}><td><input type="checkbox" aria-label="Comparer" checked={compare.includes(session.sessionKey)} onChange={() => toggle(session.sessionKey)}/></td><td><span className={session.active ? styles.activePulse : styles.inactivePulse}/>{formatAgo(session.lastSeen)}</td><td><div className={styles.identityCell}><span><CountryFlag code={session.network.countryCode}/></span><div><strong>{session.known ? 'Client connu' : 'Visiteur anonyme'}</strong><small>{session.network.city || session.network.country || 'Localisation indisponible'} · {session.visitorKey.slice(0, 12)}</small></div></div></td><td><strong className={styles.mono}>{maskedIp(session.network.ip)}</strong><small>{session.network.asn || session.network.region || countryName(session.network.countryCode)}</small></td><td><div className={styles.deviceCell}><Device size={15}/><div><strong>{session.device.class}</strong><small>{session.device.browser} · {session.device.os}</small></div></div></td><td><strong>{prettySource(session.traffic.source)}</strong><small>{session.traffic.campaign || session.traffic.medium || '—'}</small></td><td><strong>{routeFamily(session.currentPage)}</strong><small className={styles.routeText}>{session.currentPage}</small></td><td><ScorePills session={session}/></td><td><span className={styles.intent} data-intent={session.intent}>{intentLabel(session.intent)}</span></td><td><button className={styles.rowAction} onClick={() => onOpen(session)} aria-label="Ouvrir X-Ray"><Eye size={15}/></button></td></tr>
+    return <tr key={session.sessionKey} onClick={event=>{if(!(event.target as HTMLElement).closest('button,a,input,label'))onOpen(session)}} style={{cursor:'pointer'}}><td><input type="checkbox" aria-label="Comparer" checked={compare.includes(session.sessionKey)} onChange={() => toggle(session.sessionKey)}/></td><td><span className={session.active ? styles.activePulse : styles.inactivePulse}/>{formatAgo(session.lastSeen)}</td><td><div className={styles.identityCell}><span><CountryFlag code={session.network.countryCode}/></span><div><strong>{session.known ? 'Client connu' : 'Visiteur anonyme'}</strong><small>{session.network.city || session.network.country || 'Localisation indisponible'} · {session.visitorKey.slice(0, 12)}</small></div></div></td><td><strong className={styles.mono}>{maskedIp(session.network.ip)}</strong><small>{session.network.asn || session.network.region || countryName(session.network.countryCode)}</small></td><td><div className={styles.deviceCell}><Device size={15}/><div><strong>{session.device.class}</strong><small>{session.device.browser} · {session.device.os}</small></div></div></td><td><strong>{prettySource(session.traffic.source)}</strong><small>{session.traffic.campaign || session.traffic.medium || '—'}</small></td><td><strong>{routeFamily(session.currentPage)}</strong><small className={styles.routeText}>{session.currentPage}</small></td><td><ScorePills session={session}/></td><td><span className={styles.intent} data-intent={session.intent}>{intentLabel(session.intent)}</span></td><td><button className={styles.rowAction} onClick={() => onOpen(session)} aria-label="Ouvrir X-Ray"><Eye size={15}/></button></td></tr>
   }) : <tr><td colSpan={10}><div className={styles.empty}><Eye size={20}/><strong>Aucune session pour ces filtres.</strong><span>Les nouveaux événements apparaîtront ici automatiquement.</span></div></td></tr>}</tbody></table></div>
 }
 
@@ -384,7 +387,7 @@ function Visitor360({ profile, loading }: { profile: XrayVisitorProfile | null; 
 }
 
 function Timeline({ title, events }: { title: string; events: XraySession['pathway'] }) {
-  return <section className={styles.timelineSection}><div className={styles.sectionTitle}><Activity size={15}/><strong>{title}</strong><span>{events.length}</span></div>{events.length ? <div className={styles.timeline}>{events.map((event) => <div key={event.id}><span className={styles.timelineDot}/><time>{new Date(event.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><div><strong>{event.label}</strong><small>{event.pathname}</small></div><em>{intentLabel(event.intent)}</em></div>)}</div> : <div className={styles.empty}><Activity size={18}/><strong>Aucun événement dans cette vue.</strong></div>}</section>
+  return <section className={styles.timelineSection}><div className={styles.sectionTitle}><Activity size={15}/><strong>{title}</strong><span>{events.length}</span></div>{events.length ? <div className={styles.timeline}>{events.map((event) => <div key={event.id}><span className={styles.timelineDot}/><time>{new Date(event.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><div><details><summary><strong>{event.label}</strong></summary><small>{event.pathname} · {event.kind} · {event.id}</small><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(event.metadata,null,2)}</pre></details></div><em>{intentLabel(event.intent)}</em></div>)}</div> : <div className={styles.empty}><Activity size={18}/><strong>Aucun événement dans cette vue.</strong></div>}</section>
 }
 
 function DetailSection({ title, icon: Icon, rows }: { title: string; icon: typeof Globe2; rows: Array<[string, import('react').ReactNode]> }) {

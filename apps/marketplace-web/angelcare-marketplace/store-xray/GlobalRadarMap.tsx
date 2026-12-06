@@ -16,7 +16,7 @@ type Props={activeCountries:string[];sessions:XraySession[];totals:CountryCount[
 const Container=MapContainer as unknown as ComponentType<Record<string,unknown>>
 const bounds:L.LatLngBoundsExpression=[[-58,-179],[82,179]]
 const geoUrl='/angelcare-marketplace/xray/world-r15.geojson'
-function addFlag(node:HTMLElement,code:string|null){const src=flagPath(code);if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.width=14;img.height=10;img.style.cssText='vertical-align:-1px;margin-right:3px;object-fit:contain';node.prepend(img)}
+function addFlag(node:HTMLElement,code:string|null){const src=flagPath(code);if(!src)return;const img=document.createElement('img');img.src=src;img.alt='';img.width=12;img.height=8;img.className=styles.radarMiniFlag;img.style.cssText='display:inline-block!important;width:12px!important;height:8px!important;min-width:0!important;min-height:0!important;max-width:12px!important;max-height:8px!important;vertical-align:-1px;margin-right:3px;object-fit:contain!important';node.prepend(img)}
 function MapLayers({activeCountries,sessions,totals,available,unit,display,country,selectedKey,reset,visual,onCountry,onGroup,geometry,onTileError}:Props&{geometry:World|null;onTileError:()=>void}){
  const map=useMap();const [zoom,setZoom]=useState(map.getZoom())
  useEffect(()=>{const update=()=>setZoom(map.getZoom());map.on('zoomend',update);return()=>{map.off('zoomend',update)}},[map])

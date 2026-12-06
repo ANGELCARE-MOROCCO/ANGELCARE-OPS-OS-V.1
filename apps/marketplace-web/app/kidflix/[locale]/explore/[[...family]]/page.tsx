@@ -1,3 +1,4 @@
+import density from '@/angelcare-marketplace/kidflix/storefront-reference/storefront-density.module.css';
 import { seoMetadata, SeoEnhancements, noindex } from '@/angelcare-marketplace/seo-power/public';
 import {DocumentsStorefront}from "@/angelcare-marketplace/kidflix/documents/DocumentsStorefront";
 import {loadDocuments}from "@/angelcare-marketplace/kidflix/documents/server";
@@ -69,4 +70,4 @@ async function nativeMetadata({params}:{params:Promise<{locale:string;family?:st
 
 type SeoPageProps={params:Promise<{locale:string;family?:string[]}>;searchParams:Promise<Record<string,string|string[]|undefined>>};
 export async function generateMetadata(props:SeoPageProps){const p=await props.params;const base=await nativeMetadata(props);return seoMetadata('kidflix',`/kidflix/${p.locale}/explore${p.family?.length?"/"+p.family.join("/"):""}`,base);}
-export default async function Page(props:SeoPageProps){const p=await props.params;const [body,base]=await Promise.all([NativePage(props),nativeMetadata(props)]);return <>{body}{!noindex(base)?<SeoEnhancements world="kidflix" path={`/kidflix/${p.locale}/explore${p.family?.length?"/"+p.family.join("/"):""}`} base={base}/>:null}</>;}
+export default async function Page(props:SeoPageProps){const p=await props.params;const [body,base]=await Promise.all([NativePage(props),nativeMetadata(props)]);return <><div className={density.scope} data-kidflix-storefront-density="r2">{body}</div>{!noindex(base)?<SeoEnhancements world="kidflix" path={`/kidflix/${p.locale}/explore${p.family?.length?"/"+p.family.join("/"):""}`} base={base}/>:null}</>;}

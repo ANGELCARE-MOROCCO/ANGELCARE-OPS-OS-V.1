@@ -11,6 +11,9 @@ import Image from 'next/image'
 import {VisitorCountry} from '../../visitor-country/VisitorCountry'
 import {VisitorCurrency} from './VisitorCurrency'
 import {MarketCurrencyProvider} from '../../one-world-currency/Runtime'
+import {headers} from 'next/headers'
+import {countryForHeaders} from '../../visitor-country/lookup'
+import {publicCurrency} from '../../one-world-currency/public-projection'
 import countryStyles from '../../visitor-country/country.module.css'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import type { ReactNode } from 'react'
@@ -29,9 +32,9 @@ export async function GlobalPublicShell({locale,navigation,children,preview=fals
   const brandCopy=HEADER_LOCALIZED_BRAND_COPY[locale]
   const ContentElement=contentElement
   const marketplace=variant==='marketplace'
-  const structuredData=preview?null:await buildStructuredData('MARKETPLACE')
+  const [structuredData,currencySeed]=await Promise.all([preview?Promise.resolve(null):buildStructuredData('MARKETPLACE'),preview?Promise.resolve(null):headers().then(countryForHeaders).then(({code})=>publicCurrency(code))])
   const storefrontNavigation=marketplace?getPublicStorefrontNavigation(locale):[]
-  return <MarketCurrencyProvider enabled={!preview}><StorefrontLogoBoundary><div id="angelcare-marketplace-top" className={styles.publicRoot} data-variant={variant} data-imagery-homepage-renderer={homepageRenderer} dir={locale==='ar'?'rtl':'ltr'} lang={locale}>
+  return <MarketCurrencyProvider enabled={!preview} seed={currencySeed}><StorefrontLogoBoundary><div id="angelcare-marketplace-top" className={styles.publicRoot} data-variant={variant} data-imagery-homepage-renderer={homepageRenderer} dir={locale==='ar'?'rtl':'ltr'} lang={locale}>
     {structuredData?<script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(structuredData).replace(/</g,'\\u003c')}}/>:null}
     {marketplace ? <>
       <div className={styles.marketHeaderAssembly} data-marketplace-header-assembly="r7">

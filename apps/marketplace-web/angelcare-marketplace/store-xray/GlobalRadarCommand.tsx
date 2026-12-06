@@ -13,6 +13,7 @@ import { countryName, countryCode, layerLabel, radarCountries, isAggregate, matc
 import type { RadarLayer, RadarDisplay, Palette } from './radar-model-r15'
 import type { RadarVisual } from './GlobalRadarMap'
 import type { XraySession, XraySummary } from './types'
+import type {RecordSelection} from './XrayRecordDrawer'
 import styles from './global-intelligence.module.css'
 
 const GlobalRadarMap = dynamic(() => import('./GlobalRadarMap').then((module) => module.GlobalRadarMap), { ssr: false })
@@ -27,6 +28,7 @@ type Props = {
   onVisitor: (session: XraySession) => void
   onCountry: (country: string) => void
   onLedger: (country: string) => void
+  onRecord: (record:RecordSelection)=>void
   onTab: (tab: 'visitors' | 'journeys' | 'commerce' | 'performance' | 'alerts') => void
 }
 
@@ -40,7 +42,7 @@ const layers: Array<{ key: RadarLayer; label: string; icon: typeof Globe2 }> = [
   { key: 'risk', label: 'Friction / risques', icon: CircleAlert },
 ]
 
-export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisitor, onCountry, onLedger, onTab }: Props) {
+export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisitor, onCountry, onLedger, onRecord, onTab }: Props) {
   const [layer, setLayer] = useState<RadarLayer>(()=>snapshot.health?.originCountries?.some(c=>countryCode(c.code)!=='??'&&c.signals>0)?'origin':snapshot.health?.pageCountries?.some(c=>countryCode(c.code)!=='??'&&c.signals>0)?'pages':'all')
   const [display, setDisplay] = useState<RadarDisplay>('countries')
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -129,7 +131,7 @@ export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisit
       </div>
 
       <aside className={styles.intelligencePanel}>
-        {towerCode!=='all'&&<div className={styles.radarInspector}><strong><CountryLabel code={towerCode}/> · {currentCount.toLocaleString('fr-FR')} {unit}</strong><button type="button" onClick={()=>{chooseCountry('all');setReset(v=>v+1)}}>×</button><small>{countryMembers.length} dossiers dans l’aperçu</small><button type="button" onClick={()=>{setExpanded(false);onCountry(towerCode)}}>Explorer l’aperçu ↗</button><button type="button" onClick={()=>{setExpanded(false);onLedger(towerCode)}}>Registre intégral ↗</button></div>}
+        {towerCode!=='all'&&<div className={styles.radarInspector}><strong><CountryLabel code={towerCode}/> · {currentCount.toLocaleString('fr-FR')} {unit}</strong><button type="button" onClick={()=>{chooseCountry('all');setReset(v=>v+1)}}>×</button><small>{countryMembers.length} dossiers dans l’aperçu</small>{aggregate?<button type="button" onClick={()=>{setExpanded(false);onRecord({kind:'aggregate',country:towerCode,count:currentCount,unit,minutes:snapshot.windowMinutes})}}>Dossier territorial 360 ↗</button>:null}<button type="button" onClick={()=>{setExpanded(false);onCountry(towerCode)}}>Explorer l’aperçu ↗</button><button type="button" onClick={()=>{setExpanded(false);onLedger(towerCode)}}>Registre intégral ↗</button></div>}
         {selectedMembers.length>0&&<div className={styles.radarInspector}><strong>{selectedMembers.length} sessions du cluster</strong><button type="button" onClick={()=>setMembers([])}>×</button><div className={styles.radarMembers}>{selectedMembers.map(s=><button key={s.sessionKey} type="button" onClick={()=>{setExpanded(false);setSelectedKey(s.sessionKey);onVisitor(s)}}><CountryFlag code={s.network.countryCode}/> {s.sessionKey.slice(0,10)} · {s.currentPage}</button>)}</div></div>}
         <div className={styles.panelModes}>
           <button className={feedOpen === 'signals' ? styles.currentMode : ''} onClick={() => setFeedOpen('signals')}><Activity size={15}/> Radar de signaux</button>
@@ -140,7 +142,7 @@ export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisit
           <div className={styles.signalFeed}>
             {snapshot.feed.length === 0 ? <div className={styles.empty}><Signal size={24}/><strong>Aucun événement dans la fenêtre</strong><span>Les signaux apparaissent uniquement lorsqu’ils sont capturés.</span></div> : snapshot.feed.slice(0, 28).map((event) => {
               const session = sessions.find((candidate) => candidate.sessionKey === event.sessionKey)
-              return <button type="button" key={event.id} disabled={!session} onClick={() => { if (session) { setExpanded(false);setSelectedKey(session.sessionKey); onVisitor(session) } }} className={styles.feedRow}>
+              return <button type="button" key={event.id} onClick={() => {setExpanded(false);if(session)setSelectedKey(session.sessionKey);onRecord({kind:'event',id:event.id,sessionKey:event.sessionKey})}} className={styles.feedRow}>
                 <span className={styles.feedGlyph}><CountryFlag code={event.countryCode}/></span>
                 <span className={styles.feedNarrative}><strong>{event.label || event.kind}</strong><small>{event.pathname || 'Route non renseignée'}</small></span>
                 <span className={styles.feedMeta}><time>{new Date(event.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</time><em>{event.intent}</em></span>
@@ -150,7 +152,7 @@ export function GlobalRadarCommand({ snapshot, paused, refreshMs, error, onVisit
         </> : <>
           <div className={styles.panelHeading}><div><span>TOURS VIRTUELLES PAR TERRITOIRE</span><h3>Présence & pression géographique</h3></div><div className={styles.feedCount}>{countries.length} zones</div></div>
           <input className={styles.radarSearch} aria-label="Rechercher un pays" placeholder="Pays / code ISO" value={countryQuery} onChange={e=>setCountryQuery(e.target.value)}/>
-          <div className={styles.towerFeed}>{filteredCountries.length===0?<div className={styles.empty}><small>{geographic.available?'Aucun pays pour ce filtre':'Source géographique indisponible'}</small></div>:filteredCountries.map(c=><button key={c.code} type="button" onClick={()=>chooseCountry(c.code)} className={styles.towerRow+' '+(towerCode===c.code?styles.towerActive:'')}><span className={styles.towerFlag}><CountryFlag code={c.code}/></span><span className={styles.towerInfo}><strong>{countryName(c.code)}</strong><small>{unit} · {total?(100*c.count/total).toFixed(1):'0'}%</small><i><b style={{width:100*c.count/Math.max(1,total)+'%'}}/></i></span><strong className={styles.towerCount}>{c.count.toLocaleString('fr-FR')}</strong><ArrowRight size={13}/></button>)}</div>
+          <div className={styles.towerFeed}>{filteredCountries.length===0?<div className={styles.empty}><small>{geographic.available?'Aucun pays pour ce filtre':'Source géographique indisponible'}</small></div>:filteredCountries.map(c=><button key={c.code} type="button" onClick={()=>{chooseCountry(c.code);if(aggregate){setExpanded(false);onRecord({kind:'aggregate',country:c.code,count:c.count,unit,minutes:snapshot.windowMinutes})}}} className={styles.towerRow+' '+(towerCode===c.code?styles.towerActive:'')}><span className={styles.towerFlag}><CountryFlag code={c.code}/></span><span className={styles.towerInfo}><strong>{countryName(c.code)}</strong><small>{unit} · {total?(100*c.count/total).toFixed(1):'0'}%</small><i><b style={{width:100*c.count/Math.max(1,total)+'%'}}/></i></span><strong className={styles.towerCount}>{c.count.toLocaleString('fr-FR')}</strong><ArrowRight size={13}/></button>)}</div>
         </>}
         <div className={styles.panelFoot}><span><Eye size={14}/> {aggregate?'Requêtes / signaux distincts des sessions':knownVisible+' identifiés dans le filtre'}</span><button onClick={() => {setExpanded(false);onTab('visitors')}}>Visitor 360 <ArrowRight size={14}/></button></div>
       </aside>

@@ -76,7 +76,7 @@ test("approved rosters retain all 35 partners and 40 customers without duplicate
   assert.equal(roster.partners.at(-1).id, "hilton-foundation");
   assert.equal(roster.customers.at(-1).id, "kido");
   for (const item of all) {
-    assert.equal(item.status, "prospect");
+    assert.equal(item.status, "confirmed");
     assert.ok(item.name && item.label);
     assert.ok(item.website.startsWith("https://"));
     assert.ok(
@@ -136,13 +136,15 @@ test("route scope is exactly homepage and 12 storefronts in FR EN AR", () => {
     assert.equal(model.railPage(path, "fr"), null);
   assert.equal(model.railPage("/angelcare-marketplace/fr", "ar"), null);
 });
-test("all three languages identify prospects accurately", () => {
+test("all three languages identify confirmed relationships and revision accurately", () => {
   for (const locale of ["fr", "en", "ar"]) {
     const c = model.RAIL_COPY[locale];
     assert.ok(c.label && c.partners && c.customers && c.notice);
-    assert.ok(c.notice.length > 40);
+    assert.match(c.notice, /2026\/2027$/);
   }
-  assert.match(model.RAIL_COPY.en.notice, /not presented as existing/);
+  assert.equal(model.RAIL_COPY.fr.partners, "Partenaires privilégiés");
+  assert.equal(model.RAIL_COPY.fr.customers, "Ils nous font confiance");
+  assert.equal(model.RAIL_COPY.en.customers, "They trust us");
 });
 test("exact static logo slots integrate into existing Imagery Studio on every supported page", () => {
   for (const page of model.RAIL_PAGES) {
@@ -177,6 +179,7 @@ test("loop timings maintain a shared 18px/sec feed across row lengths and respon
     "utf8",
   );
   assert.match(css, /linear infinite/);
+  assert.match(css, /animation-direction:\s*reverse/);
   assert.match(css, /translate3d\(-50%,\s*0,\s*0\)/);
   assert.ok(!/animation-play-state\s*:\s*paused/.test(css));
   assert.ok(!/:hover/.test(css));

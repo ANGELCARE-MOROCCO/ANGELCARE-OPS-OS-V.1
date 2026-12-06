@@ -214,18 +214,20 @@ const position = async (track) =>
           await track.hover({ position: { x: 100, y: 20 }, force: true });
           await page.waitForTimeout(240);
           const after = await position(track);
-          assert.ok(after < start - 1, { start, after });
+          assert.ok(group === 'partners' ? after < start - 1 : after > start + 1, { start, after, group });
           await track.dispatchEvent("touchstart", {
             touches: [],
           });
           await track.dispatchEvent("pointerdown", { pointerType: "touch" });
           const touched = await position(track);
           await page.waitForTimeout(200);
-          assert.ok((await position(track)) < touched - 1);
+          const afterTouch = await position(track);
+          assert.ok(group === 'partners' ? afterTouch < touched - 1 : afterTouch > touched + 1);
           await page.emulateMedia({ reducedMotion: "reduce" });
           const reduced = await position(track);
           await page.waitForTimeout(200);
-          assert.ok((await position(track)) < reduced - 1);
+          const afterReduced = await position(track);
+          assert.ok(group === 'partners' ? afterReduced < reduced - 1 : afterReduced > reduced + 1);
           assert.equal(
             await track.evaluate((n) => getComputedStyle(n).animationPlayState),
             "running",
@@ -253,7 +255,8 @@ const position = async (track) =>
         assert.equal(v.a, v.b);
         await page.waitForTimeout(110);
         const now = await position(track);
-        assert.ok(now < 0 && now > -20, String(now));
+        const direction = await track.evaluate(n => getComputedStyle(n).animationDirection);
+        assert.ok(direction === 'reverse' ? now > -v.a && now < -v.a + 20 : now < 0 && now > -20, String(now));
       }
     },
   );

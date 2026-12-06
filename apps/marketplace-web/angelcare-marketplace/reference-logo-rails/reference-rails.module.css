@@ -97,6 +97,9 @@
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
+.rails .row[data-reference-rail="customers"] .track {
+  animation-direction: reverse !important;
+}
 .rails .group {
   display: flex;
   flex: 0 0 auto;

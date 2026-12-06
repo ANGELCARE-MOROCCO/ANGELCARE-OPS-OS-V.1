@@ -833,3 +833,32 @@ export async function getXrayLedgerR14(_context: MarketplaceRequestContext, inpu
   if(error) fail('charger le registre X-Ray R14',error)
   return data
 }
+
+/** Exact retained record lookup, independent of the live snapshot sample. */
+export async function getXrayRecord360(_context: MarketplaceRequestContext, input:{kind:'event'|'session';id:string}){
+  const db=await createServiceClient()
+  const table='angelcare_marketplace_live_experience_interactions'
+  const fields='id,event_type,session_key,customer_account_id,pathname,locale,device_class,metadata,ip_hash,user_agent,created_at'
+  let event:Row|null=null
+  let sessionKey=input.id
+  if(input.kind==='event'){
+    const {data,error}=await db.from(table).select(fields).eq('id',input.id).like('event_type','xray_%').maybeSingle()
+    if(error)fail('charger le dossier événement',error)
+    if(!data)return {event:null,session:null,truncated:false}
+    event=data as Row
+    sessionKey=text(event.session_key)
+  }
+  const rows:Row[]=[]
+  const pageSize=500
+  if(sessionKey){
+    for(let offset=0;offset<5000;offset+=pageSize){
+      const {data,error}=await db.from(table).select(fields).eq('session_key',sessionKey).like('event_type','xray_%').order('created_at',{ascending:false}).order('id',{ascending:false}).range(offset,offset+pageSize-1)
+      if(error)fail('charger le dossier session',error)
+      const batch=(data||[]) as Row[]
+      rows.push(...batch)
+      if(batch.length<pageSize)break
+    }
+  }
+  const session=rowsToSessions(rows)[0]||null
+  return {event,session,truncated:rows.length===5000}
+}

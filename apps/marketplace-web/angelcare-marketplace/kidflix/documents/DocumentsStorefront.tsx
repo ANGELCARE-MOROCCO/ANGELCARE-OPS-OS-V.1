@@ -929,6 +929,7 @@ export function DocumentsStorefront({
           {data.rows.length ? (
             <div
               className={`${s.resourceGrid} ${view === "list" ? s.listView : ""}`}
+              data-kidflix-storefront-grid={view === "grid" ? "true" : undefined}
             >
               {data.rows.map((r) => (
                 <DocumentCard

@@ -2,14 +2,15 @@
 import { CountryLabel } from './CountryFlagR15'
 import { useEffect,useState } from 'react'
 import styles from './store-xray.module.css'
+import type {RecordSelection} from './XrayRecordDrawer'
 type Cursor={at:string;id:string}
 type Row={at:string;id:string;session_key:string|null;country:string;route:string;device:string;kind:string;n:number}
 type Payload={rows:Row[];coverageSince:string|null}
-export function XrayLedgerR14({initialCountry='',initialMinutes=1440}:{initialCountry?:string;initialMinutes?:number}={}){
- const [mode,setMode]=useState<'events'|'sessions'>(initialCountry?'sessions':'events')
+export function XrayLedgerR14({initialCountry='',initialMinutes=1440,initialSession='',onRecord}:{initialCountry?:string;initialMinutes?:number;initialSession?:string;onRecord?:(record:RecordSelection)=>void}={}){
+ const [mode,setMode]=useState<'events'|'sessions'>(initialSession?'events':initialCountry?'sessions':'events')
  const [windowMinutes,setWindowMinutes]=useState(String(initialMinutes))
  const [country,setCountry]=useState(initialCountry)
- const [session,setSession]=useState('')
+ const [session,setSession]=useState(initialSession)
  const [kind,setKind]=useState('')
  const [cursors,setCursors]=useState<Cursor[]>([])
  const [data,setData]=useState<Payload|null>(null)
@@ -47,7 +48,7 @@ export function XrayLedgerR14({initialCountry='',initialMinutes=1440}:{initialCo
  {mode==='sessions'&&data?.coverageSince?<div className={styles.r14Caption}>Début de couverture : {new Date(data.coverageSince).toLocaleString('fr-FR')}</div>:null}
  {error?<div role="alert" className={styles.errorBanner}>{error}</div>:null}
  <div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Horodatage</th><th>Pays</th><th>Session</th><th>Route</th><th>Appareil</th><th>Signal</th><th>Événements R14</th><th>Action</th></tr></thead>
- <tbody>{rows.map(row=><tr key={row.id}><td>{new Date(row.at).toLocaleString('fr-FR')}</td><td><CountryLabel code={row.country}/></td><td>{row.session_key||'—'}</td><td>{row.route}</td><td>{row.device}</td><td>{row.kind.replace(/^xray_/,'')}</td><td>{row.n.toLocaleString('fr-FR')}</td><td>{row.session_key?<button onClick={()=>{reset();setSession(row.session_key||'');setMode('events');setKind('')}}>Historique</button>:null}</td></tr>)}</tbody></table></div>
+ <tbody>{rows.map(row=><tr key={row.id} onClick={()=>onRecord?.({kind:mode==='events'?'event':'session',id:mode==='events'?row.id:row.session_key||row.id,sessionKey:row.session_key||undefined})} style={onRecord?{cursor:'pointer'}:undefined}><td>{new Date(row.at).toLocaleString('fr-FR')}</td><td><CountryLabel code={row.country}/></td><td>{row.session_key||'—'}</td><td>{row.route}</td><td>{row.device}</td><td>{row.kind.replace(/^xray_/,'')}</td><td>{row.n.toLocaleString('fr-FR')}</td><td>{onRecord?<button onClick={e=>{e.stopPropagation();onRecord({kind:mode==='events'?'event':'session',id:mode==='events'?row.id:row.session_key||row.id,sessionKey:row.session_key||undefined})}}>Dossier 360</button>:null}{row.session_key?<button onClick={e=>{e.stopPropagation();reset();setSession(row.session_key||'');setMode('events');setKind('')}}>Historique</button>:null}</td></tr>)}</tbody></table></div>
  {!rows.length?<div className={styles.r14Caption} role="status">{loading?'Chargement…':error?'Source indisponible':'Aucun résultat pour ces filtres.'}</div>:null}
  <div className={styles.r14Bar}><button disabled={loading||!cursors.length} onClick={()=>setCursors(v=>v.slice(0,-1))}>Précédent</button><span>Page {cursors.length+1} · {rows.length} lignes</span><button disabled={loading||!more||!last} onClick={()=>{if(last)setCursors(v=>[...v,{at:last.at,id:last.id}])}}>Suivant</button></div>
  </div></section>

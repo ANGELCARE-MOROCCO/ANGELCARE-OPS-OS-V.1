@@ -75,3 +75,5 @@
 @keyframes acScanR15{from{background-position:0 100%}to{background-position:0 -100%}}
 @media(prefers-reduced-motion:reduce){.radarGridOverlay::after{animation:none!important}}
 @media(max-width:900px){.radarFullscreen .mapCanvas,.radarFullscreen .leafletFrame{height:55dvh;min-height:300px}.radarFullscreen .mainGrid{flex:none}}
+
+.leafletFrame .radarMiniFlag,.leafletFrame .countryMapLabel img,.leafletFrame :global(.leaflet-tooltip) img{display:inline-block!important;width:12px!important;height:8px!important;min-width:0!important;min-height:0!important;max-width:12px!important;max-height:8px!important;object-fit:contain!important;vertical-align:middle;flex:none}.countryMapLabel{line-height:12px;max-height:18px;overflow:hidden}

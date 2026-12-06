@@ -26,8 +26,8 @@ export function referenceIdentitySlots(page: string): Descriptor[] {
       id: `${page}.reference-rails.${group}.${item.id}`,
       section:
         group === "partners"
-          ? "Rail · partenaires ciblés"
-          : "Rail · clients et organisations ciblés",
+          ? "Rail · partenaires privilégiés"
+          : "Rail · ils nous font confiance",
       label: item.name,
       source: item.logo,
       sequence: false,

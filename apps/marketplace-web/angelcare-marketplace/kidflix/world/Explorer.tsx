@@ -574,6 +574,7 @@ export function Explorer({
       ) : catalogue.data.rows.length ? (
         <div
           className={`${s.grid} ${view === "list" ? s.list : ""}`}
+          data-kidflix-storefront-grid={view === "grid" ? "true" : undefined}
           aria-busy={catalogue.busy}
         >
           {catalogue.data.rows.map((resource) => (

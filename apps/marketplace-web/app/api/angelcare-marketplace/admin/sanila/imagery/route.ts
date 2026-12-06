@@ -7,7 +7,7 @@ import {MarketplaceError} from '@/angelcare-marketplace/server/errors'
 import {apiFailure} from '@/angelcare-marketplace/server/request'
 export const dynamic='force-dynamic'
 export const runtime='nodejs'
-async function context(){const c=await requireMarketplaceApiContext('marketplace.public.inquiries.manage');authorize(c,'view');if(c.tenantId||c.territoryId)throw new MarketplaceError('FORBIDDEN','Select the global platform workspace for SANILA public imagery.');return c}
+async function context(){const c=await requireMarketplaceApiContext('marketplace.public.inquiries.manage');authorize(c,'view');if(!c.tenantId&&!c.territoryId)return c;const master=c.roleKeys.includes('marketplace_admin')||['ceo','admin','super_admin'].includes(c.actor.sourceRole);if(!master)throw new MarketplaceError('FORBIDDEN','SANILA public imagery requires platform-level access.');const globalContext={...c,tenantId:null,territoryId:null};authorize(globalContext,'view');return globalContext}
 function privateResponse(r:Response){r.headers.set('Cache-Control','private, no-store');r.headers.set('Vary','Cookie');return r}
 const response=(data:unknown)=>privateResponse(Response.json({ok:true,data}))
 export async function GET(r:Request){try{const c=await context(),q=new URL(r.url).searchParams;if(q.get('op')==='bootstrap')return response(await bootstrap(c));if(q.get('op')==='native'){const id=q.get('id');if(q.get('type')!=='media'||!isId(id))throw new MarketplaceError('VALIDATION_ERROR','Choose a native media asset.');return response(await native(c,'media',{id}));}return response(await imageryRead(c,q.get('page')||'accueil',q.get('history')==='true'))}catch(e){return privateResponse(apiFailure(e))}}

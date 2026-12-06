@@ -1,0 +1,14 @@
+/* Public /explore scope only; no homepage or detail card override. */
+.scope{display:contents}
+.scope :global([data-kidflix-storefront-grid="true"]){display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:4px!important;align-items:start;justify-items:stretch}
+.scope :global([data-kidflix-storefront-grid="true"] > [data-kidflix-card-360]){width:100%!important;max-width:min(100%,156px)!important;min-width:0!important;padding:3px!important;gap:2px!important;justify-self:center!important}
+@media(max-width:1200px){.scope :global([data-kidflix-storefront-grid="true"]){grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+@media(max-width:900px){.scope :global([data-kidflix-storefront-grid="true"]){grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:760px){
+.scope :global([data-kidflix-storefront-grid="true"]){grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
+.scope :global([data-kidflix-storefront-grid="true"] > [data-kidflix-card-360]){max-width:100%!important;border-radius:4px!important;padding:2px!important;padding-top:5px!important}
+.scope :global([data-kidflix-storefront-grid="true"] [data-card360-category]){min-width:0;font-size:8px;height:20px}
+.scope :global([data-kidflix-storefront-grid="true"] [data-card360-live]){font-size:8px;gap:2px;max-width:100%;flex-wrap:wrap}
+.scope :global([data-kidflix-storefront-grid="true"] [data-card360-live] svg){width:9px;height:9px}
+.scope :global([data-kidflix-storefront-grid="true"] [data-card360-bookmark]){min-width:20px!important;min-height:24px!important;padding:1px!important}
+}

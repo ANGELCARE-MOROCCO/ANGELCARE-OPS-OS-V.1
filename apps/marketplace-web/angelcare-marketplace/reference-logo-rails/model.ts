@@ -6,7 +6,7 @@ export type LogoReference = {
   label: string;
   domain: string;
   website: string;
-  status: "prospect";
+  status: "confirmed";
   logo: string;
 };
 /** Display order mixes continents immediately; the approved rosters remain complete and unchanged. */
@@ -103,66 +103,59 @@ export const railDuration = (count: number, cellWidth = 184) =>
   (count * cellWidth) / 18;
 export const RAIL_COPY = {
   fr: {
-    label: "Réseau international · sélection de prospection",
-    partners: "Partenaires ciblés",
-    customers: "Clients & organisations ciblés",
+    label: "Réseau international · partenaires et clients",
+    partners: "Partenaires privilégiés",
+    customers: "Ils nous font confiance",
     network: "RÉSEAU INTERNATIONAL",
     organisations: "ENTREPRISES & INSTITUTIONS",
-    notice:
-      "Sélection de prospection · ces organisations ne sont pas présentées comme des partenaires ou clients existants.",
+    notice: "Dernière révision 2026/2027",
   },
   en: {
-    label: "International network · prospect shortlist",
-    partners: "Partner prospects",
-    customers: "Client & organisation prospects",
+    label: "International network · partners and clients",
+    partners: "Preferred partners",
+    customers: "They trust us",
     network: "INTERNATIONAL NETWORK",
     organisations: "BUSINESSES & INSTITUTIONS",
-    notice:
-      "Prospect shortlist · these organisations are not presented as existing partners or clients.",
+    notice: "Last revision 2026/2027",
   },
   ar: {
-    label: "شبكة دولية · قائمة جهات مستهدفة",
-    partners: "شركاء محتملون",
-    customers: "عملاء ومؤسسات محتملة",
+    label: "شبكة دولية · الشركاء والعملاء",
+    partners: "شركاؤنا المميزون",
+    customers: "يثقون بنا",
     network: "شبكة دولية",
     organisations: "شركات ومؤسسات",
-    notice:
-      "قائمة جهات مستهدفة · لا تُعرض هذه المؤسسات باعتبارها شركاء أو عملاء حاليين.",
+    notice: "آخر مراجعة 2026/2027",
   },
   es: {
-    label: "Red internacional · selección de prospectos",
-    partners: "Posibles socios",
-    customers: "Clientes y organizaciones potenciales",
+    label: "Red internacional · socios y clientes",
+    partners: "Socios preferentes",
+    customers: "Confían en nosotros",
     network: "RED INTERNACIONAL",
     organisations: "EMPRESAS E INSTITUCIONES",
-    notice:
-      "Selección de prospección · estas organizaciones no se presentan como socios ni clientes actuales.",
+    notice: "Última revisión 2026/2027",
   },
   hi: {
-    label: "अंतरराष्ट्रीय नेटवर्क · संभावित संपर्क सूची",
-    partners: "संभावित भागीदार",
-    customers: "संभावित ग्राहक व संस्थाएँ",
+    label: "अंतरराष्ट्रीय नेटवर्क · भागीदार और ग्राहक",
+    partners: "प्रमुख भागीदार",
+    customers: "वे हम पर भरोसा करते हैं",
     network: "अंतरराष्ट्रीय नेटवर्क",
     organisations: "कंपनियाँ और संस्थाएँ",
-    notice:
-      "संभावित संपर्कों की सूची · ये संस्थाएँ मौजूदा भागीदार या ग्राहक के रूप में प्रस्तुत नहीं हैं।",
+    notice: "अंतिम संशोधन 2026/2027",
   },
   tl: {
-    label: "Internasyonal na network · mga potensyal na ugnayan",
-    partners: "Mga potensyal na katuwang",
-    customers: "Mga potensyal na kliyente at organisasyon",
+    label: "Internasyonal na network · mga katuwang at kliyente",
+    partners: "Mga piling katuwang",
+    customers: "Nagtitiwala sila sa amin",
     network: "INTERNASYONAL NA NETWORK",
     organisations: "MGA NEGOSYO AT INSTITUSYON",
-    notice:
-      "Listahan ng mga potensyal na ugnayan · hindi ipinapakitang kasalukuyang katuwang o kliyente ang mga organisasyong ito.",
+    notice: "Huling rebisyon 2026/2027",
   },
   id: {
-    label: "Jaringan internasional · daftar prospek",
-    partners: "Calon mitra",
-    customers: "Calon klien & organisasi",
+    label: "Jaringan internasional · mitra dan klien",
+    partners: "Mitra pilihan",
+    customers: "Mereka mempercayai kami",
     network: "JARINGAN INTERNASIONAL",
     organisations: "BISNIS & INSTITUSI",
-    notice:
-      "Daftar prospek · organisasi ini tidak ditampilkan sebagai mitra atau klien yang sudah ada.",
+    notice: "Revisi terakhir 2026/2027",
   },
 } as const;
