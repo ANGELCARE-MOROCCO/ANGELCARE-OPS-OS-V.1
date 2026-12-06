@@ -1,3 +1,4 @@
+import {canPromo} from '../promo-studio/access'
 import { hasMarketplacePermission, hasMarketplaceWorkspaceAccess } from '../auth/context'
 import type { ReactNode } from 'react'
 import type { MarketplaceRequestContext } from '../domain/types'
@@ -66,10 +67,11 @@ export async function AdminShell({ context, children }: { context: MarketplaceRe
       canHotline={hasMarketplacePermission(context,'marketplace.hotline.view')}
       canDce={canDce}
       canJobkix={jobkixEntries.length>0}
+      canPromoStudio={canPromo(context)}
       canSeo={canSeo}
       canSupplierCommand={hasMarketplaceWorkspaceAccess(context,'workspace.supplier_command')}
       snapshot={snapshot}
-      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces]}
+      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces,...(canPromo(context)?[{href:'/angelcare-marketplace/admin/promo-studio',domain:'promo_studio',label:'PROMO STUDIO',dynamic:false}]:[])]}
     >
       {children}
     </AdminShellChrome>

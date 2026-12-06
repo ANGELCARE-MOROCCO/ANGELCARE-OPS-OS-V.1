@@ -1,4 +1,5 @@
 "use client";
+import {PromoRuntime,PromoSlot} from "../promo-studio/Runtime";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { tr, type Locale } from "./catalogue";
@@ -41,14 +42,14 @@ function Content({
           locale,
         )}
       </a>
-      <WorldHeader locale={locale} />
-      <main id="kidflix-content">
+      <WorldHeader locale={locale} /><PromoSlot anchor="after-header"/>
+      <main id="kidflix-content"><PromoSlot anchor="before-content"/>
         {personal.error ? (
           <p className={journey.notice} role="status">
             {j("storage", locale)}
           </p>
         ) : null}
-        {children}
+        {children}<PromoSlot anchor="after-content"/>
       </main>
       <KidFlixLogoPlacement locale={locale}/>
       <KidFlixFooter
@@ -71,12 +72,12 @@ export function KidFlixShell({
   categoryFamily?: string;
 }) {
   return (
-    <GuestProvider>
+    <PromoRuntime world="kidflix"><GuestProvider>
       <WorldSettingsProvider locale={locale}><ImageryProvider>
         <Content locale={locale} categoryFamily={categoryFamily}>
           {children}
         </Content>
       </ImageryProvider></WorldSettingsProvider>
-    </GuestProvider>
+    </GuestProvider></PromoRuntime>
   );
 }

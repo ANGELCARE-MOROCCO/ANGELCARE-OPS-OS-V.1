@@ -1,4 +1,5 @@
 "use client";
+import {PromoLogo} from "../../promo-studio/Runtime";
 import {Artwork} from "../imagery/Runtime";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -203,7 +204,7 @@ export function WorldHeader({ locale }: { locale: Locale }) {
     <header className={s.header} data-kidflix-world-header="r1" data-kidflix-header-r2>
       <div className={s.main} data-search-open={mobileSearch}>
         <Link className={s.brand} href={path(locale)} aria-label={tr(["KidFlix homepage","Accueil KidFlix","الصفحة الرئيسية لكيدفليكس"],locale)}>
-          <img src="/kidflix/kidflix-official-optimized.webp" alt="KidFlix" width={175} height={76} fetchPriority="high"/>
+          <PromoLogo><img src="/kidflix/kidflix-official-optimized.webp" alt="KidFlix" width={175} height={76} fetchPriority="high"/></PromoLogo>
         </Link>
         <div className={s.tagline}><strong>{tr(["Helping curious minds learn & grow","Pour apprendre, découvrir et grandir","للتعلّم والاكتشاف والنمو"],locale)}</strong><span>{tr(["Resources for home & classrooms","Des ressources pour la maison et la classe","موارد للمنزل والصف"],locale)}</span></div>
         <button ref={searchToggle} type="button" className={s.searchToggle} aria-expanded={mobileSearch} aria-controls={searchId+"-global"} aria-label={tr(["Search KidFlix","Rechercher dans KidFlix","ابحث في كيدفليكس"],locale)} onClick={()=>setMobileSearch(v=>!v)}>{mobileSearch?<X size={19}/>:<Search size={19}/>}</button>

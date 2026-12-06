@@ -1,3 +1,4 @@
+import {PromoRuntime,PromoSlot} from '../promo-studio/Runtime'
 import {ImageryProvider} from '../sanila-admin/imagery/Runtime'
 import { getSanilaPublicPage } from './content'
 import { SanilaFooter, SanilaHeader } from './components/SanilaShell'
@@ -19,12 +20,12 @@ export async function SanilaPublicUniverse({slug,locale}:{slug:string;locale:str
   const theme=world?.publishedThemes?.[themeKey]||SANILA_DEFAULT_THEMES['sanila-signature']
   const sourcePage=getSanilaPublicPage(slug)
   const shell=world?.publishedShell||{header:true,footer:true,navigation:true}
-  return <div className={styles.site} data-accent={sourcePage?.accent||'navy'} data-page={slug}>
+  return <PromoRuntime world="sanila"><div className={styles.site} data-accent={sourcePage?.accent||'navy'} data-page={slug}>
     <a className={styles.skipLink} href="#contenu-sanila">Aller au contenu</a>
     {shell.header?<SanilaHeader extraLinks={shell.navigation?world?.publishedNavigation||[]:[]}/>:null}
-    <main id="contenu-sanila" className={styles.pageMain}>
+    <PromoSlot anchor="after-header"/><main id="contenu-sanila" className={styles.pageMain}><PromoSlot anchor="before-content"/>
       {published?<SanilaPublishedPage data={published} theme={theme} eyebrow={page?.nav}/>:Source?<ImageryProvider key={slug}><Source/></ImageryProvider>:null}
-    </main>
+    <PromoSlot anchor="after-content"/></main>
     {shell.footer?<SanilaFooter/>:null}
-  </div>
+  </div></PromoRuntime>
 }

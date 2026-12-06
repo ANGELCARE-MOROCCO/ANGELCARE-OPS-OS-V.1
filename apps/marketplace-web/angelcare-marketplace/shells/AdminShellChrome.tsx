@@ -29,6 +29,7 @@ export function AdminShellChrome({
   canSeo,
   canSupplierCommand,
   canJobkix,
+  canPromoStudio,
   snapshot,
   workspaces,
   children,
@@ -44,6 +45,7 @@ export function AdminShellChrome({
   canSeo?: boolean
   canSupplierCommand?: boolean
   canJobkix?: boolean
+  canPromoStudio?: boolean
   snapshot: AdminShellSnapshot
   workspaces: AdminShellWorkspace[]
   children: ReactNode
@@ -98,7 +100,7 @@ export function AdminShellChrome({
             {railCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
-        <AdminNavigation collapsed={railCollapsed} canHotline={canHotline} canDce={canDce} canSeo={canSeo} canSupplierCommand={canSupplierCommand} canJobkix={canJobkix} />
+        <AdminNavigation collapsed={railCollapsed} canHotline={canHotline} canDce={canDce} canSeo={canSeo} canSupplierCommand={canSupplierCommand} canJobkix={canJobkix} canPromoStudio={canPromoStudio} />
         <div className={styles.sidebarFooter}>
           <div className={styles.identityCard} title={railCollapsed ? `${actorDisplayName} · ${roleKeys.join(' · ') || 'Opérateur Marketplace'}` : undefined}>
             <div className={styles.identityAvatar} aria-hidden="true">{actorDisplayName.trim().charAt(0).toUpperCase() || 'A'}</div>
