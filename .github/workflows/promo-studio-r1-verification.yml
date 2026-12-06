@@ -1,0 +1,41 @@
+name: Promo Studio R1 disposable verification
+on:
+  push:
+    branches:
+      - feat/angelcare-promo-studio-r1-20261206
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Schedule and native wiring regression
+        run: node --experimental-strip-types --test scripts/verify-promo-studio-r1.test.mjs
+      - name: Disposable SQL installation and atomic bulk regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -c 'create role anon; create role authenticated; create role service_role bypassrls;'
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f supabase/migrations/20261206193000_angelcare_promo_studio_r1.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/verify-promo-studio-r1-postgres.sql
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/verify-promo-studio-r1-install.sql
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.promo-studio-r1.json --noEmit --pretty false

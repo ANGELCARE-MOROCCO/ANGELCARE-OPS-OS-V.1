@@ -1,0 +1,30 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false
+  },
+  "include": [
+    "next-env.d.ts",
+    "angelcare-marketplace/promo-studio/**/*.ts",
+    "angelcare-marketplace/promo-studio/**/*.tsx",
+    "angelcare-marketplace/shells/AdminShell.tsx",
+    "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx",
+    "angelcare-marketplace/kidflix/Shell.tsx",
+    "angelcare-marketplace/kidflix/home-merchandising/Homepage.tsx",
+    "angelcare-marketplace/kidflix/storefront-reference/ReferenceStorefront.tsx",
+    "angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx",
+    "angelcare-marketplace/kidflix/world/Explorer.tsx",
+    "angelcare-marketplace/jobkix/Shell.tsx",
+    "angelcare-marketplace/jobkix/pages/Home.tsx",
+    "angelcare-marketplace/sanila-public/SanilaPublicUniverse.tsx",
+    "angelcare-marketplace/homepage-megacommerce/MegaCommerceHomepage.tsx",
+    "angelcare-marketplace/approved-storefronts-r2/ApprovedStorefront.tsx",
+    "app/api/angelcare-marketplace/promo-public/route.ts",
+    "app/api/angelcare-marketplace/admin/promo-studio/route.ts",
+    "app/angelcare-marketplace/(protected)/admin/promo-studio/page.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    ".next"
+  ]
+}
