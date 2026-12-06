@@ -114,8 +114,8 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
       setLastError('')
       if (selected && follow) {
         const next = body.data.sessionsLive.find((session) => session.sessionKey === selected.sessionKey)
-        if (next) setSelected(current=>current?{...current,active:next.active}:current)
-        else setSelected(current => current ? {...current, active: Date.now() - Date.parse(current.lastSeen) <= 90000 && current.active} : null)
+        if (next) setSelected(current=>current?.sessionKey===selected.sessionKey?{...current,active:next.active}:current)
+        else setSelected(current => current?.sessionKey===selected.sessionKey ? {...current, active: Date.now() - Date.parse(current.lastSeen) <= 90000 && current.active} : current)
       }
     } catch (error) {
       setLastError(error instanceof Error ? error.message : 'Snapshot unavailable')
@@ -140,13 +140,17 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
     setCountrySessions(null)
     if(country==='all'||tab!=='visitors')return
     const controller=new AbortController()
+    let inFlight=false
     const load=async()=>{
+      if(inFlight||controller.signal.aborted||document.visibilityState!=='visible')return
+      inFlight=true
       try {
         const response=await fetch('/api/angelcare-marketplace/analytics/xray/snapshot?'+new URLSearchParams({window:String(windowMinutes),country}),{cache:'no-store',credentials:'same-origin',signal:controller.signal})
         const body=await response.json() as ApiEnvelope<XraySummary>
         if(!response.ok||!body.data)throw Error(body.error?.message||'Country snapshot unavailable')
         if(!controller.signal.aborted)setCountrySessions(body.data.sessionsLive)
       } catch(error) { if(!controller.signal.aborted)setLastError(error instanceof Error?error.message:'Country snapshot unavailable') }
+      finally {inFlight=false}
     }
     void load()
     const timer=paused?null:window.setInterval(()=>void load(),refreshMs)
@@ -156,13 +160,17 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   useEffect(()=>{
     if(!detailKey)return
     const controller=new AbortController()
+    let inFlight=false
     const load=async()=>{
+      if(inFlight||controller.signal.aborted||document.visibilityState!=='visible')return
+      inFlight=true
       try {
         const response=await fetch('/api/angelcare-marketplace/analytics/xray/snapshot?'+new URLSearchParams({mode:'detail',session:detailKey,window:String(windowMinutes)}),{cache:'no-store',credentials:'same-origin',signal:controller.signal})
         const body=await response.json() as ApiEnvelope<XraySession>
         if(!response.ok)throw Error(body.error?.message||'Session detail unavailable')
         if(body.data&&!controller.signal.aborted)setSelected(current=>current?.sessionKey===detailKey?body.data!:current)
       } catch(error) { if(!controller.signal.aborted)setLastError(error instanceof Error?error.message:'Session detail unavailable') }
+      finally {inFlight=false}
     }
     void load()
     const timer=follow&&!paused?window.setInterval(()=>void load(),refreshMs):null

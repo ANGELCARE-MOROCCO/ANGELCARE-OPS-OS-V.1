@@ -28,9 +28,9 @@ begin
  j:=public.angelcare_xray_ledger_r17(30,'sessions',null,null,'FR','','');
  if not exists(select 1 from jsonb_array_elements(j->'rows') x where x->>'session_key'='legacy-fr') then raise exception 'legacy session ledger';end if;
  j:=public.angelcare_xray_ledger_r17(30,'events',null,null,'MA','busy-ma','');
- cursor_at:=(j->'rows'->100->>'at')::timestamptz; cursor_id:=j->'rows'->100->>'id';
+ cursor_at:=(j->'rows'->99->>'at')::timestamptz; cursor_id:=j->'rows'->99->>'id';
  k:=public.angelcare_xray_ledger_r17(30,'events',cursor_at,cursor_id,'MA','busy-ma','');
- if jsonb_array_length(k->'rows')=0 or exists(select 1 from jsonb_array_elements(j->'rows') x join jsonb_array_elements(k->'rows') y on x->>'id'=y->>'id') then raise exception 'invalid cursor';end if;
+ if jsonb_array_length(k->'rows')=0 or exists(select 1 from jsonb_array_elements((j->'rows')-100) x join jsonb_array_elements(k->'rows') y on x->>'id'=y->>'id') then raise exception 'invalid cursor';end if;
  if has_function_privilege('anon','public.angelcare_xray_ledger_r17(integer,text,timestamptz,text,text,text,text)','EXECUTE') or has_function_privilege('authenticated','public.angelcare_xray_session_detail_r17(text,integer)','EXECUTE') then raise exception 'permission leak';end if;
 end $$;
 rollback;

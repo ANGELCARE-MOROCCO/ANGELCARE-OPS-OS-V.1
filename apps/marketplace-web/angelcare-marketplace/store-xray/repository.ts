@@ -172,7 +172,7 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
   const userAgent = text(request.headers.get('user-agent')).slice(0, 500)
   const customer = await getCustomerContext().catch(() => null)
   const now = new Date().toISOString()
-  const rows = events.flatMap((event) => {
+  const rows = events.flatMap((event,batchIndex) => {
     const pathname = text(event.pathname).slice(0, 500) || '/'
     if (!pathname.startsWith('/angelcare-marketplace/') || !trackingAllowedOnPath(pathname.split('?')[0])) return []
     const eventId = text(event.id).slice(0, 160)
@@ -181,7 +181,11 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
     const hex = createHash('sha256').update(JSON.stringify([sessionKey,eventId])).digest('hex').slice(0,32)
     const id = hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20,32)
     const kind = text(event.kind).replace(/[^a-z0-9_]/gi, '_').toLowerCase().slice(0, 48) || 'event'
-    const payload = safeMetadata(event.metadata)
+    let payload: Record<string,unknown>
+    try { payload = safeMetadata(event.metadata) } catch (error) {
+      if (error instanceof MarketplaceError && error.code==='VALIDATION_ERROR') return []
+      throw error
+    }
     const device = clientDevice(object(payload.device), userAgent)
     return [{
       id,
@@ -198,6 +202,7 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
         visitorKey,
         eventId: text(event.id).slice(0, 160),
         clientAt: text(event.at).slice(0, 80),
+        batchIndex,
         network,
         device,
       },
@@ -206,10 +211,10 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
       created_at: now,
     }]
   })
-  if (!rows.length) return { recorded: 0, acknowledged: events.length }
+  if (!rows.length) return { recorded: 0, acknowledged: events.length, rejected:events.length }
   const { error } = await db.from('angelcare_marketplace_live_experience_interactions').upsert(rows, {onConflict:'id',ignoreDuplicates:true})
   if (error) fail('enregistrer la télémétrie X-Ray', error)
-  return { recorded: rows.length, acknowledged: events.length }
+  return { recorded: rows.length, acknowledged: events.length, rejected:events.length-rows.length }
 }
 
 function eventIntent(pathname: string, metadata: Record<string, unknown>): XrayIntent {
@@ -381,7 +386,7 @@ function rowsToSessions(rows: Row[], now = Date.now()): XraySession[] {
   }
   const sessions: XraySession[] = []
   for (const [sessionKey, values] of groups.entries()) {
-    const ordered = [...values].sort((a, b) => new Date(text(a.created_at)).getTime() - new Date(text(b.created_at)).getTime())
+    const ordered = [...values].sort((a,b)=>Date.parse(text(a.created_at))-Date.parse(text(b.created_at)) || num(object(a.metadata).batchIndex)-num(object(b.metadata).batchIndex) || text(a.id).localeCompare(text(b.id)))
     const first = ordered[0]
     const latest = ordered[ordered.length - 1]
     if (!first || !latest) continue
@@ -681,7 +686,7 @@ export async function getStoreXraySnapshot(_context: MarketplaceRequestContext, 
     activeNow: active.length, sessions: sessions.length,
     known: sessions.filter((s) => s.known).length,
     anonymous: sessions.filter((s) => !s.known).length,
-    countries: tally(sessions.map((s) => s.network.countryCode || '??')).map(({ key, count }) => ({ code: key, count })),
+    countries: (!country && health?.countries?.length) ? health.countries.map(x=>({code:x.code,count:x.sessions})).filter(x=>x.count>0) : tally(sessions.map((s) => s.network.countryCode || '??')).map(({ key, count }) => ({ code: key, count })),
     devices: tally(active.map((s) => s.device.class)),
     sources: tally(sessions.map((s) => s.traffic.source)),
     campaigns: tally(sessions.map((s) => s.traffic.campaign).filter(Boolean)),

@@ -395,8 +395,9 @@ export function MarketplaceTelemetry() {
       }).then(async response=>{
         if (!allowed()) { queue.length=0; return }
         if (response.ok) {
-          const ack = await response.json() as {acknowledged?:number}
+          const ack = await response.json() as {acknowledged?:number;rejected?:number}
           if (ack.acknowledged!==events.length) throw Error('Missing batch acknowledgement')
+          if(ack.rejected) console.warn('[X-Ray] Individual invalid telemetry records rejected:',ack.rejected)
           const ids=new Set(events.map(event=>event.id))
           for(let i=queue.length-1;i>=0;i--) if(ids.has(queue[i].id)) queue.splice(i,1)
           retryDelay.delete(sessionKey); retryUntil.delete(sessionKey)

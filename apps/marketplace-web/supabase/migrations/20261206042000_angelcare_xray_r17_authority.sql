@@ -46,7 +46,7 @@ begin
     and created_at>=start_at and created_at<=t and (coalesce(p_session,'')='' or session_key=p_session)
   ), latest as (
    select distinct on(session_key) at,session_key as id,session_key,country,route,device,kind,count(*) over(partition by session_key) n
-   from scoped order by session_key,at desc,id desc
+   from scoped order by session_key,at desc,scoped.id desc
   ), picked as (
    select * from latest where (coalesce(p_country,'')='' or country=p_country) and (coalesce(p_kind,'')='' or kind='xray_'||p_kind)
    and (p_before_at is null or (at,id)<(p_before_at,p_before_id))
@@ -63,11 +63,11 @@ begin
   ), aggregate_rows as (
    select bucket as at,country,channel,sum(n)::bigint n from (
     select bucket,country,channel,n from public.ac_xray_r14_pages
-      where bucket>=date_trunc('minute',start_at) and bucket<=t
-      and (coalesce(p_country,'')='' or country=p_country)
+      where bucket>=date_trunc('minute',start_at) and bucket<=least(t,coalesce(p_before_at,t))
+      and coalesce(p_session,'')='' and (coalesce(p_country,'')='' or country=p_country)
     union all
     select bucket,country,'browser'::text,page_signals from public.angelcare_xray_page_counts_r13
-      where bucket>=date_trunc('minute',start_at) and bucket<=t and (coalesce(p_country,'')='' or country=p_country)
+      where bucket>=date_trunc('minute',start_at) and bucket<=least(t,coalesce(p_before_at,t)) and coalesce(p_session,'')='' and (coalesce(p_country,'')='' or country=p_country)
    ) all_pages where coalesce(p_session,'')='' group by bucket,country,channel
   ), aggregate_ids as (
    select at,md5('xray-aggregate-r17:'||extract(epoch from at)::text||':'||country||':'||channel)::uuid::text id,
