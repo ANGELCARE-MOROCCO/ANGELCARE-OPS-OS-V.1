@@ -105,6 +105,7 @@ export async function executeR3ScheduledSource(sourceId:string,scheduleId:string
 }
 
 export async function adminRead(section:string,params:URLSearchParams){await supplyAdmin();if(['feeds','schedules','imports'].includes(section))return {rows:[]};const db=await createServiceClient();const id=params.get('id');
+ if(section==='recovery-r32'){const r=await db.rpc('jobkix_r32_dashboard',{});await mandatory(r);return r.data;}
  if(section==='overview'){
   const tables=['jobkix_supply_sources','jobkix_supply_missions','jobkix_supply_vacancies'] as const;
   const numbers=await Promise.all(tables.map(x=>db.from(x).select('id',{count:'exact',head:true})));
@@ -133,6 +134,12 @@ export async function adminRead(section:string,params:URLSearchParams){await sup
  throw new JobkixFault('INVALID_INPUT');
 }
 export async function adminCommand(body:Row):Promise<unknown>{const actor=await supplyAdmin(),db=await createServiceClient();const a=txt(body.action),user=String(actor.actor.id);
+ if(a==='r32.start'||a==='r32.control'){
+  if(!hasMarketplaceWorkspaceAccess(actor,'jobkix.editorial'))throw new JobkixFault('FORBIDDEN');
+  const f=body.filter&&typeof body.filter==='object'&&!Array.isArray(body.filter)?body.filter as Row:{};
+  const r=a==='r32.start'?await db.rpc('jobkix_r32_start',{p_id:uuid(body.id),p_actor:user,p_mode:txt(body.mode),p_filter:{sourceId:f.sourceId?uuid(f.sourceId):'',country:txt(f.country).toUpperCase(),query:txt(f.query).slice(0,150),blocker:txt(f.blocker).slice(0,80),limit:Math.max(1,Math.min(100000,Math.floor(Number(f.limit)||10000))),failedOnly:f.failedOnly===true}}):await db.rpc('jobkix_r32_control',{p_job:uuid(body.id),p_actor:user,p_action:txt(body.operation)});
+  await mandatory(r);return r.data;
+ }
  if(a==='source.save'){
   const p=sourceInput(body.source);if((p.approved||p.publicationMode!=='none'||(Array.isArray((p.config as unknown as Row).officialApplyHosts)&&((p.config as unknown as Row).officialApplyHosts as unknown[]).length>0))&&!hasMarketplaceWorkspaceAccess(actor,'jobkix.editorial'))throw new JobkixFault('FORBIDDEN');const changes={name:p.name,kind:p.kind,country:p.country,endpoint:p.endpoint,config:p.config,enabled:p.enabled,approved:p.approved,publication_mode:p.publicationMode,credential_header:p.credentialHeader||null,updated_by:user,updated_at:new Date().toISOString()};
   if(p.enabled&&!p.approved)fail('Approve a source before enabling');
