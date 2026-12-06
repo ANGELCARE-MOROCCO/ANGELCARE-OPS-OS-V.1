@@ -1,4 +1,5 @@
 "use client";
+import {PromoSlot} from '../../promo-studio/Runtime'
 import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import {Artwork,HeroPlacement} from "../imagery/Runtime";
 import Link from "next/link";
@@ -1020,7 +1021,7 @@ export function ReferenceStorefront({
         )}
         </HeroPlacement>
       </section>
-      <div className={s.assurances}>
+      <PromoSlot anchor="after-hero"/><div className={s.assurances}>
         {(family === "printables"
           ? [
               {

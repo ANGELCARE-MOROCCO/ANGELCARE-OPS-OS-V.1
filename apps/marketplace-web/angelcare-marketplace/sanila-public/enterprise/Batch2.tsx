@@ -1,4 +1,5 @@
 'use client'
+import {PromoSlot} from '../../promo-studio/Runtime'
 import {Artwork} from '../../sanila-admin/imagery/Runtime'
 import {useState,type ReactNode,type CSSProperties} from 'react'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
@@ -64,7 +65,7 @@ function Close2({route}:{route:Batch2Route}){
 }
 function BatchPage({route}:{route:Batch2Route}){
  const solution=route.startsWith('solutions')
- return <Frame route={route}><div className={b.body} style={{'--domain':color(route)} as CSSProperties}><Hero2 route={route}/><MetricRail route={route}/>{route==='solutions'?<><Section id="solutions-portfolio" tag="NOS SOLUTIONS INSTITUTIONNELLES" title="Un écosystème unifié pour tous les acteurs de l’éducation."><Solutions/></Section><CommandCenter route={route}/><Section title="Tous les métiers de votre établissement, dans un seul système."><ModuleRail/></Section><Comparison/><Capabilities2 route={route}/></>:<><CommandCenter route={route}/><Capabilities2 route={route}/></>}<Process route={route}/><Confidence route={route}/><RoleStrip route={route}/><Related2 route={route}/><Examples route={route}/>{solution&&route!=='solutions'&&<Section title="Explorez les solutions SANILA"><Solutions/></Section>}<Close2 route={route}/></div></Frame>
+ return <Frame route={route}><div className={b.body} style={{'--domain':color(route)} as CSSProperties}><Hero2 route={route}/><PromoSlot anchor="after-hero"/><MetricRail route={route}/>{route==='solutions'?<><Section id="solutions-portfolio" tag="NOS SOLUTIONS INSTITUTIONNELLES" title="Un écosystème unifié pour tous les acteurs de l’éducation."><Solutions/></Section><CommandCenter route={route}/><Section title="Tous les métiers de votre établissement, dans un seul système."><ModuleRail/></Section><Comparison/><Capabilities2 route={route}/></>:<><CommandCenter route={route}/><Capabilities2 route={route}/></>}<Process route={route}/><Confidence route={route}/><RoleStrip route={route}/><Related2 route={route}/><Examples route={route}/>{solution&&route!=='solutions'&&<Section title="Explorez les solutions SANILA"><Solutions/></Section>}<Close2 route={route}/></div></Frame>
 }
 export function EnterpriseTransport(){return <BatchPage route="transport"/>}
 export function EnterpriseCommunication(){return <BatchPage route="communication"/>}

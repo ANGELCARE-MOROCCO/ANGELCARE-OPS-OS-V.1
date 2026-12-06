@@ -1,4 +1,5 @@
 "use client";
+import {PromoSlot} from '../promo-studio/Runtime'
 import Link from "@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink";
 import {
   useMemo,
@@ -1414,6 +1415,7 @@ export function ApprovedStorefront({
           ) : null}
         </div>
       </section>
+      <PromoSlot anchor="after-hero"/>
       <nav
         className={s.quickNav}
         aria-label={L(l, "Accès rapides", "Quick access", "ولوج سريع")}
@@ -1507,6 +1509,7 @@ export function ApprovedStorefront({
           {render(m)}
         </div>
       ))}
+      <PromoSlot anchor="after-modules"/>
       {native.resources.some((v) => v.kind !== "plan") ? (
         <Section
           id="sf-native-resources"

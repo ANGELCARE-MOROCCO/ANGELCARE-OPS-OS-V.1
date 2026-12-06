@@ -1,4 +1,5 @@
 "use client";
+import {PromoSlot} from '../../promo-studio/Runtime'
 import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import {Artwork,HeroPlacement} from "../imagery/Runtime";
 import Link from "next/link";
@@ -459,7 +460,7 @@ export function DocumentsStorefront({
           {tr(["Communicate", "Communiquer", "تواصل"], locale)}
           <em>{tr(["Succeed!", "Réussir !", "انجح!"], locale)}</em>
         </div>
-      </section>
+      </section><PromoSlot anchor="after-hero"/>
       <div className={s.assurances}>
         <div>
           <ArtIcon slot="assurance.inventory" index={0} />

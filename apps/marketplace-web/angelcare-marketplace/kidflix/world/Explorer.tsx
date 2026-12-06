@@ -1,4 +1,5 @@
 "use client";
+import {PromoSlot} from '../../promo-studio/Runtime'
 import Link from "next/link";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -364,7 +365,7 @@ export function Explorer({
           {t(["My KidFlix", "Mon KidFlix", "كيدفليكس الخاص بي"])}
           <ArrowRight size={16} />
         </Link>
-      </header>
+      </header><PromoSlot anchor="after-hero"/>
       <section
         className={s.directory}
         aria-label={t([
