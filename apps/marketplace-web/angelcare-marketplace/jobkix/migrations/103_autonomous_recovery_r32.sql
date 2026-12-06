@@ -11,7 +11,7 @@ create table if not exists public.jobkix_r32_items(
  vacancy_id uuid not null references public.jobkix_supply_vacancies(id) on delete cascade,
  source_id uuid not null references public.jobkix_supply_sources(id) on delete cascade,
  state text not null default 'queued' check(state in ('queued','running','retry','recovered','published','verified','assessed','unresolved','cancelled')),
- attempts integer not null default 0,token uuid,lease_until timestamptz,next_at timestamptz not null default now(),
+ input_version integer not null default 0,attempts integer not null default 0,token uuid,lease_until timestamptz,next_at timestamptz not null default now(),
  result jsonb not null default '{}',updated_at timestamptz not null default now(),primary key(job_id,vacancy_id)
 );
 create unique index if not exists jobkix_r32_one_active on public.jobkix_r32_items(vacancy_id) where state in ('queued','running','retry');
@@ -42,14 +42,15 @@ begin
   return jsonb_build_object('id',j.id,'queued',(select count(*) from public.jobkix_r32_items where job_id=j.id),'replayed',true);
  end if;
  insert into public.jobkix_r32_jobs(id,actor,mode,filter) values(p_id,p_actor,p_mode,f);
- insert into public.jobkix_r32_items(job_id,vacancy_id,source_id)
- select p_id,v.id,v.source_id from public.jobkix_supply_vacancies v
+ insert into public.jobkix_r32_items(job_id,vacancy_id,source_id,input_version)
+ select p_id,v.id,v.source_id,v.version from public.jobkix_supply_vacancies v
  where (case when p_mode='verify' then v.state='published' else v.state in ('new','ready','needs_review','approved') end)
  and (nullif(f->>'sourceId','') is null or v.source_id::text=f->>'sourceId')
  and (nullif(f->>'country','') is null or v.country=f->>'country')
  and (nullif(f->>'query','') is null or position(lower(left(f->>'query',150)) in lower(coalesce(v.title,'')||' '||coalesce(v.company,'')))>0)
  and (nullif(f->>'blocker','') is null or (public.jobkix_supply_r4_assess(v.id)->'reasons')?(f->>'blocker'))
  and (coalesce(f->>'failedOnly','false')<>'true' or exists(select 1 from public.jobkix_r32_items prev where prev.vacancy_id=v.id and prev.state='unresolved'))
+ and (coalesce(f->>'auto','false')<>'true' or not exists(select 1 from public.jobkix_r32_items old where old.vacancy_id=v.id and old.input_version>=v.version))
  and not exists(select 1 from public.jobkix_r32_items active where active.vacancy_id=v.id and active.state in ('queued','running','retry'))
  order by v.id limit lim on conflict do nothing;
  get diagnostics n=row_count;
@@ -72,6 +73,8 @@ returns jsonb language plpgsql volatile security invoker set search_path=pg_cata
 declare out_rows jsonb;
 begin
  perform pg_advisory_xact_lock(hashtextextended('jobkix:r32:claim',0));
+ update public.jobkix_r32_items set state='unresolved',result=jsonb_build_object('code','LEASE_RETRY_LIMIT'),token=null,lease_until=null,updated_at=now() where state='running' and lease_until<=now() and attempts>=8;
+ update public.jobkix_r32_jobs j set state='completed',updated_at=now() where j.state='running' and not exists(select 1 from public.jobkix_r32_items i where i.job_id=j.id and i.state in ('queued','running','retry'));
  with ranked as (
  select i.job_id,i.vacancy_id,row_number() over(partition by i.source_id order by i.next_at,i.vacancy_id) rn
  from public.jobkix_r32_items i join public.jobkix_r32_jobs j on j.id=i.job_id
@@ -131,7 +134,8 @@ begin
   return jsonb_build_object('ok',true,'state',j.state);
  end if;
  select * into v from public.jobkix_supply_vacancies where id=p_vacancy for update;
- if v.state in ('withdrawn','rejected') then st:='cancelled';result:=jsonb_build_object('code','VACANCY_WITHDRAWN_OR_REJECTED');
+ if j.filter->>'auto'='true' and not exists(select 1 from public.jobkix_supply_sources s where s.id=v.source_id and s.approved and s.enabled and s.archived_at is null and s.publication_mode in ('full','metadata') and s.config->>'r32AutoRecover'='true' and (j.mode<>'publish' or s.config->>'r32AutoPublish'='true')) then st:='cancelled';result:=jsonb_build_object('code','AUTO_AUTHORITY_REVOKED');
+ elsif v.state in ('withdrawn','rejected') then st:='cancelled';result:=jsonb_build_object('code','VACANCY_WITHDRAWN_OR_REJECTED');
  elsif j.mode='verify' then
   st:=case when public.jobkix_r3_external_public_vacancy(v.id) is not null then 'verified' else 'unresolved' end;
   result:=jsonb_build_object('publicContractVisible',st='verified','liveHttpVerified',false);
@@ -157,7 +161,7 @@ begin
  end if;
  if st='retry' and i.attempts>=8 then st:='unresolved';result:=coalesce(result,'{}')||jsonb_build_object('code','RETRY_LIMIT');end if;
  wait_seconds:=least(3600,30*(2^least(7,i.attempts))::integer);
- update public.jobkix_r32_items set state=st,result=coalesce(result,'{}'),token=null,lease_until=null,next_at=now()+make_interval(secs=>wait_seconds),updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
+ update public.jobkix_r32_items set state=st,input_version=(select version from public.jobkix_supply_vacancies where id=p_vacancy),result=coalesce(result,'{}'),token=null,lease_until=null,next_at=now()+make_interval(secs=>wait_seconds),updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
  if not exists(select 1 from public.jobkix_r32_items where job_id=p_job and state in ('queued','running','retry')) then update public.jobkix_r32_jobs set state='completed',updated_at=now() where id=p_job;end if;
  return jsonb_build_object('ok',true,'state',st,'result',result);
 end $$;
@@ -172,6 +176,50 @@ returns jsonb language sql stable security invoker set search_path=pg_catalog,pu
 $$;
 revoke all on function public.jobkix_r32_start(uuid,uuid,text,jsonb),public.jobkix_r32_control(uuid,uuid,text),public.jobkix_r32_claim(integer),public.jobkix_r32_apply(uuid,integer,uuid,jsonb),public.jobkix_r32_finish(uuid,uuid,uuid,integer,jsonb,text,boolean),public.jobkix_r32_dashboard() from public,anon,authenticated;
 grant execute on function public.jobkix_r32_start(uuid,uuid,text,jsonb),public.jobkix_r32_control(uuid,uuid,text),public.jobkix_r32_claim(integer),public.jobkix_r32_apply(uuid,integer,uuid,jsonb),public.jobkix_r32_finish(uuid,uuid,uuid,integer,jsonb,text,boolean),public.jobkix_r32_dashboard() to service_role;
+
+-- Explicit source-level opt-in provides continuous recovery without a new admin approval.
+create or replace function public.jobkix_r32_auto_enqueue()
+returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $
+declare s record;n integer:=0;res jsonb;
+begin
+ perform pg_advisory_xact_lock(hashtextextended('jobkix:r32:auto',0));
+ for s in select x.id,coalesce(x.updated_by,x.created_by) actor,x.config
+ from public.jobkix_supply_sources x
+ where x.approved and x.enabled and x.archived_at is null and x.publication_mode in ('full','metadata')
+ and x.config->>'r32AutoRecover'='true' and coalesce(x.updated_by,x.created_by) is not null
+ and not exists(select 1 from public.jobkix_r32_jobs j where j.state in ('running','paused') and j.filter->>'sourceId'=x.id::text and j.filter->>'auto'='true')
+ and exists(select 1 from public.jobkix_supply_vacancies v where v.source_id=x.id and v.state in ('new','ready','needs_review','approved')
+   and not exists(select 1 from public.jobkix_r32_items i where i.vacancy_id=v.id and (i.input_version>=v.version or i.state in ('queued','running','retry'))))
+ order by x.id limit 4
+ loop
+  res:=public.jobkix_r32_start(gen_random_uuid(),s.actor,case when s.config->>'r32AutoPublish'='true' then 'publish' else 'recover' end,jsonb_build_object('auto',true,'sourceId',s.id,'limit',1000));
+  n:=n+coalesce((res->>'queued')::integer,0);
+ end loop;
+ return jsonb_build_object('queued',n);
+end $;
+
+-- Persist observations from conservative API mapping fallback, without overwriting
+-- the connector's operator-configured mapping or copying one vacancy into another.
+create or replace function public.jobkix_r32_record_mapping()
+returns trigger language plpgsql security invoker set search_path=pg_catalog,public as $
+declare e record;val text;kind text;
+begin
+ if jsonb_typeof(new.raw->'_r32_mapping') is distinct from 'object' or new.raw->>'url' is distinct from new.canonical_url then return new;end if;
+ select s.kind into kind from public.jobkix_supply_sources s where s.id=new.source_id;
+ if kind is distinct from 'api' then return new;end if;
+ for e in select * from jsonb_each_text(new.raw->'_r32_mapping') loop
+  val:=case e.key when 'title' then new.title when 'company' then new.company when 'country' then new.country::text else null end;
+  if val is null or val='' or e.value not in ('jobTitle','position.title','hiringOrganization.name','company.name','employer.name','jobLocation.address.addressCountry','location.countryCode','location.country') then continue;end if;
+  insert into public.jobkix_r32_evidence(vacancy_id,source_id,field,value,evidence_url,strategy)
+  values(new.id,new.source_id,e.key,val,new.canonical_url,'api-map:'||e.value) on conflict do nothing;
+ end loop;
+ return new;
+end $;
+drop trigger if exists jobkix_r32_record_mapping on public.jobkix_supply_vacancies;
+create trigger jobkix_r32_record_mapping after insert or update of raw on public.jobkix_supply_vacancies for each row execute function public.jobkix_r32_record_mapping();
+revoke all on function public.jobkix_r32_auto_enqueue(),public.jobkix_r32_record_mapping() from public,anon,authenticated;
+grant execute on function public.jobkix_r32_auto_enqueue(),public.jobkix_r32_record_mapping() to service_role;
+
 insert into public.jobkix_schema_versions(version) values(103) on conflict do nothing;
 notify pgrst,'reload schema';
 commit;
