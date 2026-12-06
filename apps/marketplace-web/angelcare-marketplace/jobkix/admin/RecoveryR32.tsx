@@ -18,7 +18,7 @@ export function RecoveryR32({locale,canEdit,query}:{locale:Locale;canEdit:boolea
  useEffect(()=>{fetch('/api/jobkix/supply/admin?view=sources',{cache:'no-store'}).then(r=>r.json()).then(r=>setSources(rows(r.result?.rows))).catch(()=>{})},[]);
  async function action(body:Row){setBusy(true);try{await api(body);await refresh()}catch(e){setError(String(e))}finally{setBusy(false)}}
  const jobs=rows(data.jobs),learning=rows(data.learning),failures=rows(data.recentFailures);
- const totals=jobs.reduce((a,j)=>{const c=obj(j.counts);for(const k of ['queued','running','retry','recovered','published','verified','assessed','unresolved','cancelled'])a[k]=(a[k]||0)+num(c[k]);return a},{} as Record<string,number>);
+ const totals=jobs.reduce<Record<string,number>>((a,j)=>{const c=obj(j.counts);for(const k of ['queued','running','retry','recovered','published','verified','assessed','unresolved','cancelled'])a[k]=(a[k]||0)+num(c[k]);return a},{});
  const labels:Record<string,string>={queued:t('Queued','En attente','في الانتظار'),running:t('Running','En cours','قيد التنفيذ'),retry:t('Retry','Nouvelle tentative','إعادة المحاولة'),recovered:t('Recovered','Récupérées','تمت الاستعادة'),published:t('Published','Publiées','منشورة'),verified:t('Verified','Vérifiées','تم التحقق'),assessed:t('Assessed','Évaluées','تم التقييم'),unresolved:t('Unresolved','Non résolues','غير محلولة'),cancelled:t('Cancelled','Annulées','ملغاة')};
  return <section className={css.shell} aria-label="JobKix autonomous recovery">
  <header><div><small>JOBKIX / R32</small><h3>{t('Autonomous recovery centre','Centre de récupération autonome','مركز الاستعادة التلقائية')}</h3></div><button onClick={()=>void refresh()}>{t('Refresh','Actualiser','تحديث')}</button></header>

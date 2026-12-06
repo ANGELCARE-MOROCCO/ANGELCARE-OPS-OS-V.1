@@ -124,7 +124,7 @@ begin
 end $$;
 create or replace function public.jobkix_r32_finish(p_job uuid,p_vacancy uuid,p_token uuid,p_version integer,p_patch jsonb default '{}',p_error text default null,p_retry boolean default false)
 returns jsonb language plpgsql volatile security invoker set search_path=pg_catalog,public as $$
-declare j public.jobkix_r32_jobs;i public.jobkix_r32_items;v public.jobkix_supply_vacancies;result jsonb;a jsonb;applied jsonb;st text;wait_seconds integer;
+declare j public.jobkix_r32_jobs;i public.jobkix_r32_items;v public.jobkix_supply_vacancies;v_result jsonb;a jsonb;applied jsonb;st text;wait_seconds integer;
 begin
  select * into j from public.jobkix_r32_jobs where id=p_job for update;
  select * into i from public.jobkix_r32_items where job_id=p_job and vacancy_id=p_vacancy for update;
@@ -134,14 +134,14 @@ begin
   return jsonb_build_object('ok',true,'state',j.state);
  end if;
  select * into v from public.jobkix_supply_vacancies where id=p_vacancy for update;
- if j.filter->>'auto'='true' and not exists(select 1 from public.jobkix_supply_sources s where s.id=v.source_id and s.approved and s.enabled and s.archived_at is null and s.publication_mode in ('full','metadata') and s.config->>'r32AutoRecover'='true' and (j.mode<>'publish' or s.config->>'r32AutoPublish'='true')) then st:='cancelled';result:=jsonb_build_object('code','AUTO_AUTHORITY_REVOKED');
- elsif v.state in ('withdrawn','rejected') then st:='cancelled';result:=jsonb_build_object('code','VACANCY_WITHDRAWN_OR_REJECTED');
+ if j.filter->>'auto'='true' and not exists(select 1 from public.jobkix_supply_sources s where s.id=v.source_id and s.approved and s.enabled and s.archived_at is null and s.publication_mode in ('full','metadata') and s.config->>'r32AutoRecover'='true' and (j.mode<>'publish' or s.config->>'r32AutoPublish'='true')) then st:='cancelled';v_result:=jsonb_build_object('code','AUTO_AUTHORITY_REVOKED');
+ elsif v.state in ('withdrawn','rejected') then st:='cancelled';v_result:=jsonb_build_object('code','VACANCY_WITHDRAWN_OR_REJECTED');
  elsif j.mode='verify' then
   st:=case when public.jobkix_r3_external_public_vacancy(v.id) is not null then 'verified' else 'unresolved' end;
-  result:=jsonb_build_object('publicContractVisible',st='verified','liveHttpVerified',false);
- elsif j.mode='assess' then st:='assessed';result:=public.jobkix_supply_r4_assess(v.id);
- elsif v.state='published' then st:=case when public.jobkix_r3_external_visible(v.id) then 'published' else 'unresolved' end;result:=public.jobkix_supply_r4_assess(v.id);
- elsif v.version<>p_version then st:='retry';result:=jsonb_build_object('code','VERSION_CONFLICT');
+  v_result:=jsonb_build_object('publicContractVisible',st='verified','liveHttpVerified',false);
+ elsif j.mode='assess' then st:='assessed';v_result:=public.jobkix_supply_r4_assess(v.id);
+ elsif v.state='published' then st:=case when public.jobkix_r3_external_visible(v.id) then 'published' else 'unresolved' end;v_result:=public.jobkix_supply_r4_assess(v.id);
+ elsif v.version<>p_version then st:='retry';v_result:=jsonb_build_object('code','VERSION_CONFLICT');
  else
   perform public.jobkix_r31_repair(v.id,j.actor);
   select * into v from public.jobkix_supply_vacancies where id=p_vacancy;
@@ -150,20 +150,20 @@ begin
    select * into v from public.jobkix_supply_vacancies where id=p_vacancy;
   end if;
   a:=public.jobkix_supply_r4_assess(v.id);
-  result:=jsonb_build_object('assessment',a,'repair',applied,'recoveryError',p_error);
+  v_result:=jsonb_build_object('assessment',a,'repair',applied,'recoveryError',p_error);
   if a->>'eligible'='true' then
    if j.mode='publish' then
-    result:=public.jobkix_robot_approve_publish(v.id,v.version,j.actor,md5(j.id::text||':'||v.id::text||':'||v.version::text)::uuid,null,null);
-    st:=case when result->>'ok'='true' and public.jobkix_r3_external_visible(v.id) then 'published' else 'unresolved' end;
+    v_result:=public.jobkix_robot_approve_publish(v.id,v.version,j.actor,md5(j.id::text||':'||v.id::text||':'||v.version::text)::uuid,null,null);
+    st:=case when v_result->>'ok'='true' and public.jobkix_r3_external_visible(v.id) then 'published' else 'unresolved' end;
    else st:='recovered';end if;
   elsif p_retry and not exists(select 1 from jsonb_array_elements_text(coalesce(a->'reasons','[]')) b(code) where b.code not in ('IDENTITY_INCOMPLETE','SOURCE_COUNTRY_REQUIRED','CHILD_SECTOR_EVIDENCE_REQUIRED','SOURCE_OBSERVATION_STALE','APPLICATION_DESTINATION_REQUIRED')) then st:='retry';
   else st:='unresolved';end if;
  end if;
- if st='retry' and i.attempts>=8 then st:='unresolved';result:=coalesce(result,'{}')||jsonb_build_object('code','RETRY_LIMIT');end if;
+ if st='retry' and i.attempts>=8 then st:='unresolved';v_result:=coalesce(v_result,'{}')||jsonb_build_object('code','RETRY_LIMIT');end if;
  wait_seconds:=least(3600,30*(2^least(7,i.attempts))::integer);
- update public.jobkix_r32_items set state=st,input_version=(select version from public.jobkix_supply_vacancies where id=p_vacancy),result=coalesce(result,'{}'),token=null,lease_until=null,next_at=now()+make_interval(secs=>wait_seconds),updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
+ update public.jobkix_r32_items set state=st,input_version=(select version from public.jobkix_supply_vacancies where id=p_vacancy),result=coalesce(v_result,'{}'),token=null,lease_until=null,next_at=now()+make_interval(secs=>wait_seconds),updated_at=now() where job_id=p_job and vacancy_id=p_vacancy;
  if not exists(select 1 from public.jobkix_r32_items where job_id=p_job and state in ('queued','running','retry')) then update public.jobkix_r32_jobs set state='completed',updated_at=now() where id=p_job;end if;
- return jsonb_build_object('ok',true,'state',st,'result',result);
+ return jsonb_build_object('ok',true,'state',st,'result',v_result);
 end $$;
 create or replace function public.jobkix_r32_dashboard()
 returns jsonb language sql stable security invoker set search_path=pg_catalog,public as $$

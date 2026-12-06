@@ -17,6 +17,10 @@ test('R32 queue supports idempotent launch, evidence, canonical publishing and p
  assert.equal((await call('jobkix_r32_claim',{p_limit:4})).length,0);
  const result=await call('jobkix_r32_finish',{p_job:job,p_vacancy:v,p_token:item.token,p_version:1,p_patch:{evidenceUrl:'https://fixture.edu/jobs/1',strategy:'exact-jsonld',fields:{company:'Fixture School',country:'FR'}},p_error:null,p_retry:false});
  assert.equal(result.state,'published');
+ const stored=(await db.query('select state,result from public.jobkix_r32_items where job_id=$1 and vacancy_id=$2',[job,v])).rows[0];
+ assert.equal(stored.state,'published');
+ assert.deepEqual(stored.result,result.result);
+ assert.equal(stored.result.ok,true);
  assert.equal((await execute('anon',null,'jobkix_r3_external_public_vacancy',{p_vacancy:v})).country,'FR');
  assert.equal((await db.query('select count(*)::int n from jobkix_r32_evidence where vacancy_id=$1',[v])).rows[0].n,2);
  const verify=randomUUID();
