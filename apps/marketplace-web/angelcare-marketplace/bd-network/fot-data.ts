@@ -15,7 +15,7 @@ const lab:Record<string,string>={product:'PRD',service:'SRV',academy:'ACD',b2b:'
 const names:Record<string,string>={product:'Produits',service:'Services',academy:'Academy',b2b:'Solutions B2B'}
 const key=(r:RecordData)=>str(r.kind)+' / '+str(r.entity_id??r.id)
 const active=(r:RecordData)=>r.state==='running'||str(r.state).startsWith('waiting_')
-const sum=(rows:RecordData[],k:string)=>rows.reduce((n,r)=>n+BigInt(/^\d+$/.test(str(r[k]))?str(r[k]):'0'),0n).toString()
+const sum=(rows:RecordData[],k:string)=>rows.reduce((n,r)=>n+BigInt(/^\d+$/.test(str(r[k]))?str(r[k]):'0'),BigInt(0)).toString()
 const blank=(x:unknown)=>str(x)||'—'
 export const emptySnapshot=(at:string):Snapshot=>({at,revision:'',rows:[],manifests:[],audit:[],receipts:[],projection:[],health:null,visual:null,counter:null})
 // Schedule counts are prospective from the current next_due, not reconstructed past observations.
