@@ -90,5 +90,23 @@ CREATE TABLE IF NOT EXISTS public.ac_ec_r7_heartbeats(
 ALTER TABLE public.ac_ec_r7_heartbeats ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.ac_ec_r7_heartbeats FROM PUBLIC,anon,authenticated;
 GRANT SELECT,INSERT,UPDATE ON public.ac_ec_r7_heartbeats TO service_role;
+CREATE OR REPLACE FUNCTION public.ac_ec_r7_import_batch(p_world text,p_actor text,p_parent uuid,p_locale text,p_country text,p_region text,p_files jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+DECLARE f jsonb; results jsonb:='[]'::jsonb; count_rows integer:=0;
+BEGIN
+ IF jsonb_typeof(p_files) IS DISTINCT FROM 'array' OR jsonb_array_length(p_files) NOT BETWEEN 1 AND 30 THEN RAISE EXCEPTION 'INVALID_BATCH'; END IF;
+ FOR f IN SELECT value FROM jsonb_array_elements(p_files) LOOP
+  IF jsonb_typeof(f->'emails') IS DISTINCT FROM 'array' OR jsonb_array_length(f->'emails')<1 THEN RAISE EXCEPTION 'INVALID_FILE'; END IF;
+  count_rows:=count_rows+jsonb_array_length(f->'emails');
+ END LOOP;
+ IF count_rows>10000 THEN RAISE EXCEPTION 'BATCH_SIZE'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r7'),hashtext(p_world));
+ FOR f IN SELECT value FROM jsonb_array_elements(p_files) LOOP
+  results:=results||jsonb_build_array(public.ac_ec_r7_import(p_world,p_actor,(f->>'requestId')::uuid,p_parent,f->>'name',p_locale,p_country,p_region,f->'emails'));
+ END LOOP;
+ RETURN results;
+END $;
+REVOKE ALL ON FUNCTION public.ac_ec_r7_import_batch(text,text,uuid,text,text,text,jsonb) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ac_ec_r7_import_batch(text,text,uuid,text,text,text,jsonb) TO service_role;
 NOTIFY pgrst,'reload schema';
 COMMIT;
