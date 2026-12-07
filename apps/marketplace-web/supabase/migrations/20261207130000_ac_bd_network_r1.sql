@@ -136,6 +136,61 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.ac_bd_export_r1(text,jsonb),public.ac_bd_publish_r1(text,uuid,jsonb) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.ac_bd_export_r1(text,jsonb),public.ac_bd_publish_r1(text,uuid,jsonb) TO service_role;
+
+-- The same native filter contract drives pages, export and bulk mutation.
+CREATE OR REPLACE FUNCTION public.ac_bd_registry_filter_r1(p_filter jsonb)
+RETURNS SETOF public.ac_bd_inventory_r1 LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public,pg_temp AS $fn$
+ SELECT i.* FROM public.ac_bd_inventory_r1 i
+ WHERE (coalesce(p_filter->>'kind','catalogue')='catalogue' OR i.kind=p_filter->>'kind')
+ AND (coalesce(jsonb_array_length(p_filter->'categories'),0)=0 OR i.category IN (SELECT jsonb_array_elements_text(p_filter->'categories')))
+ AND (coalesce(p_filter->>'state','all')='all' OR (p_filter->>'state'='assigned' AND i.reference IS NOT NULL) OR (p_filter->>'state'='empty' AND i.reference IS NULL))
+ AND (coalesce(p_filter->>'q','')='' OR strpos(lower(concat_ws(' ',i.title,i.category,i.reference)),lower(p_filter->>'q'))>0)
+$fn$;
+CREATE OR REPLACE FUNCTION public.ac_bd_registry_read_r1(p_filter jsonb,p_page integer,p_size integer)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=public,pg_temp AS $fn$
+DECLARE result jsonb;
+BEGIN
+ IF p_page IS NULL OR p_page<0 OR p_size IS NULL OR p_size NOT IN(50,100,500,1000) THEN RAISE EXCEPTION 'BD_PAGE_INVALID'; END IF;
+ WITH f AS MATERIALIZED (SELECT * FROM public.ac_bd_registry_filter_r1(p_filter)),
+ page AS (SELECT * FROM f ORDER BY kind,entity_id OFFSET p_page::bigint*p_size LIMIT p_size)
+ SELECT jsonb_build_object(
+ 'rows',coalesce((SELECT jsonb_agg(to_jsonb(page) ORDER BY kind,entity_id) FROM page),'[]'::jsonb),
+ 'total',(SELECT count(*) FROM f),
+ 'inventory',(SELECT count(*) FROM public.ac_bd_inventory_r1),
+ 'assigned',(SELECT count(*) FROM public.ac_bd_inventory_r1 WHERE reference IS NOT NULL),
+ 'domainTotal',(SELECT count(*) FROM public.ac_bd_inventory_r1 i WHERE coalesce(p_filter->>'kind','catalogue')='catalogue' OR i.kind=p_filter->>'kind'),
+ 'categories',coalesce((SELECT jsonb_agg(category ORDER BY category) FROM (SELECT DISTINCT category FROM public.ac_bd_inventory_r1 i WHERE coalesce(p_filter->>'kind','catalogue')='catalogue' OR i.kind=p_filter->>'kind') c),'[]'::jsonb)
+ ) INTO result;
+ RETURN result;
+END $fn$;
+CREATE OR REPLACE FUNCTION public.ac_bd_registry_keys_r1(p_selector jsonb)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY INVOKER SET search_path=public,pg_temp AS $fn$
+DECLARE keys jsonb;
+BEGIN
+ IF p_selector->>'type'='keys' THEN keys:=p_selector->'keys';
+ ELSIF p_selector->>'type'='filter' THEN
+ SELECT coalesce(jsonb_agg(jsonb_build_object('kind',kind,'id',entity_id) ORDER BY kind,entity_id),'[]'::jsonb) INTO keys FROM public.ac_bd_registry_filter_r1(p_selector->'filter');
+ ELSE RAISE EXCEPTION 'BD_SELECTION_INVALID'; END IF;
+ IF jsonb_typeof(keys) IS DISTINCT FROM 'array' OR jsonb_array_length(keys)=0 THEN RAISE EXCEPTION 'BD_SELECTION_REQUIRED'; END IF;
+ RETURN keys;
+END $fn$;
+CREATE OR REPLACE FUNCTION public.ac_bd_registry_export_r1(p_actor text,p_selector jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public,pg_temp AS $fn$
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtext('ac_bd_network_r1'));
+ RETURN public.ac_bd_export_r1(p_actor,public.ac_bd_registry_keys_r1(p_selector));
+END $fn$;
+CREATE OR REPLACE FUNCTION public.ac_bd_registry_bulk_r1(p_actor text,p_selector jsonb,p_reference text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY INVOKER SET search_path=public,pg_temp AS $fn$
+DECLARE input jsonb;
+BEGIN
+ PERFORM pg_advisory_xact_lock(hashtext('ac_bd_network_r1'));
+ SELECT jsonb_agg(x||jsonb_build_object('reference',p_reference)) INTO input FROM jsonb_array_elements(public.ac_bd_registry_keys_r1(p_selector)) x;
+ RETURN public.ac_bd_publish_r1(p_actor,NULL,input);
+END $fn$;
+REVOKE ALL ON FUNCTION public.ac_bd_registry_filter_r1(jsonb),public.ac_bd_registry_read_r1(jsonb,integer,integer),public.ac_bd_registry_keys_r1(jsonb),public.ac_bd_registry_export_r1(text,jsonb),public.ac_bd_registry_bulk_r1(text,jsonb,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ac_bd_registry_filter_r1(jsonb),public.ac_bd_registry_read_r1(jsonb,integer,integer),public.ac_bd_registry_keys_r1(jsonb),public.ac_bd_registry_export_r1(text,jsonb),public.ac_bd_registry_bulk_r1(text,jsonb,text) TO service_role;
+
 DO $verify$
 BEGIN
  IF has_table_privilege('anon','public.ac_bd_network_r1','SELECT') OR has_table_privilege('anon','public.ac_bd_manifests_r1','SELECT') OR has_function_privilege('authenticated','public.ac_bd_publish_r1(text,uuid,jsonb)','EXECUTE') THEN RAISE EXCEPTION 'BD_SECURITY_FAILED'; END IF;
