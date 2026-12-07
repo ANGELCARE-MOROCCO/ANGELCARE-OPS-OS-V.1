@@ -26,8 +26,8 @@ BEGIN
  r:=public.ac_bd_rule_command_r1('bd-rollback-test','catalogue',req,'start',p);
  IF (r->>'changed')::int<>1 OR NOT EXISTS(SELECT 1 FROM public.ac_bd_network_r1 WHERE kind=e.kind AND entity_id=e.entity_id AND reference='000210') THEN RAISE EXCEPTION 'BD_IMMEDIATE_START'; END IF;
  IF public.ac_bd_rule_command_r1('bd-rollback-test','catalogue',req,'start',p) IS DISTINCT FROM r THEN RAISE EXCEPTION 'BD_IDEMPOTENCY'; END IF;
- PERFORM public.ac_bd_rule_command_r1('bd-rollback-test','catalogue',gen_random_uuid(),'stop',jsonb_build_object('selector',v_selector));
  PERFORM public.ac_bd_registry_bulk_r1('bd-rollback-test',v_selector,'');
+ IF NOT EXISTS(SELECT 1 FROM public.ac_bd_rules_r1 WHERE kind=e.kind AND entity_id=e.entity_id AND state='stopped') THEN RAISE EXCEPTION 'BD_CLEAR_STOPS_RULE'; END IF;
  IF EXISTS(SELECT 1 FROM public.ac_bd_public_r1 WHERE entity_id=e.entity_id AND lookup_key=e.kind||':'||e.entity_id) THEN RAISE EXCEPTION 'BD_REMOVE'; END IF;
  BEGIN
   PERFORM public.ac_bd_rule_command_r1('bd-rollback-test','catalogue',gen_random_uuid(),'start',p);
