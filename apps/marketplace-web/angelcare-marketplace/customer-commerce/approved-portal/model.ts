@@ -3,6 +3,11 @@ import type { MarketplaceJourney } from "../../journey-control/types";
 export type Locale = CatalogLocale;
 export const L = (l: Locale, fr: string, en: string, ar: string) =>
   l === "fr" ? fr : l === "ar" ? ar : en;
+export function customerGreeting(l: Locale, displayName: unknown): string {
+  const name = typeof displayName === "string" ? displayName.trim().replace(/\s+/g, " ") : "";
+  const greeting = L(l, "Plaisir de vous revoir", "Pleasure to have you back", "يسعدنا الترحيب بكم من جديد");
+  return name && !name.includes("@") ? greeting + (l === "ar" ? "، " : ", ") + name : greeting;
+}
 export const accountHref = (l: Locale, s = "") =>
   `/angelcare-marketplace/${l}/account${s ? "/" + s : ""}`;
 export function date(

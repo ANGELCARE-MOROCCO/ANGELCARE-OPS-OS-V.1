@@ -23,6 +23,7 @@ import {
 } from "./UI";
 import {
   L,
+  customerGreeting,
   accountHref,
   amount,
   date,
@@ -92,6 +93,7 @@ export function PortalOverview({ data }: { data: CustomerPortfolio }) {
           "My ANGELCARE. Everything in one place.",
           "ANGELCARE الخاص بي. كل شيء في مكان واحد.",
         )}
+        greeting={customerGreeting(l, data.account.display_name)}
         body={L(
           l,
           "Vos commandes, vos services, vos formations et votre famille.",

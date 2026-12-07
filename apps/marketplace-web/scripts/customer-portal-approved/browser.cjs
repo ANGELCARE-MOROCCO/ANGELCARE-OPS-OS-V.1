@@ -101,6 +101,7 @@ const server = http.createServer(async (req, res) => {
     calls.push({ path: u.pathname, method: req.method, body });
     if (fail && u.pathname.includes(fail))
       return send(res, "QA simulated failure", 503);
+    if (u.pathname.endsWith("/customer/auth/logout")) return send(res, { loggedOut: true });
     if (u.pathname.endsWith("/topups/quote"))
       return send(res, {
         requestedAmount: body.amount || 500,
@@ -383,6 +384,27 @@ async function open(page = "overview", l = "fr", width = 1440, extra = "") {
       );
       await p.close();
     });
+  for (const [l, greeting, signOut] of [
+    ["fr", "Plaisir de vous revoir, QA Customer", "Se déconnecter"],
+    ["en", "Pleasure to have you back, QA Customer", "Sign out"],
+    ["ar", "يسعدنا الترحيب بكم من جديد، QA Customer", "تسجيل الخروج"],
+  ]) for (const width of [1440, 390]) {
+    await check(`personal greeting and native logout ${l} ${width}px`, async () => {
+      const p = await open("overview", l, width);
+      assert.equal(await p.getByText(greeting, { exact: true }).count(), 1);
+      const button = p.getByRole("button", { name: signOut, exact: true });
+      assert.equal(await button.count(), 1);
+      fail = "/customer/auth/logout";
+      await button.click();
+      await p.getByRole("alert").waitFor();
+      assert.ok(new URL(p.url()).pathname.endsWith("/account"));
+      fail = "";
+      await Promise.all([p.waitForURL(`**/angelcare-marketplace/${l}/auth/login`), button.click()]);
+      const logout = calls.filter(c => c.path === "/api/angelcare-marketplace/customer/auth/logout").at(-1);
+      assert.equal(logout.method, "POST");
+      await p.close();
+    });
+  }
   await check(
     "orders search, selection and native detail/reorder destinations work",
     async () => {

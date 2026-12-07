@@ -4,6 +4,7 @@ import {
   CustomerPortalNavigation,
   PortalSubnavigation,
 } from "../components/CustomerPortalNavigation";
+import { CustomerPortalSignOut } from "../components/CustomerPortalSignOut";
 import { PortalLocale } from "./PortalLocale";
 import { PortalMedia } from "./PortalMedia";
 import s from "./portal.module.css";
@@ -23,6 +24,7 @@ export function PortalFrame({
     >
       <CustomerPortalNavigation locale={locale} />
       <div className={s.content}>
+        <CustomerPortalSignOut locale={locale} mobile />
         <PortalSubnavigation locale={locale} />
         <PortalLocale locale={locale}>
           <PortalMedia>{children}</PortalMedia>

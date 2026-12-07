@@ -14,16 +14,19 @@ import s from "./portal.module.css";
 export function PageTitle({
   title,
   body,
+  greeting,
   children,
 }: {
   title: string;
   body?: string;
+  greeting?: string;
   children?: ReactNode;
 }) {
   return (
     <header className={s.title}>
       <div>
         <h1>{title}</h1>
+        {greeting ? <p className={s.greeting}>{greeting}</p> : null}
         {body ? <p>{body}</p> : null}
       </div>
       {children ? <div className={s.actions}>{children}</div> : null}

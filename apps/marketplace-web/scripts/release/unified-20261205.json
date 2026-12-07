@@ -416,6 +416,31 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/Overview.tsx",
+      "mode": "100644",
+      "blob": "c7c666849dc97743c6e9086f2bd8e96db920ece7"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/PortalFrame.tsx",
+      "mode": "100644",
+      "blob": "1bfe179e2bb9adb5bc7e6adeca5fcc39b435c937"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/UI.tsx",
+      "mode": "100644",
+      "blob": "0363187c21d14b898e316559e33170855617a06f"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/model.ts",
+      "mode": "100644",
+      "blob": "e6fe830f9ab77a2ceebdb9a83906dd8e527cf2e2"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/approved-portal/portal.module.css",
+      "mode": "100644",
+      "blob": "9783bdc74cc35055704bd3129f13940690430978"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/auth-email-native/messages.ts",
       "blob": "63a8497cac9e0a45ed5c2b0cb5f8b8f1727efc33",
       "mode": "100644"
@@ -439,6 +464,16 @@
       "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerConfirmationResend.tsx",
       "blob": "262456db9139472897ab02c0a73acbcd6535a218",
       "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPortalNavigation.tsx",
+      "mode": "100644",
+      "blob": "5c7f6469acbd7cb8995bd4ab25be98239d61b2e3"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerPortalSignOut.tsx",
+      "mode": "100644",
+      "blob": "4b0498c88ac0c2474495b6b0296466b316b66add"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/customer-commerce/components/CustomerVerifiedExperience.tsx",
@@ -2222,7 +2257,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/customer-portal-approved/browser.cjs",
-      "blob": "830cf15ad8d1dafe9fcb3e9c19ee48184f8592fb",
+      "blob": "a85ee6782bc6a884bd24476fc9543062643def47",
       "mode": "100644"
     },
     {
@@ -2232,7 +2267,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/customer-portal-approved/verify.cjs",
-      "blob": "3dde9727f4f0696da495337fab3dba3bb514a940",
+      "blob": "778344520d55a6e791399c33a9a51ea010429798",
       "mode": "100644"
     },
     {

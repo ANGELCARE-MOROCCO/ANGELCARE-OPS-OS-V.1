@@ -191,3 +191,12 @@ test("native camel-case editorial registrations remain publishable; unknown slot
     /Unknown image placement/,
   );
 });
+
+test("customer greeting uses the canonical name in each locale without falling back to email", () => {
+  assert.equal(m.customerGreeting("fr", "  QA   Customer "), "Plaisir de vous revoir, QA Customer");
+  assert.equal(m.customerGreeting("en", "QA Customer"), "Pleasure to have you back, QA Customer");
+  assert.equal(m.customerGreeting("ar", "أمل"), "يسعدنا الترحيب بكم من جديد، أمل");
+  assert.equal(m.customerGreeting("en", "qa@example.com"), "Pleasure to have you back");
+  assert.equal(m.customerGreeting("fr", ""), "Plaisir de vous revoir");
+  assert.equal(m.customerGreeting("ar", null), "يسعدنا الترحيب بكم من جديد");
+});
