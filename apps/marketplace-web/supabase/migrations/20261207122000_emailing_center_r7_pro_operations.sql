@@ -81,5 +81,14 @@ BEGIN
 END $$;
 REVOKE ALL ON FUNCTION public.ac_ec_r7_bulk_directory(text,text,text,uuid[],uuid),public.ac_ec_r7_reschedule(text,text,uuid,timestamptz),public.ac_ec_r7_retry(text,text,uuid[]),public.ac_ec_r7_metrics(text),public.ac_ec_r7_jobkix_directory(integer,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.ac_ec_r7_bulk_directory(text,text,text,uuid[],uuid),public.ac_ec_r7_reschedule(text,text,uuid,timestamptz),public.ac_ec_r7_retry(text,text,uuid[]),public.ac_ec_r7_metrics(text),public.ac_ec_r7_jobkix_directory(integer,integer) TO service_role;
+-- Operational heartbeats are separate from provider acceptance and contain no recipient data.
+CREATE TABLE IF NOT EXISTS public.ac_ec_r7_heartbeats(
+ world_id text NOT NULL REFERENCES public.ac_ec_r7_worlds(id), lane text NOT NULL,
+ state text NOT NULL CHECK(state IN ('running','idle','degraded')), observed_at timestamptz NOT NULL DEFAULT now(),
+ diagnostic text, PRIMARY KEY(world_id,lane)
+);
+ALTER TABLE public.ac_ec_r7_heartbeats ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ac_ec_r7_heartbeats FROM PUBLIC,anon,authenticated;
+GRANT SELECT,INSERT,UPDATE ON public.ac_ec_r7_heartbeats TO service_role;
 NOTIFY pgrst,'reload schema';
 COMMIT;
