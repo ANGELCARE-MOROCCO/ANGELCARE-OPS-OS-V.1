@@ -74,7 +74,7 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
     let active = true
     if (mode !== 'reset') {
       const fragment = new URLSearchParams(window.location.hash.slice(1))
-      if (!fragment.has('access_token') && !fragment.has('error')) return
+      if (!fragment.has('access_token') && !fragment.has('token_hash') && !fragment.has('error')) return
       setChecking(true)
       void establishCustomerFragmentSession().then(() => careOrbitLocation.replace(mode === 'recover' ? customerAuthHref(locale, 'reset', destination) : destination)).catch(() => { if (active) { setError(t.invalidLead); setChecking(false) } })
       return () => { active = false }
