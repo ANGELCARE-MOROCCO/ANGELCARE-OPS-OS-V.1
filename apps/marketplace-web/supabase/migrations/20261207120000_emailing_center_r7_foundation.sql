@@ -9,7 +9,7 @@ INSERT INTO public.ac_ec_r7_worlds VALUES
 ON CONFLICT(id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS public.ac_ec_r7_contacts (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
- email text NOT NULL UNIQUE CHECK(email=lower(trim(email)) AND length(email)<=320 AND email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'),
+ email text NOT NULL UNIQUE CHECK(email=lower(trim(email)) AND length(email)<=254 AND email ~ '^[a-z0-9._+%-]+@[a-z0-9-]+([.][a-z0-9-]+)+$'),
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS public.ac_ec_r7_memberships (
@@ -22,8 +22,8 @@ CREATE TABLE IF NOT EXISTS public.ac_ec_r7_memberships (
  consent_reference text,
  created_at timestamptz NOT NULL DEFAULT now(),
  PRIMARY KEY(world_id,contact_id),
- CHECK(world_id<>'jobkix' OR locale='en'),
- CHECK(marketing_state<>'opt_in' OR nullif(trim(consent_reference),'') IS NOT NULL)
+ CHECK(world_id<>'jobkix' OR locale IS NOT DISTINCT FROM 'en'),
+ CHECK(marketing_state<>'opt_in' OR coalesce(length(trim(consent_reference)),0)>0)
 );
 CREATE TABLE IF NOT EXISTS public.ac_ec_r7_resources (
  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -108,7 +108,7 @@ BEGIN
  IF jsonb_typeof(p_emails) IS DISTINCT FROM 'array' OR jsonb_array_length(p_emails) NOT BETWEEN 1 AND 10000 THEN RAISE EXCEPTION 'INVALID_BATCH'; END IF;
  IF p_locale IS NOT NULL AND p_locale NOT IN ('fr','en','ar') THEN RAISE EXCEPTION 'INVALID_LOCALE'; END IF;
  IF p_world='jobkix' THEN p_locale:='en'; END IF;
- v_hash:=md5(jsonb_build_array(p_parent,p_name,p_locale,p_country,p_region,p_emails)::text);
+ v_hash:=encode(sha256(convert_to(jsonb_build_array(p_parent,p_name,p_locale,p_country,p_region,p_emails)::text,'UTF8')),'hex');
  PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r7'),hashtext(p_world));
  SELECT result,fingerprint INTO v_result,v_prior FROM public.ac_ec_r7_imports WHERE world_id=p_world AND request_id=p_request;
  IF FOUND THEN
@@ -118,9 +118,9 @@ BEGIN
  IF p_parent IS NOT NULL AND NOT EXISTS(SELECT 1 FROM public.ac_ec_r7_resources WHERE world_id=p_world AND id=p_parent AND kind='folder' AND archived_at IS NULL) THEN RAISE EXCEPTION 'INVALID_PARENT'; END IF;
  INSERT INTO public.ac_ec_r7_resources(world_id,parent_id,kind,name,locale,country,region,actor)
  VALUES(p_world,p_parent,'csv',trim(p_name),p_locale,p_country,p_region,p_actor) RETURNING id INTO v_id;
- FOR v_raw IN SELECT value FROM jsonb_array_elements_text(p_emails) LOOP
+ FOR v_raw IN SELECT value FROM jsonb_array_elements_text(p_emails) ORDER BY lower(trim(value)) LOOP
   v_email:=lower(trim(v_raw));
-  IF v_email IS NULL OR length(v_email)>320 OR v_email !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' THEN v_invalid:=v_invalid+1; CONTINUE; END IF;
+  IF v_email IS NULL OR length(v_email)>254 OR v_email !~ '^[a-z0-9._+%-]+@[a-z0-9-]+([.][a-z0-9-]+)+$' THEN v_invalid:=v_invalid+1; CONTINUE; END IF;
   INSERT INTO public.ac_ec_r7_contacts(email) VALUES(v_email) ON CONFLICT(email) DO NOTHING;
   SELECT id INTO v_contact FROM public.ac_ec_r7_contacts WHERE email=v_email;
   INSERT INTO public.ac_ec_r7_memberships(world_id,contact_id,locale,country,region)
