@@ -9,6 +9,7 @@ import {
 } from "./legal-policy";
 import { resolvePublishedLegal } from "./legal-repository";
 import { NativePolicyDocument } from "./NativePolicyDocument";
+import { LegalExcellence } from "./LegalExcellence";
 import { webPolicy } from "./web-policy";
 import s from "./legal.module.css";
 const FALLBACK = {
@@ -75,19 +76,10 @@ export async function AngelCareLegalPage({
         dir={locale === "ar" ? "rtl" : "ltr"}
       >
         {result.status === "published" ? (
-          <>
-            {result.sourceLocale !== locale && (
-              <aside className={s.translation} role="note">
-                {FALLBACK[locale]}
-              </aside>
-            )}
-            <div lang={result.sourceLocale}>
-              <PublicPageRenderer
-                experience={result.experience}
-                locale={result.sourceLocale}
-              />
-            </div>
-          </>
+          <LegalExcellence kind={kind} locale={locale}
+            translationNotice={result.sourceLocale !== locale ? <aside className={s.translation} role="note">{FALLBACK[locale]}</aside> : undefined}
+            published={{title:result.experience.page.title,lead:result.experience.page.description || undefined,sourceLocale:result.sourceLocale,children:<PublicPageRenderer experience={result.experience} locale={result.sourceLocale}/>}}
+          />
         ) : (
           <NativePolicyDocument
             kind={kind}
