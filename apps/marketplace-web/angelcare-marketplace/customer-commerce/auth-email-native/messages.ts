@@ -53,7 +53,12 @@ export function composeAuthEmail(job: AuthEmailJob, config: EmailConfig): AuthMe
    destination.searchParams.delete('code');destination.searchParams.delete('error');destination.searchParams.delete('error_description')
    destination.searchParams.set('token_hash',hash);destination.searchParams.set('type',action)
    destination.searchParams.set('flow',action==='magiclink'?'magic':action)
-   link=destination.toString()
+   // A fragment is not transmitted in HTTP GET: ordinary mail scanners cannot consume the challenge.
+   const landing=new URL('/angelcare-marketplace/'+locale+'/auth/'+(action==='recovery'?'recover':'verified'),destination.origin)
+   landing.searchParams.set('returnTo',destination.searchParams.get('returnTo')||'/angelcare-marketplace/'+locale+'/account')
+   landing.searchParams.set('state','invalid') // do not redirect a pre-existing session before reading the fragment
+   landing.hash=new URLSearchParams({token_hash:hash,type:action}).toString()
+   link=sender==='supports@angelcarehub.ma'?landing.toString():destination.toString()
   } else {
    const u=new URL('/auth/v1/verify',secureOrigin(config.authOrigin,config.allowDevelopment))
    u.searchParams.set('token',hash);u.searchParams.set('type',action);u.searchParams.set('redirect_to',destination.toString());link=u.toString()
