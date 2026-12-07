@@ -24,3 +24,15 @@
 .mark[data-bd-motion="glide-diagonal"]{animation-name:bd-glide-diagonal}@keyframes bd-glide-diagonal{0%,100%{transform:translate(-1px,1px)}50%{transform:translate(1px,-1px)}}
 .mark[data-bd-motion="soft-glow"]{animation-name:bd-soft-glow}@keyframes bd-soft-glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 1px currentColor)}}
 @media(prefers-reduced-motion:reduce){.mark{animation:none!important;transform:none!important;opacity:1!important;filter:none!important}}
+
+.counterRun{display:inline-grid;grid-template-areas:"digits";max-width:100%;line-height:1.25;vertical-align:middle;white-space:nowrap}
+.counterTarget,.counterOverlay{grid-area:digits;white-space:nowrap;font-variant-numeric:tabular-nums}
+.counterTarget{visibility:visible}
+.counterOverlay{visibility:hidden;display:inline-flex;justify-content:flex-end;align-items:flex-start;overflow:hidden;height:1.25em;line-height:1.25em}
+.counterRun[data-running=true] .counterTarget{opacity:0}
+.counterRun[data-running=true] .counterOverlay{visibility:visible}
+.counterCell{display:block;flex:0 0 auto;width:1ch;height:1.25em;overflow:hidden;text-align:center}
+.counterReel{display:block;line-height:1.25em}
+.counterReel>span{display:block;height:1.25em;line-height:1.25em}
+@media(prefers-reduced-motion:reduce){.counterRun .counterTarget{visibility:visible!important;opacity:1!important}.counterRun .counterOverlay{visibility:hidden!important}}
+.number{font-variant-numeric:tabular-nums}.counterRun{min-width:0}.counterTarget,.counterOverlay{min-width:0;overflow:hidden;text-overflow:ellipsis}

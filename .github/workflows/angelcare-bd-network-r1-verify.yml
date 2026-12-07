@@ -38,6 +38,7 @@ jobs:
             apps/marketplace-web/supabase/migrations/20261207131000_ac_bd_visual_r1.sql
             apps/marketplace-web/supabase/migrations/20261207132000_ac_bd_rules_r1.sql
             apps/marketplace-web/database/ac-bd-network-r1-verify.sql
+            apps/marketplace-web/supabase/migrations/20261207133000_ac_bd_counter_r1.sql
       - name: Install actual PostgreSQL cron extension
         env:
           PG_CONTAINER: ${{ job.services.postgres.id }}
@@ -53,7 +54,7 @@ jobs:
           PGPASSWORD: bd-ci-only
         run: |
           set -euo pipefail
-          for f in scripts/bd-network-r1/ci-fixture.sql supabase/migrations/20261207130000_ac_bd_network_r1.sql supabase/migrations/20261207131000_ac_bd_visual_r1.sql supabase/migrations/20261207132000_ac_bd_rules_r1.sql database/ac-bd-network-r1-verify.sql; do
+          for f in scripts/bd-network-r1/ci-fixture.sql supabase/migrations/20261207130000_ac_bd_network_r1.sql supabase/migrations/20261207131000_ac_bd_visual_r1.sql supabase/migrations/20261207132000_ac_bd_rules_r1.sql supabase/migrations/20261207133000_ac_bd_counter_r1.sql database/ac-bd-network-r1-verify.sql; do
             psql -h localhost -U postgres -d bd -v ON_ERROR_STOP=1 -f "$f"
           done
       - name: Source and visual model acceptance

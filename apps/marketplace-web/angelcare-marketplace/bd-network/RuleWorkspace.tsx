@@ -4,6 +4,7 @@ import {readBDRules,startBDRules,stopBDRules} from "@/angelcare-marketplace/bd-n
 import {defaultFilter,defaultFormula,validFormula,formulaLabel,durationLabel,isActiveRule,ruleProgress,type BDRuleFilter,type BDRuleFormula,type BDRuleGroup,type BDRulePage,type BDRuleScope,type BDRuleSelector,type BDRuleState,type BDRuleRow} from "@/angelcare-marketplace/bd-network/rules";
 import type {BDKey,BDKind} from "@/angelcare-marketplace/bd-network/contract";
 import css from "./workspace.module.css";
+import CounterWorkspace from "./CounterWorkspace";
 import {BDLanguage,useBDLanguage,type BDLocale} from "./i18n";
 const labels:Record<BDKind,string>={product:"Produits",service:"Services",academy:"Academy",b2b:"Solutions B2B"};
 const states:Record<BDRuleState,string>={unconfigured:"Sans règle",running:"Actif",waiting_reference:"En attente de référence",waiting_entity:"Hors catalogue",waiting_positive_base:"Base zéro",stopped:"Arrêté",expired:"Terminé",limit:"Limite numérique"};
@@ -56,6 +57,7 @@ export default function RuleWorkspace({scope}:{scope:BDRuleScope}){
  const stale=!!loadError||!h?.healthy;
  return <section className={css.ruleRoot} aria-label={t("Règles catalogue")}>
  <header className={css.ruleHead}><div><h2>{t("Synchronisation · catalogue")}</h2><p>{t("Références BD uniquement · aucune modification des ventes, vues, avis, prix ou stocks.")}</p></div><span className={css.ruleSignal} data-health={!stale}><i/>{t(!data?"Connexion…":stale?"Ordonnanceur à vérifier":"Ordonnanceur actif")}</span><small>Dernier cycle UTC : {stamp(h?.last_tick)} · {fmt(h?.last_changed||0)} actualisées</small><button type="button" disabled={busy} onClick={()=>setRefresh(v=>v+1)}>{t("Actualiser")}</button></header>
+ <CounterWorkspace scope={scope}/>
  <div className={css.ruleKpis}>{[["Périmètre",kpis?.total],["Actives",kpis?.running],["En attente",kpis?.waiting],["Arrêtées / terminées",kpis?.stopped],["Synchronisations",kpis?.applied],["Créneaux manqués",kpis?.missed]].map(([label,n])=><div key={String(label)}><small>{t(String(label))}</small><b>{typeof n==="number"?fmt(n):"—"}</b></div>)}</div>
  <div className={css.ruleBar}>{scope==="catalogue"?<div className={css.ruleTabs}>{(["all","product","service","academy","b2b"] as const).map(v=><button key={v} type="button" data-active={filter.kind===v} disabled={busy} onClick={()=>changeFilter({kind:v,category:"all"})}>{t(v==="all"?"Tout":labels[v])}</button>)}</div>:null}
  <input aria-label={t("Recherche")} placeholder={t("Titre, famille, référence…")} value={filter.q} disabled={busy} onChange={e=>changeFilter({q:e.target.value})}/>

@@ -2,6 +2,8 @@
 import {useEffect,useState,useSyncExternalStore} from "react";
 import {BD_VISUAL_PUBLIC_FIELDS,bdVisualActive,normalizeBDVisual,type BDVisual} from "@/angelcare-marketplace/bd-network/visual";
 import {BDVisualMark} from "./VisualMark";
+import {CounterValue} from "./CounterValue";
+import {validCounterMode,type BDCounterMode} from "./counter";
 import type {RealtimeChannel} from "@supabase/supabase-js";
 import {createClient} from "@/lib/supabase/client";
 function createBrowserSupabaseClient(){try{return createClient()}catch{return null}}
@@ -35,13 +37,25 @@ async function refreshVisual(db:NonNullable<ReturnType<typeof createBrowserSupab
  }
  try{setVisual(normalizeBDVisual({...metadata,image_png:png}));}catch{setVisual(null);}
 }
+// Shared mode snapshot, refreshed by the existing page-wide revision subscription.
+let counterSnapshot:BDCounterMode="none";
+const counterListeners=new Set<()=>void>();
+function subscribeCounter(fn:()=>void){counterListeners.add(fn);return()=>{counterListeners.delete(fn);};}
+function getCounter(){return counterSnapshot;}
+function serverCounter():BDCounterMode{return "none";}
+async function refreshCounter(db:NonNullable<ReturnType<typeof createBrowserSupabaseClient>>){
+ const r=await db.from("ac_bd_counter_public_r1").select("mode").eq("scope","catalogue").single();
+ if(r.error||!validCounterMode(r.data?.mode))return;
+ const next=r.data.mode;if(next===counterSnapshot)return;counterSnapshot=next;counterListeners.forEach(fn=>fn());
+}
 const watches=new Map<string,Set<Listener>>(),values=new Map<string,string>();
 let timer:ReturnType<typeof setInterval>|undefined,signal:RealtimeChannel|undefined,scheduled=false,running=false,again=false;
 async function refresh(){if(running){again=true;return;}if(typeof document==="undefined"||document.visibilityState==="hidden")return;running=true;
  try{const db=createBrowserSupabaseClient();const keys=[...watches.keys()];
  const visualRefresh=db?refreshVisual(db).catch(()=>{}):Promise.resolve();
+ if(db)await refreshCounter(db).catch(()=>{});
  try{
- for(let i=0;i<keys.length;i+=80){const chunk=keys.slice(i,i+80);const rows=await resolveBDReferences(chunk).catch(()=>[]);const found=new Map(rows.map(x=>[x.lookup_key,x.reference]));
+ for(let i=0;i<keys.length;i+=80){const chunk=keys.slice(i,i+80);const rows=await resolveBDReferences(chunk).catch(()=>null);if(rows===null)continue;const found=new Map(rows.map(x=>[x.lookup_key,x.reference]));
  for(const key of chunk){if(!watches.has(key))continue;const next=found.get(key)||"";values.set(key,next);watches.get(key)?.forEach(fn=>fn(next));}}
  }finally{await visualRefresh;}
  }finally{running=false;if(again){again=false;schedule();}}}
@@ -55,6 +69,7 @@ export function BDBadge({kind,id,card=false}:{kind:BDKind;id?:string|null;card?:
  const signature=lookupKeys(kind,id).join("\n");const [state,setState]=useState<{signature:string;value:string}>({signature:"",value:""});
  useEffect(()=>{const keys=signature.split("\n").filter(Boolean),results=new Map<string,string>();setState({signature,value:""});const unsubs=keys.map(key=>subscribe(key,value=>{results.set(key,value);setState({signature,value:keys.map(k=>results.get(k)||"").find(Boolean)||""});}));return()=>unsubs.forEach(fn=>fn());},[signature]);
  const visual=useSyncExternalStore(subscribeVisual,getVisual,serverVisual);
+ const mode=useSyncExternalStore(subscribeCounter,getCounter,serverCounter);
  const value=state.signature===signature?state.value:"";if(!value)return null;
- return <span data-bd-network={kind} className={card?css.corner:css.inline} aria-label={"BD reference "+value} title={value}><BDVisualMark visual={visual}/><span className={css.number}>BD {value}</span></span>;
+ return <span data-bd-network={kind} className={card?css.corner:css.inline} role="img" aria-label={"BD reference "+value}><BDVisualMark visual={visual}/><CounterValue key={signature} value={value} mode={mode}/></span>;
 }
