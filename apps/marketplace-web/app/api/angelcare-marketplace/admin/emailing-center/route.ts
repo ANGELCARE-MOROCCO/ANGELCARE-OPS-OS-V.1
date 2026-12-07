@@ -24,10 +24,53 @@ const invalid=()=>new MarketplaceError('VALIDATION_ERROR','Paramètres invalides
 const mapped=new Set(['welcome','order_received','order_preparing','booking_received','booking_cancelled','recurring_received','enrollment_received','project_received','payment_pending','payment_received'])
 export async function GET(request:Request){
  try{
-  await context()
+  const actor=(await context()).actor.id
   const url=new URL(request.url),world=url.searchParams.get('world')
   if(!isWorld(world))throw invalid()
   const db=await createServiceClient()
+  if(url.searchParams.get('op')==='draft'){
+   const r=await db.from('ac_ec_r7_editor_drafts').select('payload,updated_at').eq('world_id',world).eq('actor',actor).maybeSingle()
+   if(r.error)throw new MarketplaceError('CONFIGURATION_ERROR','Brouillons indisponibles.')
+   return ok(r.data)
+  }
+  if(url.searchParams.get('op')==='page'){
+   const dataset=url.searchParams.get('dataset'),size=Number(url.searchParams.get('size')||25),offset=Number(url.searchParams.get('offset')||0)
+   if(![25,50,100,500,1000].includes(size)||!Number.isSafeInteger(offset)||offset<0)throw invalid()
+   const defs:Record<string,[string,string,string,boolean]>={
+    campaigns:['ac_ec_r7_campaigns','id,name,resource_id,template_id,state,scheduled_at,created_at','created_at',true],
+    series:['ac_ec_r7_series','id,name,frequency,next_at,state,occurrences,last_result,last_campaign_id','next_at',true],
+    deliveries:['ac_ec_r7_deliveries','id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at','updated_at',true],
+    campaignTemplates:['ac_ec_r7_campaign_templates','id,name,locale,revision,subject,created_at','created_at',true],
+    contacts:['ac_ec_r7_memberships','contact_id,locale,country,region,marketing_state,tracking_allowed,ac_ec_r7_contacts(email)','created_at',true],
+    imports:['ac_ec_r7_imports','request_id,resource_id,created_at,result','created_at',true]
+   }
+   if(world==='angelcare'){defs.customers=['angelcare_marketplace_customer_accounts','id,email,display_name,preferred_locale,status,email_verified_at','id',false];defs.operations=['ac_customer_mail_r2','id,event_type,customer_id,state,attempts,error_code,created_at','created_at',false]}
+   if(world==='sanila'){defs.customers=['angelcare360_operator_clients','id,client_code,display_name,primary_contact_email,status,client_type,city','display_name',false];defs.templates=['angelcare360_operator_email_templates','id,template_code,name,purpose,language,status,version_number','name',false];defs.automations=['angelcare360_operator_email_automation_rules','id,rule_code,name,status,trigger_event,template_id,execution_count,failure_count','id',false];defs.operations=defs.correspondence=['angelcare360_operator_email_messages','id,message_reference,direction,subject,status,delivery_state,created_at,opened_at','created_at',false]}
+   if(world==='kidflix')defs.customers=['ac_kidflix_documents_subscriptions','id,email,locale,status,consented_at,updated_at','updated_at',false]
+   if(world==='jobkix'&&dataset==='customers'){const native=await db.rpc('ac_ec_r7_jobkix_directory',{p_limit:size,p_offset:offset});return ok(native.error||!native.data?empty('Autorité indisponible'):{...native.data,error:null})}
+   if(world==='jobkix')defs.operations=['jobkix_outbox','id,template_key,locale,state,attempts,last_error_code,created_at','created_at',false]
+   const spec=dataset&&Object.hasOwn(defs,dataset)?defs[dataset]:null
+   if(!spec)throw invalid()
+   let q=db.from(spec[0]).select(spec[1],{count:'exact'})
+   if(spec[3])q=q.eq('world_id',world)
+   if(world==='jobkix'&&dataset==='operations')q=q.eq('channel','email')
+   const r=await q.order(spec[2],{ascending:false}).order(dataset==='contacts'?'contact_id':dataset==='imports'?'request_id':'id',{ascending:true}).range(offset,offset+size-1)
+   if(r.error)return ok(empty('Autorité indisponible'))
+   const rows=(r.data||[]) as unknown as Record<string,any>[]
+   if(dataset==='contacts')return ok({total:r.count,error:null,rows:rows.map(x=>({id:x.contact_id,email:(Array.isArray(x.ac_ec_r7_contacts)?x.ac_ec_r7_contacts[0]?.email:x.ac_ec_r7_contacts?.email)||null,locale:x.locale,country:x.country,region:x.region,marketing_state:x.marketing_state,tracking:x.tracking_allowed?'Autorisé':'Non autorisé'}))})
+   if(dataset==='imports')return ok({total:r.count,error:null,rows:rows.map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)}))})
+   return ok(panel(r))
+  }
+  if(url.searchParams.get('op')==='thread'){
+   const id=url.searchParams.get('id');if(world!=='sanila'||!uuid(id))throw invalid()
+   const item=await db.from('angelcare360_operator_email_messages').select('id,thread_key').eq('id',id).maybeSingle()
+   if(item.error||!item.data)throw new MarketplaceError('NOT_FOUND','Message indisponible.')
+   let q=db.from('angelcare360_operator_email_messages').select('id,thread_key,subject,body_text,sender_email,recipient_emails,direction,status,created_at,attachments,provider_message_id')
+   q=item.data.thread_key?q.eq('thread_key',item.data.thread_key):q.eq('id',id)
+   const result=await q.order('created_at').limit(100)
+   if(result.error)throw new MarketplaceError('CONFIGURATION_ERROR','Conversation indisponible.')
+   return ok(result.data)
+  }
   if(url.searchParams.get('op')==='resource'){
    const id=url.searchParams.get('id');if(!uuid(id))throw invalid()
    const resource=await db.from('ac_ec_r7_resources').select('id,name,kind,archived_at').eq('world_id',world).eq('id',id).maybeSingle()
@@ -121,6 +164,25 @@ export async function POST(request:Request){
   if(!b||!isWorld(b.world))throw invalid()
   const db=await createServiceClient(),actor=c.actor.id
   const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
+  if(b.op==='save-draft'){
+   if(!b.payload||typeof b.payload!=='object'||Array.isArray(b.payload)||JSON.stringify(b.payload).length>60000)throw invalid()
+   const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale']
+   if(Object.keys(b.payload).some(k=>!allowed.includes(k)||typeof b.payload[k]!=='string'))throw invalid()
+   const r=await db.from('ac_ec_r7_editor_drafts').upsert({world_id:b.world,actor,payload:b.payload,updated_at:new Date().toISOString()},{onConflict:'world_id,actor'})
+   if(r.error)throw new MarketplaceError('CONFIGURATION_ERROR','Brouillon non sauvegardé.')
+   return ok(true)
+  }
+  if(b.op==='sanila-reply'){
+   if(b.world!=='sanila'||!uuid(b.id)||!uuid(b.requestId)||!nameValid(b.body,20000))throw invalid()
+   const r=await db.from('angelcare360_operator_email_messages').select('id,thread_key,direction,sender_email,subject,client_id,contact_id,tenant_id,provider_message_id').eq('id',b.id).eq('direction','inbound').maybeSingle()
+   if(r.error||!r.data||!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(r.data.sender_email))throw invalid()
+   const attachments=Array.isArray(b.attachments)?b.attachments:[]
+   if(attachments.length>5||attachments.some((x:any)=>!x||!nameValid(x.filename,160)||!['application/pdf','image/png','image/jpeg','text/plain'].includes(x.contentType)||typeof x.contentBase64!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(x.contentBase64))||attachments.reduce((n:number,x:any)=>n+x.contentBase64.length,0)>1500000)throw invalid()
+   const msg=r.data,reference='R7-REPLY-'+b.requestId
+   const reply=await db.from('angelcare360_operator_email_messages').upsert({message_reference:reference,direction:'outbound',thread_key:msg.thread_key||'R7-THREAD-'+msg.id,in_reply_to:msg.provider_message_id,mailbox_key:'IT_SUPPORT',mailbox_email:'it.support@angelcarehub.ma',sender_email:'it.support@angelcarehub.ma',recipient_emails:[msg.sender_email],subject:('Re: '+msg.subject).replace(/[\r\n]/g,' ').slice(0,180),body_text:b.body,client_id:msg.client_id,contact_id:msg.contact_id,tenant_id:msg.tenant_id,status:'queued',delivery_state:'queued',attachments:attachments.map((x:any)=>({filename:x.filename,contentType:x.contentType,contentBase64:x.contentBase64})),metadata:{source:'r7_reply'},created_by:actor},{onConflict:'message_reference',ignoreDuplicates:true})
+   if(reply.error)throw new MarketplaceError('CONFLICT','Réponse non enregistrée.')
+   return ok(true)
+  }
   if(b.op==='bulk-directory'){
    if(!['move','archive','restore','duplicate'].includes(b.action)||!Array.isArray(b.ids)||b.ids.length<1||b.ids.length>1000||!b.ids.every(uuid))throw invalid()
    const r=await db.rpc('ac_ec_r7_bulk_directory',{p_world:b.world,p_actor:actor,p_op:b.action,p_ids:b.ids,p_parent:optionalId(b.parent)})
