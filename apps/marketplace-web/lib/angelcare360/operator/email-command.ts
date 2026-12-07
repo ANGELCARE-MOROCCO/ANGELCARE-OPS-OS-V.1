@@ -270,7 +270,7 @@ async function sendMessage(input: unknown) {
       toEmail: (message.recipient_emails || []).join(','), ccEmail: (message.cc_emails || []).join(',') || null,
       bccEmail: (message.bcc_emails || []).join(',') || null, subject: message.subject, body: message.body_text || '',
       bodyText: message.body_text || '', bodyHtml: message.body_html || null,
-      headers: message.thread_key ? { 'X-AngelCare-Thread': message.thread_key } : undefined,
+      headers: {...(message.thread_key?{'X-AngelCare-Thread':String(message.thread_key).replace(/[\r\n]/g,'')}:{}),...(message.in_reply_to&&/^[^\r\n]{1,500}$/.test(String(message.in_reply_to))?{'In-Reply-To':String(message.in_reply_to),'References':String(message.in_reply_to)}:{})},
       attachments: message.attachments || [],
     })
     assertEmailRecipientAcceptance(result.info, [...(message.recipient_emails || []), ...(message.cc_emails || []), ...(message.bcc_emails || [])])
@@ -562,7 +562,7 @@ async function sendStoredMessageAsSystem(db: any, message: any) {
       toEmail: (message.recipient_emails || []).join(','), ccEmail: (message.cc_emails || []).join(',') || null,
       bccEmail: (message.bcc_emails || []).join(',') || null, subject: message.subject, body: message.body_text || '',
       bodyText: message.body_text || '', bodyHtml: message.body_html || null,
-      headers: message.thread_key ? { 'X-AngelCare-Thread': message.thread_key } : undefined,
+      headers: {...(message.thread_key?{'X-AngelCare-Thread':String(message.thread_key).replace(/[\r\n]/g,'')}:{}),...(message.in_reply_to&&/^[^\r\n]{1,500}$/.test(String(message.in_reply_to))?{'In-Reply-To':String(message.in_reply_to),'References':String(message.in_reply_to)}:{})},
       attachments: message.attachments || [],
     })
     assertEmailRecipientAcceptance(result.info, [...(message.recipient_emails || []), ...(message.cc_emails || []), ...(message.bcc_emails || [])])
