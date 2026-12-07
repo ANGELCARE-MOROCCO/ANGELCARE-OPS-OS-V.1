@@ -27,10 +27,17 @@ export async function handleCustomerSessionBridge(request: Request): Promise<Res
   try {
     requireCustomerSameOrigin(request)
     const body = await parseJsonObject(request)
-    if (typeof body.accessToken !== 'string' || typeof body.refreshToken !== 'string' || body.accessToken.length > 16000 || body.refreshToken.length > 4000) throw new MarketplaceError('VALIDATION_ERROR', 'Lien incomplet.')
     const client = await createUserClient()
-    const { error } = await client.auth.setSession({ access_token: body.accessToken, refresh_token: body.refreshToken })
-    if (error) throw new MarketplaceError('AUTHENTICATION_REQUIRED', 'Lien invalide ou expiré.', { cause: error })
+    if (typeof body.tokenHash === 'string') {
+      const type = body.type
+      if (!/^[a-zA-Z0-9_-]{16,256}$/.test(body.tokenHash) || (type !== 'signup' && type !== 'magiclink' && type !== 'recovery' && type !== 'email')) throw new MarketplaceError('VALIDATION_ERROR', 'Lien incomplet.')
+      const result = await client.auth.verifyOtp({ token_hash: body.tokenHash, type })
+      if (result.error || !result.data.session) throw new MarketplaceError(result.error?.status === 429 ? 'RATE_LIMITED' : 'AUTHENTICATION_REQUIRED', 'Lien invalide ou expiré.', { cause: result.error })
+    } else {
+      if (typeof body.accessToken !== 'string' || typeof body.refreshToken !== 'string' || body.accessToken.length > 16000 || body.refreshToken.length > 4000) throw new MarketplaceError('VALIDATION_ERROR', 'Lien incomplet.')
+      const { error } = await client.auth.setSession({ access_token: body.accessToken, refresh_token: body.refreshToken })
+      if (error) throw new MarketplaceError('AUTHENTICATION_REQUIRED', 'Lien invalide ou expiré.', { cause: error })
+    }
     const { data: { user }, error: userError } = await client.auth.getUser()
     if (userError || !user || !await syncCustomerConfirmation(user) || !await getCustomerContext()) {
       await client.auth.signOut({ scope: 'local' })
