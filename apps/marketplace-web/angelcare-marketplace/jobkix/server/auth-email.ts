@@ -17,7 +17,8 @@ const security:Record<Locale,string>={
  ar:'إذا لم تطلب هذا الإجراء فتجاهل الرسالة. لا تشارك رابطك الشخصي؛ تنتهي صلاحيته ولا يمكن استخدامه إلا مرة واحدة.'
 };
 export function composeJobkixAuthEmail(job:AuthEmailJob,config:EmailConfig){
- const locale=jobkixAuthLocale(job);if(!locale)throw Error('AUTH_EMAIL_JOBKIX_CONTEXT_INVALID');
+ const routeLocale=jobkixAuthLocale(job);if(!routeLocale)throw Error('AUTH_EMAIL_JOBKIX_CONTEXT_INVALID');
+ const locale:Locale='en';
  if(!['signup','recovery','magiclink','invite','email_change'].includes(job.action))throw Error('AUTH_EMAIL_JOBKIX_ACTION_UNSUPPORTED');
  // Reuse the existing native token, recipient-slot, allowed-origin and sender authority.
  const native=composeAuthEmail(job,config),destination=new URL(job.payload.email_data.redirect_to||'');
@@ -27,7 +28,7 @@ export function composeJobkixAuthEmail(job:AuthEmailJob,config:EmailConfig){
  if(!native.link)throw Error('AUTH_EMAIL_JOBKIX_LINK_MISSING');
  const token=new URL(native.link).searchParams.get('token');if(!token)throw Error('AUTH_EMAIL_JOBKIX_LINK_MISSING');
  const callback=new URL(destination.pathname,destination.origin);
- callback.search=authContext(locale,authIntent(destination.searchParams.get('intent'),destination.searchParams.get('next')),destination.searchParams.get('next')).toString();
+ callback.search=authContext(routeLocale,authIntent(destination.searchParams.get('intent'),destination.searchParams.get('next')),destination.searchParams.get('next')).toString();
  callback.searchParams.set('token_hash',token);callback.searchParams.set('type',job.action);
  const link=callback.href;
  const label=job.action==='recovery'?t(locale,'resetPassword'):job.action==='signup'?e(locale,'confirmation'):t(locale,'continue');
