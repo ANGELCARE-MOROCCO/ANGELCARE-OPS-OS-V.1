@@ -22,6 +22,11 @@ BEGIN
  UPDATE public.angelcare_marketplace_customer_accounts SET display_name='Updated' WHERE id=account;
  SELECT count(*) INTO n FROM public.ac_customer_mail_r2 WHERE customer_id=account AND event_type IN ('welcome','booking_confirmed','service_started','service_completed','profile_updated');
  IF n<>5 THEN RAISE EXCEPTION 'LIFECYCLE_CAPTURE %',n; END IF;
+ UPDATE public.angelcare360_operator_email_messages SET provider_message_id='<fixture-id@example.invalid>' WHERE related_entity_id=inquiry;
+ INSERT INTO public.email_os_core_inbox(from_email,subject,raw) VALUES(addr,'Re: Fixture',jsonb_build_object('mailboxEmail','it.support@angelcarehub.ma','messageId','<incoming@example.invalid>','headers',jsonb_build_object('in-reply-to','<fixture-id@example.invalid>'),'text','Fixture reply'));
+ INSERT INTO public.email_os_core_inbox(from_email,subject,raw) VALUES('unrelated@example.invalid','Other',jsonb_build_object('mailboxEmail','it.support@angelcarehub.ma','messageId','<unrelated@example.invalid>','headers',jsonb_build_object('in-reply-to','<fixture-id@example.invalid>'),'text','Unrelated'));
+ n:=public.ac_ec_r7_sanila_inbound_sync();
+ IF n<>1 OR public.ac_ec_r7_sanila_inbound_sync()<>0 OR EXISTS(SELECT 1 FROM public.angelcare360_operator_email_messages WHERE provider_message_id='<unrelated@example.invalid>') THEN RAISE EXCEPTION 'SANILA_INBOUND_SCOPE'; END IF;
  RAISE NOTICE 'R7_NATIVE_INQUIRY_NEWSLETTER_LIFECYCLE=PASS';
 END $fn$;
 ROLLBACK;
