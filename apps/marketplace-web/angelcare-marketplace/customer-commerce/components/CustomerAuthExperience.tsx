@@ -89,7 +89,7 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
       const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
       if (saved && ['signup','magic','recovery'].includes(saved.flow) && typeof saved.email === 'string' && Number.isFinite(saved.expiresAt) && Number.isFinite(saved.resendAt) && saved.resendAt > Date.now() - 600000) {
         setForm(current => ({ ...current, email: saved.email }))
-        setResult(saved.flow); setExpiresAt(saved.expiresAt); setResendAt(saved.resendAt || 0)
+        setClock(Date.now()); setResult(saved.flow); setExpiresAt(saved.expiresAt); setResendAt(saved.resendAt || 0)
       } else sessionStorage.removeItem(storageKey)
     } catch { /* storage may be unavailable */ }
   }, [storageKey])
@@ -166,7 +166,7 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
       else if (kind === 'resend') beginChallenge('signup', data)
       else if (mode === 'recover') beginChallenge('recovery', data)
       else if (mode === 'register' && data.verificationRequired) beginChallenge('signup', data)
-      else if (mode === 'reset') { setResult('password'); setForm(current => ({ ...current, password: '', confirm: '' })) }
+      else if (mode === 'reset') { setForm(current => ({ ...current, password: '', confirm: '' })); careOrbitLocation.assign(destination) }
       else careOrbitLocation.assign(destination)
     } catch (reason) {
       const problem = reason instanceof AccessRequestError ? reason : new AccessRequestError('INTERNAL_ERROR', '')
