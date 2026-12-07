@@ -163,6 +163,13 @@ export async function POST(request:Request){
    if(r.error)throw new MarketplaceError('CONFLICT','État incompatible ou aucun destinataire éligible.')
    return ok(r.data)
   }
+  if(b.op==='import-batch'){
+   if(!Array.isArray(b.files)||b.files.length<1||b.files.length>30||!b.files.every((f:any)=>f&&uuid(f.requestId)&&nameValid(f.name,200)&&Array.isArray(f.emails)&&f.emails.length>=1&&f.emails.every((x:unknown)=>typeof x==='string'&&x.length<=2000))||b.files.reduce((n:number,f:any)=>n+f.emails.length,0)>10000)throw invalid()
+   if(b.locale!=null&&!['fr','en','ar'].includes(b.locale)||b.country!=null&&!/^[A-Z]{2}$/.test(b.country)||b.region!=null&&(typeof b.region!=='string'||b.region.length>120))throw invalid()
+   const r=await db.rpc('ac_ec_r7_import_batch',{p_world:b.world,p_actor:actor,p_parent:optionalId(b.parent),p_locale:b.locale??null,p_country:b.country??null,p_region:b.region??null,p_files:b.files})
+   if(r.error)throw new MarketplaceError('CONFLICT','Lot non enregistré. Aucun fichier partiel créé.')
+   return ok(r.data)
+  }
   if(b.op==='import'){
    if(!uuid(b.requestId)||typeof b.name!=='string'||b.name.trim().length<1||b.name.length>200||!Array.isArray(b.emails)||b.emails.length<1||b.emails.length>10000||!b.emails.every((x:unknown)=>typeof x==='string'&&x.length<=2000))throw invalid()
    if(b.locale!=null&&!['fr','en','ar'].includes(b.locale)||b.country!=null&&!/^[A-Z]{2}$/.test(b.country)||b.region!=null&&(typeof b.region!=='string'||b.region.length>120))throw invalid()
