@@ -1,4 +1,5 @@
 "use client";
+import {BDBadge} from '../../bd-network/Badge';
 import { useEffect, useState, type ReactNode, type RefObject } from "react";
 import Link from "@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink";
 import {
@@ -295,7 +296,7 @@ export function B2BDetailBody({
               </span>
               <small>{v.reference}</small>
             </div>
-            <h1>{v.name}</h1>
+            <h1>{v.name}</h1>{!previewOnly&&<BDBadge kind="b2b" id={v.id}/>}
             {v.lead ? <p>{v.lead}</p> : null}
             <div className={shared.factGrid}>
               {facts.slice(0, 6).map((f, i) => {
