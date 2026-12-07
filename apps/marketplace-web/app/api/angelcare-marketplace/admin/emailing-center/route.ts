@@ -22,7 +22,7 @@ function panel(r:{data:unknown;error:unknown;count?:number|null}):Panel{
 const uuid=(v:unknown)=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(v)
 function optionalId(v:unknown){if(v===null||v===undefined)return null;if(!uuid(v))throw new MarketplaceError('VALIDATION_ERROR','Identifiant invalide.');return v as string}
 const invalid=()=>new MarketplaceError('VALIDATION_ERROR','Paramètres invalides.')
-const mapped=new Set(['welcome','order_received','order_preparing','booking_received','booking_cancelled','recurring_received','enrollment_received','project_received','payment_pending','payment_received'])
+const mapped=new Set(['welcome','profile_updated','order_received','order_preparing','order_cancelled','booking_received','booking_cancelled','booking_confirmed','recurring_received','recurring_schedule','service_started','service_completed','enrollment_received','enrollment_confirmed','course_completed','certificate_ready','project_received','payment_pending','payment_received','payment_failed','refund_started','refund_recorded','wallet_credit','wallet_debit','preferences_updated','loyalty_updated'])
 export async function GET(request:Request){
  try{
   const actor=(await context()).actor.id
@@ -128,7 +128,7 @@ export async function GET(request:Request){
   if(world==='angelcare'){
    const rows=Object.entries(customerEmailDefinitions).map(([key,d])=>({id:key,nom:d.title[0],famille:d.family,langues:'FR / EN / AR',version:'Dépôt',état:'Natif'}))
    templates={rows,total:rows.length,error:null}
-   const mapping=rows.map(x=>({événement:x.id,modèle:x.nom,état:mapped.has(x.id)?'Déclaré R2':'À raccorder'}))
+   const mapping=rows.map(x=>({événement:x.id,modèle:x.nom,état:mapped.has(x.id)?'Déclaré R7':'À raccorder'}))
    automations={rows:mapping,total:mapping.length,error:null}
    const [accounts,outbox]=await Promise.all([
     db.from('angelcare_marketplace_customer_accounts').select('id,email,display_name,preferred_locale,status,email_verified_at',{count:'exact'}).limit(100),
@@ -171,7 +171,7 @@ export async function POST(request:Request){
   const db=await createServiceClient(),actor=c.actor.id
   const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
   if(b.op==='save-draft'){
-   if(!b.payload||typeof b.payload!=='object'||Array.isArray(b.payload)||JSON.stringify(b.payload).length>60000)throw invalid()
+   if(!b.payload||typeof b.payload!=='object'||Array.isArray(b.payload)||JSON.stringify(b.payload).length>200000)throw invalid()
    const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale','richBody','newsletterHome']
    if(Object.keys(b.payload).some(k=>!allowed.includes(k)||typeof b.payload[k]!=='string'))throw invalid()
    const r=await db.from('ac_ec_r7_editor_drafts').upsert({world_id:b.world,actor,payload:b.payload,updated_at:new Date().toISOString()},{onConflict:'world_id,actor'})
@@ -185,6 +185,7 @@ export async function POST(request:Request){
    const attachments=Array.isArray(b.attachments)?b.attachments:[]
    if(attachments.length>5||attachments.some((x:any)=>!x||!nameValid(x.filename,160)||!['application/pdf','image/png','image/jpeg','text/plain'].includes(x.contentType)||typeof x.contentBase64!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(x.contentBase64))||attachments.reduce((n:number,x:any)=>n+x.contentBase64.length,0)>1500000)throw invalid()
    const msg=r.data,reference='R7-REPLY-'+b.requestId
+   if(!msg.thread_key){const patched=await db.from('angelcare360_operator_email_messages').update({thread_key:'R7-THREAD-'+msg.id}).eq('id',msg.id).is('thread_key',null);if(patched.error)throw new MarketplaceError('CONFLICT','Fil de discussion indisponible.')}
    const reply=await db.from('angelcare360_operator_email_messages').upsert({message_reference:reference,direction:'outbound',thread_key:msg.thread_key||'R7-THREAD-'+msg.id,in_reply_to:msg.provider_message_id,mailbox_key:'IT_SUPPORT',mailbox_email:'it.support@angelcarehub.ma',sender_email:'it.support@angelcarehub.ma',recipient_emails:[msg.sender_email],subject:('Re: '+msg.subject).replace(/[\r\n]/g,' ').slice(0,180),body_text:b.body,client_id:msg.client_id,contact_id:msg.contact_id,tenant_id:msg.tenant_id,status:'queued',delivery_state:'queued',attachments:attachments.map((x:any)=>({filename:x.filename,contentType:x.contentType,contentBase64:x.contentBase64})),metadata:{source:'r7_reply'},created_by:actor},{onConflict:'message_reference',ignoreDuplicates:true})
    if(reply.error)throw new MarketplaceError('CONFLICT','Réponse non enregistrée.')
    return ok(true)
