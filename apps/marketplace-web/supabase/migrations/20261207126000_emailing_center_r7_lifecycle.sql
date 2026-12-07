@@ -16,7 +16,7 @@ BEGIN
  END IF;
  IF TG_TABLE_NAME='angelcare_marketplace_journeys' THEN
   IF TG_OP='UPDATE' AND old_status IS NOT DISTINCT FROM NEW.status AND OLD.owner_user_id IS NOT DISTINCT FROM NEW.owner_user_id AND OLD.customer_account_id IS NOT DISTINCT FROM NEW.customer_account_id AND OLD.scheduled_start_at IS NOT DISTINCT FROM NEW.scheduled_start_at THEN RETURN NEW; END IF;
-  SELECT id INTO c FROM public.angelcare_marketplace_customer_accounts WHERE id=NEW.customer_account_id OR auth_user_id=NEW.owner_user_id ORDER BY (id=NEW.customer_account_id) DESC NULLS LAST LIMIT 1;
+  SELECT id INTO c FROM public.angelcare_marketplace_customer_accounts WHERE (NEW.customer_account_id IS NOT NULL AND id=NEW.customer_account_id AND (NEW.owner_user_id IS NULL OR auth_user_id=NEW.owner_user_id)) OR (NEW.customer_account_id IS NULL AND auth_user_id=NEW.owner_user_id) LIMIT 1;
   typ:=NEW.journey_type; s:=NEW.status;
   IF s='registered' THEN e:=CASE WHEN typ IN ('product_order','kit_order') THEN 'order_received' WHEN typ='family_booking' THEN 'booking_received' WHEN typ='recurring_service' THEN 'recurring_received' WHEN typ='academy_enrollment' THEN 'enrollment_received' WHEN typ='b2b_quotation' THEN 'project_received' END;
   ELSIF s='in_preparation' AND typ IN ('product_order','kit_order') THEN e:='order_preparing';
