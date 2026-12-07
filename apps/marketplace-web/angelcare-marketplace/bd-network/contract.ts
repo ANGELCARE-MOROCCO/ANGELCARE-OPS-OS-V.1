@@ -20,3 +20,7 @@ export function parseCSV(source:string){
  if(!rows.length||rows.some(r=>r.length!==2||!r[0]||!referenceValid(r[1].trim())))throw Error("CSV: deux colonnes; référence numérique ou vide.");
  return rows.map(([title,reference])=>({title,reference:reference.trim()}));
 }
+
+export type RegistryFilter={kind:BDKind|'catalogue';categories:string[];state:string;q:string};
+export type RegistrySelector={type:'keys';keys:BDKey[]}|{type:'filter';filter:RegistryFilter};
+export type RegistryPage={rows:BDRow[];total:number;inventory:number;assigned:number;domainTotal:number;categories:string[]};
