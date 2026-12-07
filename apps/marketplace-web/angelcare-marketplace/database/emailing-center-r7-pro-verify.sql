@@ -23,6 +23,8 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.ac_ec_r7_deliveries WHERE campaign_id=campaign AND available_at=due) THEN RAISE EXCEPTION 'RESCHEDULE'; END IF;
  result:=public.ac_ec_r7_metrics('angelcare');
  IF (result->>'queued')::integer<1 OR (result->>'optedIn')::integer<1 THEN RAISE EXCEPTION 'METRICS'; END IF;
+ result:=public.ac_ec_r7_import_batch('kidflix','r7-pro-test',NULL,'fr',NULL,NULL,jsonb_build_array(jsonb_build_object('requestId',gen_random_uuid(),'name','a.csv','emails',jsonb_build_array(addr)),jsonb_build_object('requestId',gen_random_uuid(),'name','b.csv','emails',jsonb_build_array(addr))));
+ IF jsonb_array_length(result)<>2 THEN RAISE EXCEPTION 'BATCH_IMPORT'; END IF;
  RAISE NOTICE 'R7_PRO_BULK_RESCHEDULE_METRICS=PASS';
 END $$;
 ROLLBACK;
