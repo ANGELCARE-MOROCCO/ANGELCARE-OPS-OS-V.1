@@ -21,6 +21,7 @@ export function startR7NativeLanes(){
  catch{await heartbeat('jobkix','recruitment_schedule','degraded','NATIVE_SCHEDULE_UNAVAILABLE')}finally{scheduleBusy=false}}
  const sanila=async()=>{if(sanilaBusy)return;sanilaBusy=true
  try{if(!process.env.EMAIL_OS_BRIDGE_URL||!process.env.EMAIL_OS_BRIDGE_TOKEN){await heartbeat('sanila','native_delivery','degraded','NATIVE_TRANSPORT_CONFIGURATION');return}
+ const db=await createServiceClient();const inbound=await db.rpc('ac_ec_r7_sanila_inbound_sync');await heartbeat('sanila','inbound_projection',inbound.error||inbound.data===null?'degraded':inbound.data?'running':'idle',inbound.error||inbound.data===null?'NATIVE_INBOX_UNAVAILABLE':null)
  const r=await dispatchDueEmailCommandMessages(5);await heartbeat('sanila','native_delivery',r.ok?(r.processed?'running':'idle'):'degraded',r.ok?null:'NATIVE_DISPATCH_UNAVAILABLE')
  }catch{await heartbeat('sanila','native_delivery','degraded','NATIVE_DISPATCH_UNAVAILABLE')}finally{sanilaBusy=false}}
  const a=setInterval(()=>void delivery(),15000),b=setInterval(()=>void schedule(),60000),c=setInterval(()=>void sanila(),15000);a.unref();b.unref();c.unref()
