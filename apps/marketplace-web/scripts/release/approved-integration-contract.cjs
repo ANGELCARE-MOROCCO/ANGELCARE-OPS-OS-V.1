@@ -3,15 +3,17 @@ const assert=require('node:assert/strict'),crypto=require('node:crypto'),fs=requ
 // Explicit, reviewed integration exceptions. Six exact blobs from required
 // ancestor e1490c2337fa; composed header from the attested unified 06d822a2d2fb.
 // Cross-World R31: exact reviewed server-seeded currency shell from 993369a8a1f7.
+// R6 customer challenge timing and BD catalogue badge-only additions:
+// exact reviewed blobs from unified source 955e96ae0a80; all other pins unchanged.
 // Never derive accepted hashes from the checkout or from an editable manifest.
 const approved=Object.freeze({
   "angelcare-marketplace/public-universe/components/GlobalPublicShell.tsx": "f8dadc461fe54f5e47042da91a8caac895ce361b",
   "angelcare-marketplace/customer-commerce/customer-auth.ts": "088a35fa93782d5e76f6a7ce05c52f937681b9fb",
-  "angelcare-marketplace/customer-commerce/api-handlers.ts": "df2bc0264e428b18f50161e1993944313e6f97b5",
-  "angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx": "9aaaee04d33fbf9846dc2f74c948f05336551ab0",
+  "angelcare-marketplace/customer-commerce/api-handlers.ts": "72d0519dceaa4a7c864404392af6967079beea11",
+  "angelcare-marketplace/service-commerce-experience/approved-detail/ServiceDetailBody.tsx": "04c91e86927b1f2ef50418b153a3a856366aa18d",
   "angelcare-marketplace/service-commerce-experience/approved-detail/projection.ts": "79e023f091ec5b17e6c9254bd7e7ebf015202074",
   "angelcare-marketplace/atomic-offer-experience/selection.ts": "dcd8b0b3872f6da3bbcd1e6f847fbc0a8e360975",
-  "angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx": "d9d880ce446795ef6fb81f0df46ffbf8db18de4c"
+  "angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx": "1b06baf6dd83ebe05813756951cd5fda95092d33"
 });
 function assertPreserved(root,file,expected,legacySource){
  const bytes=fs.readFileSync(path.join(root,file));
