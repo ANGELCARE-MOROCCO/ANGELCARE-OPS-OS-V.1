@@ -124,6 +124,9 @@ BEGIN
  INTO changes FROM jsonb_array_elements(input) x LEFT JOIN public.ac_bd_network_r1 r ON r.kind=x->>'kind' AND r.entity_id=(x->>'id')::uuid
  WHERE r.reference IS DISTINCT FROM nullif(x->>'reference','');
  DELETE FROM public.ac_bd_network_r1 r USING jsonb_array_elements(changes) x WHERE r.kind=x->>'kind' AND r.entity_id=(x->>'id')::uuid AND x->>'after' IS NULL;
+ IF to_regclass('public.ac_bd_rules_r1') IS NOT NULL THEN
+  EXECUTE $stop$UPDATE public.ac_bd_rules_r1 r SET state='stopped',finished_at=clock_timestamp() FROM jsonb_array_elements($1) x WHERE r.kind=x->>'kind' AND r.entity_id=(x->>'id')::uuid AND x->>'after' IS NULL AND r.state IN ('running','waiting_reference','waiting_entity','waiting_positive_base')$stop$ USING changes;
+ END IF;
  INSERT INTO public.ac_bd_network_r1(kind,entity_id,reference,updated_by)
  SELECT x->>'kind',(x->>'id')::uuid,x->>'after',p_actor FROM jsonb_array_elements(changes) x WHERE x->>'after' IS NOT NULL
  ON CONFLICT(kind,entity_id) DO UPDATE SET reference=excluded.reference,updated_by=excluded.updated_by,updated_at=now();
