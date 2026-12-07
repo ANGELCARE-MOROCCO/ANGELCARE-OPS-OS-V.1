@@ -1,0 +1,28 @@
+name: Customer access and communication R6 verification
+on:
+  push:
+    branches: [fix/customer-access-r6-dual-gateway]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Customer authentication regression
+        run: node scripts/customer-access/verify-runtime.mjs
+      - name: Native auth email regression
+        run: node scripts/customer-auth-email/offline-checks.mjs
+      - name: All premium customer templates
+        run: node scripts/customer-email-design/verify-offline.mjs
+      - name: Customer UI types
+        run: npx --no-install tsc --project scripts/customer-access/tsconfig.ui.json
