@@ -6,7 +6,7 @@ export type AuthEmailPayload = {
  user: { id: string; email: string; new_email?: string; user_metadata?: { locale?: string; marketplace_account_kind?: string } }
  email_data: { email_action_type: string; token?: string; token_hash?: string; token_new?: string; token_hash_new?: string; redirect_to?: string; site_url?: string; old_email?: string; old_phone?: string; provider?: string; factor_type?: string }
 }
-export type AuthEmailJob = { id: string; lease_token: string; action: string; recipient_slot: 'primary' | 'current' | 'new'; payload: AuthEmailPayload; attempts: number }
+export type AuthEmailJob = { id: string; lease_token: string; action: string; recipient_slot: 'primary' | 'current' | 'new'; payload: AuthEmailPayload; attempts: number; expires_at?: string }
 export type EmailConfig = { authOrigin: string; marketplaceOrigin: string; redirectOrigins?: string[]; allowDevelopment?: boolean }
 export type AuthMessage = { sender: string; recipient: string; subject: string; html: string; text: string; action: string; locale: AuthLocale; link: string }
 const copy = {
@@ -53,19 +53,29 @@ export function composeAuthEmail(job: AuthEmailJob, config: EmailConfig): AuthMe
    destination.searchParams.delete('code');destination.searchParams.delete('error');destination.searchParams.delete('error_description')
    destination.searchParams.set('token_hash',hash);destination.searchParams.set('type',action)
    destination.searchParams.set('flow',action==='magiclink'?'magic':action)
-   link=destination.toString()
+   // A fragment is not transmitted in HTTP GET: ordinary mail scanners cannot consume the challenge.
+   const landing=new URL('/angelcare-marketplace/'+locale+'/auth/'+(action==='recovery'?'recover':'verified'),destination.origin)
+   landing.searchParams.set('returnTo',destination.searchParams.get('returnTo')||'/angelcare-marketplace/'+locale+'/account')
+   landing.searchParams.set('state','invalid') // do not redirect a pre-existing session before reading the fragment
+   landing.hash=new URLSearchParams({token_hash:hash,type:action}).toString()
+   link=sender==='supports@angelcarehub.ma'?landing.toString():destination.toString()
   } else {
    const u=new URL('/auth/v1/verify',secureOrigin(config.authOrigin,config.allowDevelopment))
    u.searchParams.set('token',hash);u.searchParams.set('type',action);u.searchParams.set('redirect_to',destination.toString());link=u.toString()
   }
  }
  if(action==='reauthentication'&&!/^[a-zA-Z0-9]{4,20}$/.test(token))throw Error('AUTH_EMAIL_SECURITY_CODE_INVALID')
- // OTP is deliberately limited to the flow that needs a typed code.
- const shownCode=action==='reauthentication'?token:''
- const [subject,intro,button]=t[key]
- const text=[subject,intro,link?button+': '+link:'',shownCode?t.code+': '+shownCode:'',t.disclaimer,help].filter(Boolean).join('\n\n')
+ // Customer signup, sign-in and recovery share the Auth-owned single-use challenge.
+ const dualCustomer=sender==='supports@angelcarehub.ma'&&['signup','magiclink','recovery'].includes(action)
+ if(dualCustomer&&!/^\d{6}$/.test(token))throw Error('AUTH_EMAIL_SECURITY_CODE_INVALID')
+ const shownCode=action==='reauthentication'||dualCustomer?token:''
+ const [subject,baseIntro,button]=t[key]
+ const intro=dualCustomer?baseIntro+' '+({fr:'Cliquez sur le lien ou saisissez le code sur votre écran AngelCare. Une seule méthode suffit.',en:'Click the link or enter the code on your AngelCare screen. Either method is sufficient.',ar:'انقر على الرابط أو أدخل الرمز في شاشة AngelCare. تكفي طريقة واحدة.'}[locale]):baseIntro
+ const validity=dualCustomer&&job.expires_at?({fr:'Le lien et le code expirent cinq minutes après leur émission.',en:'The link and code expire five minutes after they are issued.',ar:'تنتهي صلاحية الرابط والرمز بعد خمس دقائق من إصدارهما.'}[locale]):''
+ const security=[t.disclaimer,validity].filter(Boolean).join(' ')
+ const text=[subject,intro,link?button+': '+link:'',shownCode?t.code+': '+shownCode:'',security,help].filter(Boolean).join('\n\n')
  const legacyHtml=`<!doctype html><html lang="${locale}" dir="${locale==='ar'?'rtl':'ltr'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f5f3fa;font-family:Arial,sans-serif;color:#202039"><table role="presentation" style="width:100%;padding:28px 14px"><tr><td align="center"><table role="presentation" style="width:100%;max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden"><tr><td style="padding:7px;background:linear-gradient(90deg,#ec4e91,#8f6cda,#2fbbb8,#efbb53)"></td></tr><tr><td style="padding:32px"><p style="font-size:18px;font-weight:800;letter-spacing:2px;color:#803fa8;margin-top:0">ANGELCARE</p><h1 style="font-size:24px;line-height:1.3">${escapeHtml(subject)}</h1><p style="font-size:16px;line-height:1.8">${escapeHtml(intro)}</p>${link?`<p style="margin:28px 0"><a href="${escapeHtml(link)}" style="display:inline-block;background:#a143ae;color:#fff;padding:16px 24px;border-radius:14px;text-decoration:none;font-weight:bold">${escapeHtml(button)}</a></p><p style="font-size:12px;color:#626273">${escapeHtml(t.link)}</p><p style="font-size:12px;overflow-wrap:anywhere;word-break:break-all"><a href="${escapeHtml(link)}">${escapeHtml(link)}</a></p>`:''}${shownCode?`<p>${escapeHtml(t.code)}</p><p dir="ltr" style="padding:18px;background:#f7eaf9;border-radius:12px;font-size:28px;letter-spacing:6px;text-align:center">${escapeHtml(shownCode)}</p>`:''}<hr style="border:0;border-top:1px solid #eee7f1;margin:28px 0"><p style="font-size:12px;line-height:1.8;color:#626273">${escapeHtml(t.disclaimer)}</p><p style="font-size:12px"><a href="mailto:supports@angelcarehub.ma">${escapeHtml(t.help)}</a></p></td></tr></table></td></tr></table></body></html>`
- const premium=sender==='supports@angelcarehub.ma'?renderAuthCustomerEmail({locale,origin:secureOrigin(config.marketplaceOrigin,config.allowDevelopment),action,subject,intro,buttonLabel:button,link,codeLabel:t.code,code:shownCode,security:t.disclaimer,allowDevelopment:config.allowDevelopment}):null
+ const premium=sender==='supports@angelcarehub.ma'?renderAuthCustomerEmail({locale,origin:secureOrigin(config.marketplaceOrigin,config.allowDevelopment),action,subject,intro,buttonLabel:button,link,codeLabel:t.code,code:shownCode,security,allowDevelopment:config.allowDevelopment}):null
  return {sender,recipient:to,subject,html:premium?.html||legacyHtml.replaceAll('supports@angelcarehub.ma',sender),text:premium?.text||text,action,locale,link}
 }
 /** Only structured known failures are retryable. A lost acknowledgement stays unknown. */

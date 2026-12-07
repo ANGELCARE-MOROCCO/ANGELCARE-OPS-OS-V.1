@@ -261,7 +261,8 @@ async function sendMessage(input: unknown) {
   const mailboxes = [...await listEmailOSMultiMailboxesFromDb().catch(() => []), ...listEmailOSMultiMailboxes()]
   const mailbox = selectSanilaOperationsMailbox(mailboxes)
   if (!mailbox) return { ok: false, error: 'Aucune boîte Email OS configurée.' }
-  await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: numberValue(message.attempt_count) + 1, last_attempt_at: now(), updated_by: actor.user.id }).eq('id', id)
+  const claim=await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: numberValue(message.attempt_count) + 1, last_attempt_at: now(), updated_by: actor.user.id }).eq('id', id).eq('status',message.status).eq('attempt_count',message.attempt_count).select('id').maybeSingle()
+  if(claim.error||!claim.data)return {ok:false,error:'Message déjà pris en charge.'}
   await appendDeliveryEvent(db, id, 'bridge_processing', { mailbox: mailbox.email })
   try {
     const result = await sendEmailOSDirect({
@@ -269,7 +270,7 @@ async function sendMessage(input: unknown) {
       toEmail: (message.recipient_emails || []).join(','), ccEmail: (message.cc_emails || []).join(',') || null,
       bccEmail: (message.bcc_emails || []).join(',') || null, subject: message.subject, body: message.body_text || '',
       bodyText: message.body_text || '', bodyHtml: message.body_html || null,
-      headers: message.thread_key ? { 'X-AngelCare-Thread': message.thread_key } : undefined,
+      headers: {...(message.thread_key?{'X-AngelCare-Thread':String(message.thread_key).replace(/[\r\n]/g,'')}:{}),...(message.in_reply_to&&/^[^\r\n]{1,500}$/.test(String(message.in_reply_to))?{'In-Reply-To':String(message.in_reply_to),'References':String(message.in_reply_to)}:{})},
       attachments: message.attachments || [],
     })
     assertEmailRecipientAcceptance(result.info, [...(message.recipient_emails || []), ...(message.cc_emails || []), ...(message.bcc_emails || [])])
@@ -294,7 +295,8 @@ async function sendMessage(input: unknown) {
 
 async function findSuppressedRecipient(db: any, recipients: string[]) {
   if (!recipients.length) return null
-  const { data } = await db.from(SUPPRESSION_TABLE).select('*').in('email', recipients.map((item) => normalizeEmail(item))).eq('status', 'active').limit(1)
+  const { data,error } = await db.from(SUPPRESSION_TABLE).select('*').in('email', recipients.map((item) => normalizeEmail(item))).eq('status', 'active').limit(1)
+  if(error)throw Error('SANILA_SUPPRESSION_UNAVAILABLE')
   return data?.[0] || null
 }
 
@@ -551,7 +553,8 @@ async function sendStoredMessageAsSystem(db: any, message: any) {
   const mailbox = selectSanilaOperationsMailbox(mailboxes)
   if (!mailbox) return { ok: false, error: 'Aucune boîte Email OS configurée.' }
   const attempt = numberValue(message.attempt_count) + 1
-  await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: attempt, last_attempt_at: now() }).eq('id', message.id)
+  const claim=await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: attempt, last_attempt_at: now() }).eq('id', message.id).eq('status',message.status).eq('attempt_count',message.attempt_count).select('id').maybeSingle()
+  if(claim.error||!claim.data)return {ok:false,skipped:true,error:'Message déjà pris en charge.'}
   await appendDeliveryEvent(db, message.id, 'worker.bridge_processing', { mailbox: mailbox.email, attempt })
   try {
     const result = await sendEmailOSDirect({
@@ -559,7 +562,7 @@ async function sendStoredMessageAsSystem(db: any, message: any) {
       toEmail: (message.recipient_emails || []).join(','), ccEmail: (message.cc_emails || []).join(',') || null,
       bccEmail: (message.bcc_emails || []).join(',') || null, subject: message.subject, body: message.body_text || '',
       bodyText: message.body_text || '', bodyHtml: message.body_html || null,
-      headers: message.thread_key ? { 'X-AngelCare-Thread': message.thread_key } : undefined,
+      headers: {...(message.thread_key?{'X-AngelCare-Thread':String(message.thread_key).replace(/[\r\n]/g,'')}:{}),...(message.in_reply_to&&/^[^\r\n]{1,500}$/.test(String(message.in_reply_to))?{'In-Reply-To':String(message.in_reply_to),'References':String(message.in_reply_to)}:{})},
       attachments: message.attachments || [],
     })
     assertEmailRecipientAcceptance(result.info, [...(message.recipient_emails || []), ...(message.cc_emails || []), ...(message.bcc_emails || [])])

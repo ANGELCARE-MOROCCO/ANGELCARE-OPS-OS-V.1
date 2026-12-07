@@ -2,6 +2,7 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink'
 import {ArrowRight,Pause,PlayCircle,Award,Bed,BookOpen,Building2,CalendarDays,Check,ClipboardCheck,Clock3,Eye,Gauge,GitCompareArrows,Heart,ImageOff,Info,Languages,Layers3,MapPin,MonitorSmartphone,Package,Play,ReceiptText,Ruler,Share2,SlidersHorizontal,Users,Utensils,Weight,X} from 'lucide-react'
+import {BDBadge} from '../bd-network/Badge'
 import {ManagedImage} from '../marketplace-imagery/ManagedImage'
 import {buildCardView,tr,type Atom,type CardItem} from './model'
 import {marketMoney,useMarketCurrency} from '../one-world-currency/Runtime'
@@ -32,7 +33,7 @@ export function ApprovedOfferCard({item,locale,href:givenHref,ctaHref,ctaLabel,i
  const density=commercialDensity({facts:view.facts.length,highlights:view.highlights.length,notes:view.notes.length,strips:view.strips.length,critical:view.schema==='home-childcare-recurring'||dates.length>0||Boolean(commercialExtra),context:Boolean(context)})
  useEffect(()=>{const node=frame.current;if(node)return registerCommercialCard(node)},[])
  useEffect(()=>{if(frame.current)refreshCommercialCard(frame.current)},[item.name,locale,density,view.facts.length,view.strips.length,view.notes.length,Boolean(context),Boolean(commercialExtra),native.error,shareError,open])
- const intro=<div className={s.intro}><div className={s.badges}><span className={s.kind} data-domain={view.domain}><Kind aria-hidden="true"/>{view.kind}</span><span className={s.status} data-blocked={view.blocked}>{view.stock?<Package aria-hidden="true"/>:<i/>}{view.status}</span></div><h3><Link href={href} onClick={onNavigate} title={item.name}>{item.name}</Link></h3>{view.highlights.length?<div className={s.highlights} data-card-highlights="r1"><ElasticMetadataFeed locale={locale} label={tr(['Points clés','Highlights','أبرز المعلومات'],locale)}>{view.highlights.map(atom=><Chip key={atom.key} atom={atom}/>)}</ElasticMetadataFeed></div>:null}</div>
+ const intro=<div className={s.intro}><div className={s.badges}><span className={s.kind} data-domain={view.domain}><Kind aria-hidden="true"/>{view.kind}</span><BDBadge kind={view.domain} id={item.id}/><span className={s.status} data-blocked={view.blocked}>{view.stock?<Package aria-hidden="true"/>:<i/>}{view.status}</span></div><h3><Link href={href} onClick={onNavigate} title={item.name}>{item.name}</Link></h3>{view.highlights.length?<div className={s.highlights} data-card-highlights="r1"><ElasticMetadataFeed locale={locale} label={tr(['Points clés','Highlights','أبرز المعلومات'],locale)}>{view.highlights.map(atom=><Chip key={atom.key} atom={atom}/>)}</ElasticMetadataFeed></div>:null}</div>
  return <div ref={frame} className={`${s.frame} ${className}`} data-card-density={density} data-approved-frame="r1" data-approved-large={dataAttributes?.['data-large']}>
   <article {...dataAttributes} className={s.card} data-approved-card="r1" data-card-domain={view.domain} data-card-id={item.id} data-card-schema={view.schema} data-motion-paused={motionPaused} dir={locale==='ar'?'rtl':'ltr'}>
    {attribution}

@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict'
+import {WORLDS,TABS,isWorld,readEmailCsv} from '../../angelcare-marketplace/emailing-center/model.ts'
+assert.equal(WORLDS.length,4)
+assert.equal(TABS.length,12)
+assert.equal(WORLDS.find(w=>w.id==='jobkix')?.locale,'en')
+assert.equal(isWorld('ops'),false)
+assert.deepEqual(readEmailCsv('email\na@example.invalid\nb@example.invalid'),['a@example.invalid','b@example.invalid'])
+assert.deepEqual(readEmailCsv('nom;courriel;langue\n"Test; Nom";a@example.invalid;fr'),['a@example.invalid'])
+assert.deepEqual(readEmailCsv('\uFEFFEMAIL,nom\n"a@example.invalid","Test, Nom"'),['a@example.invalid'])
+assert.throws(()=>readEmailCsv('name,city\nTest,Rabat'))
+assert.throws(()=>readEmailCsv('email\n"unfinished'))
+assert.throws(()=>readEmailCsv('email\n'))
+console.log('R7_SOURCE_MODEL_VERIFICATION_PASS')
+
+import {sanitizeRichHtml,nativeWrapper,applyNativeWrapper} from '../../angelcare-marketplace/emailing-center/rich-html.ts'
+assert.equal(sanitizeRichHtml('<p>Safe &amp; valid</p>'),'<p>Safe &amp; valid</p>')
+assert.equal(sanitizeRichHtml('<a href="https://my.angelcarehub.com">Open</a>'),'<a href="https://my.angelcarehub.com/">Open</a>')
+assert.throws(()=>sanitizeRichHtml('<img src="https://evil.example/pixel" alt="x">'))
+assert.throws(()=>sanitizeRichHtml('<p onclick="alert(1)">x</p>'))
+assert.throws(()=>sanitizeRichHtml('<a href="javascript:alert(1)">x</a>'))
+assert.throws(()=>sanitizeRichHtml('<script>alert(1)</script>'))
+assert.throws(()=>nativeWrapper('<p>No native content</p>'))
+assert.throws(()=>nativeWrapper('<a href="https://example.invalid/{{native_content}}">x</a>'))
+const overridden=applyNativeWrapper({subject:'Base',html:'<html><body><p>Verified amount</p></body></html>',text:'Verified amount'},{subject:'Edited',body_html:'<div><h2>Intro</h2>{{native_content}}</div>',body_text:'Intro\n{{native_content}}'})
+assert.equal(overridden.subject,'Edited')
+assert.match(overridden.html,/<p>Verified amount<\/p>/)
+assert.match(overridden.text,/Verified amount/)
+console.log('R7_RICH_HTML_VERIFICATION_PASS')

@@ -16,7 +16,7 @@ export function CustomerVerifiedExperience({ locale, returnTo, state }: { locale
   useEffect(() => {
     if (!window.location.hash) return
     setBusy(true)
-    void establishCustomerFragmentSession().then(() => careOrbitLocation.replace(customerAuthHref(locale, 'verified', returnTo))).catch(() => { setFailed(true); setBusy(false) })
+    void establishCustomerFragmentSession().then(() => careOrbitLocation.replace(returnTo)).catch(() => { setFailed(true); setBusy(false) })
   }, [locale, returnTo])
   const current = failed ? 'invalid' : state
   return <CustomerAccessShell locale={locale} mode="verified" returnTo={returnTo}><div className={styles.content}>

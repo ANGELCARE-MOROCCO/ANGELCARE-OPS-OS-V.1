@@ -39,7 +39,7 @@ function fixture() {
    signOut: async input => { state.signedOut = input || true; return { error: null } },
    updateUser: async input => { state.passwordInput = input; return { error: state.providerError } },
    exchangeCodeForSession: async code => { state.code = code; return { data: { user: state.user }, error: state.providerError } },
-   verifyOtp: async input => { state.otp = input; return { data: { user: state.user }, error: state.providerError } },
+   verifyOtp: async input => { state.otp = input; return { data: { user: state.user, session: state.providerError ? null : {} }, error: state.providerError } },
    setSession: async input => { state.sessionInput = input; return { error: state.providerError } },
  }
  const mocks = { '@/lib/supabase/server': { createServiceClient: async () => db, createUserClient: async () => ({ auth }) }, 'next/navigation': { redirect: target => { throw new Error('REDIRECT:' + target) } }, 'next/headers': { headers: async () => new Headers({ 'x-angelcare-customer-path': '/angelcare-marketplace/fr/account/orders' }), cookies: async () => ({ get: () => undefined }) } }
@@ -66,20 +66,21 @@ await test('PASSWORD_UPDATE_WORKS_WITH_VERIFIED_CUSTOMER', async () => { const f
 await test('CONFIRMED_CONTEXT_SYNCS_PENDING_PROFILE', async () => { const f = fixture(); f.state.account.status = 'pending_verification'; f.state.account.email_verified_at = null; const context = await f.api.getCustomerContext(); assert.equal(context.account.status, 'active'); assert.ok(context.account.email_verified_at) })
 
 for (const [name, query, providerError, status, expected] of [
+ ['CALLBACK_SIGNUP_DIRECT_RETURN', 'code=TEST&flow=signup&locale=fr&returnTo=' + encodeURIComponent(familyTarget), null, 'active', familyTarget],
  ['CALLBACK_PKCE_MAGIC_RETURN', 'code=TEST&flow=magic&locale=fr&returnTo=' + encodeURIComponent(familyTarget), null, 'active', familyTarget],
  ['CALLBACK_RECOVERY_TO_RESET', 'token_hash=TEST&type=recovery&locale=fr&returnTo=' + encodeURIComponent(familyTarget), null, 'active', '/auth/reset?'],
  ['CALLBACK_INVALID_CODE_NO_SUCCESS', 'code=TEST&flow=signup', new Error('Invalid code'), 'active', 'state=invalid'],
  ['CALLBACK_CLOSED_ACCOUNT_NOT_REOPENED', 'code=TEST&flow=signup', null, 'closed', 'state=pending'],
  ['CALLBACK_MISSING_TOKEN_INVALID', 'flow=signup', null, 'active', 'state=invalid'],
  ['CALLBACK_UNSUPPORTED_TOKEN_TYPE', 'token_hash=TEST&type=sms', null, 'active', 'state=invalid'],
-]) await test(name, async () => { const f = fixture(); f.state.providerError = providerError; f.state.account.status = status; f.mocks['./customer-auth'] = { getCustomerContext: async () => ({ account: f.state.account }), claimGuestCommerce: async () => ({}), recoverVerifiedEmailCustomer:f.api.recoverVerifiedEmailCustomer }; const links = load('angelcare-marketplace/customer-commerce/customer-auth-links.ts', f.mocks); const response = await links.handleCustomerConfirmation(new Request('https://my.angelcarehub.com/angelcare-marketplace/auth/callback?' + query)); assert.equal(response.status, 303); assert.ok(response.headers.get('location').includes(expected)); assert.equal(response.headers.get('cache-control'), 'private, no-store'); if (status === 'closed') assert.equal(f.state.account.status, 'closed') })
+]) await test(name, async () => { const f = fixture(); f.state.providerError = providerError; f.state.account.status = status; f.mocks['./customer-auth'] = { getCustomerContext: async () => ({ account: f.state.account }), claimGuestCommerce: async () => ({}), recoverVerifiedEmailCustomer:f.api.recoverVerifiedEmailCustomer,customerSignupDiagnostic:f.api.customerSignupDiagnostic }; const links = load('angelcare-marketplace/customer-commerce/customer-auth-links.ts', f.mocks); const response = await links.handleCustomerConfirmation(new Request('https://my.angelcarehub.com/angelcare-marketplace/auth/callback?' + query)); assert.equal(response.status, 303); assert.ok(response.headers.get('location').includes(expected)); assert.equal(response.headers.get('cache-control'), 'private, no-store'); if (status === 'closed') assert.equal(f.state.account.status, 'closed') })
 for (const [name, state, user, account, expected] of [
  ['VERIFIED_QUERY_ALONE_IS_NOT_PROOF', 'confirmed', null, null, 'invalid'],
  ['VERIFIED_INVALID_REMAINS_INVALID', 'invalid', { email_confirmed_at: 'date' }, {}, 'invalid'],
  ['VERIFIED_NO_CONFIRMED_EMAIL_DENIED', 'confirmed', { email_confirmed_at: null }, {}, 'invalid'],
  ['VERIFIED_MISSING_PROFILE_IS_PENDING', 'confirmed', { email_confirmed_at: 'date' }, null, 'pending'],
  ['VERIFIED_AUTH_AND_PROFILE_READY', 'confirmed', { email_confirmed_at: 'date', user_metadata: {} }, {}, 'confirmed'],
-]) await test(name, async () => { const mocks = { 'next/navigation': { notFound: () => { throw new Error('notFound') }, redirect: () => { throw new Error('redirect') } }, '@/lib/supabase/server': { createUserClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) } }) }, '@/angelcare-marketplace/customer-commerce/customer-auth': { getCustomerContext: async () => account }, '@/angelcare-marketplace/customer-commerce/auth-navigation': nav, '@/angelcare-marketplace/customer-commerce/components/CustomerVerifiedExperience': { CustomerVerifiedExperience: () => null } }; const page = load('app/angelcare-marketplace/[locale]/auth/verified/page.tsx', mocks); const result = await page.default({ params: Promise.resolve({ locale: 'fr' }), searchParams: Promise.resolve({ state }) }); assert.equal(result.props.state, expected) })
+]) await test(name, async () => { const mocks = { 'next/navigation': { notFound: () => { throw new Error('notFound') }, redirect: () => { throw new Error('redirect') } }, '@/lib/supabase/server': { createUserClient: async () => ({ auth: { getUser: async () => ({ data: { user }, error: null }) } }) }, '@/angelcare-marketplace/customer-commerce/customer-auth': { getCustomerContext: async () => account }, '@/angelcare-marketplace/customer-commerce/auth-navigation': nav, '@/angelcare-marketplace/customer-commerce/components/CustomerVerifiedExperience': { CustomerVerifiedExperience: () => null } }; const page = load('app/angelcare-marketplace/[locale]/auth/verified/page.tsx', mocks); const input={ params: Promise.resolve({ locale: 'fr' }), searchParams: Promise.resolve({ state }) }; if(expected==='confirmed') await assert.rejects(page.default(input), /redirect/); else { const result=await page.default(input);assert.equal(result.props.state,expected) } })
 await test('CUSTOMER_JOURNEYS_USE_OWNERSHIP_NOT_TENANT', async () => {
  const operations = []
  const db = { from(table) { const op = { table, filters: [], or: '' }; operations.push(op); const q = { select() { return q }, order() { return q }, eq(key, value) { op.filters.push([key, value]); return q }, or(value) { op.or = value; return q }, async maybeSingle() { return { data: { id: table.includes('family') ? 'family-1' : 'account-1' }, error: null } }, then(yes, no) { return Promise.resolve({ data: [], error: null }).then(yes, no) } }; return q } }
@@ -124,5 +125,19 @@ for (const [name, origin, user, suspended, expected] of [
  assert.equal(response.status, expected)
  if (expected === 403) assert.equal(f.state.sessionInput, undefined)
  if (expected === 401) assert.deepEqual(f.state.signedOut, { scope: 'local' })
+})
+for (const [name,flow,token,origin,providerError,status,expectedType] of [
+ ['EMAIL_OTP_SIGNUP','signup','123456','https://my.angelcarehub.com',null,200,'email'],
+ ['EMAIL_OTP_MAGIC','magic','123456','https://my.angelcarehub.com',null,200,'email'],
+ ['EMAIL_OTP_RECOVERY','recovery','123456','https://my.angelcarehub.com',null,200,'recovery'],
+ ['EMAIL_OTP_INVALID','signup','123456','https://my.angelcarehub.com',{status:403,code:'otp_expired'},401,'email'],
+ ['EMAIL_OTP_BAD_FORMAT','signup','123','https://my.angelcarehub.com',null,400,undefined],
+ ['EMAIL_OTP_CROSS_SITE','signup','123456','https://evil.invalid',null,403,undefined],
+]) await test(name,async()=>{
+ const f=fixture();f.state.providerError=providerError;f.mocks['./customer-auth']=f.api;
+ f.mocks['../server/request']={requestId:()=> 'TEST',parseJsonObject:r=>r.json(),apiSuccess:data=>new Response(JSON.stringify({data}),{status:200}),apiFailure:error=>new Response(JSON.stringify({error:error.code}),{status:error.status||500})};
+ const api=load('angelcare-marketplace/customer-commerce/customer-access-api.ts',f.mocks);
+ const response=await api.handleCustomerEmailOtp(new Request('https://my.angelcarehub.com/api/angelcare-marketplace/customer/auth/email-otp',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({email:'test@example.invalid',token,flow})}));
+ assert.equal(response.status,status);assert.equal(f.state.otp?.type,expectedType);
 })
 console.log(`CUSTOMER_ACCESS_RUNTIME=${results.length}/${results.length} PASS`)

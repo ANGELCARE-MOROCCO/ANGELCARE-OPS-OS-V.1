@@ -51,6 +51,7 @@ function workspaces(canDce: boolean): AdminShellWorkspace[] {
 }
 
 export async function AdminShell({ context, children }: { context: MarketplaceRequestContext; children: ReactNode }) {
+  const canEmailingCenter=canPromo(context)&&process.env.ANGELCARE_EMAILING_CENTER_R7_ENABLED==='true'
   const canSeo = seoAccess(context).view
   const canDce = hasMarketplacePermission(context,'marketplace.digital_experience.view')
   const jobkixEntries = accessibleJobkixAdminEntries(context)
@@ -68,10 +69,11 @@ export async function AdminShell({ context, children }: { context: MarketplaceRe
       canDce={canDce}
       canJobkix={jobkixEntries.length>0}
       canPromoStudio={canPromo(context)}
+      canEmailingCenter={canEmailingCenter}
       canSeo={canSeo}
       canSupplierCommand={hasMarketplaceWorkspaceAccess(context,'workspace.supplier_command')}
       snapshot={snapshot}
-      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces,...(canPromo(context)?[{href:'/angelcare-marketplace/admin/promo-studio',domain:'promo_studio',label:'PROMO STUDIO',dynamic:false}]:[])]}
+      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces,...(canEmailingCenter?[{href:'/angelcare-marketplace/admin/emailing-center',domain:'emailing_center',label:'Emailing Center',dynamic:false}]:[]),...(canPromo(context)?[{href:'/angelcare-marketplace/admin/promo-studio',domain:'promo_studio',label:'PROMO STUDIO',dynamic:false},{href:'/angelcare-marketplace/admin/bd-network',domain:'bd_network',label:'BD Network',dynamic:false}]:[])]}
     >
       {children}
     </AdminShellChrome>

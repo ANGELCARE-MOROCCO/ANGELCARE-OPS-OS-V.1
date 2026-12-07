@@ -11,7 +11,7 @@ import { CustomerSocialAccess } from './CustomerSocialAccess'
 import { establishCustomerFragmentSession } from '../customer-session-bridge'
 import styles from '../customer-access.module.css'
 
-type AuthResult = { verificationRequired?: boolean; authenticated?: boolean; updated?: boolean }
+type AuthResult = { verificationRequired?: boolean; authenticated?: boolean; updated?: boolean; challengeExpiresAt?: number; resendAvailableAt?: number; account?: { email?: string } }
 class AccessRequestError extends Error {
   constructor(readonly code: string, readonly reference: string, readonly fields?: Record<string, string[]>) { super(code) }
 }
@@ -50,6 +50,18 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
   const [fields, setFields] = useState<Record<string, string>>({})
   const [result, setResult] = useState<'signup' | 'recovery' | 'magic' | 'password' | null>(null)
   const [cooldown, setCooldown] = useState(0)
+  const [otp, setOtp] = useState('')
+  const [expiresAt, setExpiresAt] = useState(0)
+  const [clock, setClock] = useState(0)
+  const [resendAt, setResendAt] = useState(0)
+  const storageKey = 'ac-customer-email-verification:' + mode
+  const otpCopy = {
+    fr: { label: 'Code reçu par email', action: 'Confirmer et continuer', instruction: 'Cliquez sur le lien reçu ou saisissez le code ci-dessous. Une seule méthode suffit.', expiry: 'Temps restant', expired: 'Le délai de confirmation est écoulé. Demandez un nouveau code.', invalid: 'Code invalide ou expiré. Vérifiez le code ou demandez un nouveau message.' },
+    en: { label: 'Code received by email', action: 'Verify and continue', instruction: 'Click the email link or enter the code below. Either method is sufficient.', expiry: 'Time remaining', expired: 'The confirmation window has ended. Request a new code.', invalid: 'Invalid or expired code. Check your code or request a new message.' },
+    ar: { label: 'الرمز المستلم عبر البريد الإلكتروني', action: 'تأكيد ومتابعة', instruction: 'انقر على الرابط أو أدخل الرمز أدناه. تكفي طريقة واحدة.', expiry: 'الوقت المتبقي', expired: 'انتهت مدة التأكيد. اطلب رمزاً جديداً.', invalid: 'الرمز غير صالح أو منتهي الصلاحية. تحقق منه أو اطلب رسالة جديدة.' }
+  }[locale]
+  const awaitingOtp = result === 'signup' || result === 'magic' || result === 'recovery'
+  const remaining = expiresAt ? Math.max(0, Math.ceil((expiresAt - clock) / 1000)) : 0
   const [resetReady, setResetReady] = useState(mode !== 'reset')
   const [checking, setChecking] = useState(mode === 'reset')
   const busyRef = useRef(false)
@@ -62,7 +74,7 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
     let active = true
     if (mode !== 'reset') {
       const fragment = new URLSearchParams(window.location.hash.slice(1))
-      if (!fragment.has('access_token') && !fragment.has('error')) return
+      if (!fragment.has('access_token') && !fragment.has('token_hash') && !fragment.has('error')) return
       setChecking(true)
       void establishCustomerFragmentSession().then(() => careOrbitLocation.replace(mode === 'recover' ? customerAuthHref(locale, 'reset', destination) : destination)).catch(() => { if (active) { setError(t.invalidLead); setChecking(false) } })
       return () => { active = false }
@@ -72,7 +84,59 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
     }).catch(() => { if (active) setError(t.sessionMissing) }).finally(() => { if (active) setChecking(false) })
     return () => { active = false }
   }, [mode, locale, destination, t.sessionMissing, t.invalidLead])
-  useEffect(() => { if (!cooldown) return; const timer = window.setTimeout(() => setCooldown(value => Math.max(0, value - 1)), 1000); return () => clearTimeout(timer) }, [cooldown])
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
+      if (saved && ['signup','magic','recovery'].includes(saved.flow) && typeof saved.email === 'string' && Number.isFinite(saved.expiresAt) && Number.isFinite(saved.resendAt) && saved.resendAt > Date.now() - 600000) {
+        setForm(current => ({ ...current, email: saved.email }))
+        setClock(Date.now()); setResult(saved.flow); setExpiresAt(saved.expiresAt); setResendAt(saved.resendAt || 0)
+      } else sessionStorage.removeItem(storageKey)
+    } catch { /* storage may be unavailable */ }
+  }, [storageKey])
+  useEffect(() => {
+    if (!awaitingOtp) return
+    const tick = () => { const now = Date.now(); setClock(now); setCooldown(Math.max(0, Math.ceil((resendAt - now) / 1000))) }
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => clearInterval(timer)
+  }, [awaitingOtp, resendAt])
+  useEffect(() => {
+    if (!awaitingOtp || !form.email || result === 'recovery') return
+    let active = true
+    const checkSession = async () => {
+      try {
+        const data = await requestAccess('/api/angelcare-marketplace/customer/me', undefined, 'GET')
+        if (active && data.authenticated && data.account?.email?.toLowerCase() === form.email.trim().toLowerCase()) {
+          try { sessionStorage.removeItem(storageKey) } catch {}
+          careOrbitLocation.replace(destination)
+        }
+      } catch { /* a session may not exist yet */ }
+    }
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void checkSession() }, 5000)
+    window.addEventListener('focus', checkSession)
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', checkSession) }
+  }, [awaitingOtp, form.email, result, destination, storageKey])
+  function beginChallenge(flow: 'signup' | 'magic' | 'recovery', data: AuthResult) {
+    const now = Date.now(), end = data.challengeExpiresAt || 0, resend = data.resendAvailableAt || now + 60000
+    setResult(flow); setOtp(''); setClock(now); setExpiresAt(end); setResendAt(resend)
+    setCooldown(Math.max(0, Math.ceil((resend - now) / 1000)))
+    setForm(current => ({ ...current, password: '', confirm: '' }))
+    try { sessionStorage.setItem(storageKey, JSON.stringify({ flow, email: form.email.trim(), expiresAt: end, resendAt: resend })) } catch {}
+  }
+  async function verifyEmailCode(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busyRef.current || !awaitingOtp || !/^\d{6}$/.test(otp)) return
+    busyRef.current = true; setBusy(true); setError(''); setReference('')
+    try {
+      await requestAccess('/api/angelcare-marketplace/customer/auth/email-otp', { email: form.email.trim(), token: otp, flow: result, locale, returnTo: destination })
+      try { sessionStorage.removeItem(storageKey) } catch {}
+      careOrbitLocation.assign(result === 'recovery' ? customerAuthHref(locale, 'reset', destination) : destination)
+    } catch (reason) {
+      const problem = reason instanceof AccessRequestError ? reason : new AccessRequestError('INTERNAL_ERROR', '')
+      setReference(problem.reference)
+      setError(problem.code === 'RATE_LIMITED' ? t.rateLimited : problem.code === 'AUTHENTICATION_REQUIRED' ? otpCopy.invalid : problem.code === 'NETWORK_ERROR' || problem.code === 'TIMEOUT' ? t.timeout : t.error)
+    } finally { busyRef.current = false; setBusy(false) }
+  }
 
   function update(key: keyof typeof form, value: string) { setForm(current => ({ ...current, [key]: value })); setFields(current => ({ ...current, [key]: '' })) }
   function validate(kind: 'primary' | 'magic' | 'resend') {
@@ -98,11 +162,11 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
       const endpoint = kind === 'magic' ? 'magic-link' : kind === 'resend' ? 'resend' : mode === 'reset' ? 'password' : mode
       const body = kind !== 'primary' || mode === 'recover' ? { email: form.email.trim(), locale, returnTo: destination } : mode === 'reset' ? { password: form.password } : { ...form, email: form.email.trim(), locale, returnTo: destination, accepted, visitorReference: visitorReference() }
       const data = await requestAccess(`/api/angelcare-marketplace/customer/auth/${endpoint}`, body, mode === 'reset' && kind === 'primary' ? 'PATCH' : 'POST')
-      if (kind === 'magic') { setResult('magic'); setCooldown(45) }
-      else if (kind === 'resend') { setResult('signup'); setCooldown(45) }
-      else if (mode === 'recover') { setResult('recovery'); setCooldown(45) }
-      else if (mode === 'register' && data.verificationRequired) { setResult('signup'); setCooldown(45) }
-      else if (mode === 'reset') { setResult('password'); setForm(current => ({ ...current, password: '', confirm: '' })) }
+      if (kind === 'magic') beginChallenge('magic', data)
+      else if (kind === 'resend') beginChallenge('signup', data)
+      else if (mode === 'recover') beginChallenge('recovery', data)
+      else if (mode === 'register' && data.verificationRequired) beginChallenge('signup', data)
+      else if (mode === 'reset') { setForm(current => ({ ...current, password: '', confirm: '' })); careOrbitLocation.assign(destination) }
       else careOrbitLocation.assign(destination)
     } catch (reason) {
       const problem = reason instanceof AccessRequestError ? reason : new AccessRequestError('INTERNAL_ERROR', '')
@@ -125,9 +189,15 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
     {error ? <div className={styles.message} role="alert" tabIndex={-1}>{error}{reference ? <small>{t.reference}: {reference}</small> : null}</div> : null}
     {!result && (mode === 'login' || mode === 'register') ? <CustomerSocialAccess locale={locale} intent={mode} returnTo={destination} disabled={busy || checking}/> : null}
     {result ? <div className={styles.result}><div className={styles.resultIcon}>{result === 'password' ? <ShieldCheck size={32}/> : <Mail size={32}/>}</div>{result !== 'password' ? <p><strong dir="ltr">{form.email}</strong></p> : null}
+      {awaitingOtp ? <form className={styles.form} onSubmit={verifyEmailCode}>
+        <p className={styles.smallLead}>{otpCopy.instruction}</p>
+        {expiresAt > 0 ? <p role="status" className={styles.smallLead}>{remaining > 0 ? otpCopy.expiry + ' · ' + String(Math.floor(remaining / 60)).padStart(2,'0') + ':' + String(remaining % 60).padStart(2,'0') : otpCopy.expired}</p> : null}
+        <label className={styles.field}><span>{otpCopy.label}</span><input dir="ltr" name="email-otp" autoComplete="one-time-code" inputMode="numeric" maxLength={6} value={otp} onChange={event => setOtp(event.target.value.replace(/[^0-9]/g,'').slice(0,6))} disabled={busy} required pattern="[0-9]{6}"/></label>
+        <button className={styles.submit} type="submit" disabled={busy || otp.length !== 6}>{busy ? t.checking : otpCopy.action}<ArrowRight size={16}/></button>
+      </form> : null}
       {result === 'signup' ? <button className={styles.secondary} disabled={busy || cooldown > 0} onClick={() => void execute('resend')}>{busy ? t.sending : t.resend}{cooldown > 0 ? ` · ${cooldown}s` : ''}</button> : null}
       {result !== 'password' && result !== 'signup' ? <button className={styles.secondary} disabled={busy || cooldown > 0} onClick={() => void execute(result === 'magic' ? 'magic' : 'primary')}>{busy ? t.sending : mode === 'recover' ? t.submitRecover : t.magic}{cooldown > 0 ? ` · ${cooldown}s` : ''}</button> : null}
-      <Link className={styles.submit} href={customerAuthHref(locale, 'login', destination)}>{t.tabLogin}<ArrowRight size={16}/></Link>{result !== 'password' ? <button className={styles.secondary} onClick={() => { setResult(null); setError('') }}>{t.editEmail}</button> : null}
+      <Link className={styles.submit} href={customerAuthHref(locale, 'login', destination)}>{t.tabLogin}<ArrowRight size={16}/></Link>{result !== 'password' ? <button className={styles.secondary} onClick={() => { try { sessionStorage.removeItem(storageKey) } catch {}; setResult(null); setError(''); setOtp(''); setExpiresAt(0); setCooldown(0); setResendAt(0) }}>{t.editEmail}</button> : null}
     </div> : <form ref={formRef} className={styles.form} onSubmit={submit} noValidate aria-busy={busy || checking}>
       {mode === 'register' ? <><label className={styles.field}><span>{t.name}</span><input disabled={busy} name="fullName" autoComplete="name" value={form.fullName} onChange={event => update('fullName', event.target.value)} required maxLength={180} aria-invalid={Boolean(fields.fullName)} aria-describedby={fields.fullName ? 'error-fullName' : undefined}/>{fieldError('fullName')}</label><div className={styles.pair}><label className={styles.field}><span>{t.phone}</span><input disabled={busy} name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={event => update('phone', event.target.value)} maxLength={30} aria-invalid={Boolean(fields.phone)} aria-describedby={fields.phone ? 'error-phone' : undefined}/>{fieldError('phone')}</label><label className={styles.field}><span>{t.kind}</span><select disabled={busy} name="accountKind" value={form.accountKind} onChange={event => update('accountKind', event.target.value)}><option value="family">{t.family}</option><option value="organization">{t.organization}</option></select></label></div><p className={styles.smallLead}>{t.phoneNote}</p></> : null}
       {mode !== 'reset' ? <label className={styles.field}><span>{t.email}</span><input disabled={busy} name="email" type="email" autoComplete="email" inputMode="email" dir="ltr" value={form.email} onChange={event => update('email', event.target.value)} placeholder="vous@exemple.com" required maxLength={320} aria-invalid={Boolean(fields.email)} aria-describedby={fields.email ? 'error-email' : undefined}/>{fieldError('email')}</label> : null}

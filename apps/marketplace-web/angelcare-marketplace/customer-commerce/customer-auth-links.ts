@@ -3,7 +3,7 @@ import type { CatalogLocale } from '../catalog-discovery/types'
 import { customerAuthHref, customerReturnTo } from './auth-navigation'
 import { localeValue } from './validation'
 import { cookies } from 'next/headers'
-import { claimGuestCommerce, getCustomerContext, recoverVerifiedEmailCustomer } from './customer-auth'
+import { claimGuestCommerce, customerSignupDiagnostic, getCustomerContext, recoverVerifiedEmailCustomer } from './customer-auth'
 
 export function customerPublicOrigin(request: Request): string {
   for (const configured of [process.env.NEXT_PUBLIC_SITE_URL, process.env.NEXT_PUBLIC_APP_URL]) {
@@ -41,11 +41,11 @@ export async function handleCustomerConfirmation(request: Request): Promise<Resp
     let user: { id: string; email?:string; email_confirmed_at?: string; user_metadata?: Record<string, unknown>; app_metadata?:Record<string,unknown> } | null = null
     if (code) {
       const result = await client.auth.exchangeCodeForSession(code)
-      if (result.error) return invalid()
+      if (result.error) { customerSignupDiagnostic('callback.exchange', undefined, result.error); return invalid() }
       user = result.data.user
     } else if (tokenHash && (type === 'email' || type === 'recovery' || type === 'magiclink' || type === 'signup')) {
       const result = await client.auth.verifyOtp({ token_hash: tokenHash, type })
-      if (result.error) return invalid()
+      if (result.error) { customerSignupDiagnostic('callback.verify', undefined, result.error); return invalid() }
       user = result.data.user
     } else return invalid()
     if (!user?.id) return invalid()
@@ -60,9 +60,9 @@ export async function handleCustomerConfirmation(request: Request): Promise<Resp
         if (context && visitor && /^[a-f\d-]{36}$/i.test(visitor)) await claimGuestCommerce({ visitorReference: visitor, account: context.account }).catch(()=>{console.warn('[customer-auth] Guest journey attachment deferred')})
       } catch { ready = false }
     }
-    const target = new URL(flow === 'recovery' && ready ? customerAuthHref(locale, 'reset', destination) : flow === 'magic' && ready ? destination : customerAuthHref(locale, 'verified', destination), customerPublicOrigin(request))
-    if (flow !== 'magic' || !ready) target.searchParams.set('state', ready ? 'confirmed' : 'pending')
+    const target = new URL(flow === 'recovery' && ready ? customerAuthHref(locale, 'reset', destination) : ready ? destination : customerAuthHref(locale, 'verified', destination), customerPublicOrigin(request))
+    if (!ready) target.searchParams.set('state', 'pending')
     const response = new Response(null, { status: 303, headers: { Location: target.toString(), 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' } })
     return response
-  } catch { return invalid() }
+  } catch (error) { customerSignupDiagnostic('callback.finalize', undefined, error); return invalid() }
 }
