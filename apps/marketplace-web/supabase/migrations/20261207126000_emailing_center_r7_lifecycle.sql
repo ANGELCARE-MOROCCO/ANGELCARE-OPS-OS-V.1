@@ -52,7 +52,7 @@ EXCEPTION WHEN OTHERS THEN
  INSERT INTO public.ac_ec_r7_heartbeats(world_id,lane,state,diagnostic) VALUES('angelcare','customer_event_capture','degraded','CAPTURE_'||SQLSTATE) ON CONFLICT(world_id,lane) DO UPDATE SET state=excluded.state,diagnostic=excluded.diagnostic,observed_at=now();
  EXCEPTION WHEN OTHERS THEN NULL; END;
  RETURN NEW;
-END;$;
+END;$$;
 
 
 CREATE OR REPLACE FUNCTION public.ac_customer_wallet_mail_capture_r6()
@@ -72,7 +72,7 @@ EXCEPTION WHEN OTHERS THEN
  INSERT INTO public.ac_ec_r7_heartbeats(world_id,lane,state,diagnostic) VALUES('angelcare','wallet_event_capture','degraded','CAPTURE_'||SQLSTATE) ON CONFLICT(world_id,lane) DO UPDATE SET state=excluded.state,diagnostic=excluded.diagnostic,observed_at=now();
  EXCEPTION WHEN OTHERS THEN NULL; END;
  RETURN NEW;
-END;$;
+END;$$;
 
 
 CREATE OR REPLACE FUNCTION public.ac_ec_r7_customer_event_capture()
