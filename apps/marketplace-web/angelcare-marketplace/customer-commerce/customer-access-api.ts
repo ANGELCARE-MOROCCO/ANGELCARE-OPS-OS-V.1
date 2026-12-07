@@ -1,3 +1,4 @@
+import { emailChallengeTiming } from './email-challenge-timing'
 import { createUserClient } from '@/lib/supabase/server'
 import { cookies } from 'next/headers'
 import { apiFailure, apiSuccess, parseJsonObject, requestId } from '../server/request'
@@ -11,14 +12,14 @@ export function requireCustomerSameOrigin(request: Request): void {
   if (request.headers.get('sec-fetch-site') === 'cross-site' || (origin && origin !== new URL(request.url).origin && origin !== customerPublicOrigin(request))) throw new MarketplaceError('FORBIDDEN', 'Origine de la requête non autorisée.')
 }
 export async function handleCustomerResend(request: Request): Promise<Response> {
-  const id = requestId(request)
+  const started = Date.now(), id = requestId(request)
   try {
     requireCustomerSameOrigin(request)
     const body = await parseJsonObject(request), locale = localeValue(body.locale)
     const client = await createUserClient()
     const { error } = await client.auth.resend({ type: 'signup', email: emailValue(body.email), options: { emailRedirectTo: customerCallbackUrl(request, locale, 'signup', body.returnTo) } })
     if (error) throw new MarketplaceError(error.status === 429 ? 'RATE_LIMITED' : 'INTERNAL_ERROR', 'Impossible de renvoyer le lien.', { cause: error })
-    return apiSuccess({ sent: true }, { requestId: id })
+    return apiSuccess({ sent: true, ...emailChallengeTiming(started) }, { requestId: id })
   } catch (error) { return apiFailure(error, id) }
 }
 export async function handleCustomerSessionBridge(request: Request): Promise<Response> {
