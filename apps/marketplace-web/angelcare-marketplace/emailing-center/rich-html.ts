@@ -2,7 +2,7 @@
 const tags=new Set(['div','p','h1','h2','h3','strong','b','em','i','u','ul','ol','li','blockquote','table','tbody','thead','tr','td','th','span','a','br','hr','img'])
 const voids=new Set(['br','hr','img'])
 const escape=(s:string)=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')
-function decode(s:string){return s.replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g,(_,key)=>({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0','#39':"'"}[key]||''))}
+function decode(s:string){return s.replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g,(_,key)=>(({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:'\u00a0','#39':"'"} as Record<string,string>)[String(key)]||''))}
 function link(value:string,image:boolean){
  const u=new URL(decode(value))
  if(u.protocol!=='https:'||u.username||u.password||(image&&u.origin!=='https://my.angelcarehub.com'))throw Error('R7_HTML_URL')
@@ -29,7 +29,7 @@ export function sanitizeRichHtml(source:string):string{
     attributes=' href="'+link(a[1],false)+'"'
    }else if(tag==='img'){
     const a=/^src\s*=\s*"([^"]+)"\s+alt\s*=\s*"([^"]*)"$/i.exec(attrs);if(!a)throw Error('R7_HTML_ATTRIBUTE')
-    attributes=' src="'+link(a[1],true)+'" alt="'+escape(decode(a[2]))+'" style="max-width:100%;height:auto"'
+    attributes=' src="'+link(a[1],true)+'" alt="'+escape(decode(a[2]))+'"'
    }else if(attrs)throw Error('R7_HTML_ATTRIBUTE')
    pieces.push('<'+tag+attributes+'>');if(!voids.has(tag))stack.push(tag)
   }
