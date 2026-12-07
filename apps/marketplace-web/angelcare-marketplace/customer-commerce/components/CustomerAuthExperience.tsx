@@ -87,7 +87,7 @@ export function CustomerAuthExperience({ locale, mode, returnTo, initialError }:
   useEffect(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(storageKey) || 'null')
-      if (saved && ['signup','magic','recovery'].includes(saved.flow) && typeof saved.email === 'string' && Number.isFinite(saved.expiresAt) && saved.expiresAt > Date.now() - 600000) {
+      if (saved && ['signup','magic','recovery'].includes(saved.flow) && typeof saved.email === 'string' && Number.isFinite(saved.expiresAt) && Number.isFinite(saved.resendAt) && saved.resendAt > Date.now() - 600000) {
         setForm(current => ({ ...current, email: saved.email }))
         setResult(saved.flow); setExpiresAt(saved.expiresAt); setResendAt(saved.resendAt || 0)
       } else sessionStorage.removeItem(storageKey)
