@@ -226,7 +226,7 @@ export function ServiceDetailBody(p: Props) {
                 </small>
               ) : null}
             </div>
-            <h1>{v.name}</h1>{!p.previewOnly&&<BDBadge kind="service" id={v.id}/>}
+            {!p.previewOnly&&<BDBadge kind="service" id={v.id}/>}<h1>{v.name}</h1>
             {v.lead ? <p className={s.lead}>{cleanText(v.lead, l)}</p> : null}
             <dl className={s.heroFacts}>
               {facts.map((f) => (
