@@ -9,7 +9,7 @@ export const TABS=['Vue d’ensemble','Ressources','Clients','Contacts','Modèle
 export type Row = Record<string, string|number|null>
 export type Panel = {rows:Row[];total:number|null;error:string|null}
 export type Resource = {id:string;parent_id:string|null;kind:'folder'|'csv';name:string;locale:string|null;country:string|null;region:string|null;archived_at:string|null;updated_at:string}
-export type Snapshot = {world:World;resources:Resource[];resourceTotal:number;contacts:Panel;customers:Panel;templates:Panel;automations:Panel;operations:Panel;correspondence:Panel;health:Row[];imports:Panel;counts:Record<string,number|null>}
+export type Snapshot = {world:World;resources:Resource[];resourceTotal:number;contacts:Panel;customers:Panel;templates:Panel;automations:Panel;operations:Panel;correspondence:Panel;health:Row[];imports:Panel;campaignTemplates:Panel;campaigns:Panel;deliveries:Panel;campaignEnabled:boolean;counts:Record<string,number|null>}
 export function isWorld(value:unknown):value is World{return WORLDS.some(w=>w.id===value)}
 // Only email column is required. Do not infer locale from email syntax.
 export function readEmailCsv(text:string):string[]{
