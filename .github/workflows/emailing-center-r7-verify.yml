@@ -3,6 +3,9 @@ on:
   push:
     branches: [feat/emailing-center-r7-native]
   workflow_dispatch:
+concurrency:
+  group: emailing-center-r7-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -40,6 +43,10 @@ jobs:
             apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-pro-verify.sql
             apps/marketplace-web/supabase/migrations/20261207123000_emailing_center_r7_recurring.sql
             apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-series-verify.sql
+            apps/marketplace-web/supabase/migrations/20261207124000_emailing_center_r7_native_completion.sql
+            apps/marketplace-web/supabase/migrations/20261207125000_emailing_center_r7_kidflix_newsletters.sql
+            apps/marketplace-web/supabase/migrations/20261207126000_emailing_center_r7_lifecycle.sql
+            apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-native-verify.sql
       - name: Database migration and rollback fixtures
         env:
           PGPASSWORD: r7-ci-test-only
@@ -53,6 +60,12 @@ jobs:
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-pro-verify.sql
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207123000_emailing_center_r7_recurring.sql
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-series-verify.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f scripts/emailing-center-r7/ci-native-fixture.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207124000_emailing_center_r7_native_completion.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207125000_emailing_center_r7_kidflix_newsletters.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207126000_emailing_center_r7_lifecycle.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-native-verify.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f scripts/emailing-center-r7/ci-native-verify.sql
       - name: CSV and world model regression
         run: node --experimental-strip-types scripts/emailing-center-r7/verify-model.ts
       - run: npm ci --ignore-scripts --no-audit --no-fund
