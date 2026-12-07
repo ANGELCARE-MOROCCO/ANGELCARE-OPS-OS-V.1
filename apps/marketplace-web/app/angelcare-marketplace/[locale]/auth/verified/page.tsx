@@ -27,5 +27,6 @@ export default async function Page({ params, searchParams }: CustomerAccessPageP
       }
     } catch { state = 'pending' }
   }
+  if (state === 'confirmed') redirect(destination)
   return <CustomerVerifiedExperience locale={locale} returnTo={destination} state={state}/>
 }
