@@ -63,13 +63,16 @@ export async function GET(request:Request){
    }))
    return ok(result)
   }
-  const [resources,memberRows,imports]=await Promise.all([
+  const [resources,memberRows,imports,campaignTemplates,campaigns,deliveries]=await Promise.all([
    db.from('ac_ec_r7_resources').select('id,parent_id,kind,name,locale,country,region,archived_at,updated_at',{count:'exact'}).eq('world_id',world).order('name').limit(1000),
-   db.from('ac_ec_r7_memberships').select('contact_id,locale,country,region,marketing_state,ac_ec_r7_contacts(email)',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
-   db.from('ac_ec_r7_imports').select('request_id,resource_id,created_at,result',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(30)
+   db.from('ac_ec_r7_memberships').select('contact_id,locale,country,region,marketing_state,tracking_allowed,ac_ec_r7_contacts(email)',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
+   db.from('ac_ec_r7_imports').select('request_id,resource_id,created_at,result',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(30),
+   db.from('ac_ec_r7_campaign_templates').select('id,name,locale,revision,subject,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
+   db.from('ac_ec_r7_campaigns').select('id,name,resource_id,template_id,state,scheduled_at,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
+   db.from('ac_ec_r7_deliveries').select('id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at',{count:'exact'}).eq('world_id',world).order('updated_at',{ascending:false}).limit(100)
   ])
   if(resources.error||memberRows.error||imports.error)throw new MarketplaceError('CONFIGURATION_ERROR','Migration R7 non disponible.')
-  const contacts:Panel={rows:(memberRows.data||[]).map(x=>{const relation=x.ac_ec_r7_contacts as unknown as {email?:string}|{email?:string}[]|null;return {id:x.contact_id,email:(Array.isArray(relation)?relation[0]?.email:relation?.email)||null,locale:x.locale,country:x.country,region:x.region,marketing_state:x.marketing_state}}),total:memberRows.count,error:null}
+  const contacts:Panel={rows:(memberRows.data||[]).map(x=>{const relation=x.ac_ec_r7_contacts as unknown as {email?:string}|{email?:string}[]|null;return {id:x.contact_id,email:(Array.isArray(relation)?relation[0]?.email:relation?.email)||null,locale:x.locale,country:x.country,region:x.region,marketing_state:x.marketing_state,tracking:x.tracking_allowed?'Autorisé':'Non autorisé'}}),total:memberRows.count,error:null}
   let customers=empty('Adaptateur natif à certifier'),templates=empty('Registre natif à réconcilier'),automations=empty('Mappage natif à certifier'),operations=empty('Journal natif à réconcilier'),correspondence=empty('Correspondance entrante non raccordée')
   if(world==='angelcare'){
    const rows=Object.entries(customerEmailDefinitions).map(([key,d])=>({id:key,nom:d.title[0],famille:d.family,langues:'FR / EN / AR',version:'Dépôt',état:'Natif'}))
@@ -95,9 +98,9 @@ export async function GET(request:Request){
    {composant:'Transport Email OS',configuration:process.env.EMAIL_OS_BRIDGE_URL&&process.env.EMAIL_OS_BRIDGE_TOKEN?'Présente':'Absente',preuve:'Test réel requis'},
    {composant:'Worker natif',configuration:world==='angelcare'?(process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED==='true'?'Activé par configuration':'Non activé'):world==='jobkix'?(process.env.JOBKIX_WORKER_SECRET?'Secret configuré':'Secret absent'):world==='sanila'?(process.env.EMAIL_COMMAND_WORKER_TOKEN?'Secret configuré':'Secret absent'):'Non raccordé',preuve:'Exécution non certifiée'},
    {composant:'Langue',configuration:world==='jobkix'?'EN uniquement (imports R7)':'FR / EN / AR',preuve:'Règle R7'},
-   {composant:'Campagnes',configuration:'Non activées',preuve:'Éligibilité et transport à certifier'}
+   {composant:'Campagnes',configuration:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'?'Activées par configuration':'Non activées',preuve:'Éligibilité et transport à certifier'}
   ]
-  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:null}})
+  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},campaignTemplates:panel(campaignTemplates),campaigns:panel(campaigns),deliveries:panel(deliveries),campaignEnabled:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true',counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:campaigns.error?null:campaigns.count}})
  }catch(e){return apiFailure(e)}
 }
 export async function POST(request:Request){
@@ -108,6 +111,32 @@ export async function POST(request:Request){
   let b;try{b=JSON.parse(raw)}catch{throw invalid()}
   if(!b||!isWorld(b.world))throw invalid()
   const db=await createServiceClient(),actor=c.actor.id
+  const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
+  if(b.op==='consent'){
+   if(!uuid(b.contact)||!['opt_in','opt_out'].includes(b.state)||!nameValid(b.evidence,500)||typeof b.tracking!=='boolean')throw invalid()
+   const r=await db.rpc('ac_ec_r7_consent',{p_world:b.world,p_actor:actor,p_contact:b.contact,p_state:b.state,p_evidence:b.evidence,p_tracking:b.tracking})
+   if(r.error)throw new MarketplaceError('CONFLICT','Consentement non enregistré ou suppression existante.')
+   return ok(r.data)
+  }
+  if(b.op==='template'){
+   if(!nameValid(b.name,160)||!nameValid(b.subject,180)||!nameValid(b.body,50000)||!['fr','en','ar'].includes(b.locale)||/[\r\n]/.test(b.subject))throw invalid()
+   const r=await db.rpc('ac_ec_r7_template',{p_world:b.world,p_actor:actor,p_name:b.name,p_locale:b.locale,p_subject:b.subject,p_body:b.body})
+   if(r.error)throw new MarketplaceError('CONFLICT','Version non enregistrée.')
+   return ok(r.data)
+  }
+  if(b.op==='campaign-draft'){
+   if(!nameValid(b.name,160)||!uuid(b.resource)||!uuid(b.template)||typeof b.at!=='string'||!Number.isFinite(Date.parse(b.at)))throw invalid()
+   const r=await db.rpc('ac_ec_r7_campaign_prepare',{p_world:b.world,p_actor:actor,p_id:optionalId(b.id),p_name:b.name,p_resource:b.resource,p_template:b.template,p_at:new Date(b.at).toISOString()})
+   if(r.error)throw new MarketplaceError('CONFLICT','Brouillon non enregistré.')
+   return ok(r.data)
+  }
+  if(b.op==='campaign-action'){
+   if(!uuid(b.id)||!['schedule','pause','resume','cancel'].includes(b.action))throw invalid()
+   if(['schedule','resume'].includes(b.action)&&process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED!=='true')throw new MarketplaceError('FEATURE_DISABLED','Envoi non activé.')
+   const r=await db.rpc('ac_ec_r7_campaign_action',{p_world:b.world,p_actor:actor,p_id:b.id,p_op:b.action})
+   if(r.error)throw new MarketplaceError('CONFLICT','État incompatible ou aucun destinataire éligible.')
+   return ok(r.data)
+  }
   if(b.op==='import'){
    if(!uuid(b.requestId)||typeof b.name!=='string'||b.name.trim().length<1||b.name.length>200||!Array.isArray(b.emails)||b.emails.length<1||b.emails.length>10000||!b.emails.every((x:unknown)=>typeof x==='string'&&x.length<=2000))throw invalid()
    if(b.locale!=null&&!['fr','en','ar'].includes(b.locale)||b.country!=null&&!/^[A-Z]{2}$/.test(b.country)||b.region!=null&&(typeof b.region!=='string'||b.region.length>120))throw invalid()
