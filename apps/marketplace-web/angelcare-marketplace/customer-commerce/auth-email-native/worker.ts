@@ -35,6 +35,7 @@ export async function processOneAuthEmail(): Promise<Record<string,unknown>> {
   if(!native||native.smtp.user.toLowerCase()!==SENDER||native.smtp.from.toLowerCase()!==SENDER||native.credential?.status!=='active'||native.provider?.status!=='active')throw Error('SUPPORTS_NATIVE_CONFIGURATION_INVALID')
   const mailbox=await db.from('email_os_core_mailboxes').select('status').eq('id',native.mailboxId).maybeSingle()
   if(mailbox.error||mailbox.data?.status!=='active')throw Error('SUPPORTS_NATIVE_MAILBOX_NOT_ACTIVE')
+  if(job.expires_at&&(!Number.isFinite(Date.parse(job.expires_at))||Date.parse(job.expires_at)<=Date.now()+15000))throw Error('AUTH_EMAIL_CHALLENGE_EXPIRED')
   const sent=await sendEmailOSDirect({fromEmail:SENDER,toEmail:message.recipient,subject:message.subject,
    body:message.html,bodyHtml:message.html,bodyText:message.text,headers:{'X-AngelCare-Auth-Delivery':job.id},attachments:[]})
   if(!sent.info.bridge||String(sent.identity.smtp.user).toLowerCase()!==SENDER||sent.info.senderIdentity.fromAddress.toLowerCase()!==SENDER)throw Error('SUPPORTS_NATIVE_SENDER_MISMATCH')
