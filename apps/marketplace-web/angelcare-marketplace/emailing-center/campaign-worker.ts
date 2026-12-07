@@ -5,19 +5,20 @@ import {sendEmailOSDirect} from '@/lib/email-os-core/send-mail'
 import {classifyDeliveryError,escapeHtml} from '../customer-commerce/auth-email-native/messages'
 import {WORLDS,isWorld} from './model'
 import {heartbeat} from './native-lanes'
+import {sanitizeRichHtml} from './rich-html'
 type Job={id:string;lease:string;world:string;email:string;subject:string;body:string;locale:string;tracking:boolean;trackingToken:string;unsubscribeToken:string}
 const enabled=()=>process.env.ANGELCARE_EMAILING_CENTER_R7_ENABLED==='true'&&process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'
 const ORIGIN='https://my.angelcarehub.com'
 const BASE=ORIGIN+'/api/angelcare-marketplace/emailing-center'
-function content(j:Job){
+function content(j:Job,rich:string|null){
  const w=WORLDS.find(x=>x.id===j.world)!
  const locale=j.world==='jobkix'?'en':j.locale
  if(!['fr','en','ar'].includes(locale)||locale!==j.locale)throw Error('R7_LANGUAGE_MISMATCH')
  const unsubscribe=BASE+'/unsubscribe/'+j.unsubscribeToken
  const label=locale==='ar'?'إلغاء الاشتراك':locale==='en'?'Unsubscribe':'Se désabonner'
- const body=escapeHtml(j.body).replace(/\r?\n/g,'<br>')
+ const body=rich?sanitizeRichHtml(rich):escapeHtml(j.body).replace(/\r?\n/g,'<br>')
  const tracking=j.tracking?'<img src="'+BASE+'/open/'+j.trackingToken+'" width="1" height="1" alt="" style="display:block;border:0"/>':''
- const html='<!doctype html><html lang="'+locale+'" dir="'+(locale==='ar'?'rtl':'ltr')+'"><body style="margin:0;background:#f5f8fc;color:#081c48;font-family:Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:16px"><table role="presentation" width="100%" style="max-width:620px;background:white;border:1px solid #dce3ed"><tr><td style="padding:20px"><img src="'+ORIGIN+w.logo+'" alt="'+escapeHtml(w.label)+'" width="180" style="max-width:100%;height:auto"/></td></tr><tr><td style="height:4px;background:#0b2c66"></td></tr><tr><td style="padding:24px"><h1 style="font-size:22px">'+escapeHtml(j.subject)+'</h1><p style="line-height:1.6">'+body+'</p></td></tr><tr><td style="padding:16px;border-top:1px solid #dce3ed;font-size:12px"><a href="'+unsubscribe+'">'+label+'</a></td></tr></table></td></tr></table>'+tracking+'</body></html>'
+ const html='<!doctype html><html lang="'+locale+'" dir="'+(locale==='ar'?'rtl':'ltr')+'"><body style="margin:0;background:#f5f8fc;color:#081c48;font-family:Arial,sans-serif"><table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:16px"><table role="presentation" width="100%" style="max-width:620px;background:white;border:1px solid #dce3ed"><tr><td style="padding:20px"><img src="'+ORIGIN+w.logo+'" alt="'+escapeHtml(w.label)+'" width="180" style="max-width:100%;height:auto"/></td></tr><tr><td style="height:4px;background:#0b2c66"></td></tr><tr><td style="padding:24px"><h1 style="font-size:22px">'+escapeHtml(j.subject)+'</h1><div style="line-height:1.6">'+body+'</div></td></tr><tr><td style="padding:16px;border-top:1px solid #dce3ed;font-size:12px"><a href="'+unsubscribe+'">'+label+'</a></td></tr></table></td></tr></table>'+tracking+'</body></html>'
  return {html,text:j.subject+'\n\n'+j.body+'\n\n'+label+': '+unsubscribe,unsubscribe}
 }
 export async function processR7Campaign(){
