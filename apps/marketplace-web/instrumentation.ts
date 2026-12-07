@@ -7,6 +7,10 @@ export async function register(){
   fx.startOneWorldFxScheduler();
   const customerMail=await import('./angelcare-marketplace/customer-commerce/communication-r2/worker');
   customerMail.startCustomerCommunicationR2();
+  if(process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'){
+   const campaign=await import('./angelcare-marketplace/emailing-center/campaign-worker');
+   campaign.startR7CampaignLane();
+  }
   // Separate explicit opt-in: this drains the existing SHARED Auth email ledger.
   if(process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true'){
    const mail=await import('./angelcare-marketplace/customer-commerce/auth-email-native/inline-runner');
