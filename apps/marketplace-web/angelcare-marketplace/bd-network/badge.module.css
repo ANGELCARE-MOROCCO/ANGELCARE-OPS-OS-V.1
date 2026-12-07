@@ -1,0 +1,26 @@
+.inline,.corner{display:inline-flex;align-items:center;gap:2px;direction:ltr;box-sizing:border-box;background:#f1f2f3;color:#343a40;border:1px solid #d8dadd;border-radius:1px;padding:1px 4px;font:600 10px/1.25 Arial,sans-serif;letter-spacing:.1px;max-width:100%;overflow:hidden;white-space:nowrap;width:max-content;vertical-align:middle}.inline{margin:0 0 3px}.corner{position:absolute;top:3px;left:3px;z-index:5;max-width:calc(100% - 40px);pointer-events:none}
+
+.number{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.markSlot{display:inline-flex;flex:0 0 1em;width:1em;height:1em;align-items:center;justify-content:center;background:transparent;border:0;padding:0;line-height:1;pointer-events:none}.mark{display:inline-flex;width:1em;height:1em;align-items:center;justify-content:center;transform-origin:center;animation-duration:2.8s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}.mark svg,.mark img{display:block;width:100%;height:100%;object-fit:contain;flex-shrink:0}.emoji{display:block;font-size:1em;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.preview{display:inline-flex;align-items:center;gap:2px;direction:ltr;font:600 10px/1.25 Arial,sans-serif;border:1px solid #d8dadd;border-radius:1px;background:#f1f2f3;color:#343a40;padding:1px 4px;white-space:nowrap;vertical-align:middle}
+.mark[data-bd-motion="drift-left"]{animation-name:bd-drift-left}@keyframes bd-drift-left{0%,100%{transform:translateX(1px)}50%{transform:translateX(-1px)}}
+.mark[data-bd-motion="drift-right"]{animation-name:bd-drift-right}@keyframes bd-drift-right{0%,100%{transform:translateX(-1px)}50%{transform:translateX(1px)}}
+.mark[data-bd-motion="drift-up"]{animation-name:bd-drift-up}@keyframes bd-drift-up{0%,100%{transform:translateY(1px)}50%{transform:translateY(-1px)}}
+.mark[data-bd-motion="drift-down"]{animation-name:bd-drift-down}@keyframes bd-drift-down{0%,100%{transform:translateY(-1px)}50%{transform:translateY(1px)}}
+.mark[data-bd-motion="pulse"]{animation-name:bd-pulse}@keyframes bd-pulse{0%,100%{transform:scale(.88)}50%{transform:scale(1.08)}}
+.mark[data-bd-motion="breath"]{animation-name:bd-breath}@keyframes bd-breath{0%,100%{opacity:.65;transform:scale(.94)}50%{opacity:1;transform:scale(1)}}
+.mark[data-bd-motion="sway"]{animation-name:bd-sway}@keyframes bd-sway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+.mark[data-bd-motion="tilt-left"]{animation-name:bd-tilt-left}@keyframes bd-tilt-left{0%,100%{transform:rotate(0)}50%{transform:rotate(-18deg)}}
+.mark[data-bd-motion="tilt-right"]{animation-name:bd-tilt-right}@keyframes bd-tilt-right{0%,100%{transform:rotate(0)}50%{transform:rotate(18deg)}}
+.mark[data-bd-motion="spin"]{animation-name:bd-spin;animation-timing-function:linear;animation-duration:5s}@keyframes bd-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.mark[data-bd-motion="reverse-spin"]{animation-name:bd-reverse-spin;animation-timing-function:linear;animation-duration:5s}@keyframes bd-reverse-spin{from{transform:rotate(360deg)}to{transform:rotate(0)}}
+.mark[data-bd-motion="orbit"]{animation-name:bd-orbit}@keyframes bd-orbit{0%,100%{transform:translate(1px,0)}25%{transform:translate(0,1px)}50%{transform:translate(-1px,0)}75%{transform:translate(0,-1px)}}
+.mark[data-bd-motion="bounce"]{animation-name:bd-bounce}@keyframes bd-bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-2px)}65%{transform:translateY(0)}80%{transform:translateY(-.7px)}}
+.mark[data-bd-motion="slide-pop"]{animation-name:bd-slide-pop}@keyframes bd-slide-pop{0%,100%{transform:translateX(-1px) scale(.9)}50%{transform:translateX(1px) scale(1.06)}}
+.mark[data-bd-motion="float"]{animation-name:bd-float}@keyframes bd-float{0%,100%{transform:translate(0,0) rotate(-5deg)}50%{transform:translate(0,-1.5px) rotate(5deg)}}
+.mark[data-bd-motion="soft-fade"]{animation-name:bd-soft-fade}@keyframes bd-soft-fade{0%,100%{opacity:.55}50%{opacity:1}}
+.mark[data-bd-motion="wave"]{animation-name:bd-wave}@keyframes bd-wave{0%,100%{transform:translateX(-1px) rotate(-6deg)}50%{transform:translateX(1px) rotate(6deg)}}
+.mark[data-bd-motion="flip-x"]{animation-name:bd-flip-x}@keyframes bd-flip-x{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.35)}}
+.mark[data-bd-motion="flip-y"]{animation-name:bd-flip-y}@keyframes bd-flip-y{0%,100%{transform:scaleY(1)}50%{transform:scaleY(.35)}}
+.mark[data-bd-motion="stretch"]{animation-name:bd-stretch}@keyframes bd-stretch{0%,100%{transform:scale(1,1)}50%{transform:scale(1.12,.85)}}
+.mark[data-bd-motion="glide-diagonal"]{animation-name:bd-glide-diagonal}@keyframes bd-glide-diagonal{0%,100%{transform:translate(-1px,1px)}50%{transform:translate(1px,-1px)}}
+.mark[data-bd-motion="soft-glow"]{animation-name:bd-soft-glow}@keyframes bd-soft-glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 1px currentColor)}}
+@media(prefers-reduced-motion:reduce){.mark{animation:none!important;transform:none!important;opacity:1!important;filter:none!important}}
