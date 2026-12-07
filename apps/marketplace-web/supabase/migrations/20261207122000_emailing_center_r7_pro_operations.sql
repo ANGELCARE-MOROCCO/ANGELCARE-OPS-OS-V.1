@@ -27,10 +27,11 @@ CREATE OR REPLACE FUNCTION public.ac_ec_r7_reschedule(p_world text,p_actor text,
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 BEGIN
  IF p_at IS NULL OR p_at<now() THEN RAISE EXCEPTION 'FUTURE_DATE_REQUIRED'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r7_campaign_claim'));
  PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r7'),hashtext(p_world));
  PERFORM 1 FROM public.ac_ec_r7_campaigns WHERE world_id=p_world AND id=p_id AND state IN ('draft','scheduled','paused') FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'CAMPAIGN_STATE_CONFLICT'; END IF;
- IF EXISTS(SELECT 1 FROM public.ac_ec_r7_deliveries WHERE world_id=p_world AND campaign_id=p_id AND attempts>0) THEN RAISE EXCEPTION 'CAMPAIGN_ALREADY_STARTED'; END IF;
+ IF EXISTS(SELECT 1 FROM public.ac_ec_r7_deliveries WHERE world_id=p_world AND campaign_id=p_id AND (attempts>0 OR state='processing')) THEN RAISE EXCEPTION 'CAMPAIGN_ALREADY_STARTED'; END IF;
  UPDATE public.ac_ec_r7_campaigns SET scheduled_at=p_at,updated_at=now() WHERE world_id=p_world AND id=p_id;
  UPDATE public.ac_ec_r7_deliveries SET available_at=p_at,updated_at=now() WHERE world_id=p_world AND campaign_id=p_id AND state='queued';
  INSERT INTO public.ac_ec_r7_audit(world_id,actor,operation,resource_id) VALUES(p_world,p_actor,'reschedule',p_id);
