@@ -1,4 +1,5 @@
 'use client';
+import {BDBadge} from '../../bd-network/Badge';
 import { useState, type ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { ArrowRight, ArrowUpRight, Baby, BookOpen, CheckCircle2, ChevronRight, ClipboardCheck, Headphones, House, Layers3, Package, School, Scissors, Star, Truck, Users } from 'lucide-react';
@@ -44,7 +45,7 @@ export function ProductDetailBody({ view, prefix, purchase, previewOnly, preview
  {enabled('opening') ? <section className={s.hero} data-approved-product-hero>
   <div className={s.gallery}><Gallery media={view.media} name={view.name} locale={l}/></div>
   <div className={s.identity}><div className={s.identityTop}><span className={s.category}>{schemaLabel(view.schemaKey, l) || L(l, 'Produit', 'Product', 'منتج')}</span>{reference ? <small>{L(l, 'Réf.', 'Ref.', 'المرجع')} : {reference}</small> : null}{enabled('reviews') ? <a href={'#' + reviewId} className={s.reviewAccess}><Star />{summary.rating !== null ? summary.rating.toLocaleString(l, { maximumFractionDigits: 1 }) + ' / 5 · ' : ''}{L(l, 'Consulter les avis', 'Read reviews', 'قراءة الآراء')}</a> : null}</div>
-   <h1>{view.name}</h1>{view.lead ? <p className={s.lead}>{view.lead}</p> : null}{view.promise && view.promise !== view.lead ? <p className={s.promise}>{view.promise}</p> : null}
+   <h1>{view.name}</h1>{!previewOnly&&<BDBadge kind="product" id={view.id}/>}{view.lead ? <p className={s.lead}>{view.lead}</p> : null}{view.promise && view.promise !== view.lead ? <p className={s.promise}>{view.promise}</p> : null}
    {view.benefits.length ? <ul className={s.benefits}>{view.benefits.slice(0, 3).map((value, i) => <li key={i}><CheckCircle2 />{value}</li>)}</ul> : null}
    {facts.length ? <div className={s.identityFacts}><DetailFacts rows={facts.slice(0, 5)} compact locale={l}/></div> : null}
    {enabled('contents') && entries.length ? <a className={s.contentsPeek} href={'#' + id('contents')}><BookOpen /><div><strong>{title('contents')}</strong><span>{entries.slice(0, 5).map(e => e.title).join(' · ')}</span></div><ChevronRight /></a> : null}
