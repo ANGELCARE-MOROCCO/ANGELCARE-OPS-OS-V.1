@@ -40,7 +40,9 @@ export async function processR7Campaign(){
   if(!identity||identity.smtp.user.toLowerCase()!==sender||identity.smtp.from.toLowerCase()!==sender||identity.credential?.status!=='active'||identity.provider?.status!=='active')throw Error('R7_SENDER_UNAVAILABLE')
   const mailbox=await db.from('email_os_core_mailboxes').select('status').eq('id',identity.mailboxId).maybeSingle()
   if(mailbox.error||mailbox.data?.status!=='active')throw Error('R7_SENDER_UNAVAILABLE')
-  const mail=content(job)
+  const pinned=await db.rpc('ac_ec_r7_campaign_content',{p_id:job.id,p_lease:job.lease})
+  if(pinned.error||!pinned.data)throw Error('R7_TEMPLATE_UNAVAILABLE')
+  const mail=content(job,pinned.data.html||null)
   const current=await db.rpc('ac_ec_r7_campaign_recheck',{p_id:job.id,p_lease:job.lease})
   if(current.error)throw Error('R7_RECHECK_UNAVAILABLE')
   if(current.data!==true||!enabled()){code='CURRENT_ELIGIBILITY_OR_PAUSE'}
