@@ -109,8 +109,8 @@ BEGIN
   RETURNING n.kind,n.entity_id
  ), progress AS (
   UPDATE public.ac_bd_rules_r1 r SET
-   state=CASE WHEN NOT c.visible THEN 'waiting_entity' WHEN c.old_ref IS NULL THEN 'waiting_reference' WHEN c.new_ref IS NULL THEN 'limit' WHEN c.new_ref=c.old_ref THEN 'waiting_positive_base' ELSE 'running' END,
-   finished_at=CASE WHEN c.visible AND c.old_ref IS NOT NULL AND c.new_ref IS NULL THEN t ELSE NULL END,
+   state=CASE WHEN NOT c.visible OR c.old_ref IS NULL OR c.new_ref=c.old_ref THEN 'stopped' WHEN c.new_ref IS NULL THEN 'limit' ELSE 'running' END,
+   finished_at=CASE WHEN NOT c.visible OR c.old_ref IS NULL OR c.new_ref IS NULL OR c.new_ref=c.old_ref THEN t ELSE NULL END,
    slots=c.next_slot,missed=r.missed+greatest(0,c.next_slot-r.slots-1)+CASE WHEN w.entity_id IS NULL THEN 1 ELSE 0 END,
    applied=r.applied+CASE WHEN w.entity_id IS NOT NULL THEN 1 ELSE 0 END,
    initial_reference=coalesce(r.initial_reference,c.old_ref),
@@ -176,8 +176,10 @@ BEGIN
    GET DIAGNOSTICS n=ROW_COUNT;
    IF n=0 THEN RAISE EXCEPTION 'BD_RULE_SELECTION_EMPTY'; END IF;
   END LOOP;
-  SELECT count(*)::int INTO total FROM public.ac_bd_rules_r1 WHERE batch_id=p_request;
+  IF EXISTS(SELECT 1 FROM public.ac_bd_rules_r1 r LEFT JOIN public.ac_bd_inventory_r1 i USING(kind,entity_id) WHERE r.batch_id=p_request AND (i.entity_id IS NULL OR i.reference IS NULL OR public.ac_bd_rule_next_r1(i.reference,r.mode,r.amount) IS NULL OR public.ac_bd_rule_next_r1(i.reference,r.mode,r.amount)=i.reference)) THEN RAISE EXCEPTION 'BD_RULE_REQUIRES_PUBLISHED_POSITIVE_BASE_AND_VALID_RESULT'; END IF;
+ SELECT count(*)::int INTO total FROM public.ac_bd_rules_r1 WHERE batch_id=p_request;
   result:=public.ac_bd_rules_tick_r1(p_scope,p_request)||jsonb_build_object('started',total);
+  IF (result->>'changed')::integer<>total THEN RAISE EXCEPTION 'BD_FIRST_EXECUTION_NOT_APPLIED'; END IF;
  ELSE
   UPDATE public.ac_bd_rules_r1 r SET state='stopped',finished_at=t FROM public.ac_bd_rule_targets_r1(p_scope,p_payload->'selector') x
   WHERE r.kind=x.kind AND r.entity_id=x.entity_id AND r.state IN('running','waiting_reference','waiting_entity','waiting_positive_base');
