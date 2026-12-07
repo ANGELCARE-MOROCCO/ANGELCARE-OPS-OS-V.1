@@ -1,3 +1,5 @@
+import {BDBadge} from '@/angelcare-marketplace/bd-network/Badge'
+import {cardDomain,type CardItem} from '@/angelcare-marketplace/approved-cards/model'
 import type { StudioPickerData } from '@/angelcare-marketplace/studio-universal/types'
 import { isStudioSourceReference } from '@/angelcare-marketplace/studio-picker/reference'
 import { StudioActionLink } from '@/angelcare-marketplace/studio-action-registry/components/StudioActionLink'
@@ -32,7 +34,7 @@ function Card({item,pickers,mode,kind='product'}:{item:HomepageProMaxItem;picker
  if(mode==='published'&&placeholder)return null
  return <article className={styles.card} data-kind={kind} data-placeholder={String(placeholder)}>
   <div className={styles.cardMedia}><SafeMedia src={src} alt={t(item.title,'AngelCare')}/>{t(item.badge)?<span className={styles.badge}>{t(item.badge)}</span>:null}</div>
-  <div className={styles.cardBody}><strong>{t(item.title,placeholder?'Sélection réelle requise':'AngelCare')}</strong>{t(item.subtitle)?<small>{t(item.subtitle)}</small>:null}{Number.isFinite(rating)&&rating>0?<span className={styles.rating}>★ {rating.toFixed(1)}{item.reviewCount?` (${t(item.reviewCount)})`:''}</span>:null}{price!=null?<div className={styles.price}><b>{money(price,t(item.currencyLabel,'MAD'))}</b>{Number.isFinite(compare)&&compare>price?<del>{money(compare,t(item.currencyLabel,'MAD'))}</del>:null}</div>:null}{placeholder?<em>Configurer une source canonique dans l’inspecteur.</em>:null}{item.ctaLabel?<CTA label={item.ctaLabel} href={item.href}/>:null}</div>
+  <div className={styles.cardBody}>{mode==='published'&&!placeholder&&kind!=='collection'&&item.sourceId==='catalog.items'&&item.entityId?<BDBadge id={item.entityId} kind={cardDomain({kind:t(item.kind),experience_schema_key:t(item.experienceSchemaKey),metadata:{}} as CardItem)}/>:null}<strong>{t(item.title,placeholder?'Sélection réelle requise':'AngelCare')}</strong>{t(item.subtitle)?<small>{t(item.subtitle)}</small>:null}{Number.isFinite(rating)&&rating>0?<span className={styles.rating}>★ {rating.toFixed(1)}{item.reviewCount?` (${t(item.reviewCount)})`:''}</span>:null}{price!=null?<div className={styles.price}><b>{money(price,t(item.currencyLabel,'MAD'))}</b>{Number.isFinite(compare)&&compare>price?<del>{money(compare,t(item.currencyLabel,'MAD'))}</del>:null}</div>:null}{placeholder?<em>Configurer une source canonique dans l’inspecteur.</em>:null}{item.ctaLabel?<CTA label={item.ctaLabel} href={item.href}/>:null}</div>
  </article>
 }
 function Heading({props}:{props:HomepageProMaxSectionProps}){return <div className={styles.heading}>{props.eyebrow?<span>{t(props.eyebrow)}</span>:null}{props.title?<h2>{t(props.title)}</h2>:null}{props.subtitle?<p>{t(props.subtitle)}</p>:null}</div>}
