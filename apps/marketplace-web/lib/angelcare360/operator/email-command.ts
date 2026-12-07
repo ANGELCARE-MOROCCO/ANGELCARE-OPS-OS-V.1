@@ -261,7 +261,8 @@ async function sendMessage(input: unknown) {
   const mailboxes = [...await listEmailOSMultiMailboxesFromDb().catch(() => []), ...listEmailOSMultiMailboxes()]
   const mailbox = selectSanilaOperationsMailbox(mailboxes)
   if (!mailbox) return { ok: false, error: 'Aucune boîte Email OS configurée.' }
-  await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: numberValue(message.attempt_count) + 1, last_attempt_at: now(), updated_by: actor.user.id }).eq('id', id)
+  const claim=await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: numberValue(message.attempt_count) + 1, last_attempt_at: now(), updated_by: actor.user.id }).eq('id', id).eq('status',message.status).eq('attempt_count',message.attempt_count).select('id').maybeSingle()
+  if(claim.error||!claim.data)return {ok:false,error:'Message déjà pris en charge.'}
   await appendDeliveryEvent(db, id, 'bridge_processing', { mailbox: mailbox.email })
   try {
     const result = await sendEmailOSDirect({
@@ -294,7 +295,8 @@ async function sendMessage(input: unknown) {
 
 async function findSuppressedRecipient(db: any, recipients: string[]) {
   if (!recipients.length) return null
-  const { data } = await db.from(SUPPRESSION_TABLE).select('*').in('email', recipients.map((item) => normalizeEmail(item))).eq('status', 'active').limit(1)
+  const { data,error } = await db.from(SUPPRESSION_TABLE).select('*').in('email', recipients.map((item) => normalizeEmail(item))).eq('status', 'active').limit(1)
+  if(error)throw Error('SANILA_SUPPRESSION_UNAVAILABLE')
   return data?.[0] || null
 }
 
@@ -551,7 +553,8 @@ async function sendStoredMessageAsSystem(db: any, message: any) {
   const mailbox = selectSanilaOperationsMailbox(mailboxes)
   if (!mailbox) return { ok: false, error: 'Aucune boîte Email OS configurée.' }
   const attempt = numberValue(message.attempt_count) + 1
-  await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: attempt, last_attempt_at: now() }).eq('id', message.id)
+  const claim=await db.from(MESSAGE_TABLE).update({ status: 'bridge_processing', delivery_state: 'bridge_processing', attempt_count: attempt, last_attempt_at: now() }).eq('id', message.id).eq('status',message.status).eq('attempt_count',message.attempt_count).select('id').maybeSingle()
+  if(claim.error||!claim.data)return {ok:false,skipped:true,error:'Message déjà pris en charge.'}
   await appendDeliveryEvent(db, message.id, 'worker.bridge_processing', { mailbox: mailbox.email, attempt })
   try {
     const result = await sendEmailOSDirect({
