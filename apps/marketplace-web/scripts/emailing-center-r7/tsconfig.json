@@ -1,0 +1,21 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false
+  },
+  "include": [
+    "../../next-env.d.ts",
+    "../../angelcare-marketplace/emailing-center/**/*.ts",
+    "../../angelcare-marketplace/emailing-center/**/*.tsx",
+    "../../app/api/angelcare-marketplace/admin/emailing-center/route.ts",
+    "../../app/api/angelcare-marketplace/emailing-center/**/*.ts",
+    "../../app/angelcare-marketplace/(protected)/admin/emailing-center/page.tsx",
+    "../../angelcare-marketplace/shells/AdminNavigation.tsx",
+    "../../angelcare-marketplace/shells/AdminShell.tsx",
+    "../../angelcare-marketplace/shells/AdminShellChrome.tsx"
+  ],
+  "exclude": [
+    "../../node_modules"
+  ]
+}
