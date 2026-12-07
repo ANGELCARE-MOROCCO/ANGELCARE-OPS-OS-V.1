@@ -7,8 +7,6 @@ import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
   ArrowUpRight,
-  ArrowLeft,
-  ArrowRight,
   Heart,
   GitCompareArrows,
   ImageOff,
@@ -188,35 +186,7 @@ export function Rail({
 }) {
   const ref = useRef<HTMLDivElement>(null),
     drag = useRef<{ x: number; scroll: number; moved: boolean } | null>(null);
-  const [position, setPosition] = useState({
-    start: true,
-    end: false,
-    progress: 0,
-  });
-  const rtl = locale === "ar",
-    t = (value: Words) => translate(value, locale);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const update = () => {
-      const max = node.scrollWidth - node.clientWidth,
-        value = Math.abs(node.scrollLeft);
-      setPosition({
-        start: value < 2,
-        end: max < 2 || value >= max - 2,
-        progress: max > 0 ? Math.min(1, value / max) : 1,
-      });
-    };
-    update();
-    node.addEventListener("scroll", update, { passive: true });
-    const observer =
-      typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
-    observer?.observe(node);
-    return () => {
-      node.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
-  }, [children]);
+  const rtl = locale === "ar";
   const move = (step: number) => {
     const node = ref.current;
     if (node)
@@ -282,29 +252,6 @@ export function Rail({
         }}
       >
         {children}
-      </div>
-      <div className={styles.railControls}>
-        <span className={styles.railTrack} aria-hidden="true">
-          <span style={{ width: `${Math.max(8, position.progress * 100)}%` }} />
-        </span>
-        <button
-          type="button"
-          aria-label={`${t(C.previous)} · ${label}`}
-          aria-controls={id}
-          disabled={position.start}
-          onClick={() => move(-1)}
-        >
-          {rtl ? <ArrowRight size={18} /> : <ArrowLeft size={18} />}
-        </button>
-        <button
-          type="button"
-          aria-label={`${t(C.next)} · ${label}`}
-          aria-controls={id}
-          disabled={position.end}
-          onClick={() => move(1)}
-        >
-          {rtl ? <ArrowLeft size={18} /> : <ArrowRight size={18} />}
-        </button>
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import {PromoSlot} from '../promo-studio/Runtime'
 import {marketOfferLabel,useMarketCurrency} from '../one-world-currency/Runtime'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import type { HomepageExperience, HomepageItem, HomepageLocale } from '../homepage-flagship/types';
 import { getPublicStorefrontNavigation } from '../public-experience-authority/storefront-navigation';
 import { OfferCard, Photo, price, availability } from '../homepage-living-marketplace/immersive/ExperienceUI';
@@ -76,7 +76,6 @@ export function CompactOfferRail({ items, locale, commerce, label, id }: {
     } }}>
    {rows.map(item => <div className={s.cardSlot} key={item.id} data-half-card={item.id}><div className={s.cardScale}><OfferCard item={item} locale={locale} commerce={commerce}/></div></div>)}
   </div>
-  <div className={s.railControls}><button type="button" aria-label={`${translate(C.previous, locale)} · ${label}`} aria-controls={id} onClick={() => move(-1)}><ArrowLeft /></button><button type="button" aria-label={`${translate(C.next, locale)} · ${label}`} aria-controls={id} onClick={() => move(1)}><ArrowRight /></button></div>
  </div>;
 }
 /** The twelve native gateways remain one row on desktop and two rows on mobile.

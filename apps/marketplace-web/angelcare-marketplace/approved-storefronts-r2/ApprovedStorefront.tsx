@@ -22,8 +22,6 @@ import {
   Lightbulb,
   MapPin,
   Package,
-  Pause,
-  Play,
   Search,
   ShieldCheck,
   Sparkles,
@@ -194,7 +192,6 @@ export function ApprovedStorefront({
     [kind, setKind] = useState("all"),
     [sort, setSort] = useState("recommended"),
     [age, setAge] = useState("all"),
-    [motion, setMotion] = useState(true),
     [priorities, setPriorities] = useState<string[]>([]),
     [values, setValues] = useState<Record<string, string>>({}),
     [planId, setPlanId] = useState(""),
@@ -314,7 +311,7 @@ export function ApprovedStorefront({
         selections={selections}
         label={groupTitle(group, l)}
         id={"sf-rail-" + id}
-        motion={motion}
+        motion={true}
       />
     ) : (
       empty(group)
@@ -636,7 +633,7 @@ export function ApprovedStorefront({
             profile={p}
             campaignIndex={m.campaign || 0}
             locale={l}
-            motion={motion}
+            motion={true}
             action={action(campaignHref, campaignLabel)}
           />
         );
@@ -1426,14 +1423,6 @@ export function ApprovedStorefront({
         </a>
         <a href="#sf-faq">FAQ</a>
         <a href="#sf-request">{primary}</a>
-        <button
-          type="button"
-          aria-pressed={!motion}
-          onClick={() => setMotion((v) => !v)}
-        >
-          {motion ? <Pause /> : <Play />}
-          {L(l, "Animations", "Motion", "الحركة")}
-        </button>
       </nav>
       {["development", "kits", "academy"].includes(key) ? (
         <form
