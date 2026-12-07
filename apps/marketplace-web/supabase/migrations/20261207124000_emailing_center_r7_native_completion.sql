@@ -69,5 +69,37 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path=pg_catalog,pu
 $fn$;
 REVOKE ALL ON FUNCTION public.ac_ec_r7_native_publish(text,text,text,text,text,text),public.ac_ec_r7_template_html(text,text,text,text,text,text,text),public.ac_ec_r7_campaign_content(uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.ac_ec_r7_native_publish(text,text,text,text,text,text),public.ac_ec_r7_template_html(text,text,text,text,text,text,text),public.ac_ec_r7_campaign_content(uuid,uuid) TO service_role;
+-- Project only inbound messages cryptographically-independent of a claimed world:
+-- match the actual native provider reference AND known recipient, not mailbox alone.
+CREATE OR REPLACE FUNCTION public.ac_ec_r7_sanila_inbound_sync()
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $fn$
+DECLARE n integer:=0;
+BEGIN
+ IF to_regclass('public.email_os_core_inbox') IS NULL OR to_regclass('public.angelcare360_operator_email_messages') IS NULL THEN RETURN NULL; END IF;
+ IF NOT pg_try_advisory_xact_lock(hashtext('ac_ec_r7_sanila_inbound')) THEN RETURN 0; END IF;
+ EXECUTE $q$
+ WITH candidates AS (
+ SELECT i.id,i.from_email,i.subject,i.created_at,i.raw,m.id AS parent_id,m.thread_key,m.provider_message_id,m.client_id,m.contact_id,m.tenant_id
+ FROM public.email_os_core_inbox i
+ JOIN LATERAL (
+  SELECT m.* FROM public.angelcare360_operator_email_messages m
+  WHERE m.direction='outbound' AND m.mailbox_email='it.support@angelcarehub.ma' AND m.provider_message_id IS NOT NULL
+   AND btrim(m.provider_message_id,'<> ') = btrim(coalesce(i.raw->'headers'->>'in-reply-to',i.raw->'headers'->>'In-Reply-To',i.raw->>'inReplyTo',''),'<> ')
+   AND EXISTS(SELECT 1 FROM jsonb_array_elements_text(m.recipient_emails) a(email) WHERE lower(trim(a.email))=lower(trim(i.from_email)))
+  ORDER BY m.created_at DESC LIMIT 1
+ )m ON true
+ WHERE lower(coalesce(i.raw->>'mailboxEmail',''))='it.support@angelcarehub.ma'
+ AND NOT EXISTS(SELECT 1 FROM public.angelcare360_operator_email_messages z WHERE z.message_reference='R7-INBOUND-'||i.id OR (nullif(i.raw->>'messageId','') IS NOT NULL AND z.direction='inbound' AND z.provider_message_id=i.raw->>'messageId'))
+ ORDER BY i.created_at LIMIT 50
+ ), inserted AS (
+ INSERT INTO public.angelcare360_operator_email_messages(message_reference,direction,thread_key,mailbox_key,mailbox_email,provider_message_id,in_reply_to,subject,body_text,sender_email,recipient_emails,status,delivery_state,client_id,contact_id,tenant_id,classification,received_at,attachments,metadata)
+ SELECT 'R7-INBOUND-'||c.id,'inbound',coalesce(c.thread_key,'R7-THREAD-'||c.parent_id),'IT_SUPPORT','it.support@angelcarehub.ma',nullif(c.raw->>'messageId',''),c.provider_message_id,left(coalesce(c.subject,'(Sans objet)'),300),left(coalesce(c.raw->>'text',''),100000),lower(trim(c.from_email)),jsonb_build_array('it.support@angelcarehub.ma'),'received','received',c.client_id,c.contact_id,c.tenant_id,'r7_native_reply',c.created_at,CASE WHEN jsonb_typeof(c.raw->'attachments')='array' THEN c.raw->'attachments' ELSE '[]'::jsonb END,jsonb_build_object('source','email_os_core','source_id',c.id)
+ FROM candidates c ON CONFLICT(message_reference) DO NOTHING RETURNING id
+ ) SELECT count(*) FROM inserted
+ $q$ INTO n;
+ RETURN n;
+END $fn$;
+REVOKE ALL ON FUNCTION public.ac_ec_r7_sanila_inbound_sync() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ac_ec_r7_sanila_inbound_sync() TO service_role;
 NOTIFY pgrst,'reload schema';
 COMMIT;
