@@ -24,6 +24,8 @@ export async function processR7Campaign(){
  if(!enabled())return
  if(!process.env.EMAIL_OS_BRIDGE_URL||!process.env.EMAIL_OS_BRIDGE_TOKEN||process.env.EMAIL_OS_FORCE_BRIDGE!=='true')return
  const db=await createServiceClient()
+ const series=await db.rpc('ac_ec_r7_series_tick')
+ if(series.error)console.warn('[EMAILING CENTER R7] Series materialization unavailable')
  const configured=Number(process.env.ANGELCARE_EMAILING_CENTER_R7_MIN_SEND_SECONDS)||60
  const claim=await db.rpc('ac_ec_r7_campaign_claim',{p_min_seconds:Math.max(30,Math.min(3600,Math.floor(configured)))})
  if(claim.error)throw Error('R7_CAMPAIGN_CLAIM_FAILED')
