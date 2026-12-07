@@ -6,6 +6,7 @@ import {MarketplaceError} from '@/angelcare-marketplace/server/errors'
 import {apiFailure} from '@/angelcare-marketplace/server/request'
 import {customerEmailDefinitions,composeCustomerEmail,type CustomerEmailEvent} from '@/angelcare-marketplace/customer-commerce/customer-email-design/catalog'
 import {isWorld,type Panel,type Row,type Resource,type World} from '@/angelcare-marketplace/emailing-center/model'
+import {sanitizeRichHtml,nativeWrapper,applyNativeWrapper} from '@/angelcare-marketplace/emailing-center/rich-html'
 export const dynamic='force-dynamic'
 async function context(){
  const c=await requireMarketplaceApiContext('marketplace.admin.access')
@@ -93,8 +94,11 @@ export async function GET(request:Request){
    const key=url.searchParams.get('key')||''
    if(world!=='angelcare'||!Object.hasOwn(customerEmailDefinitions,key))throw invalid()
    const event=key as CustomerEmailEvent,d=customerEmailDefinitions[event],locale=url.searchParams.get('locale')
-   const mail=composeCustomerEmail(event,{locale:locale==='ar'||locale==='en'?locale:'fr',origin:'https://my.angelcarehub.com',state:d.states[0],name:'Client Démo',reference:'DEMO-R7',evidenceReference:'DEMO-EVIDENCE',amount:150,currency:'MAD',scheduledAt:'2026-12-20T10:00:00+01:00',timeZone:'Africa/Casablanca',customerReply:'Exemple de réponse.'})
-   return ok({subject:mail.subject,html:mail.html,text:mail.text,demo:true})
+   let mail=composeCustomerEmail(event,{locale:locale==='ar'||locale==='en'?locale:'fr',origin:'https://my.angelcarehub.com',state:d.states[0],name:'Client Démo',reference:'DEMO-R7',evidenceReference:'DEMO-EVIDENCE',amount:150,currency:'MAD',scheduledAt:'2026-12-20T10:00:00+01:00',timeZone:'Africa/Casablanca',customerReply:'Exemple de réponse.'})
+   const latest=await db.from('ac_ec_r7_native_templates').select('subject,body_html,body_text,revision').eq('event_key',event).eq('locale',mail.locale).order('revision',{ascending:false}).limit(1).maybeSingle()
+   if(latest.error)throw new MarketplaceError('CONFIGURATION_ERROR','Version native indisponible.')
+   if(latest.data)mail=applyNativeWrapper(mail,latest.data)
+   return ok({subject:mail.subject,html:mail.html,text:mail.text,demo:true,revision:latest.data?.revision||0,wrapper:latest.data?.body_html||'<div>{{native_content}}</div>',wrapperText:latest.data?.body_text||'{{native_content}}'})
   }
   if(url.searchParams.get('op')==='overview'){
    const result=await Promise.all(['angelcare','kidflix','sanila','jobkix'].map(async id=>{
@@ -166,7 +170,7 @@ export async function POST(request:Request){
   const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
   if(b.op==='save-draft'){
    if(!b.payload||typeof b.payload!=='object'||Array.isArray(b.payload)||JSON.stringify(b.payload).length>60000)throw invalid()
-   const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale']
+   const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale','richBody']
    if(Object.keys(b.payload).some(k=>!allowed.includes(k)||typeof b.payload[k]!=='string'))throw invalid()
    const r=await db.from('ac_ec_r7_editor_drafts').upsert({world_id:b.world,actor,payload:b.payload,updated_at:new Date().toISOString()},{onConflict:'world_id,actor'})
    if(r.error)throw new MarketplaceError('CONFIGURATION_ERROR','Brouillon non sauvegardé.')
@@ -207,9 +211,17 @@ export async function POST(request:Request){
    if(r.error)throw new MarketplaceError('CONFLICT','Consentement non enregistré ou suppression existante.')
    return ok(r.data)
   }
+  if(b.op==='native-publish'){
+   if(b.world!=='angelcare'||typeof b.event!=='string'||!Object.hasOwn(customerEmailDefinitions,b.event)||!['fr','en','ar'].includes(b.locale)||!nameValid(b.subject,180)||!nameValid(b.html,50000)||!nameValid(b.body,50000)||b.body.split('{{native_content}}').length!==2||/[\r\n]/.test(b.subject))throw invalid()
+   let html;try{html=nativeWrapper(b.html)}catch{throw invalid()}
+   const r=await db.rpc('ac_ec_r7_native_publish',{p_event:b.event,p_locale:b.locale,p_subject:b.subject,p_html:html,p_text:b.body,p_actor:actor})
+   if(r.error)throw new MarketplaceError('CONFLICT','Version native non publiée.')
+   return ok(r.data)
+  }
   if(b.op==='template'){
    if(!nameValid(b.name,160)||!nameValid(b.subject,180)||!nameValid(b.body,50000)||!['fr','en','ar'].includes(b.locale)||/[\r\n]/.test(b.subject))throw invalid()
-   const r=await db.rpc('ac_ec_r7_template',{p_world:b.world,p_actor:actor,p_name:b.name,p_locale:b.locale,p_subject:b.subject,p_body:b.body})
+   let html:string|null=null;if(typeof b.html==='string'&&b.html.trim()){try{html=sanitizeRichHtml(b.html)}catch{throw invalid()}}
+   const r=await db.rpc('ac_ec_r7_template_html',{p_world:b.world,p_actor:actor,p_name:b.name,p_locale:b.locale,p_subject:b.subject,p_body:b.body,p_html:html})
    if(r.error)throw new MarketplaceError('CONFLICT','Version non enregistrée.')
    return ok(r.data)
   }
