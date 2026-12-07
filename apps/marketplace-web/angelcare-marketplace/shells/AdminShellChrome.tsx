@@ -30,6 +30,7 @@ export function AdminShellChrome({
   canSupplierCommand,
   canJobkix,
   canPromoStudio,
+  canEmailingCenter,
   snapshot,
   workspaces,
   children,
@@ -46,6 +47,7 @@ export function AdminShellChrome({
   canSupplierCommand?: boolean
   canJobkix?: boolean
   canPromoStudio?: boolean
+  canEmailingCenter?: boolean
   snapshot: AdminShellSnapshot
   workspaces: AdminShellWorkspace[]
   children: ReactNode
@@ -53,6 +55,7 @@ export function AdminShellChrome({
   const [collapsed, setCollapsed] = useState(false)
   const pathname = usePathname() || ''
   const dce = pathname === '/angelcare-marketplace/admin/digital-customer-experience' || pathname.startsWith('/angelcare-marketplace/admin/digital-customer-experience/')
+  const emailingCenter=pathname==='/angelcare-marketplace/admin/emailing-center'&&canEmailingCenter
   const [dceExpanded, setDceExpanded] = useState(false)
   const railCollapsed = dce ? !dceExpanded : collapsed
   useEffect(() => { if (!dce) setDceExpanded(false) }, [dce])
@@ -100,7 +103,7 @@ export function AdminShellChrome({
             {railCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
         </div>
-        <AdminNavigation collapsed={railCollapsed} canHotline={canHotline} canDce={canDce} canSeo={canSeo} canSupplierCommand={canSupplierCommand} canJobkix={canJobkix} canPromoStudio={canPromoStudio} />
+        <AdminNavigation collapsed={railCollapsed} canHotline={canHotline} canDce={canDce} canSeo={canSeo} canSupplierCommand={canSupplierCommand} canJobkix={canJobkix} canPromoStudio={canPromoStudio} canEmailingCenter={canEmailingCenter} />
         <div className={styles.sidebarFooter}>
           <div className={styles.identityCard} title={railCollapsed ? `${actorDisplayName} · ${roleKeys.join(' · ') || 'Opérateur Marketplace'}` : undefined}>
             <div className={styles.identityAvatar} aria-hidden="true">{actorDisplayName.trim().charAt(0).toUpperCase() || 'A'}</div>
@@ -116,15 +119,15 @@ export function AdminShellChrome({
         </div>
       </aside>
       <section className={styles.workspace}>
-        <AdminShellCommandSurface
+        {!emailingCenter&&<AdminShellCommandSurface
           locale={locale}
           snapshot={snapshot}
           workspaces={workspaces}
           territoryId={territoryId}
           permissionCount={permissionCount}
-        />
-        <AdminWorkspaceContextNav />
-        <main className={`${styles.content} ${styles.adminContent}`} style={dce ? {padding: 0} : undefined}><GovernedActionProvider><Suspense fallback={null}><NativeNotificationFocus locale={locale} /></Suspense>{children}</GovernedActionProvider></main>
+        />}
+        {!emailingCenter&&<AdminWorkspaceContextNav />}
+        <main className={`${styles.content} ${styles.adminContent}`} style={dce || emailingCenter ? {padding: 0} : undefined}><GovernedActionProvider><Suspense fallback={null}><NativeNotificationFocus locale={locale} /></Suspense>{children}</GovernedActionProvider></main>
       </section>
     </div>
   )
