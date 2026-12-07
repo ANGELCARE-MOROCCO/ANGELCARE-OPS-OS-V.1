@@ -71,7 +71,7 @@ export async function AdminShell({ context, children }: { context: MarketplaceRe
       canSeo={canSeo}
       canSupplierCommand={hasMarketplaceWorkspaceAccess(context,'workspace.supplier_command')}
       snapshot={snapshot}
-      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces,...(canPromo(context)?[{href:'/angelcare-marketplace/admin/promo-studio',domain:'promo_studio',label:'PROMO STUDIO',dynamic:false}]:[])]}
+      workspaces={[...workspaces(canDce), ...(canSeo?[{href:'/angelcare-marketplace/admin/seo-power',domain:'web_presence',label:'SEO POWER',dynamic:false}]:[]), ...jobkixWorkspaces,...(canPromo(context)?[{href:'/angelcare-marketplace/admin/promo-studio',domain:'promo_studio',label:'PROMO STUDIO',dynamic:false},{href:'/angelcare-marketplace/admin/bd-network',domain:'bd_network',label:'BD Network',dynamic:false}]:[])]}
     >
       {children}
     </AdminShellChrome>
