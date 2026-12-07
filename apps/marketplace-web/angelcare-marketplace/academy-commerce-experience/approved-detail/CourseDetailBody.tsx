@@ -1,4 +1,5 @@
 "use client";
+import {BDBadge} from '../../bd-network/Badge';
 import { useState, type ReactNode, type RefObject } from "react";
 import Link from "@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink";
 import {
@@ -339,7 +340,7 @@ export function CourseDetailBody(p: CourseDetailProps) {
               <span>ACADEMY</span>
               {v.reference ? <small>{v.reference}</small> : null}
             </div>
-            <h1>{v.name}</h1>
+            <h1>{v.name}</h1>{!p.previewOnly&&<BDBadge kind="academy" id={v.id}/>}
             {v.lead ? <p>{v.lead}</p> : null}
             <div className={s.factGrid}>
               {facts.map((f, i) => {
