@@ -17,16 +17,17 @@ try {
  }
  write('tsconfig.json',JSON.stringify({compilerOptions:{target:'ES2022',lib:['dom','esnext'],module:'esnext',moduleResolution:'bundler',jsx:'react-jsx',strict:true,skipLibCheck:true,paths:{'@/*':['./*']}}}));
  write('package.json',JSON.stringify({name:'bd-counter-browser-fixture',private:true}));
+ write('next.config.mjs','export default {devIndicators:false};');
  write('lib/supabase/client.ts', 'const get=()=> (window as any).__bdTest;\nexport function createClient(){return {from(table:string){const q={select(){return q},eq(){return q},async single(){return {data:{mode:get().mode},error:null}},async maybeSingle(){return {data:table==="ac_bd_visual_public_r1"?{enabled:true,source:"preset",preset_id:"v-arrow-left",image_token:null,motion:"none",schedule:"always",start_date:null,end_date:null,months:[]}:null,error:null}}};return q},channel(){const c={on(_event:any,_filter:any,fn:()=>void){get().signal=fn;return c},subscribe(fn:(status:string)=>void){fn("SUBSCRIBED");return c}};return c},async removeChannel(){}}}');
  write('angelcare-marketplace/bd-network/public-actions.ts','export async function resolveBDReferences(keys:string[]){const x=(window as any).__bdTest;return keys.filter(()=>x.value).map(lookup_key=>({lookup_key,reference:String(x.value)}))}');
  write('angelcare-marketplace/bd-network/rule-actions.ts','import type {BDCounterMode} from "./counter";export async function readBDCounter(_scope:string):Promise<BDCounterMode>{return (window as any).__bdTest.mode} export async function publishBDCounter(_scope:string,mode:BDCounterMode):Promise<BDCounterMode>{const x=(window as any).__bdTest;x.mode=mode;x.signal?.();return mode}');
  write('app/layout.tsx','import type {ReactNode} from "react";export default function Layout({children}:{children:ReactNode}){return <html><body>{children}</body></html>}');
  write('app/page.tsx','"use client";import {BDBadge} from "@/angelcare-marketplace/bd-network/Badge";import CounterWorkspace from "@/angelcare-marketplace/bd-network/CounterWorkspace";export default function Page(){if(typeof window!=="undefined"&&!(window as any).__bdTest)(window as any).__bdTest={value:"490008677",mode:"none"};return <main><div id="badges" style={{display:"flex",gap:12}}>{(["product","service","academy","b2b"] as const).map(kind=><BDBadge key={kind} kind={kind} id="10000000-0000-0000-0000-000000000001"/>)}</div><CounterWorkspace scope="catalogue"/><div style={{height:1800}}/></main>}');
  let logs='';
- child=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev','--webpack','--hostname','127.0.0.1','-p',String(port)],{cwd:temp,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','pipe','pipe']});
+ child=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev',temp,'--webpack','--hostname','127.0.0.1','-p',String(port)],{cwd:temp,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','pipe','pipe']});
  for(const stream of [child.stdout,child.stderr])stream.on('data',b=>{logs=(logs+b).slice(-12000)});
  for(let i=0;i<60;i++){if(child.exitCode!==null)throw Error(logs);try{const r=await fetch(origin,{signal:AbortSignal.timeout(30000)});if(r.ok)break;if(i===59)throw Error(logs)}catch(e){if(i===59)throw e}await new Promise(r=>setTimeout(r,500))}
- browser=await chromium.launch({headless:true});const page=await browser.newPage({viewport:{width:1280,height:900}});
+ browser=await chromium.launch({headless:true,...(process.env.BD_COUNTER_CHROME?{executablePath:process.env.BD_COUNTER_CHROME}:{}),args:['--no-sandbox']});const page=await browser.newPage({viewport:{width:1280,height:900}});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin,{waitUntil:'networkidle'});
  const badge=page.locator('[data-bd-network="product"]'),all=page.locator('#badges [data-bd-network]');

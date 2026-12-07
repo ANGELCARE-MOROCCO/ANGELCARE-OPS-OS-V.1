@@ -41,7 +41,7 @@ env:
 
 jobs:
   build:
-    runs-on: ${{ (github.ref == 'refs/heads/feat/jobkix-supply-robot-r1' || github.ref == 'refs/heads/integration/marketplace-consolidated-r1-20261129' || github.ref == 'refs/heads/integration/marketplace-final-r2-20261130') && 'ubuntu-24.04' || 'ubuntu-latest' }}
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout exact Marketplace source
@@ -123,6 +123,14 @@ jobs:
           node --test scripts/verify-store-xray-r14-database.cjs
           node --test scripts/storefront-placement/verify.cjs
           node --experimental-strip-types scripts/customer-email-design/verify-offline.mjs
+          echo "=== CUSTOMER ACCESS R6 / EMAILING R7 / BD NETWORK R1.1 ==="
+          node scripts/customer-access/verify-runtime.mjs
+          node scripts/customer-auth-email/offline-checks.mjs
+          node --experimental-strip-types scripts/emailing-center-r7/verify-model.ts
+          node --experimental-strip-types scripts/bd-network-r1/verify.ts
+          npx --no-install tsc --project scripts/customer-access/tsconfig.ui.json
+          npx --no-install tsc -p scripts/emailing-center-r7/tsconfig.json --pretty false
+          npx --no-install tsc -p scripts/bd-network-r1/tsconfig.json --pretty false
           echo "=== HOMEPAGE / PUBLISHER VERIFIED SOURCE GATES ==="
           node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
           node scripts/publisher-discovery-r1.test.mjs
@@ -132,6 +140,14 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.sanila-world-360.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.dce-completion.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 node scripts/jobkix/check-types.cjs
+
+      - name: Verify BD Network counter browser behavior
+        working-directory: apps/marketplace-web
+        timeout-minutes: 5
+        run: |
+          export BD_COUNTER_CHROME="$(command -v google-chrome)"
+          test -n "$BD_COUNTER_CHROME"
+          node scripts/bd-network-r1/counter-browser.mjs
 
       - name: Verify four approved card families and real browser actions
         timeout-minutes: 22

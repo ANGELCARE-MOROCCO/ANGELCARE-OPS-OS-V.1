@@ -7,7 +7,7 @@ import {validCounterMode,type BDCounterMode} from "./counter";
 import type {RealtimeChannel} from "@supabase/supabase-js";
 import {createClient} from "@/lib/supabase/client";
 function createBrowserSupabaseClient(){try{return createClient()}catch{return null}}
-import {resolveBDReferences} from "./public-actions";
+import {resolveBDReferences} from "@/angelcare-marketplace/bd-network/public-actions";
 import {lookupKeys,type BDKind} from "@/angelcare-marketplace/bd-network/contract";
 import css from "./badge.module.css";
 type Listener=(value:string)=>void;
