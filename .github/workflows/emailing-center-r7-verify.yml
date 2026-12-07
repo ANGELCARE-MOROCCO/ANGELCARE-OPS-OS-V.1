@@ -36,6 +36,8 @@ jobs:
             apps/marketplace-web/supabase/migrations/20261207121000_emailing_center_r7_campaigns.sql
             apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-verify.sql
             apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-campaign-verify.sql
+            apps/marketplace-web/supabase/migrations/20261207122000_emailing_center_r7_pro_operations.sql
+            apps/marketplace-web/angelcare-marketplace/database/emailing-center-r7-pro-verify.sql
       - name: Database migration and rollback fixtures
         env:
           PGPASSWORD: r7-ci-test-only
@@ -45,6 +47,8 @@ jobs:
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207121000_emailing_center_r7_campaigns.sql
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-verify.sql
           psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-campaign-verify.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f supabase/migrations/20261207122000_emailing_center_r7_pro_operations.sql
+          psql -h localhost -U postgres -d r7 -v ON_ERROR_STOP=1 -f angelcare-marketplace/database/emailing-center-r7-pro-verify.sql
       - name: CSV and world model regression
         run: node --experimental-strip-types scripts/emailing-center-r7/verify-model.ts
       - run: npm ci --ignore-scripts --no-audit --no-fund
