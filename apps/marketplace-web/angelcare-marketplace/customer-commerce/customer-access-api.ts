@@ -41,3 +41,27 @@ export async function handleCustomerSessionBridge(request: Request): Promise<Res
     return apiSuccess({ authenticated: true }, { requestId: id })
   } catch (error) { return apiFailure(error, id) }
 }
+
+/** Email OTP and the signed link are alternatives to the same GoTrue challenge. */
+export async function handleCustomerEmailOtp(request: Request): Promise<Response> {
+  const id = requestId(request)
+  try {
+    requireCustomerSameOrigin(request)
+    const body = await parseJsonObject(request)
+    const email = emailValue(body.email)
+    if (typeof body.token !== 'string' || !/^\d{6}$/.test(body.token)) throw new MarketplaceError('VALIDATION_ERROR', 'Code à six chiffres requis.')
+    if (body.flow !== 'signup' && body.flow !== 'magic' && body.flow !== 'recovery') throw new MarketplaceError('VALIDATION_ERROR', 'Parcours de vérification invalide.')
+    const client = await createUserClient()
+    const type = body.flow === 'recovery' ? 'recovery' : 'email'
+    const { data, error } = await client.auth.verifyOtp({ email, token: body.token, type })
+    if (error || !data.user || !data.session) throw new MarketplaceError(error?.status === 429 ? 'RATE_LIMITED' : 'AUTHENTICATION_REQUIRED', 'Code invalide ou expiré.', { cause: error })
+    if (!await syncCustomerConfirmation(data.user) || !await getCustomerContext()) {
+      await client.auth.signOut({ scope: 'local' })
+      throw new MarketplaceError('AUTHENTICATION_REQUIRED', 'Accès client indisponible.')
+    }
+    const context = await getCustomerContext()
+    const visitor = (await cookies()).get('ac_marketplace_visitor')?.value
+    if (context && visitor && /^[a-f\d-]{36}$/i.test(visitor)) await claimGuestCommerce({ visitorReference: visitor, account: context.account }).catch(() => { console.warn('[customer-auth] Guest journey attachment deferred') })
+    return apiSuccess({ authenticated: true }, { requestId: id })
+  } catch (error) { return apiFailure(error, id) }
+}
