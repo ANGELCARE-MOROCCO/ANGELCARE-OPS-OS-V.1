@@ -3,7 +3,8 @@ import {useEffect,useState,useSyncExternalStore} from "react";
 import {BD_VISUAL_PUBLIC_FIELDS,bdVisualActive,normalizeBDVisual,type BDVisual} from "@/angelcare-marketplace/bd-network/visual";
 import {BDVisualMark} from "./VisualMark";
 import type {RealtimeChannel} from "@supabase/supabase-js";
-import {createClient as createBrowserSupabaseClient} from "@/lib/supabase/client";
+import {createClient} from "@/lib/supabase/client";
+function createBrowserSupabaseClient(){try{return createClient()}catch{return null}}
 import {resolveBDReferences} from "./public-actions";
 import {lookupKeys,type BDKind} from "@/angelcare-marketplace/bd-network/contract";
 import css from "./badge.module.css";
@@ -37,8 +38,8 @@ async function refreshVisual(db:NonNullable<ReturnType<typeof createBrowserSupab
 const watches=new Map<string,Set<Listener>>(),values=new Map<string,string>();
 let timer:ReturnType<typeof setInterval>|undefined,signal:RealtimeChannel|undefined,scheduled=false,running=false,again=false;
 async function refresh(){if(running){again=true;return;}if(typeof document==="undefined"||document.visibilityState==="hidden")return;running=true;
- try{const db=createBrowserSupabaseClient();if(!db)return;const keys=[...watches.keys()];
- const visualRefresh=refreshVisual(db).catch(()=>{});
+ try{const db=createBrowserSupabaseClient();const keys=[...watches.keys()];
+ const visualRefresh=db?refreshVisual(db).catch(()=>{}):Promise.resolve();
  try{
  for(let i=0;i<keys.length;i+=80){const chunk=keys.slice(i,i+80);const rows=await resolveBDReferences(chunk).catch(()=>[]);const found=new Map(rows.map(x=>[x.lookup_key,x.reference]));
  for(const key of chunk){if(!watches.has(key))continue;const next=found.get(key)||"";values.set(key,next);watches.get(key)?.forEach(fn=>fn(next));}}
@@ -50,7 +51,7 @@ function subscribe(key:string,listener:Listener){let list=watches.get(key);if(!l
  const db=createBrowserSupabaseClient();if(db)signal=db.channel("angelcare-bd-revision-r1").on("postgres_changes",{event:"UPDATE",schema:"public",table:"ac_bd_revision_r1"},schedule).subscribe(status=>{if(status==="SUBSCRIBED")schedule();});
  }
  return()=>{const list=watches.get(key);list?.delete(listener);if(!list?.size){watches.delete(key);values.delete(key);}if(!watches.size&&timer){clearInterval(timer);timer=undefined;if(signal){void createBrowserSupabaseClient()?.removeChannel(signal);signal=undefined;}window.removeEventListener("focus",schedule);document.removeEventListener("visibilitychange",schedule);}};}
-export function BDBadge({kind,id,href,card=false}:{kind:BDKind;id?:string|null;href?:string|null;card?:boolean}){
+export function BDBadge({kind,id,card=false}:{kind:BDKind;id?:string|null;card?:boolean}){
  const signature=lookupKeys(kind,id).join("\n");const [state,setState]=useState<{signature:string;value:string}>({signature:"",value:""});
  useEffect(()=>{const keys=signature.split("\n").filter(Boolean),results=new Map<string,string>();setState({signature,value:""});const unsubs=keys.map(key=>subscribe(key,value=>{results.set(key,value);setState({signature,value:keys.map(k=>results.get(k)||"").find(Boolean)||""});}));return()=>unsubs.forEach(fn=>fn());},[signature]);
  const visual=useSyncExternalStore(subscribeVisual,getVisual,serverVisual);
