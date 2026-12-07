@@ -8,3 +8,6 @@ CREATE TABLE public.ac_customer_mail_r2(id uuid PRIMARY KEY DEFAULT gen_random_u
 CREATE FUNCTION public.ac_customer_mail_enqueue_r2(k text,e text,c uuid,p jsonb) RETURNS void LANGUAGE sql AS $fn$
  INSERT INTO public.ac_customer_mail_r2(event_key,event_type,customer_id,context) VALUES(k,e,c,p) ON CONFLICT(event_key) DO NOTHING;
 $fn$;
+
+ALTER TABLE public.angelcare360_operator_email_messages ADD COLUMN provider_message_id text, ADD COLUMN in_reply_to text, ADD COLUMN client_id uuid, ADD COLUMN contact_id uuid, ADD COLUMN tenant_id uuid, ADD COLUMN received_at timestamptz, ADD COLUMN created_at timestamptz DEFAULT now(), ADD COLUMN attachments jsonb DEFAULT '[]';
+CREATE TABLE public.email_os_core_inbox(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),from_email text,subject text,created_at timestamptz DEFAULT now(),raw jsonb);
