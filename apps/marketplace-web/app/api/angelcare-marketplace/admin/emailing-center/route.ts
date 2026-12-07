@@ -38,7 +38,7 @@ export async function GET(request:Request){
    const dataset=url.searchParams.get('dataset'),size=Number(url.searchParams.get('size')||25),offset=Number(url.searchParams.get('offset')||0)
    if(![25,50,100,500,1000].includes(size)||!Number.isSafeInteger(offset)||offset<0)throw invalid()
    const defs:Record<string,[string,string,string,boolean]>={
-    campaigns:['ac_ec_r7_campaigns','id,name,resource_id,template_id,state,scheduled_at,created_at','created_at',true],
+    campaigns:['ac_ec_r7_campaigns','id,name,resource_id,template_id,state,scheduled_at,created_at,audience_kind,source_home_id','created_at',true],
     series:['ac_ec_r7_series','id,name,frequency,next_at,state,occurrences,last_result,last_campaign_id','next_at',true],
     deliveries:['ac_ec_r7_deliveries','id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at','updated_at',true],
     campaignTemplates:['ac_ec_r7_campaign_templates','id,name,locale,revision,subject,created_at','created_at',true],
@@ -115,7 +115,7 @@ export async function GET(request:Request){
    db.from('ac_ec_r7_memberships').select('contact_id,locale,country,region,marketing_state,tracking_allowed,ac_ec_r7_contacts(email)',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
    db.from('ac_ec_r7_imports').select('request_id,resource_id,created_at,result',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(30),
    db.from('ac_ec_r7_campaign_templates').select('id,name,locale,revision,subject,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
-   db.from('ac_ec_r7_campaigns').select('id,name,resource_id,template_id,state,scheduled_at,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
+   db.from('ac_ec_r7_campaigns').select('id,name,resource_id,template_id,state,scheduled_at,created_at,audience_kind,source_home_id',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
    db.from('ac_ec_r7_deliveries').select('id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at',{count:'exact'}).eq('world_id',world).order('updated_at',{ascending:false}).limit(100),
    db.rpc('ac_ec_r7_metrics',{p_world:world}),
    db.from('ac_ec_r7_heartbeats').select('lane,state,observed_at,diagnostic').eq('world_id',world),
@@ -123,6 +123,7 @@ export async function GET(request:Request){
   ])
   if(resources.error||memberRows.error||imports.error)throw new MarketplaceError('CONFIGURATION_ERROR','Migration R7 non disponible.')
   const contacts:Panel={rows:(memberRows.data||[]).map(x=>{const relation=x.ac_ec_r7_contacts as unknown as {email?:string}|{email?:string}[]|null;return {id:x.contact_id,email:(Array.isArray(relation)?relation[0]?.email:relation?.email)||null,locale:x.locale,country:x.country,region:x.region,marketing_state:x.marketing_state,tracking:x.tracking_allowed?'Autorisé':'Non autorisé'}}),total:memberRows.count,error:null}
+  let newsletterHomes: {home_id:string;locale:string;subscribers:number}[]=[]
   let customers=empty('Adaptateur natif à certifier'),templates=empty('Registre natif à réconcilier'),automations=empty('Mappage natif à certifier'),operations=empty('Journal natif à réconcilier'),correspondence=empty('Correspondance entrante non raccordée')
   if(world==='angelcare'){
    const rows=Object.entries(customerEmailDefinitions).map(([key,d])=>({id:key,nom:d.title[0],famille:d.family,langues:'FR / EN / AR',version:'Dépôt',état:'Natif'}))
@@ -143,6 +144,7 @@ export async function GET(request:Request){
    ])
    templates=panel(t);automations=panel(r);operations=panel(m);correspondence=panel(m);customers=panel(c)
   }else if(world==='kidflix'){
+   const homes=await db.rpc('ac_ec_r7_newsletter_homes');if(!homes.error&&Array.isArray(homes.data))newsletterHomes=homes.data
    customers=panel(await db.from('ac_kidflix_documents_subscriptions').select('id,email,locale,status,consented_at,updated_at',{count:'exact'}).order('updated_at',{ascending:false}).limit(100))
   }else if(world==='jobkix'){
    const native=await db.rpc('ac_ec_r7_jobkix_directory',{p_limit:100,p_offset:0})
@@ -156,7 +158,7 @@ export async function GET(request:Request){
    {composant:'Campagnes',configuration:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'?'Activées par configuration':'Non activées',preuve:'Éligibilité et transport à certifier'}
   ]
   for(const h of heartbeats.data||[]){const fresh=Date.now()-Date.parse(h.observed_at)<180000;health.push({composant:h.lane,configuration:fresh?h.state:'Heartbeat ancien',preuve:h.observed_at,diagnostic:h.diagnostic})}
-  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},campaignTemplates:panel(campaignTemplates),campaigns:panel(campaigns),series:panel(series),deliveries:panel(deliveries),statistics:statistics.error?null:statistics.data,campaignEnabled:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true',counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:campaigns.error?null:campaigns.count}})
+  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},campaignTemplates:panel(campaignTemplates),campaigns:panel(campaigns),newsletterHomes,series:panel(series),deliveries:panel(deliveries),statistics:statistics.error?null:statistics.data,campaignEnabled:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true',counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:campaigns.error?null:campaigns.count}})
  }catch(e){return apiFailure(e)}
 }
 export async function POST(request:Request){
@@ -170,7 +172,7 @@ export async function POST(request:Request){
   const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
   if(b.op==='save-draft'){
    if(!b.payload||typeof b.payload!=='object'||Array.isArray(b.payload)||JSON.stringify(b.payload).length>60000)throw invalid()
-   const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale','richBody']
+   const allowed=['templateName','subject','body','campaignName','campaignResource','campaignTemplate','campaignAt','frequency','previewLocale','richBody','newsletterHome']
    if(Object.keys(b.payload).some(k=>!allowed.includes(k)||typeof b.payload[k]!=='string'))throw invalid()
    const r=await db.from('ac_ec_r7_editor_drafts').upsert({world_id:b.world,actor,payload:b.payload,updated_at:new Date().toISOString()},{onConflict:'world_id,actor'})
    if(r.error)throw new MarketplaceError('CONFIGURATION_ERROR','Brouillon non sauvegardé.')
@@ -223,6 +225,12 @@ export async function POST(request:Request){
    let html:string|null=null;if(typeof b.html==='string'&&b.html.trim()){try{html=sanitizeRichHtml(b.html)}catch{throw invalid()}}
    const r=await db.rpc('ac_ec_r7_template_html',{p_world:b.world,p_actor:actor,p_name:b.name,p_locale:b.locale,p_subject:b.subject,p_body:b.body,p_html:html})
    if(r.error)throw new MarketplaceError('CONFLICT','Version non enregistrée.')
+   return ok(r.data)
+  }
+  if(b.op==='newsletter-draft'){
+   if(b.world!=='kidflix'||!nameValid(b.name,160)||!uuid(b.home)||!uuid(b.template)||typeof b.at!=='string'||!Number.isFinite(Date.parse(b.at)))throw invalid()
+   const r=await db.rpc('ac_ec_r7_newsletter_prepare',{p_actor:actor,p_name:b.name,p_home:b.home,p_template:b.template,p_at:new Date(b.at).toISOString()})
+   if(r.error)throw new MarketplaceError('CONFLICT','Newsletter non enregistrée.')
    return ok(r.data)
   }
   if(b.op==='series-create'){
