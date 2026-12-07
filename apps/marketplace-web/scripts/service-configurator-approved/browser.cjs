@@ -35,7 +35,8 @@ esbuild.buildSync({
   outfile: path.join(out, "entry.js"),
   bundle: true,
   jsx: "automatic",
-  alias: { "@": app, "next/link": router, "next/navigation": router },
+  alias: {
+    '@/angelcare-marketplace/bd-network/public-actions': require('node:path').resolve(__dirname,'../bd-network-r1/browser-public-actions.ts'), "@": app, "next/link": router, "next/navigation": router },
   nodePaths: [app + "/node_modules"],
   logLevel: "warning",
 });

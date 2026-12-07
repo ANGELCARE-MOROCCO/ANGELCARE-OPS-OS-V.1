@@ -20,6 +20,7 @@ esbuild.buildSync({
   bundle: true,
   jsx: "automatic",
   alias: {
+    '@/angelcare-marketplace/bd-network/public-actions': require('node:path').resolve(__dirname,'../bd-network-r1/browser-public-actions.ts'),
     "@": app,
     "next/link": router,
     "next/navigation": router,
