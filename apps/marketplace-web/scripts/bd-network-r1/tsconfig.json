@@ -12,7 +12,8 @@
     "../../angelcare-marketplace/shells/AdminNavigation.tsx",
     "../../angelcare-marketplace/shells/AdminShell.tsx",
     "../../angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
-    "../../angelcare-marketplace/*-commerce-experience/approved-detail/*DetailBody.tsx"
+    "../../angelcare-marketplace/*-commerce-experience/approved-detail/*DetailBody.tsx",
+    "../../angelcare-marketplace/studio-homepage-pro-max/components/HomepageProMaxSectionRuntime.tsx"
   ],
   "exclude": [
     "../../node_modules"
