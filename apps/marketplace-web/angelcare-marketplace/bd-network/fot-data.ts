@@ -35,16 +35,17 @@ export function buildBD(input:Input):Record<string,Row[]>{
  const byKind=(k:string)=>rows.filter(r=>r.kind===k)
  const published=rows.filter(r=>r.published===true)
  const matches=(r:RecordData)=>(!f.kind||r.kind===f.kind)&&(!f.entity||str(r.id??r.entity_id)===f.entity)
- const targetedCurrent=!!(f.category||f.batch||f.state&&f.state!=='all'||f.reference&&f.reference!=='all')
+ const targetedCurrent=!!(f.category||f.batch||f.manifest||f.state&&f.state!=='all'||f.reference&&f.reference!=='all')
  const currentKeys=new Set(rows.map(r=>key(r)))
  const historicalMatches=(r:RecordData)=>matches(r)&&(!targetedCurrent||currentKeys.has(key(r)))
  const audit=s.audit.flatMap(a=>arr(a.changes).map((c,i)=>({a,c,i}))).filter(({c})=>historicalMatches(c)||(!c.kind&&!f.kind&&!f.entity&&!targetedCurrent))
  const movements=audit.filter(({c})=>c.kind&&('before' in c||'after' in c))
  const manifests=s.manifests
  const manifestLines=manifests.flatMap(m=>arr(m.items).map((item,i)=>({m,item,i:i+1}))).filter(x=>historicalMatches(x.item))
- const receipts=s.receipts.filter(r=>{if(!f.kind&&!f.entity&&!targetedCurrent)return true;if(f.batch&&r.id===f.batch)return true;return rows.some(x=>x.batch_id===r.id)})
- const tick=audit.filter(x=>x.c.type==='rule_tick'&&!f.batch) // native tick audit does not contain historical batch ID
+ const receipts=s.receipts.filter(r=>{if(f.manifest)return false;if(!f.kind&&!f.entity&&!targetedCurrent)return true;if(f.batch&&r.id===f.batch)return true;return rows.some(x=>x.batch_id===r.id)})
+ const tick=audit.filter(x=>x.c.type==='rule_tick'&&!f.batch&&!f.manifest) // native tick audit does not contain historical batch ID
  const tickCount=(k:string,lo:number,hi:number)=>tick.filter(({a,c})=>c.kind===k&&date(c.at||a.created_at)>=lo&&date(c.at||a.created_at)<hi).length
+ const observed=(k:string,lo:number,hi:number):string=>f.batch||f.manifest||lo<date(input.from)||hi>date(input.to)?'N/D':String(tickCount(k,lo,hi))
  const now=date(s.at),from=date(input.from),midnight=Math.floor(from/day)*day
  const monday=midnight-((new Date(midnight).getUTCDay()+6)%7)*day
  const range=(start:number,n:number,step:number)=>Array.from({length:n},(_,i)=>start+i*step)
@@ -66,13 +67,13 @@ export function buildBD(input:Input):Record<string,Row[]>{
  const publicCompare=s.projection.map(r=>[key(r),blank(r.registry),blank(r.projected),r.registry===r.projected?'Projection concordante':'Écart projection'])
  const revision:Row[]=[['Révision',s.revision],['Relevé UTC',fmt(s.at)],['Périmètre',str(f.kind||'catalogue')],['Écarts projection',isBlank?'':s.projection.filter(r=>r.registry!==r.projected).length],['Rendu public','Non observé / contrôle navigateur requis']]
  const planHour=(k:string,lo:number,hi:number)=>byKind(k).reduce((n,r)=>n+planned(r,Math.max(lo,now),hi),0)
- const hoursGrid=hours.map(t=>[iso(t).slice(11,16),...kinds.map(k=>isBlank||!selectedKinds.includes(k)?'':(t+hour<=now?'N/D':String(planHour(k,t,t+hour)))+'/'+(f.batch?'N/D':String(tickCount(k,t,t+hour))))])
- const weekGrid=week.map(t=>[iso(t).slice(0,10),...kinds.map(k=>isBlank||!selectedKinds.includes(k)?'':f.batch?'N/D':tickCount(k,t,t+day))])
+ const hoursGrid=hours.map(t=>[iso(t).slice(11,16),...kinds.map(k=>isBlank||!selectedKinds.includes(k)?'':(t+hour<=now?'N/D':String(planHour(k,t,t+hour)))+'/'+observed(k,t,t+hour))])
+ const weekGrid=week.map(t=>[iso(t).slice(0,10),...kinds.map(k=>isBlank||!selectedKinds.includes(k)?'':observed(k,t,t+day))])
  const historyNote='Non archivée / relevé manuel'
  const auditRows=(items:typeof audit)=>items.map(({a,c})=>[fmt(a.created_at),str(a.id)+' / '+str(a.actor),str(c),str(a.manifest_id)])
  const movementRows=(items:typeof movements)=>items.map(({a,c})=>[fmt(c.at||a.created_at)+' / '+key(c),blank(c.before),blank(c.after),str(c.type||(!c.before?'Attribution':!c.after?'Retrait':'Modification'))])
  const manifestAudits=(id:unknown)=>s.audit.filter(a=>a.manifest_id===id)
- const manifestTotals=manifests.map(m=>[str(m.id),arr(m.items).length,'Non journalisé',manifestAudits(m.id).reduce((n,a)=>n+arr(a.changes).length,0)])
+ const manifestTotals=manifests.map(m=>[str(m.id),arr(m.items).length,'Non journalisé',String(manifestAudits(m.id).reduce((n,a)=>n+arr(a.changes).length,0))+' (audit extrait)'])
  const motionRows:Row[]=BD_MOTIONS.map(m=>[m.id,m.label])
  const surfaces=['Accueil','Vitrine produits','Vitrine services','Vitrine Academy','Vitrine B2B','Fiche détail / 4 types']
  const checks=selectedKinds.map(k=>[names[k],'','','Non observé'])
@@ -99,9 +100,9 @@ export function buildBD(input:Input):Record<string,Row[]>{
  finished:configured.filter(r=>['stopped','expired','limit'].includes(str(r.state))).map(r=>[key(r),str(r.batch_id),str(r.state),fmt(r.finished_at)]),revision,
  dayPlan:[['Jour UTC',iso(midnight).slice(0,10)],['P/O','Prévision future / tick audité'],['Cumul manqués','Depuis règle actuelle, pas par jour'],['Cron','Chaque minute; seul dernier dû appliqué']],
  hourGrid:hoursGrid,next:configured.filter(active).map(r=>[key(r),fmt(r.next_due),str(r.daily_frequency),str(r.state)]),
- dayTotals:selectedKinds.map(k=>[names[k],isBlank?'':planHour(k,midnight,midnight+day),isBlank?'':f.batch?'N/D':tickCount(k,midnight,midnight+day),isBlank?'':sum(byKind(k),'missed')]),
+ dayTotals:selectedKinds.map(k=>[names[k],isBlank?'':planHour(k,midnight,midnight+day),isBlank?'':observed(k,midnight,midnight+day),isBlank?'':sum(byKind(k),'missed')]),
  weekPlan:[['Lundi UTC',iso(monday).slice(0,10)],['Fin exclusive',iso(monday+7*day).slice(0,10)],['Historique','Ticks audités; pas de cumul journalier inventé'],['Batch','Attribution historique des ticks non disponible']],
- weekGrid,dailyHistory:week.flatMap(t=>selectedKinds.map(k=>[iso(t).slice(0,10),names[k],isBlank?'':f.batch?'N/D':tickCount(k,t,t+day),historyNote])),
+ weekGrid,dailyHistory:week.flatMap(t=>selectedKinds.map(k=>[iso(t).slice(0,10),names[k],isBlank?'':observed(k,t,t+day),historyNote])),
  expirations:configured.filter(r=>r.ends_at&&date(r.ends_at)>=now&&date(r.ends_at)<date(input.to)).map(due),
  calendar:Array.from({length:12},(_,i)=>{const y=new Date(from).getUTCFullYear(),lo=Date.UTC(y,i,1),hi=Date.UTC(y,i+1,1);const on=v?.enabled===true&&(v.schedule==='always'||v.schedule==='months'&&Array.isArray(v.months)&&v.months.includes(i+1)||v.schedule==='range'&&date(v.start_date)<hi&&date(v.end_date)+day>lo);return [String(i+1).padStart(2,'0'),on?str(v?.preset_id||v?.image_token):'',on?str(v?.schedule):'',isBlank?'':on?'Prévu (config. actuelle)':'Hors période / inactif']}),
  presets:BD_PRESETS.map(p=>[p.id,p.label,p.group]),images:v?.source==='upload'?[[str(v.image_token),'PNG normalisé','128 × 128','Configuration actuelle']]:[],

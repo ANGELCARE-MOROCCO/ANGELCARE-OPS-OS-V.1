@@ -61,7 +61,7 @@ function master(page:PDFPage,fonts:Fonts,spec:FotSpec,input:FotInput,all:Record<
  cells(page,fonts,columns,x,top+13,ws,hh,true,true,5.9)
  const rh=(h-13-hh-9)/lineCount
  for(let j=0;j<lineCount;j++)cells(page,fonts,data[j]||[],x,top+13+hh+j*rh,ws,rh,false,true,Math.max(3.5,Math.min(6.2,rh-2)))
- const note=input.mode==='blank'?'À compléter / référence':data.length?'Lignes '+Math.min(count,data.length)+' / '+data.length+(data.length>count?' · suite annexée':' · détail annexé'):'Aucune donnée / champ manuel'
+ const note=input.mode==='blank'?(data.length>count?'Référence · suite annexée':'À compléter / référence'):data.length?'Lignes '+Math.min(count,data.length)+' / '+data.length+(data.length>count?' · suite annexée':' · détail annexé'):'Aucune donnée / champ manuel'
  txt(page,fonts.normal,note,x+3,top+h-8,5.6,ink,w-6)
  top+=h+G
  })
@@ -96,7 +96,7 @@ export async function renderBDFot(specs:readonly FotSpec[],input:FotInput){
  }
  const pages=pdf.getPages().slice(start);pages.forEach((page,i)=>footer(page,fonts,spec,i+1,pages.length))
  }
- if(input.mode!=='blank')await pdf.attach(new TextEncoder().encode(JSON.stringify({scope:input.filters,from:input.from,to:input.to,snapshot:input.snapshot},null,2)),'BD-FOT-native-UTF8.json',{mimeType:'application/json',description:'Données natives exactes UTF-8; lecture seule'})
+ if(input.mode!=='blank')await pdf.attach(new TextEncoder().encode(JSON.stringify({scope:input.filters,from:input.from,to:input.to,at:input.snapshot?.at,revision:input.snapshot?.revision,documents:specs.map(spec=>({id:spec.id,sections:spec.sections.map(([title,columns,key])=>({title,columns:columns.split('|'),rows:all[key]||[]}))}))},null,2)),'BD-FOT-native-UTF8.json',{mimeType:'application/json',description:'Données natives exactes UTF-8; lecture seule'})
  return pdf.save()
 }
 // Standard uncompressed ZIP, no extra dependency. Per-file CRC32 and central directory.

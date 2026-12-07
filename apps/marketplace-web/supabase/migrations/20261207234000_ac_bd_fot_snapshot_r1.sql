@@ -9,6 +9,7 @@ BEGIN
  SELECT m.*,r.actor AS rule_actor,n.updated_at AS reference_updated_at,n.updated_by AS reference_updated_by
  FROM public.ac_bd_rule_monitor_r1 m LEFT JOIN public.ac_bd_rules_r1 r USING(kind,entity_id) LEFT JOIN public.ac_bd_network_r1 n USING(kind,entity_id)
  WHERE (k IS NULL OR m.kind=k) AND (cat IS NULL OR m.category=cat) AND (entity IS NULL OR m.entity_id=entity)
+ AND (manifest IS NULL OR EXISTS(SELECT 1 FROM public.ac_bd_manifests_r1 x CROSS JOIN LATERAL jsonb_array_elements(x.items) z WHERE x.id=manifest AND z->>'kind'=m.kind AND z->>'id'=m.entity_id::text))
  AND (batch IS NULL OR m.batch_id=batch) AND (refstate='all' OR (refstate='assigned' AND m.reference IS NOT NULL) OR (refstate='empty' AND m.reference IS NULL)) AND (rulestate='all' OR m.state=rulestate)
  AND (who IS NULL OR r.actor=who OR n.updated_by=who)
  ORDER BY m.kind,m.entity_id LIMIT cap+1
@@ -26,7 +27,7 @@ BEGIN
  ORDER BY a.created_at,a.id LIMIT cap+1
  ), receipts AS MATERIALIZED (
  SELECT c.id,c.actor,c.scope,c.operation,c.payload,c.result,c.created_at FROM public.ac_bd_rule_receipts_r1 c
- WHERE c.scope='catalogue' AND (batch IS NULL OR c.id=batch) AND (who IS NULL OR c.actor=who)
+ WHERE c.scope='catalogue' AND manifest IS NULL AND (batch IS NULL OR c.id=batch) AND (who IS NULL OR c.actor=who)
  AND (batch IS NOT NULL OR (c.created_at>=p_from AND c.created_at<p_to))
  ORDER BY c.created_at,c.id LIMIT cap+1
  ), projection AS MATERIALIZED (
