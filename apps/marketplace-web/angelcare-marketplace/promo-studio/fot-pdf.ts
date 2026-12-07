@@ -26,7 +26,7 @@ function header(page:PDFPage,fonts:Fonts,spec:FotSpec,input:FotInput,part:string
  txt(page,bold,spec.id+' / REV.01   |   '+part,W-M-205,14,8,ink,205)
  txt(page,bold,spec.title.toUpperCase(),M,29,10)
  txt(page,normal,(input.mode==='blank'?'FORMULAIRE VIERGE':input.mode==='target'?'EXTRACTION CIBLÉE':'EXTRACTION NATIVE')+' | '+(input.world||'4 MONDES')+' | UTC '+input.from.toISOString().slice(0,10)+' / '+input.to.toISOString().slice(0,10)+' (fin excl.)',M,42,7)
- if(input.mode!=='blank')txt(page,normal,'Instant de référence : '+input.at.toISOString()+' | Prévisions non assimilées à des observations publiques',M,51,6.3)
+ if(input.mode!=='blank')txt(page,normal,'Instant de référence : '+input.at.toISOString()+' | Prévisions non assimilées à des observations publiques'+(input.campaign?' | Campagne '+input.campaign:''),M,51,6.3,ink,W-2*M)
  accents.forEach((c,i)=>page.drawRectangle({x:M+i*(W-2*M)/4,y:H-63,width:(W-2*M)/4,height:2,color:c}))
 }
 function footer(page:PDFPage,fonts:Fonts,spec:FotSpec,i:number,n:number){

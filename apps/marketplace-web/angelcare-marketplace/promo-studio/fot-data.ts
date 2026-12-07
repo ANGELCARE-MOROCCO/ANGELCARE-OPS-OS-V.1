@@ -29,19 +29,21 @@ export function boundaries(e:Entry,from:Date,to:Date):{starts:number[],ends:numb
 }
 export function buildFot(input:FotInput):Record<string,Row[]>{
  const {mode,from,to,at,metadata,eligible}=input,blank=mode==='blank',worlds=input.world?[input.world]:[...WORLDS]
- const rows=blank?[]:input.rows.filter(e=>worlds.includes(e.world)&&(!input.page||e.slot.startsWith(input.page+'.'))&&(!input.slot||e.slot===input.slot)&&(!input.campaign||e.id===input.campaign))
- const full=rows.filter(e=>e.cards.length&&e.cards.every(c=>c.some(a=>eligible.has(a.id)))).map(e=>({...e,cards:e.cards.map(c=>c.filter(a=>eligible.has(a.id)))}))
+ const authority=blank?[]:input.rows.filter(e=>worlds.includes(e.world)&&(!input.page||e.slot.startsWith(input.page+'.'))&&(!input.slot||e.slot===input.slot))
+ const rows=authority.filter(e=>(!input.campaign||e.id===input.campaign)&&(mode!=='target'||!!input.campaign||activeDuring({...e,enabled:true},from,to)))
+ const full=authority.filter(e=>e.cards.length&&e.cards.every(c=>c.some(a=>eligible.has(a.id)))).map(e=>({...e,cards:e.cards.map(c=>c.filter(a=>eligible.has(a.id)))}))
  const inPeriod=(e:Entry)=>activeDuring({...e,enabled:true},from,to)
  const period=rows.filter(inPeriod),logos=rows.filter(e=>e.slot==='logo'),meta=new Map(metadata.map(m=>[m.id,m]))
  const channels=worlds.flatMap(w=>PAGES[w].filter(p=>!input.page||p===input.page).flatMap(p=>slots(w,p).filter(s=>!input.slot||s===input.slot).map(s=>({w,p,s}))))
  const scopedLogos=worlds.filter(()=>!input.page&&(!input.slot||input.slot==='logo'))
  const get=(w:World,s:string)=>winner(full.filter(e=>e.world===w),s,at)
- const activeRows=full.filter(e=>active(e,at))
- const planned=(w:World,s:string)=>rows.filter(e=>e.world===w&&e.slot===s&&e.enabled&&activeDuring(e,at,new Date(Math.max(+at+1,+to)))&&!active(e,at))
+ const authorityActive=full.filter(e=>active(e,at))
+ const activeRows=authorityActive.filter(e=>rows.some(r=>r.id===e.id))
+ const planned=(w:World,s:string)=>authority.filter(e=>e.world===w&&e.slot===s&&e.enabled&&activeDuring(e,at,new Date(Math.max(+at+1,+to)))&&!active(e,at))
  const occupants=(w:World)=>channels.filter(c=>c.w===w)
  const occupancy=worlds.map(w=>[short(w),occupants(w).length,blank?'':occupants(w).filter(c=>get(w,c.s)).length,blank?'':occupants(w).filter(c=>planned(w,c.s).length).length])
  const conflicts=[...channels,...scopedLogos.map(w=>({w,p:'',s:'logo'}))].flatMap(c=>{
- const competitors=activeRows.filter(e=>e.world===c.w&&e.slot===c.s)
+ const competitors=authorityActive.filter(e=>e.world===c.w&&e.slot===c.s)
  const win=get(c.w,c.s)
  return competitors.length>1&&win?[[short(c.w)+' / '+c.s,win.name,competitors.filter(e=>e.id!==win.id).map(e=>e.name+' (P'+e.priority+', v'+e.version+')').join(' ; ')]]:[]
  })
