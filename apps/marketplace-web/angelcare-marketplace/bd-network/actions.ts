@@ -3,11 +3,12 @@ import {requireMarketplaceApiContext} from "@/angelcare-marketplace/auth/context
 import {canPromo} from "@/angelcare-marketplace/promo-studio/access";
 import {createServiceClient} from "@/lib/supabase/server";
 import {revalidatePath} from "next/cache";
-import type {BDRow,BDKey,BDValue} from "@/angelcare-marketplace/bd-network/contract";
+import type {BDValue,RegistryFilter,RegistrySelector,RegistryPage} from "@/angelcare-marketplace/bd-network/contract";
 import {BD_VISUAL_FIELDS,defaultBDVisual,normalizeBDVisual,type BDVisual} from "@/angelcare-marketplace/bd-network/visual";
 async function authority(){const a=await requireMarketplaceApiContext("marketplace.admin.access");if(!canPromo(a))throw Error("Accès BD Network non autorisé.");return {actor:a.actor.id,db:await createServiceClient()};}
-export async function loadBDNetwork(){const {db}=await authority();const rows:BDRow[]=[];for(let offset=0;;offset+=500){const r=await db.from("ac_bd_inventory_r1").select("kind,entity_id,title,category,seller,reference").order("kind").order("entity_id").range(offset,offset+499);if(r.error)throw Error("BD_INVENTORY_UNAVAILABLE: "+r.error.message);rows.push(...(r.data as BDRow[]));if(r.data.length<500)break;}return rows;}
-export async function exportBDNetwork(keys:BDKey[]){const {db,actor}=await authority();const r=await db.rpc("ac_bd_export_r1",{p_actor:actor,p_keys:keys});if(r.error)throw Error(r.error.message);return r.data as {id:string;items:{title:string;reference:string}[]};}
+export async function loadBDNetwork(filter:RegistryFilter,page:number,size:number):Promise<RegistryPage>{const {db}=await authority();const r=await db.rpc("ac_bd_registry_read_r1",{p_filter:filter,p_page:page,p_size:size});if(r.error)throw Error(r.error.message);return r.data as RegistryPage;}
+export async function exportBDNetwork(selector:RegistrySelector){const {db,actor}=await authority();const r=await db.rpc("ac_bd_registry_export_r1",{p_actor:actor,p_selector:selector});if(r.error)throw Error(r.error.message);return r.data as {id:string;items:{title:string;reference:string}[]};}
+export async function publishBDBulk(selector:RegistrySelector,reference:string){const {db,actor}=await authority();const r=await db.rpc("ac_bd_registry_bulk_r1",{p_actor:actor,p_selector:selector,p_reference:reference});if(r.error)throw Error(r.error.message);if(r.data?.published!==true)throw Error("BD_PUBLICATION_FAILED");return r.data as {published:true;processed:number;changed:number};}
 export async function publishBDNetwork(manifest:string|null,rows:BDValue[]|{title:string;reference:string}[]){const {db,actor}=await authority();const r=await db.rpc("ac_bd_publish_r1",{p_actor:actor,p_manifest:manifest,p_rows:rows});if(r.error)throw Error(r.error.message);if(r.data?.published!==true)throw Error("BD_PUBLICATION_READBACK_FAILED");revalidatePath("/angelcare-marketplace/admin/bd-network");return r.data as {published:true;processed:number;changed:number};}
 
 export async function loadBDVisual():Promise<BDVisual>{
