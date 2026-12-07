@@ -21,7 +21,7 @@ export async function processOperationalMail(){
   const current=await db.rpc('jobkix_outbox_recheck',{p_id:id,p_lease:lease});if(current.error)throw Error('SUPPORTS_CURRENT_DELIVERY_GUARD_UNAVAILABLE');
   if(!current.data){state='cancelled';code='CURRENT_DELIVERY_GUARD';}
   else{
-   const message=composeOperationalMail(current.data,origin);attempted=true;const sent=await sendEmailOSDirect({fromEmail:sender,toEmail:message.recipient,subject:message.subject,body:message.html,bodyHtml:message.html,bodyText:message.text,headers:{'X-AngelCare-Jobkix-Delivery':id},attachments:[]});
+   const message=composeOperationalMail({...object(current.data),locale:'en'},origin);attempted=true;const sent=await sendEmailOSDirect({fromEmail:sender,toEmail:message.recipient,subject:message.subject,body:message.html,bodyHtml:message.html,bodyText:message.text,headers:{'X-AngelCare-Jobkix-Delivery':id},attachments:[]});
    if(!sent.info.bridge||String(sent.identity.smtp.user).toLowerCase()!==sender||sent.info.senderIdentity.fromAddress.toLowerCase()!==sender)throw Error('JOBKIX_TRANSPORT_ACKNOWLEDGEMENT_UNKNOWN');
    const accepted=sent.info.accepted.some(value=>String(value).toLowerCase()===message.recipient.toLowerCase());state=accepted&&!sent.info.rejected.length?'provider_accepted':'delivery_unknown';code=state==='provider_accepted'?null:'DELIVERY_ACKNOWLEDGEMENT_UNKNOWN';transportReference=sent.info.messageId||null;
   }
