@@ -1,4 +1,5 @@
 "use client";
+import {BDBadge} from '../../bd-network/Badge';
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import Link from "@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink";
 import {
@@ -225,7 +226,7 @@ export function ServiceDetailBody(p: Props) {
                 </small>
               ) : null}
             </div>
-            <h1>{v.name}</h1>
+            <h1>{v.name}</h1>{!p.previewOnly&&<BDBadge kind="service" id={v.id}/>}
             {v.lead ? <p className={s.lead}>{cleanText(v.lead, l)}</p> : null}
             <dl className={s.heroFacts}>
               {facts.map((f) => (
