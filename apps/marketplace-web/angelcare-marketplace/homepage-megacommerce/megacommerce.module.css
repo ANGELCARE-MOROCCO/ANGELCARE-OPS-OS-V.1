@@ -1012,16 +1012,19 @@
   }
 }
 .worlds h2 { font-size: 16px; line-height: 1.2; margin-bottom: 5px; }
-.worldFeed { min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.worlds { min-width: 0; }
+.worldFeed { min-width: 0; width: 100%; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
 .worldFeed::-webkit-scrollbar { display: none; }
 .worldFeed:focus-visible { outline-offset: -2px; }
 .worldLinks {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-columns: repeat(12, minmax(126px, 1fr));
+  grid-template-rows: auto;
+  grid-auto-flow: column;
   gap: 3px;
   margin: 0;
   width: 100%;
-  min-width: 0;
+  min-width: 1545px;
 }
 .worlds .worldLinks a {
   min-width: 0;
@@ -1034,7 +1037,8 @@
   border-radius: 2px;
   background: #f8fbfce6;
 }
-.worlds .worldLinks a > div { width: 19px; height: 19px; overflow: hidden; }
+.worlds .worldLinks a > div { width: 38px; height: 38px; flex: 0 0 38px; overflow: hidden; }
+.worlds .worldLinks a > div img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .worlds .worldLinks b { overflow-wrap: anywhere; font-weight: 700; }
 .campaigns {
   display: flex;
@@ -1120,22 +1124,8 @@
 }
 .collections a > div, .collections button > div { width: 21px; height: 21px; }
 .collections svg { width: 11px; height: 11px; }
-@media (min-width: 768px) and (max-width: 1279px) {
-  .worlds .worldLinks a > div { display: none; }
-  .worlds .worldLinks a { font-size: 9px; gap: 0; justify-content: center; }
-}
 @media (max-width: 767px) {
   .worlds h2 { font-size: 15px; }
-  .worldLinks {
-    width: max-content;
-    min-width: 100%;
-    grid-template-columns: none;
-    grid-template-rows: repeat(2, 29px);
-    grid-auto-flow: column;
-    grid-auto-columns: 116px;
-    gap: 3px;
-  }
-  .worlds .worldLinks a { min-height: 29px; font-size: 10px; }
   .campaigns { gap: 3px; }
   .campaigns a { min-height: 22px; padding: 3px 6px; font-size: 10px; }
   .campaigns a > b { max-width: 145px; }
