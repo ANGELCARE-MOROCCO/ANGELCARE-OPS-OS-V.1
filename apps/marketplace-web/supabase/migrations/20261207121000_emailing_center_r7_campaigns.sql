@@ -154,8 +154,8 @@ $$;
 CREATE OR REPLACE FUNCTION public.ac_ec_r7_campaign_finish(p_id uuid,p_lease uuid,p_state text,p_code text,p_message text)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 BEGIN
- IF p_state NOT IN ('provider_accepted','retry_wait','failed','delivery_unknown','cancelled') THEN RAISE EXCEPTION 'DELIVERY_STATE_INVALID'; END IF;
- UPDATE public.ac_ec_r7_deliveries SET state=CASE WHEN p_state='retry_wait' AND attempts>=3 THEN 'failed' ELSE p_state END,error_code=left(p_code,100),provider_message_id=left(p_message,255),available_at=now()+interval '10 minutes',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE id=p_id AND lease_token=p_lease AND state='processing';
+ IF p_state NOT IN ('provider_accepted','retry_wait','failed','delivery_unknown','cancelled','not_sent') THEN RAISE EXCEPTION 'DELIVERY_STATE_INVALID'; END IF;
+ UPDATE public.ac_ec_r7_deliveries d SET state=CASE WHEN p_state='not_sent' THEN CASE WHEN EXISTS(SELECT 1 FROM public.ac_ec_r7_campaigns c WHERE c.id=d.campaign_id AND c.state='cancelled') THEN 'cancelled' ELSE 'queued' END WHEN p_state='retry_wait' AND attempts>=3 THEN 'failed' ELSE p_state END,attempts=CASE WHEN p_state='not_sent' THEN greatest(0,attempts-1) ELSE attempts END,error_code=left(p_code,100),provider_message_id=left(p_message,255),available_at=now()+interval '10 minutes',lease_token=NULL,lease_until=NULL,updated_at=now() WHERE id=p_id AND lease_token=p_lease AND state='processing';
  RETURN FOUND;
 END $$;
 CREATE OR REPLACE FUNCTION public.ac_ec_r7_open(p_token uuid)
