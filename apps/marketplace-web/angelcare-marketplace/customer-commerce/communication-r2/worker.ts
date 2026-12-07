@@ -4,6 +4,7 @@ import {sendEmailOSDirect} from '@/lib/email-os-core/send-mail'
 import {resolveEmailOSMailboxIdentityFromDb} from '@/lib/email-os-core/multi-mailbox-resolver'
 import {composeCustomerEmail,type CustomerEmailEvent,type CustomerEmailContext} from '../customer-email-design/catalog'
 import {classifyDeliveryError} from '../auth-email-native/messages'
+import {applyNativeWrapper} from '../../emailing-center/rich-html'
 const sender='supports@angelcarehub.ma'
 export async function processCustomerMail(){
  const db=await createServiceClient()
@@ -23,7 +24,12 @@ export async function processCustomerMail(){
    const recipient=String(account.data.email)
    const locale=['fr','en','ar'].includes(account.data.preferred_locale)?account.data.preferred_locale:'fr'
    const context={...job.context,name:account.data.display_name,locale,origin:process.env.ANGELCARE_AUTH_EMAIL_MARKETPLACE_ORIGIN||'https://my.angelcarehub.com'} as CustomerEmailContext
-   const mail=composeCustomerEmail(job.event_type as CustomerEmailEvent,context)
+   let mail=composeCustomerEmail(job.event_type as CustomerEmailEvent,context)
+   if(process.env.ANGELCARE_EMAILING_CENTER_R7_ENABLED==='true'){
+    const revision=await db.from('ac_ec_r7_native_templates').select('subject,body_html,body_text').eq('event_key',job.event_type).eq('locale',locale).order('revision',{ascending:false}).limit(1).maybeSingle()
+    if(revision.error)throw Error('CUSTOMER_NATIVE_TEMPLATE_UNAVAILABLE')
+    if(revision.data)mail=applyNativeWrapper(mail,revision.data)
+   }
    startedSend=true
    const sent=await sendEmailOSDirect({fromEmail:sender,toEmail:recipient,subject:mail.subject,body:mail.html,bodyHtml:mail.html,bodyText:mail.text,headers:{'X-AngelCare-Customer-Delivery':job.id},attachments:[]})
    if(sent.info.bridge&&sent.info.accepted.some(x=>String(x).toLowerCase()===recipient.toLowerCase())&&!sent.info.rejected.length&&sent.info.senderIdentity.fromAddress.toLowerCase()===sender){state='provider_accepted';messageId=sent.info.messageId||null}
