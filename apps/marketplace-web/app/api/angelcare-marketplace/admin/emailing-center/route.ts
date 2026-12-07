@@ -63,13 +63,14 @@ export async function GET(request:Request){
    }))
    return ok(result)
   }
-  const [resources,memberRows,imports,campaignTemplates,campaigns,deliveries]=await Promise.all([
+  const [resources,memberRows,imports,campaignTemplates,campaigns,deliveries,statistics]=await Promise.all([
    db.from('ac_ec_r7_resources').select('id,parent_id,kind,name,locale,country,region,archived_at,updated_at',{count:'exact'}).eq('world_id',world).order('name').limit(1000),
    db.from('ac_ec_r7_memberships').select('contact_id,locale,country,region,marketing_state,tracking_allowed,ac_ec_r7_contacts(email)',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
    db.from('ac_ec_r7_imports').select('request_id,resource_id,created_at,result',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(30),
    db.from('ac_ec_r7_campaign_templates').select('id,name,locale,revision,subject,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
    db.from('ac_ec_r7_campaigns').select('id,name,resource_id,template_id,state,scheduled_at,created_at',{count:'exact'}).eq('world_id',world).order('created_at',{ascending:false}).limit(100),
-   db.from('ac_ec_r7_deliveries').select('id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at',{count:'exact'}).eq('world_id',world).order('updated_at',{ascending:false}).limit(100)
+   db.from('ac_ec_r7_deliveries').select('id,campaign_id,contact_id,state,attempts,error_code,open_count,first_open_at,last_open_at,updated_at',{count:'exact'}).eq('world_id',world).order('updated_at',{ascending:false}).limit(100),
+   db.rpc('ac_ec_r7_metrics',{p_world:world})
   ])
   if(resources.error||memberRows.error||imports.error)throw new MarketplaceError('CONFIGURATION_ERROR','Migration R7 non disponible.')
   const contacts:Panel={rows:(memberRows.data||[]).map(x=>{const relation=x.ac_ec_r7_contacts as unknown as {email?:string}|{email?:string}[]|null;return {id:x.contact_id,email:(Array.isArray(relation)?relation[0]?.email:relation?.email)||null,locale:x.locale,country:x.country,region:x.region,marketing_state:x.marketing_state,tracking:x.tracking_allowed?'Autorisé':'Non autorisé'}}),total:memberRows.count,error:null}
@@ -85,13 +86,18 @@ export async function GET(request:Request){
    ])
    customers=panel(accounts);operations=panel(outbox)
   }else if(world==='sanila'){
-   const [t,r,m]=await Promise.all([
+   const [t,r,m,c]=await Promise.all([
     db.from('angelcare360_operator_email_templates').select('id,template_code,name,purpose,language,status,version_number',{count:'exact'}).order('name').limit(100),
     db.from('angelcare360_operator_email_automation_rules').select('id,rule_code,name,status,trigger_event,template_id,execution_count,failure_count',{count:'exact'}).limit(100),
-    db.from('angelcare360_operator_email_messages').select('id,message_reference,direction,subject,status,delivery_state,created_at,opened_at',{count:'exact'}).order('created_at',{ascending:false}).limit(100)
+    db.from('angelcare360_operator_email_messages').select('id,message_reference,direction,subject,status,delivery_state,created_at,opened_at',{count:'exact'}).order('created_at',{ascending:false}).limit(100),
+    db.from('angelcare360_operator_clients').select('id,client_code,display_name,primary_contact_email,status,client_type,city',{count:'exact'}).order('display_name').limit(100)
    ])
-   templates=panel(t);automations=panel(r);operations=panel(m);correspondence=panel(m)
+   templates=panel(t);automations=panel(r);operations=panel(m);correspondence=panel(m);customers=panel(c)
+  }else if(world==='kidflix'){
+   customers=panel(await db.from('ac_kidflix_documents_subscriptions').select('id,email,locale,status,consented_at,updated_at',{count:'exact'}).order('updated_at',{ascending:false}).limit(100))
   }else if(world==='jobkix'){
+   const native=await db.rpc('ac_ec_r7_jobkix_directory',{p_limit:100,p_offset:0})
+   if(!native.error&&native.data)customers={rows:native.data.rows,total:native.data.total,error:null}
    operations=panel(await db.from('jobkix_outbox').select('id,template_key,locale,state,attempts,last_error_code,created_at',{count:'exact'}).eq('channel','email').order('created_at',{ascending:false}).limit(100))
   }
   const health:Row[]=[
@@ -100,7 +106,7 @@ export async function GET(request:Request){
    {composant:'Langue',configuration:world==='jobkix'?'EN uniquement (imports R7)':'FR / EN / AR',preuve:'Règle R7'},
    {composant:'Campagnes',configuration:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'?'Activées par configuration':'Non activées',preuve:'Éligibilité et transport à certifier'}
   ]
-  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},campaignTemplates:panel(campaignTemplates),campaigns:panel(campaigns),deliveries:panel(deliveries),campaignEnabled:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true',counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:campaigns.error?null:campaigns.count}})
+  return ok({world,resources:resources.data as Resource[],resourceTotal:resources.count??0,contacts,customers,templates,automations,operations,correspondence,health,imports:{rows:(imports.data||[]).map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)})),total:imports.count,error:null},campaignTemplates:panel(campaignTemplates),campaigns:panel(campaigns),deliveries:panel(deliveries),statistics:statistics.error?null:statistics.data,campaignEnabled:process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true',counts:{contacts:contacts.total,customers:customers.total,templates:templates.total,automations:automations.total,operations:operations.total,campaigns:campaigns.error?null:campaigns.count}})
  }catch(e){return apiFailure(e)}
 }
 export async function POST(request:Request){
@@ -112,6 +118,24 @@ export async function POST(request:Request){
   if(!b||!isWorld(b.world))throw invalid()
   const db=await createServiceClient(),actor=c.actor.id
   const nameValid=(v:unknown,max:number)=>typeof v==='string'&&v.trim().length>0&&v.length<=max
+  if(b.op==='bulk-directory'){
+   if(!['move','archive','restore','duplicate'].includes(b.action)||!Array.isArray(b.ids)||b.ids.length<1||b.ids.length>1000||!b.ids.every(uuid))throw invalid()
+   const r=await db.rpc('ac_ec_r7_bulk_directory',{p_world:b.world,p_actor:actor,p_op:b.action,p_ids:b.ids,p_parent:optionalId(b.parent)})
+   if(r.error)throw new MarketplaceError('CONFLICT','Lot non modifié. Vérifiez les dossiers et la destination.')
+   return ok(r.data)
+  }
+  if(b.op==='reschedule'){
+   if(!uuid(b.id)||typeof b.at!=='string'||!Number.isFinite(Date.parse(b.at)))throw invalid()
+   const r=await db.rpc('ac_ec_r7_reschedule',{p_world:b.world,p_actor:actor,p_id:b.id,p_at:new Date(b.at).toISOString()})
+   if(r.error)throw new MarketplaceError('CONFLICT','La campagne est déjà démarrée ou la date est invalide.')
+   return ok(r.data)
+  }
+  if(b.op==='retry'){
+   if(!Array.isArray(b.ids)||b.ids.length<1||b.ids.length>1000||!b.ids.every(uuid))throw invalid()
+   const r=await db.rpc('ac_ec_r7_retry',{p_world:b.world,p_actor:actor,p_ids:b.ids})
+   if(r.error)throw new MarketplaceError('CONFLICT','Relance indisponible.')
+   return ok(r.data)
+  }
   if(b.op==='consent'){
    if(!uuid(b.contact)||!['opt_in','opt_out'].includes(b.state)||!nameValid(b.evidence,500)||typeof b.tracking!=='boolean')throw invalid()
    const r=await db.rpc('ac_ec_r7_consent',{p_world:b.world,p_actor:actor,p_contact:b.contact,p_state:b.state,p_evidence:b.evidence,p_tracking:b.tracking})
