@@ -63,3 +63,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Scoped TypeScript integration
         run: npx --no-install tsc -p scripts/bd-network-r1/tsconfig.json --pretty false
+      - name: Install isolated Chromium runtime
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Actual counter browser and admin interaction regression
+        run: node scripts/bd-network-r1/counter-browser.mjs
