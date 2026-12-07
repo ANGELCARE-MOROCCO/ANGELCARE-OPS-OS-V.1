@@ -4,6 +4,7 @@ import {resolveEmailOSMailboxIdentityFromDb} from '@/lib/email-os-core/multi-mai
 import {sendEmailOSDirect} from '@/lib/email-os-core/send-mail'
 import {classifyDeliveryError,escapeHtml} from '../customer-commerce/auth-email-native/messages'
 import {WORLDS,isWorld} from './model'
+import {heartbeat} from './native-lanes'
 type Job={id:string;lease:string;world:string;email:string;subject:string;body:string;locale:string;tracking:boolean;trackingToken:string;unsubscribeToken:string}
 const enabled=()=>process.env.ANGELCARE_EMAILING_CENTER_R7_ENABLED==='true'&&process.env.ANGELCARE_EMAILING_CENTER_R7_CAMPAIGNS_ENABLED==='true'
 const ORIGIN='https://my.angelcarehub.com'
@@ -52,6 +53,7 @@ export async function processR7Campaign(){
  }
  const finish=await db.rpc('ac_ec_r7_campaign_finish',{p_id:job.id,p_lease:job.lease,p_state:state,p_code:code,p_message:messageId})
  if(finish.error||finish.data!==true)throw Error('R7_CAMPAIGN_ACK_FAILED')
+ if(isWorld(job.world))await heartbeat(job.world,'campaign_delivery',state==='provider_accepted'?'running':'degraded',code)
 }
 let started=false,busy=false
 export function startR7CampaignLane(){
