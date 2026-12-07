@@ -62,6 +62,21 @@ export async function GET(request:Request){
    if(dataset==='imports')return ok({total:r.count,error:null,rows:rows.map(x=>({id:x.request_id,date:x.created_at,valides:Number(x.result?.valid||0),doublons:Number(x.result?.duplicates||0),invalides:Number(x.result?.invalid||0)}))})
    return ok(panel(r))
   }
+  if(url.searchParams.get('op')==='attachment'){
+   const id=url.searchParams.get('id'),index=Number(url.searchParams.get('index')||0);if(world!=='sanila'||!uuid(id)||!Number.isSafeInteger(index)||index<0||index>100)throw invalid()
+   const r=await db.from('angelcare360_operator_email_messages').select('attachments,metadata,direction').eq('id',id).maybeSingle()
+   const item=Array.isArray(r.data?.attachments)?r.data.attachments[index]:null
+   if(r.error||!item)throw new MarketplaceError('NOT_FOUND','Pièce jointe indisponible.')
+   let data:Blob
+   if(r.data?.direction==='outbound'&&r.data?.metadata?.source==='r7_reply'&&typeof item.contentBase64==='string'&&item.contentBase64.length<=1500000){data=new Blob([Uint8Array.from(Buffer.from(item.contentBase64,'base64'))])}
+   else if(r.data?.direction==='inbound'&&r.data?.metadata?.source==='email_os_core'&&item.storageBucket==='email-os-attachments'&&typeof item.storageKey==='string'&&!item.storageKey.startsWith('/')&&!item.storageKey.split('/').includes('..')){
+    const file=await db.storage.from('email-os-attachments').download(item.storageKey)
+    if(file.error||!file.data)throw new MarketplaceError('NOT_FOUND','Pièce jointe indisponible.')
+    data=file.data
+   }else throw new MarketplaceError('NOT_FOUND','Pièce jointe indisponible.')
+   const filename=String(item.filename||'attachment').replace(/[\r\n\u0000-\u001f"]/g,'_').slice(0,160)
+   return new Response(data,{headers:{'content-type':'application/octet-stream','content-disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(filename),'x-content-type-options':'nosniff','cache-control':'private, no-store'}})
+  }
   if(url.searchParams.get('op')==='thread'){
    const id=url.searchParams.get('id');if(world!=='sanila'||!uuid(id))throw invalid()
    const item=await db.from('angelcare360_operator_email_messages').select('id,thread_key').eq('id',id).maybeSingle()
