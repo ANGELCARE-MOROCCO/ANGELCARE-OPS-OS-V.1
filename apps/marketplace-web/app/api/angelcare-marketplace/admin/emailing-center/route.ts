@@ -28,6 +28,24 @@ export async function GET(request:Request){
   const url=new URL(request.url),world=url.searchParams.get('world')
   if(!isWorld(world))throw invalid()
   const db=await createServiceClient()
+  if(url.searchParams.get('op')==='resource'){
+   const id=url.searchParams.get('id');if(!uuid(id))throw invalid()
+   const resource=await db.from('ac_ec_r7_resources').select('id,name,kind,archived_at').eq('world_id',world).eq('id',id).maybeSingle()
+   if(resource.error||!resource.data||resource.data.kind!=='csv'||resource.data.archived_at)throw new MarketplaceError('NOT_FOUND','Liste indisponible.')
+   const offset=Number(url.searchParams.get('offset')||0)
+   if(!Number.isInteger(offset)||offset<0||offset>10000)throw invalid()
+   const result=await db.from('ac_ec_r7_file_memberships').select('contact_id,ac_ec_r7_contacts(email)',{count:'exact'}).eq('world_id',world).eq('resource_id',id).order('contact_id').range(offset,offset+499)
+   // Some PostgREST versions cannot traverse the indirect membership FK. Fail explicitly rather than return another world's contacts.
+   if(result.error){
+    const refs=await db.from('ac_ec_r7_file_memberships').select('contact_id',{count:'exact'}).eq('world_id',world).eq('resource_id',id).order('contact_id').range(offset,offset+499)
+    if(refs.error)throw new MarketplaceError('CONFIGURATION_ERROR','Liste indisponible.')
+    const ids=(refs.data||[]).map(x=>x.contact_id)
+    const records=ids.length?await db.from('ac_ec_r7_contacts').select('id,email').in('id',ids):{data:[],error:null}
+    if(records.error)throw new MarketplaceError('CONFIGURATION_ERROR','Liste indisponible.')
+    return ok({rows:records.data,total:refs.count})
+   }
+   return ok({rows:(result.data||[]).map(x=>{const rel=x.ac_ec_r7_contacts as unknown as {email?:string}|{email?:string}[]|null;return {id:x.contact_id,email:Array.isArray(rel)?rel[0]?.email:rel?.email}}),total:result.count})
+  }
   if(url.searchParams.get('op')==='preview'){
    const key=url.searchParams.get('key')||''
    if(world!=='angelcare'||!Object.hasOwn(customerEmailDefinitions,key))throw invalid()
