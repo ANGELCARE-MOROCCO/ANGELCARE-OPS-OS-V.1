@@ -17,7 +17,7 @@ export function interpolateCounter(from:string,to:string,progress:number,mode:"c
  if(!Number.isFinite(progress)||progress<=0)return from;
  const p=Math.max(0,Math.min(1,progress)),e=mode==="ease-out"?1-(1-p)**3:1-(1-p)**1.35;
  const units=BigInt(Math.floor(e*1000000)),a=BigInt(from),b=BigInt(to);
- return (a+(b-a)*units/1000000n).toString().padStart(to.length,"0");
+ return (a+(b-a)*units/BigInt(1000000)).toString().padStart(to.length,"0");
 }
 export type Reel={digits:string[];duration:number;steps:number};
 export function counterReels(from:string,to:string,mode:"odometer"|"staggered-roll"|"slot-machine"):Reel[]{
