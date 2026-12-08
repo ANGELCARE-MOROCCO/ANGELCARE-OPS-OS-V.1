@@ -2530,7 +2530,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/customer-portal-approved/verify.cjs",
-      "blob": "778344520d55a6e791399c33a9a51ea010429798",
+      "blob": "7794e77756cf1bb0b30761144a27b158af751e3c",
       "mode": "100644"
     },
     {
@@ -2685,7 +2685,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
-      "blob": "3551edb650bc474095dc9dd951c554cb788411bb",
+      "blob": "3e0746832208b74e5a44c43cbbd935146d0340cf",
       "mode": "100644"
     },
     {

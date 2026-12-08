@@ -93,7 +93,7 @@ test("all editorial assets exist and registered slots match native imagery regis
       );
   }
 });
-test("all 21 account pages remain present and still require their customer context", () => {
+test("all 22 account pages including R8 email correction require customer context", () => {
   const base = path.join(root, "app/angelcare-marketplace/[locale]/account");
   const scan = (dir) =>
     fs
@@ -106,7 +106,12 @@ test("all 21 account pages remain present and still require their customer conte
             : [],
       );
   const pages = scan(base);
-  assert.equal(pages.length, 21);
+  assert.equal(pages.length, 22);
+  const correction = path.join(base, "email-correction/page.tsx");
+  assert.ok(pages.includes(correction), "R8 correction route missing");
+  const source = fs.readFileSync(correction, "utf8");
+  assert.ok(source.includes("await requireCustomerPageContext(locale,") && source.includes("<CustomerEmailCorrection"), "R8 correction must use authenticated customer page context");
+  assert.ok(fs.readFileSync(path.join(base, "page.tsx"), "utf8").includes("/account/email-correction"), "R8 correction entry missing");
   for (const page of pages)
     assert.ok(
       fs.readFileSync(page, "utf8").includes("requireCustomerPageContext"),
