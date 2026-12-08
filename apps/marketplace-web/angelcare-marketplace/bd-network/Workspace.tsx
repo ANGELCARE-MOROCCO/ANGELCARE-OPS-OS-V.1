@@ -9,6 +9,7 @@ import VisualWorkspace from "./VisualWorkspace";
 import {BDVisualMark} from "./VisualMark";
 import {bdVisualActive,type BDVisual} from "@/angelcare-marketplace/bd-network/visual";
 import RuleWorkspace from "./RuleWorkspace";
+import BDFotWorkspace from "./BDFotWorkspace";
 const labels:Record<BDKind,string>={product:"Produits",service:"Services",academy:"Academy",b2b:"Solutions B2B"};
 const key=(r:BDRow)=>({kind:r.kind,id:r.entity_id});
 const uuid=/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
@@ -47,8 +48,8 @@ function BDRegistry(){
 
 function BDWorkspaces({setLocale}:{setLocale:(v:BDLocale)=>void}){
  const {t,locale}=useBDLanguage();
- const [workspace,setWorkspace]=useState<"registry"|"catalogue">("registry");
- return <div className={css.root} lang={locale} dir={locale==="ar"?"rtl":"ltr"}><nav className={css.ruleWorkspaceNav} aria-label={t("Sous-espaces BD Network")}><select aria-label="Language" value={locale} onChange={e=>setLocale(e.target.value as BDLocale)}><option value="fr">FR</option><option value="en">EN</option><option value="ar">العربية</option></select><button type="button" data-active={workspace==="registry"} onClick={()=>setWorkspace("registry")}>{t("BD Network · références & identité")}</button><button type="button" data-active={workspace==="catalogue"} onClick={()=>setWorkspace("catalogue")}>{t("Règles · cartes catalogue")}</button></nav>{workspace==="registry"?<BDRegistry/>:<RuleWorkspace key={workspace} scope={workspace}/>}</div>;
+ const [workspace,setWorkspace]=useState<"registry"|"catalogue"|"fot">("registry");
+ return <div className={css.root} lang={locale} dir={locale==="ar"?"rtl":"ltr"}><nav className={css.ruleWorkspaceNav} aria-label={t("Sous-espaces BD Network")}><select aria-label="Language" value={locale} onChange={e=>setLocale(e.target.value as BDLocale)}><option value="fr">FR</option><option value="en">EN</option><option value="ar">العربية</option></select><button type="button" data-active={workspace==="registry"} onClick={()=>setWorkspace("registry")}>{t("BD Network · références & identité")}</button><button type="button" data-active={workspace==="catalogue"} onClick={()=>setWorkspace("catalogue")}>{t("Règles · cartes catalogue")}</button><button type="button" data-active={workspace==="fot"} onClick={()=>setWorkspace("fot")}>{t("DOCUMENTATION FOT")}</button></nav>{workspace==="registry"?<BDRegistry/>:workspace==="fot"?<BDFotWorkspace/>:<RuleWorkspace key={workspace} scope={workspace}/>}</div>;
 }
 
 export default function BDNetwork({initialLocale='fr'}:{initialLocale?:BDLocale}){const [locale,setLocale]=useState<BDLocale>(initialLocale);return <BDLanguage.Provider value={locale}><BDWorkspaces setLocale={setLocale}/></BDLanguage.Provider>}

@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   },
 
   outputFileTracingIncludes: {
+    '/api/angelcare-marketplace/analytics/xray/reporting': ['node_modules/@sparticuz/chromium/bin/**/*', 'public/angelcare-marketplace/xray/world-r15.geojson', 'public/angelcare-marketplace/visitor-country/flags/*.svg'],
     '/api/angelcare-marketplace/admin/seo-power': ['angelcare-marketplace/seo-power/INSTALL_SEO_POWER_R1.sql'],
     '/api/academy/cohorts/[id]/pdf': ['node_modules/@sparticuz/chromium/bin/**/*'],
     '/api/academy/programs/[id]/pdf': ['node_modules/@sparticuz/chromium/bin/**/*'],

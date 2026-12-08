@@ -31,3 +31,25 @@ test('compact campaign labels remain localized while unknown published campaigns
  assert.equal(campaignAccessLabel('new-campaign','Real new campaign','en'),'Real new campaign');
  assert.equal(campaignAccessLabel('__proto__','Real title','fr'),'Real title');
 });
+
+test('twelve original storefronts stay in one row with doubled thumbnails at every width',()=>{
+ const css=fs.readFileSync(path.join(root,'angelcare-marketplace/homepage-megacommerce/megacommerce.module.css'),'utf8')
+ assert.match(css,/grid-template-columns: repeat\(12, minmax\(126px, 1fr\)\)/)
+ assert.match(css,/\.worlds \.worldLinks a > div \{ width: 38px; height: 38px; flex: 0 0 38px;/)
+ assert.doesNotMatch(css,/grid-template-rows: repeat\(2, 29px\)/)
+ assert.doesNotMatch(css,/\.worlds \.worldLinks a > div \{ display: none;/)
+ const world=source.slice(source.indexOf('function WorldAccess'),source.indexOf('type HomeScope'))
+ assert.match(world,/worlds\.map\(/)
+ assert.equal((world.match(/data-storefront-gateway=/g)||[]).length,1)
+ assert.match(world,/offset -= dt \* \.008/)
+ assert.match(world,/node\.scrollWidth - node\.clientWidth/)
+ assert.doesNotMatch(world,/mobile\.matches|<button|<Arrow/)
+ assert.match(world,/prefers-reduced-motion/)
+})
+test('retired legacy homepage shortcuts cannot return through campaign publication',()=>{
+ assert.match(source,/new Set\(\['flagship-family', 'flagship-academy', 'flagship-partner-os'\]\)/)
+ assert.match(source,/experience\.campaigns\.filter\(campaign => !RETIRED_HOME_SHORTCUTS\.has\(campaign\.campaign_key\)\)/)
+ assert.match(source,/\{campaigns\.length \? <section className=\{s\.campaigns\}/)
+ assert.doesNotMatch(source,/experience\.campaigns\.map\(/)
+ assert.match(source,/<PromoSlot anchor="after-worlds"\/>/)
+})

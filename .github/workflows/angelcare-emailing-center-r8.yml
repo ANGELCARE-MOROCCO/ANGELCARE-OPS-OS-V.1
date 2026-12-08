@@ -1,0 +1,43 @@
+name: AngelCare Emailing Center R8 verification
+on:
+  push:
+    branches: [feat/angelcare-emailing-center-r8-operations]
+  pull_request:
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/emailing-center/**'
+      - 'apps/marketplace-web/app/api/angelcare-marketplace/admin/emailing-center/customer-operations/**'
+      - 'apps/marketplace-web/supabase/migrations/*emailing_center_r8*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: r8-ci-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: SQL transaction and permission regression
+        env:
+          PGPASSWORD: r8-ci-only
+        run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/emailing-center-r7/ci-r8-fixture.sql
+      - run: node --experimental-strip-types scripts/emailing-center-r7/verify-r8.ts
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: NODE_OPTIONS=--max-old-space-size=6144 npx --no-install tsc -p scripts/emailing-center-r7/tsconfig.json --pretty false
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngelCare-Emailing-Center-R8-SQL
+          path: |
+            apps/marketplace-web/supabase/migrations/20261208011000_emailing_center_r8_customer_operations.sql
+            apps/marketplace-web/angelcare-marketplace/database/emailing-center-r8-verify.sql

@@ -119,6 +119,8 @@ jobs:
           node --experimental-strip-types --test scripts/verify-promo-studio-r1.test.mjs
           NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.promo-studio-r1.json --noEmit --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.store-xray-r17.json --noEmit --pretty false
+          npx --no-install playwright install chromium
+          node scripts/run-xray-aocc-r1.mjs
           node --test scripts/verify-store-xray-r14.test.mjs scripts/checkout-approved-r1/verify.cjs scripts/service-detail-approved/verify.cjs scripts/service-detail-approved/database.cjs scripts/service-configurator-approved/verify.cjs scripts/service-configurator-approved/database.cjs scripts/customer-portal-approved/verify.cjs
           node --test scripts/verify-store-xray-r14-database.cjs
           node --test scripts/storefront-placement/verify.cjs
@@ -127,6 +129,9 @@ jobs:
           node scripts/customer-access/verify-runtime.mjs
           node scripts/customer-auth-email/offline-checks.mjs
           node --experimental-strip-types scripts/emailing-center-r7/verify-model.ts
+          node --experimental-strip-types scripts/emailing-center-r7/verify-r8.ts
+          node scripts/run-promo-fot-r1-tests.mjs
+          node scripts/bd-network-r1/run-fot-tests.mjs
           node --experimental-strip-types scripts/bd-network-r1/verify.ts
           npx --no-install tsc --project scripts/customer-access/tsconfig.ui.json
           npx --no-install tsc -p scripts/emailing-center-r7/tsconfig.json --pretty false

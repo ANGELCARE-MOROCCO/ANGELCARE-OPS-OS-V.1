@@ -1,0 +1,49 @@
+name: AngelCare X-Ray AOCC R01 verification
+on:
+  push:
+    branches: [feat/angelcare-xray-aocc-r1]
+  pull_request:
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/store-xray/**'
+      - 'apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/reporting/**'
+      - 'apps/marketplace-web/supabase/migrations/*xray*aocc*'
+      - 'apps/marketplace-web/scripts/*xray-aocc*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Native PostgreSQL and AOCC regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+          psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/verify-xray-r17-postgres.sql -f scripts/verify-xray-aocc-r1.sql -f database/ac-xray-aocc-r1-verify.sql
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.store-xray-r17.json --noEmit --pretty false
+      - run: npx playwright install --with-deps chromium
+      - name: AOCC PDF and geographic regression
+        env:
+          XR_AOCC_ARTIFACT_DIR: /tmp/xray-aocc-r1
+        run: node scripts/run-xray-aocc-r1.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngelCare-XRay-AOCC-R01-synthetic-verification
+          path: /tmp/xray-aocc-r1/

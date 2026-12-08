@@ -1,8 +1,6 @@
 'use client'
 import { useRef, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { CatalogLocale } from '@/angelcare-marketplace/catalog-discovery/types'
-import { familyWords } from '../experience'
 import styles from './families-storefront.module.css'
 export function FamilyCommerceRail({ children, label, locale = 'fr' }: { children: ReactNode; label: string; locale?: CatalogLocale }) {
   const rail = useRef<HTMLDivElement>(null)
@@ -19,10 +17,6 @@ export function FamilyCommerceRail({ children, label, locale = 'fr' }: { childre
     drag.current.pointer = -1
   }
   return <div className={styles.railShell}>
-    <div className={styles.railControls}>
-      <button type="button" onClick={() => move(-1)} aria-label={label + ' · ' + familyWords(['Précédent', 'Previous', 'السابق'], locale)}><ChevronLeft /></button>
-      <button type="button" onClick={() => move(1)} aria-label={label + ' · ' + familyWords(['Suivant', 'Next', 'التالي'], locale)}><ChevronRight /></button>
-    </div>
     <div className={styles.commerceRail} ref={rail} tabIndex={0} role="region" aria-label={label}
       onKeyDown={event => {
         if (event.target !== event.currentTarget) return

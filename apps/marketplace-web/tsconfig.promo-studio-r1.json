@@ -21,7 +21,8 @@
     "angelcare-marketplace/approved-storefronts-r2/ApprovedStorefront.tsx",
     "app/api/angelcare-marketplace/promo-public/route.ts",
     "app/api/angelcare-marketplace/admin/promo-studio/route.ts",
-    "app/angelcare-marketplace/(protected)/admin/promo-studio/page.tsx"
+    "app/angelcare-marketplace/(protected)/admin/promo-studio/page.tsx",
+    "app/api/angelcare-marketplace/admin/promo-studio/fot/route.ts"
   ],
   "exclude": [
     "node_modules",

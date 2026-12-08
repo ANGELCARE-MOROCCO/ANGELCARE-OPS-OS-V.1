@@ -15,11 +15,12 @@ import { CountryFlag, CountryLabel } from './CountryFlagR15'
 import { countryName } from './radar-model-r15'
 import { GlobalRadarCommand } from './GlobalRadarCommand'
 import { HistoricalIntelligenceR6 } from './HistoricalIntelligenceR6'
+import { ReportingWorkspace } from './ReportingWorkspace'
 import { XrayLedgerR14 } from './XrayLedgerR14'
 import {XrayRecordDrawer,type RecordSelection} from './XrayRecordDrawer'
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string } }
-type Tab = 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
+type Tab = 'reporting' | 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
 type Segment = 'all' | 'active' | 'returning' | 'known' | 'high-intent' | 'friction' | 'errors' | 'sanila' | 'checkout' | 'booking'
 
 
@@ -105,7 +106,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [compare, setCompare] = useState<string[]>([])
 
   async function refresh() {
-    if (document.visibilityState !== 'visible' || tab === 'historical' || refreshLock.current) return
+    if (document.visibilityState !== 'visible' || (tab === 'historical' || tab === 'reporting') || refreshLock.current) return
     if(tab==='ledger') return
     refreshLock.current = true
     setLoading(true)
@@ -126,7 +127,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   }
 
   useEffect(() => {
-    if (paused || tab === 'historical') return
+    if (paused || tab === 'historical' || tab === 'reporting') return
     if(tab==='ledger') return
     void refresh()
     const id = window.setInterval(() => { void refresh() }, refreshMs)
@@ -134,7 +135,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   }, [paused, tab, refreshMs, windowMinutes, selected?.sessionKey, follow])
 
   useEffect(() => {
-    const onVisibility = () => { if (document.visibilityState === 'visible' && !paused && tab !== 'historical') void refresh() }
+    const onVisibility = () => { if (document.visibilityState === 'visible' && !paused && tab !== 'historical' && tab !== 'reporting') void refresh() }
     document.addEventListener('visibilitychange', onVisibility)
     return () => document.removeEventListener('visibilitychange', onVisibility)
   }, [paused, tab, windowMinutes])
@@ -204,7 +205,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const compareSessions = compare.map((key) => snapshot.sessionsLive.find((session) => session.sessionKey === key)).filter((value): value is XraySession => Boolean(value))
 
   const tabs: Array<[Tab, string]> = [
-    ['live', 'Vue globale'], ['ledger', 'Registre intégral R14'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
+    ['live', 'Vue globale'], ['ledger', 'Registre intégral R14'], ['historical', 'Historique & carte R6'], ['reporting', 'GLOBAL REPORTING / FOT'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
     ['experience', 'Experience'], ['performance', 'Performance'], ['errors', 'Erreurs'], ['alerts', `Alertes ${snapshot.alerts.filter((x) => x.level !== 'success').length || ''}`.trim()], ['capabilities', 'X-Ray MAX'],
   ]
 
@@ -228,6 +229,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
     <div className={styles.r13Layout} data-inspecting={Boolean(selected || record)}><main className={styles.r13Main}>
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
+    {tab === 'reporting' ? <ReportingWorkspace/> : null}
     {tab === 'ledger' ? <XrayLedgerR14 key={ledgerCountry+'|'+ledgerSession} initialCountry={ledgerCountry} initialSession={ledgerSession} initialMinutes={ledgerSession?0:ledgerCountry?windowMinutes:1440} onRecord={value=>{setSelected(null);setRecord(value)}}/> : null}
     {tab === 'live' ? <>
       <section className={styles.kpiGridMax}>

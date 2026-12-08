@@ -13,7 +13,10 @@
     "../../app/angelcare-marketplace/(protected)/admin/emailing-center/page.tsx",
     "../../angelcare-marketplace/shells/AdminNavigation.tsx",
     "../../angelcare-marketplace/shells/AdminShell.tsx",
-    "../../angelcare-marketplace/shells/AdminShellChrome.tsx"
+    "../../angelcare-marketplace/shells/AdminShellChrome.tsx",
+    "../../app/api/angelcare-marketplace/admin/emailing-center/customer-operations/route.ts",
+    "../../app/api/angelcare-marketplace/customer/auth/email-correction/route.ts",
+    "../../app/angelcare-marketplace/[locale]/account/email-correction/page.tsx"
   ],
   "exclude": [
     "../../node_modules"

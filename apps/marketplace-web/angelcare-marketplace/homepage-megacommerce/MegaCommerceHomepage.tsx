@@ -3,7 +3,7 @@ import {PromoSlot} from '../promo-studio/Runtime'
 import {marketOfferLabel,useMarketCurrency} from '../one-world-currency/Runtime'
 import Link from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitLink';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
+import { ArrowRight, Search, X } from 'lucide-react';
 import type { HomepageExperience, HomepageItem, HomepageLocale } from '../homepage-flagship/types';
 import { getPublicStorefrontNavigation } from '../public-experience-authority/storefront-navigation';
 import { OfferCard, Photo, price, availability } from '../homepage-living-marketplace/immersive/ExperienceUI';
@@ -76,11 +76,9 @@ export function CompactOfferRail({ items, locale, commerce, label, id }: {
     } }}>
    {rows.map(item => <div className={s.cardSlot} key={item.id} data-half-card={item.id}><div className={s.cardScale}><OfferCard item={item} locale={locale} commerce={commerce}/></div></div>)}
   </div>
-  <div className={s.railControls}><button type="button" aria-label={`${translate(C.previous, locale)} · ${label}`} aria-controls={id} onClick={() => move(-1)}><ArrowLeft /></button><button type="button" aria-label={`${translate(C.next, locale)} · ${label}`} aria-controls={id} onClick={() => move(1)}><ArrowRight /></button></div>
  </div>;
 }
-/** The twelve native gateways remain one row on desktop and two rows on mobile.
- * The mobile viewport scrolls actual links, without duplicate destinations. */
+/** The twelve native gateways always occupy a single row. Overflow moves the original links left to right, without duplicate destinations. */
 function WorldAccess({ worlds, locale, label, photoForWorld }: {
     worlds: ReturnType<typeof getPublicStorefrontNavigation>;
     locale: HomepageLocale;
@@ -92,22 +90,29 @@ function WorldAccess({ worlds, locale, label, photoForWorld }: {
     useEffect(() => {
         const node = viewport.current;
         if (!node) return;
-        const mobile = matchMedia('(max-width: 767px)'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
-        let visible = false, frame = 0, last = 0, offset = 0;
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        let visible = false, frame = 0, last = 0, offset = 0, hadOverflow = false;
         const observer = new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; });
         observer.observe(node);
         const tick = (now: number) => {
             const dt = last ? Math.min(now - last, 64) : 0;
             last = now;
             const keyboardFocus = node.matches(':focus-visible') || Boolean(node.querySelector(':focus-visible'));
-            if (mobile.matches && !reduced.matches && visible && !document.hidden && now > pausedUntil.current && !keyboardFocus) {
-                const max = node.scrollWidth - node.clientWidth;
-                if (max > 1) {
+            const max = node.scrollWidth - node.clientWidth;
+            if (max <= 1) {
+                hadOverflow = false;
+                offset = 0;
+            } else if (!reduced.matches && visible && !document.hidden && now > pausedUntil.current && !keyboardFocus && !node.matches(':hover')) {
+                if (!hadOverflow) {
+                    hadOverflow = true;
+                    offset = max;
+                } else {
                     if (Math.abs(node.scrollLeft - offset) > 2) offset = node.scrollLeft;
-                    offset += dt * .008;
-                    if (offset > max) offset = 0;
-                    node.scrollLeft = offset;
+                    // Decreasing scrollLeft moves the visible photographs physically left to right.
+                    offset -= dt * .008;
+                    if (offset < 0) offset = max;
                 }
+                node.scrollLeft = Math.max(0, Math.min(max, offset));
             }
             frame = requestAnimationFrame(tick);
         };
@@ -131,6 +136,7 @@ type HomeScope = {
     commerce: CommerceState;
 };
 const HomeContext = createContext<HomeScope | null>(null);
+const RETIRED_HOME_SHORTCUTS = new Set(['flagship-family', 'flagship-academy', 'flagship-partner-os']);
 function useHome() { const value = useContext(HomeContext); if (!value)
     throw Error('Missing homepage context'); return value; }
 function Banner({ name, small = false, children }: {
@@ -169,6 +175,8 @@ export function MegaCommerceHomepage({ experience }: {
   const owcMarket=useMarketCurrency();
     const locale = experience.locale, t = (copy: Copy) => copy[locale], base = homePath(locale), inventory = useMemo(() => homeInventory(experience), [experience]);
     const commerce = useCommerce(experience, inventory.items), worlds = getPublicStorefrontNavigation(locale);
+    // Permanently retire only these three legacy shortcuts; do not affect other published campaigns.
+    const campaigns = experience.campaigns.filter(campaign => !RETIRED_HOME_SHORTCUTS.has(campaign.campaign_key));
     const [resultPage, setResultPage] = useState(0);
     const [family, setFamily] = useState(''), [query, setQuery] = useState(''), [focused, setFocused] = useState<{
         title: string;
@@ -188,7 +196,7 @@ export function MegaCommerceHomepage({ experience }: {
     return <HomeContext.Provider value={{ locale, t, link, reveal, selectFamily, items: inventory.items, commerce }}><div className={s.page} dir={locale === 'ar' ? 'rtl' : 'ltr'} lang={locale} data-ac-homepage-world={LIVING_MARKETPLACE_WORLD_ID} data-home-body="megacommerce-r1" data-home-card-scale="0.5">
   <div className={s.hero} data-home-module="hero"><Banner name="hero"/><div className={s.heroStack}><Banner name="heroKits" small/><Banner name="heroCare" small/></div></div>
   <PromoSlot anchor="after-hero"/><section className={s.worlds} data-home-module="worlds"><h2>{t(COPY.worlds)}</h2><WorldAccess worlds={worlds} locale={locale} label={t(COPY.worlds)} photoForWorld={photoForWorld}/></section>
-  <PromoSlot anchor="after-worlds"/>{experience.campaigns.length ? <section className={s.campaigns} aria-label={t(COPY.campaigns)}>{experience.campaigns.map(campaign => <Link key={campaign.id} href={safeHref(campaign.primary_cta_href, link('marketplace'))} data-home-campaign={campaign.campaign_key} title={campaign.title} aria-label={campaign.title}><b>{campaignAccessLabel(campaign.campaign_key, campaign.title, locale)}</b><ArrowRight /></Link>)}</section> : null}
+  <PromoSlot anchor="after-worlds"/>{campaigns.length ? <section className={s.campaigns} aria-label={t(COPY.campaigns)}>{campaigns.map(campaign => <Link key={campaign.id} href={safeHref(campaign.primary_cta_href, link('marketplace'))} data-home-campaign={campaign.campaign_key} title={campaign.title} aria-label={campaign.title}><b>{campaignAccessLabel(campaign.campaign_key, campaign.title, locale)}</b><ArrowRight /></Link>)}</section> : null}
   <div className={s.finder} id="home-discovery" ref={familyRef}><label><Search aria-hidden="true"/><input type="search" value={query} onChange={event => { setFocused(null); setQuery(event.target.value); }} placeholder={t(COPY.search)} aria-label={t(COPY.search)}/></label><select value={family} aria-label={t(COPY.familyDirectory)} onChange={event => { setFocused(null); setFamily(event.target.value); }}><option value="">{t(COPY.familyDirectory)}</option>{NATIVE_FAMILIES.map(value => <option key={value.key} value={value.key}>{t(value.label)}</option>)}</select>{family || query || focused ? <button type="button" onClick={() => { setFamily(''); setQuery(''); setFocused(null); }}>{t(COPY.reset)}<X /></button> : null}</div>
   {family || query || focused ? <div className={s.results} role="region" aria-live="polite" aria-label={t(COPY.results)}><Shelf id="search-results" title={focused ? text(focused.title, focused.title, focused.title) : selectedFamily?.label || COPY.results} items={filtered.slice(resultPage * RAIL_LIMIT, (resultPage + 1) * RAIL_LIMIT)} world={selectedFamily?.world || 'marketplace'} inspectable={false}/>{filtered.length > RAIL_LIMIT ? <div className={s.pagination}><button type="button" disabled={resultPage === 0} onClick={() => setResultPage(page => page - 1)}>{translate(C.previous, locale)}</button><span>{resultPage + 1} / {Math.ceil(filtered.length / RAIL_LIMIT)}</span><button type="button" disabled={(resultPage + 1) * RAIL_LIMIT >= filtered.length} onClick={() => setResultPage(page => page + 1)}>{translate(C.next, locale)}</button></div> : null}</div> : null}
   <Shelf id="selections" title={COPY.picks} items={inventory.picks}/>

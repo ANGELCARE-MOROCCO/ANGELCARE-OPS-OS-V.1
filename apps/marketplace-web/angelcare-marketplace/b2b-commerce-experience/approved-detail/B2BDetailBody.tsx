@@ -296,7 +296,7 @@ export function B2BDetailBody({
               </span>
               <small>{v.reference}</small>
             </div>
-            <h1>{v.name}</h1>{!previewOnly&&<BDBadge kind="b2b" id={v.id}/>}
+            {!previewOnly&&<BDBadge kind="b2b" id={v.id}/>}<h1>{v.name}</h1>
             {v.lead ? <p>{v.lead}</p> : null}
             <div className={shared.factGrid}>
               {facts.slice(0, 6).map((f, i) => {

@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useRef, type ReactNode } from 'react'
 import styles from './living-marketplace.module.css'
 
 /** Native touch scrolling; mouse drag starts only after movement, preserving clicks. */
@@ -11,22 +10,6 @@ export function CommerceRail({ children, label, locale = 'fr', compact = false, 
   const rail = useRef<HTMLDivElement>(null)
   const gesture = useRef({ x: 0, scroll: 0, pointer: -1, moved: false })
   const suppressClick = useRef(false)
-  const [position, setPosition] = useState({ start: true, end: true, progress: 0 })
-  useEffect(() => {
-    const el = rail.current
-    if (!el) return
-    const update = () => {
-      const total = Math.max(0, el.scrollWidth - el.clientWidth)
-      const current = Math.abs(el.scrollLeft)
-      setPosition({ start: current < 2, end: total - current < 2, progress: total ? current / total : 0 })
-    }
-    const observer = new ResizeObserver(update)
-    observer.observe(el)
-    for (const child of el.children) observer.observe(child)
-    el.addEventListener('scroll', update, { passive: true })
-    update()
-    return () => { observer.disconnect(); el.removeEventListener('scroll', update) }
-  }, [children])
   const move = (direction: -1 | 1) => {
     const el = rail.current
     if (!el) return
@@ -43,13 +26,7 @@ export function CommerceRail({ children, label, locale = 'fr', compact = false, 
     drag.moved = false
     if (el) delete el.dataset.dragging
   }
-  const previous = locale === 'ar' ? 'السابق' : locale === 'en' ? 'Previous' : 'Précédent'
-  const next = locale === 'ar' ? 'التالي' : locale === 'en' ? 'Next' : 'Suivant'
   return <div className={styles.railShell} data-compact={compact || undefined}>
-    <div className={styles.railToolbar}>
-      <span>{locale === 'fr' ? 'Glissez pour explorer' : locale === 'en' ? 'Swipe to explore' : 'مرّر للاستكشاف'}</span>
-      <div><button type="button" disabled={position.start} onClick={() => move(-1)} aria-label={`${label} · ${previous}`}>{locale === 'ar' ? <ChevronRight/> : <ChevronLeft/>}</button><button type="button" disabled={position.end} onClick={() => move(1)} aria-label={`${label} · ${next}`}>{locale === 'ar' ? <ChevronLeft/> : <ChevronRight/>}</button></div>
-    </div>
     <div className={`${styles.commerceRail} ${className}`} ref={rail} tabIndex={0} role="region" aria-label={label}
       onDragStart={event => event.preventDefault()}
       onKeyDown={event => {
@@ -85,6 +62,5 @@ export function CommerceRail({ children, label, locale = 'fr', compact = false, 
       }}>
       {children}
     </div>
-    <div className={styles.railProgress} aria-hidden="true"><span style={{ transform: `translateX(${(locale === 'ar' ? -1 : 1) * position.progress * 300}%)` }}/></div>
   </div>
 }

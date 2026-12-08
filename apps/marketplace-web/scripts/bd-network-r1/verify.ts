@@ -43,3 +43,11 @@ assert.match(badgeSource,/<CounterValue key=\{signature\} value=\{value\} mode=\
 assert.doesNotMatch(badgeSource,/title=\{value\}|>BD \{value\}/)
 assert.match(badgeSource,/role="img" aria-label=\{"BD reference "\+value\}/)
 console.log('ANGELCARE_BD_NETWORK_COUNTER_R1_MODEL=PASS')
+
+const cardSource=readFileSync(new URL('../../angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx',import.meta.url),'utf8')
+assert.match(cardSource,/<BDBadge kind=\{view.domain\} id=\{item.id\} card\/>/)
+assert.equal((cardSource.match(/<BDBadge /g)||[]).length,1)
+assert.match(badgeSource,/resolveBDPublicIdentity/)
+assert.doesNotMatch(badgeSource,/\.from\("ac_bd_visual_public_r1"\)/)
+for(const [domain,body] of [['product','ProductDetailBody'],['service','ServiceDetailBody'],['academy','CourseDetailBody'],['b2b','B2BDetailBody']]){const src=readFileSync(new URL('../../angelcare-marketplace/'+domain+'-commerce-experience/approved-detail/'+body+'.tsx',import.meta.url),'utf8');assert.match(src,new RegExp('<BDBadge kind="'+domain+'"[^>]*\\/>\\}\\s*<h1>'))}
+console.log('ANGELCARE_BD_PUBLIC_IDENTITY_R2_SOURCE=PASS')

@@ -1,4 +1,4 @@
-.inline,.corner{display:inline-flex;align-items:center;gap:2px;direction:ltr;box-sizing:border-box;background:#f1f2f3;color:#343a40;border:1px solid #d8dadd;border-radius:1px;padding:1px 4px;font:600 10px/1.25 Arial,sans-serif;letter-spacing:.1px;max-width:100%;overflow:hidden;white-space:nowrap;width:max-content;vertical-align:middle}.inline{margin:0 0 3px}.corner{position:absolute;top:3px;left:3px;z-index:5;max-width:calc(100% - 40px);pointer-events:none}
+.inline,.corner{display:inline-flex;align-items:center;gap:2px;direction:ltr;box-sizing:border-box;background:#f1f2f3;color:#343a40;border:1px solid #d8dadd;border-radius:1px;padding:1px 4px;font:600 10px/1.25 Arial,sans-serif;letter-spacing:.1px;max-width:100%;overflow:hidden;white-space:nowrap;width:max-content;vertical-align:middle}.inline{margin:0 0 3px}.corner{position:absolute;top:auto;bottom:4px;left:4px;right:auto;z-index:5;max-width:calc(100% - 44px);pointer-events:none}
 
 .number{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.markSlot{display:inline-flex;flex:0 0 1em;width:1em;height:1em;align-items:center;justify-content:center;background:transparent;border:0;padding:0;line-height:1;pointer-events:none}.mark{display:inline-flex;width:1em;height:1em;align-items:center;justify-content:center;transform-origin:center;animation-duration:2.8s;animation-timing-function:ease-in-out;animation-iteration-count:infinite}.mark svg,.mark img{display:block;width:100%;height:100%;object-fit:contain;flex-shrink:0}.emoji{display:block;font-size:1em;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}.preview{display:inline-flex;align-items:center;gap:2px;direction:ltr;font:600 10px/1.25 Arial,sans-serif;border:1px solid #d8dadd;border-radius:1px;background:#f1f2f3;color:#343a40;padding:1px 4px;white-space:nowrap;vertical-align:middle}
 .mark[data-bd-motion="drift-left"]{animation-name:bd-drift-left}@keyframes bd-drift-left{0%,100%{transform:translateX(1px)}50%{transform:translateX(-1px)}}
@@ -36,3 +36,12 @@
 .counterReel>span{display:block;height:1.25em;line-height:1.25em}
 @media(prefers-reduced-motion:reduce){.counterRun .counterTarget{visibility:visible!important;opacity:1!important}.counterRun .counterOverlay{visibility:hidden!important}}
 .number{font-variant-numeric:tabular-nums}.counterRun{min-width:0}.counterTarget,.counterOverlay{min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* R2: one neutral, legible image-overlay/detail identity, physical left in RTL too. */
+.inline,.corner,.preview{background:#fff;color:#343a40;border:1px solid #d8dadd;border-radius:0;padding:2px 4px;gap:3px;font:600 11px/1.25 Arial,sans-serif;direction:ltr;isolation:isolate}
+.inline{display:flex;width:max-content;max-width:100%;margin:0 0 4px}
+.corner{box-shadow:0 1px 3px #14253822}
+.markSlot{flex:0 0 16px;width:16px;height:16px;min-width:16px;min-height:16px}
+.mark{width:16px;height:16px;flex:0 0 16px}
+.markSlot .mark svg,.markSlot .mark img{width:16px!important;height:16px!important;max-width:16px!important;max-height:16px!important;object-fit:contain!important;aspect-ratio:1;display:block!important}
+.emoji{font-size:16px;line-height:16px}

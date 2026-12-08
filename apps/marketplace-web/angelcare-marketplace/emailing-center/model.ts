@@ -5,7 +5,7 @@ export const WORLDS = [
  {id:'jobkix',label:'JobKix Operations',description:'Recrutement · Employeurs · Candidats',logo:'/jobkix/brand/jobkix-logo-color.png',locale:'en'}
 ] as const
 export type World = typeof WORLDS[number]['id']
-export const TABS=['Vue d’ensemble','Ressources','Clients','Contacts','Modèles','Automatisations','Campagnes','Planification','Opérations live','Correspondance','Intelligence','Santé du système'] as const
+export const TABS=['Vue d’ensemble','Ressources','Clients','Contacts','Modèles','Automatisations','Campagnes','Planification','Opérations live','Correspondance','Intelligence','Santé du système','Commandes client'] as const
 export type Row = Record<string, string|number|null>
 export type Panel = {rows:Row[];total:number|null;error:string|null}
 export type Resource = {id:string;parent_id:string|null;kind:'folder'|'csv';name:string;locale:string|null;country:string|null;region:string|null;archived_at:string|null;updated_at:string}

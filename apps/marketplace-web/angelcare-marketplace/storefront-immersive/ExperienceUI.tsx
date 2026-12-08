@@ -6,8 +6,6 @@ import Link from "next/link";
 import { useContext, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import {
-  ArrowLeft,
-  ArrowRight,
   ArrowUpRight,
   Heart,
   GitCompareArrows,
@@ -16,7 +14,6 @@ import {
 } from "lucide-react";
 import type { CatalogLocale, DiscoveryItem } from "../catalog-discovery/types";
 import { journeyForItem, journeyLabel } from "../conversion-universe/content";
-import { C, tr } from "./content";
 import {
   availabilityLabel,
   itemHref,
@@ -152,25 +149,11 @@ export function Rail({
   };
   return (
     <div className={s.railWrap}>
-      <div className={s.railTools}>
-        <button
-          type="button"
-          aria-label={tr(C.previous, locale)}
-          aria-controls={id}
-          onClick={() => scroll(-1)}
-        >
-          <ArrowLeft size={18} />
-        </button>
-        <button
-          type="button"
-          aria-label={tr(C.next, locale)}
-          aria-controls={id}
-          onClick={() => scroll(1)}
-        >
-          <ArrowRight size={18} />
-        </button>
-      </div>
-      <div className={s.rail} id={id} ref={ref}>
+      <div className={s.rail} id={id} ref={ref} tabIndex={0} role="region" aria-label={locale === "fr" ? "Offres" : locale === "en" ? "Offers" : "العروض"} onKeyDown={event => {
+        if (event.target !== event.currentTarget || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        scroll(event.key === "ArrowRight" ? (locale === "ar" ? -1 : 1) : (locale === "ar" ? 1 : -1));
+      }}>
         {children}
       </div>
     </div>

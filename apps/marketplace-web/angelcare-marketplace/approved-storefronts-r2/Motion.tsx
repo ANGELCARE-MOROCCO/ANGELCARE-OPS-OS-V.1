@@ -101,6 +101,7 @@ export function OfferRail({
         dir="ltr"
         role="region"
         aria-label={label}
+        aria-description={L(locale, "Flèches : défiler. Espace : arrêter ou reprendre le défilement.", "Arrow keys: scroll. Space: stop or resume motion.", "الأسهم: التمرير. المسافة: إيقاف الحركة أو استئنافها.")}
         tabIndex={0}
         ref={ref}
         onWheel={pause}
@@ -150,6 +151,9 @@ export function OfferRail({
           ) {
             e.preventDefault();
             move(e.key === "ArrowRight" ? 1 : -1);
+          } else if (e.target === e.currentTarget && e.key === " ") {
+            e.preventDefault();
+            setStopped(v => !v);
           }
         }}
       >
@@ -160,43 +164,6 @@ export function OfferRail({
             </div>
           </div>
         ))}
-      </div>
-      <div className={s.railControls}>
-        <button
-          type="button"
-          onClick={() => move(-1)}
-          aria-controls={id}
-          aria-label={
-            L(locale, "Précédent", "Previous", "السابق") + " · " + label
-          }
-        >
-          <ArrowLeft />
-        </button>
-        <button
-          type="button"
-          onClick={() => move(1)}
-          aria-controls={id}
-          aria-label={L(locale, "Suivant", "Next", "التالي") + " · " + label}
-        >
-          <ArrowRight />
-        </button>
-        <button
-          type="button"
-          onClick={() => setStopped((v) => !v)}
-          aria-pressed={stopped}
-          aria-label={
-            L(
-              locale,
-              stopped ? "Reprendre le défilement" : "Pause du défilement",
-              stopped ? "Resume motion" : "Pause motion",
-              stopped ? "استئناف الحركة" : "إيقاف الحركة",
-            ) +
-            " · " +
-            label
-          }
-        >
-          {stopped ? <Play /> : <Pause />}
-        </button>
       </div>
     </div>
   );
