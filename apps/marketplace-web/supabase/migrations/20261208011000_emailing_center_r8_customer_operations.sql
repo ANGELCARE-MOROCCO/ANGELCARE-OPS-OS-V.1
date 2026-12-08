@@ -45,6 +45,21 @@ BEGIN
  END IF;
  RETURN result;
 END $$;
+
+CREATE TABLE IF NOT EXISTS public.ac_ec_r8_email_changes(
+ id uuid PRIMARY KEY,customer_id uuid NOT NULL,auth_user_id uuid NOT NULL,
+ previous_email text NOT NULL,proposed_email text NOT NULL,
+ state text NOT NULL CHECK(state IN ('requested','challenge_reserved','challenge_sent','challenge_unknown','change_reserved','awaiting_confirmation','change_unknown','completed','cancelled','expired')),
+ challenge_at timestamptz,created_at timestamptz NOT NULL DEFAULT now(),
+ updated_at timestamptz NOT NULL DEFAULT now(),expires_at timestamptz NOT NULL DEFAULT now()+interval '24 hours',
+ result_code text
+);
+ALTER TABLE public.ac_ec_r8_email_changes ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.ac_ec_r8_email_changes FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.ac_ec_r8_email_changes TO service_role;
+CREATE UNIQUE INDEX IF NOT EXISTS ac_ec_r8_email_changes_open ON public.ac_ec_r8_email_changes(customer_id)
+ WHERE state NOT IN ('completed','cancelled','expired');
+
 -- A unique request is recorded before any Auth call; identical replay never executes twice.
 -- Native queue mutation and database-only reconciliation commit with their receipts.
 CREATE OR REPLACE FUNCTION public.ac_ec_r8_command(p_id uuid,p_customer uuid,p_actor text,p_operation text,p_reason text,p_argument text DEFAULT '')
@@ -55,7 +70,7 @@ DECLARE c public.angelcare_marketplace_customer_accounts%ROWTYPE; u jsonb; r pub
 BEGIN
  IF p_id IS NULL OR p_customer IS NULL OR nullif(btrim(p_actor),'') IS NULL OR length(p_actor)>200
  OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 3 AND 500 OR p_argument IS NULL OR length(p_argument)>320
- OR p_operation NOT IN ('recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch','review','suspend','restore','sync_auth_locale') THEN RAISE EXCEPTION 'R8_INVALID_COMMAND'; END IF;
+ OR p_operation NOT IN ('recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch','review','suspend','restore','sync_auth_locale','request_email_change','cancel_email_change') THEN RAISE EXCEPTION 'R8_INVALID_COMMAND'; END IF;
  PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r8'),hashtext(p_customer::text));
  SELECT * INTO r FROM public.ac_ec_r8_commands WHERE id=p_id;
  IF FOUND THEN
@@ -76,7 +91,7 @@ BEGIN
   IF p_operation='resend' AND verified THEN RAISE EXCEPTION 'R8_ALREADY_VERIFIED'; END IF;
   IF p_operation IN ('magic','welcome','profile_reminder','dispatch','recover') AND (NOT verified OR c.status<>'active' OR c.email_verified_at IS NULL) THEN RAISE EXCEPTION 'R8_VERIFIED_ACCOUNT_REQUIRED'; END IF;
   IF p_operation='profile_reminder' AND nullif(btrim(c.display_name),'') IS NOT NULL AND nullif(btrim(c.phone),'') IS NOT NULL THEN RAISE EXCEPTION 'R8_PROFILE_COMPLETE'; END IF;
-  IF p_operation IN ('recover','resend','magic') AND EXISTS(SELECT 1 FROM public.ac_ec_r8_commands x WHERE x.customer_id=p_customer AND x.operation IN ('recover','resend','magic') AND x.state IN ('reserved','unknown')) THEN RAISE EXCEPTION 'R8_AUTH_OUTCOME_REVIEW_REQUIRED'; END IF;
+  IF p_operation IN ('recover','resend','magic') AND EXISTS(SELECT 1 FROM public.ac_ec_r8_commands x WHERE x.customer_id=p_customer AND x.operation IN ('recover','resend','magic','request_email_change') AND x.state IN ('reserved','unknown')) THEN RAISE EXCEPTION 'R8_AUTH_OUTCOME_REVIEW_REQUIRED'; END IF;
   IF p_operation IN ('recover','resend','magic','welcome','profile_reminder') AND EXISTS(SELECT 1 FROM public.ac_ec_r8_commands x WHERE x.customer_id=p_customer AND x.created_at>now()-interval '60 seconds' AND x.operation IN ('recover','resend','magic','welcome','profile_reminder')) THEN RAISE EXCEPTION 'R8_COOLDOWN'; END IF;
  END IF;
  previous:=c.email;
@@ -84,8 +99,22 @@ BEGIN
   -- An operator's review is not a provider receipt. Never overwrite the original uncertain outcome as sent.
   UPDATE public.ac_ec_r8_commands SET state='reviewed',updated_at=now()
    WHERE id=p_argument::uuid AND customer_id=c.id AND state IN ('reserved','unknown')
-   AND operation IN ('recover','resend','magic','sync_auth_locale') AND updated_at<=now()-interval '5 minutes';
+   AND operation IN ('recover','resend','magic','sync_auth_locale','request_email_change') AND updated_at<=now()-interval '5 minutes';
   IF NOT FOUND THEN RAISE EXCEPTION 'R8_REVIEW_NOT_ELIGIBLE'; END IF;
+ ELSIF p_operation='request_email_change' THEN
+  IF NOT coalesce(allowed_account AND verified AND matched,false) OR c.status<>'active' OR c.email_verified_at IS NULL
+  OR p_argument<>lower(btrim(p_argument)) OR p_argument=auth_email OR p_argument!~'^[^[:space:]<>@]+@[^[:space:]<>@]+\.[^[:space:]<>@]+$'
+  OR EXISTS(SELECT 1 FROM auth.users x WHERE lower(x.email)=p_argument AND x.id<>c.auth_user_id)
+  OR EXISTS(SELECT 1 FROM public.angelcare_marketplace_customer_accounts x WHERE lower(x.email)=p_argument AND x.id<>c.id)
+  THEN RAISE EXCEPTION 'R8_EMAIL_CHANGE_NOT_ELIGIBLE'; END IF;
+  IF EXISTS(SELECT 1 FROM public.ac_ec_r8_commands x WHERE x.customer_id=c.id AND x.operation IN ('recover','resend','magic','request_email_change') AND (x.state IN ('reserved','unknown') OR x.created_at>now()-interval '60 seconds')) THEN RAISE EXCEPTION 'R8_AUTH_OUTCOME_REVIEW_OR_COOLDOWN'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state='expired',updated_at=now() WHERE customer_id=c.id AND expires_at<=now() AND state IN ('requested','challenge_reserved','challenge_sent','challenge_unknown');
+  IF EXISTS(SELECT 1 FROM public.ac_ec_r8_email_changes x WHERE x.customer_id=c.id AND x.state NOT IN ('completed','cancelled','expired')) THEN RAISE EXCEPTION 'R8_EMAIL_CHANGE_ALREADY_OPEN'; END IF;
+  INSERT INTO public.ac_ec_r8_email_changes(id,customer_id,auth_user_id,previous_email,proposed_email,state) VALUES(p_id,c.id,c.auth_user_id,auth_email,p_argument,'requested');
+ ELSIF p_operation='cancel_email_change' THEN
+  UPDATE public.ac_ec_r8_email_changes SET state='cancelled',updated_at=now(),result_code='OPERATOR_CANCELLED_BEFORE_AUTH_CHANGE'
+   WHERE id=p_argument::uuid AND customer_id=c.id AND state IN ('requested','challenge_reserved','challenge_sent','challenge_unknown');
+  IF NOT FOUND THEN RAISE EXCEPTION 'R8_CHANGE_CANNOT_CANCEL_AFTER_AUTH_REQUEST'; END IF;
  ELSIF p_operation='suspend' THEN
   IF c.status<>'active' OR p_argument<>'' THEN RAISE EXCEPTION 'R8_SUSPENSION_NOT_ELIGIBLE'; END IF;
   UPDATE public.angelcare_marketplace_customer_accounts SET status='suspended',updated_at=now() WHERE id=c.id;
@@ -130,7 +159,7 @@ BEGIN
  END IF;
  INSERT INTO public.ac_ec_r8_commands(id,actor,customer_id,operation,reason,argument,recipient,previous_recipient,state,mail_id,result_code)
  VALUES(p_id,p_actor,p_customer,p_operation,p_reason,p_argument,CASE WHEN p_operation='reconcile' THEN auth_email ELSE c.email END,CASE WHEN p_operation='reconcile' THEN previous END,
- CASE WHEN p_operation IN ('welcome','profile_reminder','dispatch') THEN 'queued' WHEN p_operation='cancel' THEN 'cancelled' WHEN p_operation IN ('reconcile','locale','suspend','restore','review') THEN 'applied' ELSE 'reserved' END,mail_id,
+ CASE WHEN p_operation IN ('welcome','profile_reminder','dispatch') THEN 'queued' WHEN p_operation='cancel' THEN 'cancelled' WHEN p_operation IN ('reconcile','locale','suspend','restore','review','cancel_email_change') THEN 'applied' ELSE 'reserved' END,mail_id,
  CASE WHEN p_operation='locale' THEN 'PROFILE_LOCALE_ONLY' WHEN p_operation='reconcile' THEN 'AUTH_VERIFIED_ADDRESS' WHEN p_operation='suspend' THEN 'MARKETPLACE_ACCESS_SUSPENDED' WHEN p_operation='restore' THEN 'MARKETPLACE_ACCESS_RESTORED' WHEN p_operation='review' THEN 'OPERATOR_REVIEW_NOT_DELIVERY_PROOF' END)
  RETURNING * INTO r;
  RETURN to_jsonb(r)||jsonb_build_object('execute',true,'replayed',false,'locale',loc,'auth_user_id',c.auth_user_id);
@@ -141,7 +170,7 @@ DECLARE r public.ac_ec_r8_commands%ROWTYPE;
 BEGIN
  IF p_state NOT IN ('auth_accepted','auth_rejected','unknown','applied') OR (p_code IS NOT NULL AND p_code!~'^[A-Za-z0-9_-]{1,100}$') THEN RAISE EXCEPTION 'R8_INVALID_RESULT'; END IF;
  UPDATE public.ac_ec_r8_commands SET state=p_state,result_code=p_code,updated_at=now()
- WHERE id=p_id AND actor=p_actor AND state='reserved' AND ((operation IN ('recover','resend','magic') AND p_state<>'applied') OR (operation='sync_auth_locale' AND p_state<>'auth_accepted')) RETURNING * INTO r;
+ WHERE id=p_id AND actor=p_actor AND state='reserved' AND ((operation IN ('recover','resend','magic','request_email_change') AND p_state<>'applied') OR (operation='sync_auth_locale' AND p_state<>'auth_accepted')) RETURNING * INTO r;
  IF NOT FOUND THEN RAISE EXCEPTION 'R8_RECEIPT_NOT_RESERVED'; END IF;
  RETURN to_jsonb(r);
 END $$;
@@ -184,7 +213,7 @@ REVOKE ALL ON public.ac_ec_r8_auth_links FROM PUBLIC,anon,authenticated;
 GRANT SELECT ON public.ac_ec_r8_auth_links TO service_role;
 CREATE INDEX IF NOT EXISTS ac_ec_r8_auth_links_customer ON public.ac_ec_r8_auth_links(customer_id,created_at DESC);
 CREATE OR REPLACE FUNCTION public.ac_ec_r8_observe_auth(p_id uuid,p_lease uuid)
-RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 DECLARE j record; c uuid; identity uuid; destination text; recipient_value text; loc text;
 BEGIN
  IF to_regclass('angelcare_private.marketplace_auth_email_jobs') IS NULL THEN RETURN false; END IF;
@@ -197,15 +226,14 @@ BEGIN
  SELECT id INTO c FROM public.angelcare_marketplace_customer_accounts WHERE auth_user_id=identity;
  IF c IS NULL THEN RETURN false; END IF;
  recipient_value:=CASE WHEN j.recipient_slot='new' THEN j.payload#>>'{user,new_email}' ELSE j.payload#>>'{user,email}' END;
- IF coalesce(recipient_value,'') !~ '^[^[:space:]<>]+@[^[:space:]<>]+\.[^[:space:]<>]+
- THEN RETURN false; END IF;
+ IF coalesce(recipient_value,'') !~ '^[^[:space:]<>]+@[^[:space:]<>]+\.[^[:space:]<>]+$' THEN RETURN false; END IF;
  loc:=CASE WHEN j.payload#>>'{user,user_metadata,locale}' IN ('en','ar') THEN j.payload#>>'{user,user_metadata,locale}' ELSE 'fr' END;
  INSERT INTO public.ac_ec_r8_auth_links(job_id,customer_id,auth_user_id,recipient,locale,created_at)
  VALUES(p_id,c,identity,recipient_value,loc,j.created_at) ON CONFLICT(job_id) DO NOTHING;
  RETURN true;
-END $;
+END $$;
 CREATE OR REPLACE FUNCTION public.ac_ec_r8_auth_history(p_customer uuid,p_offset integer DEFAULT 0)
-RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog,public AS $$
 DECLARE result jsonb;
 BEGIN
  IF to_regclass('angelcare_private.marketplace_auth_email_jobs') IS NULL THEN RETURN NULL; END IF;
@@ -216,9 +244,68 @@ BEGIN
  SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg(to_jsonb(page) ORDER BY created_at DESC,id) FROM page),'[]'),'total',(SELECT count(*) FROM hits)) $q$
  INTO result USING p_customer,greatest(0,p_offset);
  RETURN result;
-END $;
+END $$;
 REVOKE ALL ON FUNCTION public.ac_ec_r8_observe_auth(uuid,uuid),public.ac_ec_r8_auth_history(uuid,integer) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.ac_ec_r8_observe_auth(uuid,uuid),public.ac_ec_r8_auth_history(uuid,integer) TO service_role;
+
+
+-- The customer-facing endpoint derives both IDs from a live authenticated customer session.
+-- Only it may call reserve_change after GoTrue has verified a fresh OTP to the old address.
+-- Tokens never enter this function or the correction table.
+CREATE OR REPLACE FUNCTION public.ac_ec_r8_change_step(p_customer uuid,p_auth uuid,p_id uuid,p_step text,p_result text DEFAULT NULL)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public AS $$
+DECLARE c public.angelcare_marketplace_customer_accounts%ROWTYPE; r public.ac_ec_r8_email_changes%ROWTYPE;
+ u jsonb; current_email text; verified boolean; no_pending boolean;
+BEGIN
+ IF p_step NOT IN ('status','reserve_challenge','finish_challenge','reserve_change','finish_change','cancel') THEN RAISE EXCEPTION 'R8_INVALID_CHANGE_STEP'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtext('ac_ec_r8'),hashtext(p_customer::text));
+ SELECT * INTO c FROM public.angelcare_marketplace_customer_accounts WHERE id=p_customer AND auth_user_id=p_auth FOR UPDATE;
+ IF NOT FOUND OR c.status<>'active' THEN RAISE EXCEPTION 'R8_CUSTOMER_NOT_ELIGIBLE'; END IF;
+ SELECT to_jsonb(a) INTO u FROM auth.users a WHERE a.id=p_auth;
+ IF u IS NULL OR coalesce(nullif(u->>'banned_until','')::timestamptz,'-infinity')>now() THEN RAISE EXCEPTION 'R8_AUTH_NOT_ELIGIBLE'; END IF;
+ current_email:=lower(btrim(u->>'email'));verified:=coalesce(u->>'email_confirmed_at','')<>'';
+ no_pending:=coalesce(u->>'email_change','')='';
+ SELECT * INTO r FROM public.ac_ec_r8_email_changes WHERE customer_id=c.id AND auth_user_id=p_auth AND (p_id IS NULL OR id=p_id) ORDER BY created_at DESC,id DESC LIMIT 1 FOR UPDATE;
+ IF NOT FOUND THEN RETURN NULL; END IF;
+ -- Never assert the change completed solely because Auth accepted a request.
+ IF r.state IN ('change_reserved','awaiting_confirmation','change_unknown') AND verified AND no_pending AND current_email=r.proposed_email THEN
+  IF EXISTS(SELECT 1 FROM public.angelcare_marketplace_customer_accounts x WHERE x.id<>c.id AND lower(x.email)=current_email) THEN RAISE EXCEPTION 'R8_DUPLICATE_EMAIL'; END IF;
+  UPDATE public.angelcare_marketplace_customer_accounts SET email=current_email,email_verified_at=(u->>'email_confirmed_at')::timestamptz,updated_at=now() WHERE id=c.id;
+  UPDATE public.ac_customer_mail_r2 SET state='cancelled',error_code='R8_RECIPIENT_CHANGED',updated_at=now() WHERE customer_id=c.id AND state IN ('queued','retry_wait') AND context?'r8Recipient' AND lower(context->>'r8Recipient')<>current_email;
+  UPDATE public.ac_ec_r8_email_changes SET state='completed',result_code='AUTH_CONFIRMED_NEW_ADDRESS',updated_at=now() WHERE id=r.id RETURNING * INTO r;
+  RETURN to_jsonb(r);
+ END IF;
+ IF r.expires_at<=now() AND r.state IN ('requested','challenge_reserved','challenge_sent','challenge_unknown') THEN
+  UPDATE public.ac_ec_r8_email_changes SET state='expired',updated_at=now() WHERE id=r.id RETURNING * INTO r;
+ END IF;
+ IF p_step='status' THEN RETURN to_jsonb(r); END IF;
+ IF p_step='cancel' THEN
+  IF r.state NOT IN ('requested','challenge_reserved','challenge_sent','challenge_unknown') THEN RAISE EXCEPTION 'R8_CHANGE_CANNOT_CANCEL_AFTER_AUTH_REQUEST'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state='cancelled',result_code='CUSTOMER_CANCELLED',updated_at=now() WHERE id=r.id RETURNING * INTO r;
+  RETURN to_jsonb(r);
+ END IF;
+ IF p_step IN ('reserve_challenge','reserve_change') THEN
+  IF NOT coalesce(verified AND no_pending AND current_email=r.previous_email AND lower(c.email)=r.previous_email,false) OR r.expires_at<=now() THEN RAISE EXCEPTION 'R8_CURRENT_IDENTITY_CHANGED'; END IF;
+  IF EXISTS(SELECT 1 FROM auth.users x WHERE lower(x.email)=r.proposed_email AND x.id<>p_auth)
+  OR EXISTS(SELECT 1 FROM public.angelcare_marketplace_customer_accounts x WHERE lower(x.email)=r.proposed_email AND x.id<>c.id) THEN RAISE EXCEPTION 'R8_ADDRESS_UNAVAILABLE'; END IF;
+ END IF;
+ IF p_step='reserve_challenge' THEN
+  IF r.state NOT IN ('requested','challenge_sent','challenge_unknown') OR r.challenge_at>now()-interval '60 seconds' THEN RAISE EXCEPTION 'R8_CHALLENGE_NOT_ELIGIBLE'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state='challenge_reserved',challenge_at=now(),updated_at=now(),result_code=NULL WHERE id=r.id RETURNING * INTO r;
+ ELSIF p_step='finish_challenge' THEN
+  IF r.state<>'challenge_reserved' OR p_result NOT IN ('accepted','rejected','unknown') THEN RAISE EXCEPTION 'R8_CHALLENGE_NOT_RESERVED'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state=CASE p_result WHEN 'accepted' THEN 'challenge_sent' WHEN 'rejected' THEN 'requested' ELSE 'challenge_unknown' END,result_code='CURRENT_ADDRESS_CHALLENGE_'||upper(p_result),updated_at=now() WHERE id=r.id RETURNING * INTO r;
+ ELSIF p_step='reserve_change' THEN
+  IF r.state NOT IN ('challenge_sent','challenge_unknown','challenge_reserved') OR r.challenge_at IS NULL OR r.challenge_at<now()-interval '5 minutes' THEN RAISE EXCEPTION 'R8_CURRENT_ADDRESS_PROOF_EXPIRED'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state='change_reserved',result_code='CURRENT_ADDRESS_OTP_VERIFIED',updated_at=now() WHERE id=r.id RETURNING * INTO r;
+ ELSIF p_step='finish_change' THEN
+  IF r.state<>'change_reserved' OR p_result NOT IN ('accepted','rejected','unknown') THEN RAISE EXCEPTION 'R8_CHANGE_NOT_RESERVED'; END IF;
+  UPDATE public.ac_ec_r8_email_changes SET state=CASE p_result WHEN 'accepted' THEN 'awaiting_confirmation' WHEN 'rejected' THEN 'requested' ELSE 'change_unknown' END,result_code='AUTH_CHANGE_REQUEST_'||upper(p_result),updated_at=now() WHERE id=r.id RETURNING * INTO r;
+ END IF;
+ RETURN to_jsonb(r);
+END $$;
+REVOKE ALL ON FUNCTION public.ac_ec_r8_change_step(uuid,uuid,uuid,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.ac_ec_r8_change_step(uuid,uuid,uuid,text,text) TO service_role;
 
 NOTIFY pgrst,'reload schema';
 COMMIT;

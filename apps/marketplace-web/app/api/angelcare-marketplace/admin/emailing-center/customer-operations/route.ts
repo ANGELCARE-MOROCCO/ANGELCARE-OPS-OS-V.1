@@ -32,13 +32,13 @@ async function identity(db:DB,id:string){
 }
 async function dossier(db:DB,id:string,offset=0){
  const ident=await identity(db,id)
- const [mail,commands,health,revisions,authHistory]=await Promise.all([
+ const [mail,commands,health,revisions,authHistory,changes]=await Promise.all([
  db.from('ac_customer_mail_r2').select(mailFields,{count:'exact'}).eq('customer_id',id).order('created_at',{ascending:false}).order('id').range(offset,offset+49),
  db.from('ac_ec_r8_commands').select(commandFields,{count:'exact'}).eq('customer_id',id).order('created_at',{ascending:false}).order('id').range(offset,offset+49),
  db.from('ac_ec_r7_heartbeats').select('lane,state,observed_at,diagnostic').eq('world_id','angelcare'),
- db.from('ac_ec_r7_native_templates').select('event_key,locale,revision').order('revision',{ascending:false}).limit(1000),db.rpc('ac_ec_r8_auth_history',{p_customer:id,p_offset:offset})])
+ db.from('ac_ec_r7_native_templates').select('event_key,locale,revision').order('revision',{ascending:false}).limit(1000),db.rpc('ac_ec_r8_auth_history',{p_customer:id,p_offset:offset}),db.from('ac_ec_r8_email_changes').select('id,previous_email,proposed_email,state,result_code,created_at,updated_at,expires_at').eq('customer_id',id).order('created_at',{ascending:false}).limit(20)])
  const matrix=Object.entries(customerEmailDefinitions).map(([key,d])=>({key,family:d.family,classification:templateClass(key),state:d.states[0],revision:revisions.error?null:revisions.data?.find(r=>r.event_key===key&&r.locale===ident.account.preferred_locale)?.revision??0}))
- return {...ident,eligibility:actionEligibility(ident.account,ident.auth),mail:mail.error?null:mail.data,mailTotal:mail.count,commands:commands.error?null:commands.data,commandTotal:commands.count,authHistory:authHistory.error?null:authHistory.data?.rows??null,authTotal:authHistory.error?null:authHistory.data?.total??null,health:health.error?null:health.data,matrix,transport:{customerWorkerEnabled:process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED==='true',bridgeConfigured:Boolean(process.env.EMAIL_OS_BRIDGE_URL&&process.env.EMAIL_OS_BRIDGE_TOKEN),authInlineEnabled:process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true',providerProof:'not_observed'}}
+ return {...ident,eligibility:actionEligibility(ident.account,ident.auth),mail:mail.error?null:mail.data,mailTotal:mail.count,commands:commands.error?null:commands.data,commandTotal:commands.count,authHistory:authHistory.error?null:authHistory.data?.rows??null,authTotal:authHistory.error?null:authHistory.data?.total??null,emailChanges:changes.error?null:changes.data,health:health.error?null:health.data,matrix,transport:{customerWorkerEnabled:process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED==='true',bridgeConfigured:Boolean(process.env.EMAIL_OS_BRIDGE_URL&&process.env.EMAIL_OS_BRIDGE_TOKEN),authInlineEnabled:process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true',providerProof:'not_observed'}}
 }
 export async function POST(request:Request){
  const rid=crypto.randomUUID()
@@ -71,14 +71,14 @@ export async function POST(request:Request){
  if(r.data)mail=applyNativeWrapper(mail,r.data)
  return ok({subject:mail.subject,html:mail.html,text:mail.text,locale,revision:r.data?.revision??0,recipient:ident.account.email,sender:'supports@angelcarehub.ma'})
  }
- if(op!=='execute'||!uuid(body.requestId)||typeof body.action!=='string'||!['recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch','review','suspend','restore','sync_auth_locale'].includes(body.action)||typeof body.reason!=='string'||body.reason.trim().length<3||body.reason.trim().length>500)throw invalid()
- const action=body.action,argument=typeof body.argument==='string'?body.argument.trim():''
- if(['cancel','dispatch','review'].includes(action)&&!uuid(argument)||['locale','sync_auth_locale'].includes(action)&&!['fr','en','ar'].includes(argument)||argument.length>320)throw invalid()
+ if(op!=='execute'||!uuid(body.requestId)||typeof body.action!=='string'||!['recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch','review','suspend','restore','sync_auth_locale','request_email_change','cancel_email_change'].includes(body.action)||typeof body.reason!=='string'||body.reason.trim().length<3||body.reason.trim().length>500)throw invalid()
+ const action=body.action,rawArgument=typeof body.argument==='string'?body.argument.trim():'',argument=action==='request_email_change'?rawArgument.toLowerCase():rawArgument
+ if(['cancel','dispatch','review','cancel_email_change'].includes(action)&&!uuid(argument)||action==='request_email_change'&&!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(argument)||['locale','sync_auth_locale'].includes(action)&&!['fr','en','ar'].includes(argument)||argument.length>320)throw invalid()
  const result=await db.rpc('ac_ec_r8_command',{p_id:body.requestId,p_customer:id,p_actor:context.actor.id,p_operation:action,p_reason:body.reason.trim(),p_argument:argument})
  if(result.error)throw new MarketplaceError('CONFLICT',/^R8_[A-Z_]+$/.test(result.error.message)?result.error.message:'Commande indisponible; consulter le journal.')
  const r=result.data
  if(!r||!r.id)throw new MarketplaceError('CONFIGURATION_ERROR','Reçu indisponible.')
- if(r.execute&&['recover','resend','magic','sync_auth_locale'].includes(action)){
+ if(r.execute&&['recover','resend','magic','sync_auth_locale','request_email_change'].includes(action)){
  let state='unknown',code='AUTH_RESULT_UNCERTAIN'
  try{
  const ident=await identity(db,id),eligible=actionEligibility(ident.account,ident.auth)
@@ -88,7 +88,7 @@ export async function POST(request:Request){
  }
  else{
  const email=ident.auth.email!,locale=ident.auth.locale
- const callback=customerCallbackUrl(new Request('https://my.angelcarehub.com'),locale,action==='recover'?'recovery':action==='resend'?'signup':'magic',null)
+ const callback=customerCallbackUrl(new Request('https://my.angelcarehub.com'),locale,action==='recover'?'recovery':action==='resend'?'signup':'magic',action==='request_email_change'?'/angelcare-marketplace/'+locale+'/account/email-correction':null)
  if(new URL(callback).origin!=='https://my.angelcarehub.com')throw Error('R8_ORIGIN_MISMATCH')
  const reply=action==='recover'?await db.auth.resetPasswordForEmail(email,{redirectTo:callback}):action==='resend'?await db.auth.resend({type:'signup',email,options:{emailRedirectTo:callback}}):await db.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:callback}})
  state=reply.error?(reply.error.status&&reply.error.status>=400&&reply.error.status<500?'auth_rejected':'unknown'):'auth_accepted';code=reply.error?safeCode(reply.error.code):'AUTH_REQUEST_ACCEPTED'

@@ -11,7 +11,7 @@ CREATE FUNCTION public.ac_customer_mail_enqueue_r2(k text,e text,c uuid,p jsonb)
 \i angelcare-marketplace/database/emailing-center-r8-verify.sql
 BEGIN;
 DO $$
-DECLARE a uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); j jsonb; m uuid; lease uuid; auth_job uuid:=gen_random_uuid(); auth_lease uuid:=gen_random_uuid(); auth_req uuid:=gen_random_uuid();
+DECLARE a uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); j jsonb; m uuid; lease uuid; auth_job uuid:=gen_random_uuid(); auth_lease uuid:=gen_random_uuid(); auth_req uuid:=gen_random_uuid(); change_req uuid:=gen_random_uuid();
 BEGIN
  INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(a,'test@example.invalid',now());
  INSERT INTO public.angelcare_marketplace_customer_accounts(id,auth_user_id,public_reference,status,display_name,email,preferred_locale,email_verified_at) VALUES(c,a,'AC-TEST','active','Test','test@example.invalid','fr',now());
@@ -37,6 +37,21 @@ BEGIN
  IF j->>'state'<>'applied' OR (SELECT status FROM public.angelcare_marketplace_customer_accounts WHERE id=c)<>'suspended' THEN RAISE EXCEPTION 'R8_SUSPEND_FAILURE'; END IF;
  j:=public.ac_ec_r8_command(gen_random_uuid(),c,'ci','restore','fixture','');
  IF j->>'state'<>'applied' OR (SELECT status FROM public.angelcare_marketplace_customer_accounts WHERE id=c)<>'active' THEN RAISE EXCEPTION 'R8_RESTORE_FAILURE'; END IF;
+ -- Simulate native Auth confirmation only in the disposable fixture.
+ UPDATE public.ac_ec_r8_commands SET created_at=now()-interval '2 minutes' WHERE customer_id=c;
+ j:=public.ac_ec_r8_command(change_req,c,'ci','request_email_change','fixture','confirmed@example.invalid');
+ IF j->>'state'<>'reserved' OR (SELECT email FROM auth.users WHERE id=a)<>'new@example.invalid' THEN RAISE EXCEPTION 'R8_CHANGE_REQUEST_FAILURE'; END IF;
+ PERFORM public.ac_ec_r8_finish_auth(change_req,'ci','auth_accepted','FIXTURE_ACCEPTED');
+ j:=public.ac_ec_r8_change_step(c,a,change_req,'reserve_challenge',NULL);
+ IF j->>'state'<>'challenge_reserved' THEN RAISE EXCEPTION 'R8_CHALLENGE_RESERVE_FAILURE'; END IF;
+ PERFORM public.ac_ec_r8_change_step(c,a,change_req,'finish_challenge','accepted');
+ PERFORM public.ac_ec_r8_change_step(c,a,change_req,'reserve_change',NULL);
+ PERFORM public.ac_ec_r8_change_step(c,a,change_req,'finish_change','accepted');
+ j:=public.ac_ec_r8_change_step(c,a,change_req,'status',NULL);
+ IF j->>'state'<>'awaiting_confirmation' OR (SELECT email FROM public.angelcare_marketplace_customer_accounts WHERE id=c)<>'new@example.invalid' THEN RAISE EXCEPTION 'R8_PREMATURE_EMAIL_CHANGE'; END IF;
+ UPDATE auth.users SET email='confirmed@example.invalid',email_confirmed_at=now(),email_change='' WHERE id=a;
+ j:=public.ac_ec_r8_change_step(c,a,change_req,'status',NULL);
+ IF j->>'state'<>'completed' OR (SELECT email FROM public.angelcare_marketplace_customer_accounts WHERE id=c)<>'confirmed@example.invalid' THEN RAISE EXCEPTION 'R8_CONFIRMED_CHANGE_FAILURE'; END IF;
  j:=public.ac_ec_r8_command(auth_req,c,'ci','sync_auth_locale','fixture','fr');
  IF j->>'state'<>'reserved' THEN RAISE EXCEPTION 'R8_AUTH_RESERVE_FAILURE'; END IF;
  PERFORM public.ac_ec_r8_finish_auth(auth_req,'ci','unknown','FIXTURE_UNKNOWN');
