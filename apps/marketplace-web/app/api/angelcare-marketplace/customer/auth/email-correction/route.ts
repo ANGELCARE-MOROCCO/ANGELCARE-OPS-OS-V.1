@@ -15,7 +15,8 @@ export async function POST(request:Request){
  requireCustomerSameOrigin(request)
  const context=await requireCustomerContext(),body=await parseJsonObject(request)
  const db=await createServiceClient(),client=await createUserClient(),op=body.op
- const id=body.id??null;if(id!==null&&!uuid(id))throw invalid()
+ if(body.id!=null&&!uuid(body.id))throw invalid()
+ const id:string|null=typeof body.id==='string'?body.id:null
  async function step(name:string,key:string|null=id,result:string|null=null){
  const r=await db.rpc('ac_ec_r8_change_step',{p_customer:context.account.id,p_auth:context.authUserId,p_id:key,p_step:name,p_result:result})
  if(r.error)throw new MarketplaceError('CONFLICT',/^R8_[A-Z_]+$/.test(r.error.message)?r.error.message:'Correction indisponible.')
@@ -33,7 +34,7 @@ export async function POST(request:Request){
  try{const x=await client.auth.signInWithOtp({email:r.previous_email,options:{shouldCreateUser:false,emailRedirectTo:callback}});result=x.error?(x.error.status&&x.error.status>=400&&x.error.status<500?'rejected':'unknown'):'accepted'}catch{/* never auto-replay */}
  return ok(await step('finish_challenge',id as string,result))
  }
- if(body.confirm!==true||typeof body.token!=='string'||!/^\\d{6}$/.test(body.token))throw invalid()
+ if(body.confirm!==true||typeof body.token!=='string'||!/^[0-9]{6}$/.test(body.token))throw invalid()
  const r=await step('status',id as string)
  if(!r||!['challenge_sent','challenge_unknown','challenge_reserved'].includes(r.state)||!r.challenge_at||Date.now()-Date.parse(r.challenge_at)>300000)throw new MarketplaceError('CONFLICT','Code expiré ou demande indisponible.')
  // This code is only passed to native Auth; it is never persisted or returned.
