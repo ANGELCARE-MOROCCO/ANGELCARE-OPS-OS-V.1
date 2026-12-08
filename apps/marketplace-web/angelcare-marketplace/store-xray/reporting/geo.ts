@@ -12,7 +12,7 @@ export function assets(){return pending??=(async()=>{
  const raw=JSON.parse(await readFile(join(base,'xray','world-r15.geojson'),'utf8')) as {features:Feature[]}
  if(!Array.isArray(raw.features)||raw.features.length<100)throw Error('GEOMETRY_UNAVAILABLE')
  const files=(await readdir(dir)).filter(f=>/^[a-z]{2}\.svg$/i.test(f)).sort()
- if(files.length<240)throw Error('FLAG_LIBRARY_INCOMPLETE')
+ if(files.length<257)throw Error('FLAG_LIBRARY_INCOMPLETE')
  const flags:Record<string,string>={}
  await Promise.all(files.map(async f=>{flags[f.slice(0,2).toUpperCase()]=(await readFile(join(dir,f))).toString('base64')}))
  return {features:raw.features,flags,codes:Object.keys(flags).sort()}
@@ -26,7 +26,7 @@ export function drawMap(b:Bundle,a:Assets,layer:Layer,mode:MapMode='world'){
  const current=countryValues(b.current,layer),old=b.compare?countryValues(b.compare,layer):new Map<string,number>(),change=mode==='change',available=layerAvailable(b.current,layer)&&(!change||!!b.compare&&layer!=='active'&&layerAvailable(b.compare,layer))
  const features=a.features.filter(f=>mode==='country'?f.properties.code===b.config.filters.country:mode==='world'||mode==='change'?true:region(f.properties.code||'')===mode)
  let minX=-180,maxX=180,minY=-60,maxY=84
- if(mode!=='world'&&mode!=='change'&&features.length){const pts=features.flatMap(rings).flat();if(pts.length){minX=Math.min(...pts.map(p=>p[0]));maxX=Math.max(...pts.map(p=>p[0]));minY=Math.min(...pts.map(p=>p[1]));maxY=Math.max(...pts.map(p=>p[1]));const dx=Math.max(1,(maxX-minX)*.08),dy=Math.max(1,(maxY-minY)*.08);minX-=dx;maxX+=dx;minY-=dy;maxY+=dy}}
+ if(mode!=='world'&&mode!=='change'&&features.length){const pts=features.flatMap(rings).flat();if(pts.length){minX=180;maxX=-180;minY=90;maxY=-90;for(const p of pts){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1])}const dx=Math.max(1,(maxX-minX)*.08),dy=Math.max(1,(maxY-minY)*.08);minX-=dx;maxX+=dx;minY-=dy;maxY+=dy}}
  const W=760,H=320,scale=Math.min((W-12)/(maxX-minX),(H-12)/(maxY-minY)),x=(lon:number)=>(W-(maxX-minX)*scale)/2+(lon-minX)*scale,y=(lat:number)=>(H-(maxY-minY)*scale)/2+(maxY-lat)*scale
  const max=Math.max(1,...current.values(),...old.values()),dmax=Math.max(1,...[...new Set([...current.keys(),...old.keys()])].map(k=>Math.abs((current.get(k)||0)-(old.get(k)||0))))
  const paths=features.map(f=>{const c=f.properties.code||'??',n=current.get(c)||0,d=n-(old.get(c)||0),v=change?Math.abs(d):n,opacity=.18+.82*Math.log1p(v)/Math.log1p(change?dmax:max),fill=!available||v===0?'#e5ebef':change?(d<0?'#b73549':'#187b64'):'#176fa5';return '<path d="'+rings(f).map(r=>r.map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(2)+','+y(p[1]).toFixed(2)).join(' ')+'Z').join(' ')+'" fill="'+fill+'" fill-opacity="'+(v&&available?opacity.toFixed(3):'1')+'" stroke="#8395a3" stroke-width=".35" fill-rule="evenodd"><title>'+esc(countryName(c))+' '+esc(available?(change?d:n):'N/D')+'</title></path>'}).join('')

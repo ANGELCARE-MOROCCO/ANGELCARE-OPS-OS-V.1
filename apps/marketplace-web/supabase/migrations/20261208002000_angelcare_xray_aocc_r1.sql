@@ -3,7 +3,7 @@ BEGIN;
 CREATE OR REPLACE FUNCTION public.ac_xray_aocc_label_r1(p text)
 RETURNS text LANGUAGE sql IMMUTABLE SECURITY INVOKER SET search_path=pg_catalog AS $$
  SELECT CASE WHEN p IS NULL OR btrim(p)='' THEN 'Non renseigné'
- WHEN length(p)>100 OR p ~* '(@|[?=&#]|[0-9a-f]{8}-[0-9a-f]{4}-|[0-9a-f]{24,}|([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9]{7,}|https?://)' THEN '[Masqué]'
+ WHEN length(p)>100 OR p ~* '(@|[?=&#:]|[0-9a-f]{8}-[0-9a-f]{4}-|[0-9a-f]{24,}|([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9]{7,}|[0-9][0-9 .()+-]{7,}[0-9]|https?://)' THEN '[Masqué]'
  ELSE regexp_replace(p,'[[:cntrl:]]','','g') END
 $$;
 CREATE OR REPLACE FUNCTION public.ac_xray_aocc_route_r1(p text)
@@ -69,6 +69,14 @@ WITH settings AS (
  SELECT coalesce(g.code,c.code) code,coalesce(g.events,0) events,coalesce(g.sessions,0) sessions,coalesce(g.intent,0) intent,coalesce(g.commerce,0) commerce,coalesce(g.risk,0) risk,
  CASE WHEN (SELECT coarse FROM settings) THEN coalesce(c.origin,0) END origin,CASE WHEN (SELECT coarse FROM settings) THEN coalesce(c.pages,0) END pages
  FROM geo g FULL JOIN coarse_geo c USING(code)
+), dispatch_geo AS (
+ SELECT country code,count(*) events,count(DISTINCT sid) sessions,count(DISTINCT sid) FILTER(WHERE high_intent) intent,count(*) FILTER(WHERE commerce) commerce,count(*) FILTER(WHERE risk) risk FROM rows WHERE created_at<least(p_end,date_trunc('day',p_start,'UTC')+interval '1 day') GROUP BY country
+), dispatch_page AS (
+ SELECT country code,sum(n) FILTER(WHERE channel='origin') origin,sum(n) FILTER(WHERE channel='browser') pages FROM page_min WHERE bucket<least(p_end,date_trunc('day',p_start,'UTC')+interval '1 day') GROUP BY country
+), dispatch_countries AS (
+ SELECT coalesce(g.code,c.code) code,coalesce(g.events,0) events,coalesce(g.sessions,0) sessions,coalesce(g.intent,0) intent,coalesce(g.commerce,0) commerce,coalesce(g.risk,0) risk,
+ CASE WHEN (SELECT coarse FROM settings) THEN coalesce(c.origin,0) END origin,CASE WHEN (SELECT coarse FROM settings) THEN coalesce(c.pages,0) END pages
+ FROM dispatch_geo g FULL JOIN dispatch_page c USING(code)
 ), timed AS (
  SELECT CASE WHEN p_gran='hour' THEN date_trunc('hour',created_at,'UTC') ELSE date_trunc(p_gran,created_at,p_zone) END bucket,count(*) events,count(DISTINCT sid) sessions,count(*) FILTER(WHERE commerce) commerce,count(*) FILTER(WHERE risk) risk FROM rows GROUP BY 1
 ), page_time AS (
@@ -112,7 +120,10 @@ WITH settings AS (
  UNION ALL SELECT 'risk_device',device,count(*) FROM detail WHERE risk GROUP BY device
  UNION ALL SELECT 'entry',entry,count(*) FROM sessions GROUP BY entry
  UNION ALL SELECT 'last_route',last_route,count(*) FROM sessions GROUP BY last_route
-), all_dims AS (SELECT * FROM dims UNION ALL SELECT * FROM cross_dims),
+), all_dims AS (
+ SELECT dimension,CASE WHEN dimension IN ('source','medium','campaign','referrer','first_touch','last_touch','commerce_source') AND n<3 AND label NOT IN ('Non renseigné','[Masqué]') THEN '[Faible effectif masqué]' ELSE label END AS label,sum(n) n
+ FROM (SELECT * FROM dims UNION ALL SELECT * FROM cross_dims) d GROUP BY 1,2
+),
  live AS (
  SELECT country code,count(*) active FROM public.ac_xray_r14_sessions,settings WHERE p_detail AND coarse AND last_seen>=statement_timestamp()-interval '90 seconds' AND last_seen<=statement_timestamp() AND kind<>'xray_exit' AND (NOT p_filter?'country' OR country=p_filter->>'country') GROUP BY country
 )
@@ -124,6 +135,7 @@ SELECT jsonb_build_object(
  'commerce',(SELECT count(*) FROM rows WHERE commerce),'risk',(SELECT count(*) FROM rows WHERE risk),'intent',(SELECT count(DISTINCT sid) FROM rows WHERE high_intent),
  'firstObserved',(SELECT min(created_at) FROM rows),'lastObserved',(SELECT max(created_at) FROM rows),
  'countries',coalesce((SELECT jsonb_agg(to_jsonb(c) ORDER BY sessions DESC,code) FROM countries c),'[]'),
+ 'dispatchCountries',coalesce((SELECT jsonb_agg(to_jsonb(c) ORDER BY sessions DESC,code) FROM dispatch_countries c),'[]'),
  'timeline',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY bucket) FROM timeline t),'[]'),
  'hours',coalesce((SELECT jsonb_agg(to_jsonb(h) ORDER BY bucket) FROM hours h),'[]'),
  'countryTimeline',coalesce((SELECT jsonb_agg(to_jsonb(t) ORDER BY bucket,code) FROM country_day t),'[]'),

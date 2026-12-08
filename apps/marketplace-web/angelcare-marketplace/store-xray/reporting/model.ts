@@ -3,9 +3,9 @@ import {variation} from './contract'
 export type Cell=string|number|null
 export type Row=Cell[]
 export type Data=Record<string,unknown>
-export type Period=Data & {countries:Data[];timeline:Data[];hours:Data[];countryTimeline:Data[];locations:Data[];sessionRegister:Data[];routes:Data[];transitions:Data[];dimensions:Data[];technical:Data;live:Data[]|null}
+export type Period=Data & {countries:Data[];dispatchCountries:Data[];timeline:Data[];hours:Data[];countryTimeline:Data[];locations:Data[];sessionRegister:Data[];routes:Data[];transitions:Data[];dimensions:Data[];technical:Data;live:Data[]|null}
 export type Bundle={config:ReportConfig;at:string;epoch:string|null;current:Period;compare:Period|null;health:Data;retentionVerified:false}
-export type Section={headers:string[];rows:Row[];note?:string;map?:Layer|'change'|'atlas';chart?:string;flags?:boolean}
+export type Section={headers:string[];rows:Row[];note?:string;map?:Layer|'change'|'atlas';mapPeriod?:'dispatch'|'unknown';chart?:string;flags?:boolean}
 export const val=(v:unknown):Cell=>typeof v==='number'&&Number.isFinite(v)?v:typeof v==='string'?v:typeof v==='boolean'?v?'Oui':'Non':null
 export const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?v:null
 export const fmt=(v:Cell|undefined)=>v===null||v===undefined?'N/D':typeof v==='number'?v.toLocaleString('fr-FR'):v
@@ -28,7 +28,7 @@ const pair=(label:string,v:unknown):Row=>[label,val(v)]
 const section=(headers:string[],rows:Row[],note?:string):Section=>({headers,rows,note})
 const facts=(rows:Row[],note?:string)=>section(['Indicateur / contrôle','Valeur'],rows,note)
 const observed='Population retenue, pas de certification de la rétention. Les sessions distinctes par pays ou intervalle ne sont pas additives.'
-const sampled='Échantillon des 10 000 événements retenus les plus récents du périmètre; sessions et parcours partiels, pas une mesure exhaustive.'
+const sampled='Échantillon des 10 000 événements retenus les plus récents; sessions et parcours partiels. Libellés d’attribution sensibles et faibles effectifs (<3) masqués.'
 const coarse='Origine et signaux: agrégats minute R14 + signaux navigateur R13, minutes complètes uniquement; pays seul supporté. N/D si filtre incompatible.'
 const maps=(l:Layer,note?:string):Section=>({headers:[],rows:[],map:l,note})
 export function buildSections(bundle:Bundle,flagCodes:string[]):Record<string,Section[]>{
@@ -63,7 +63,9 @@ export function buildSections(bundle:Bundle,flagCodes:string[]):Record<string,Se
  const hourMap=new Map(c.hours.map(r=>[String(r.bucket).slice(0,13),r]))
  const start=new Date(q.from);start.setUTCHours(0,0,0,0)
  const hourRows=Array.from({length:24},(_,i)=>{const x=new Date(+start+i*3600000),r=hourMap.get(x.toISOString().slice(0,13)),inside=+x>=Date.parse(q.from)&&+x+3600000<=Date.parse(q.to);return [String(i).padStart(2,'0')+'h',inside&&c.coarse===true?num(r?.origin)||0:null,inside&&c.coarse===true?num(r?.pages)||0:null,inside?num(r?.sessions)||0:null,inside?num(r?.events)||0:null]})
- const hourly=section(['UTC','Documents','Signaux','Sessions','Événements'],hourRows,'Premier jour UTC de la sélection; heures partielles ou hors période = N/D. Carte du dispatch: même jour si sélection d’un jour, sinon carte de la période étiquetée.')
+ const hourly=section(['UTC','Documents','Signaux','Sessions','Événements'],hourRows,'Premier jour UTC de la sélection; heures partielles ou hors période = N/D. Carte et classement limités au même jour.')
+ const dispatchMap:Section={...maps(q.population==='active'?'all':q.population,'Carte du premier jour UTC (intersection avec la sélection); présence live non historique.'),mapPeriod:'dispatch'}
+ const dispatchTable:Section={headers:['Pays','Documents','Signaux','Sessions'],rows:c.dispatchCountries.map(r=>[code(r.code),val(r.origin),val(r.pages),val(r.sessions)]),flags:true,note:'Premier jour UTC de la sélection.'}
  const dailyCol=(i:number,label:string)=>section(['UTC',label],hourRows.map(r=>[r[0],r[i]]),hourly.note)
  const peaks=section(['UTC','Documents','Signaux','Sessions'],[...hourRows].filter(r=>r[3]!==null).sort((a,b)=>Number(b[3])-Number(a[3])).slice(0,6).map(r=>r.slice(0,4)),'Classés selon les sessions du premier jour; non additifs.')
  const exact=facts([pair('Sessions distinctes',c.sessions),pair('Clés visiteurs distinctes',c.visitors),pair('Sessions avec compte connu',c.known),pair('Autres sessions',Number(c.sessions)-Number(c.known))],observed+' Clés techniques ≠ personnes uniques.')
@@ -74,13 +76,13 @@ export function buildSections(bundle:Bundle,flagCodes:string[]):Record<string,Se
  return {
  '01':[period,maps(q.population),metrics,continents,countryTable,{...timeline,chart:'sessions'},compare,coverage,quality],
  '02':[maps(q.population),geoMap,countryTable,countryTable,facts([pair('Cellules publiables',c.geoCellsTotal),pair('Cellules exportées',c.locations.length)],'Cellules agrégées ville/région; pas de coordonnées individuelles.'),cities,countryCompare,unknown,coverage],
- '03':[facts([pair('Jour UTC',start.toISOString().slice(0,10)),pair('Périmètre carte',q.from+' / '+q.to)],hourly.note),hourly,maps(q.population,'Carte de la période sélectionnée; choisir un jour UTC pour le dispatch quotidien.'),dailyCol(1,'Documents'),dailyCol(2,'Signaux'),dailyCol(3,'Sessions'),countryTable,peaks,manual],
+ '03':[facts([pair('Jour UTC',start.toISOString().slice(0,10)),pair('Périmètre carte',q.from+' / '+q.to)],hourly.note),hourly,dispatchMap,dailyCol(1,'Documents'),dailyCol(2,'Signaux'),dailyCol(3,'Sessions'),dispatchTable,peaks,manual],
  '04':[period,timeline,trend('origin','Documents'),trend('sessions','Sessions'),changeMap,ct,compare,section(['Intervalle','Sessions','Événements'],c.timeline.map(r=>[val(r.bucket),val(r.sessions),val(r.events)]),'Série observée, pas de saisonnalité prédite.'),limits],
  '05':[sample,maps('all'),sessionTable,exact,exact,live,section(['Type','Libellé','Occurrences'],c.dimensions.filter(r=>['device','browser'].includes(String(r.dimension))).map(r=>[val(r.dimension),val(r.label),val(r.n)]),sampled),engagement,sample],
  '06':[period,maps('all','Carte des sessions correspondant aux filtres d’acquisition; pas une population publicitaire externe.'),section(['Dimension','Libellé','Occurrences'],c.dimensions.filter(r=>['source','medium'].includes(String(r.dimension))).map(r=>[val(r.dimension),val(r.label),val(r.n)]),sampled),dim('referrer','Domaine'),dim('campaign','Campagne'),dim('first_touch','Source initiale'),dim('last_touch','Dernière source'),dim('entry','Route d’entrée'),facts([pair('Source non renseignée',c.dimensions.find(r=>r.dimension==='source'&&r.label==='Non renseigné')?.n),pair('Événements échantillonnés',c.sampleEvents)],sampled)],
  '07':[maps('all'),route(),section(['Type','Route','Occurrences'],c.dimensions.filter(r=>['entry','last_route'].includes(String(r.dimension))).map(r=>[val(r.dimension),val(r.label),val(r.n)]),sampled+' Dernière route observée ≠ abandon.'),section(['Depuis','Vers','Transitions'],c.transitions.map(r=>[val(r.from),val(r.to),val(r.n)]),sampled),route(/product|produit|catalog/),route(/service|booking/),route(/academy|course|b2b|solutions/),group('event',/search|click|form_/),engagement],
  '08':[maps('commerce'),dim('intent','Intention'),group('business',/^(cart|checkout)\./),group('business',/^order\./),group('business',/^(booking|quote|contact)\./),group('business',/^demo\./),{headers:['Pays','Signaux commerciaux'],rows:c.countries.map(r=>[code(r.code),val(r.commerce)]),flags:true,note:'Événements commerciaux retenus, pas commandes uniques.'},dim('commerce_source','Source'),facts([pair('Signaux commerciaux retenus',c.commerce),pair('Revenu financier validé',null),pair('Commandes uniques validées',null)],'Télémétrie ≠ ventes, paiements ni chiffre d’affaires certifiés.')],
- '09':[maps('risk'),tech([['Erreurs JavaScript','js']]),tech([['Échecs API','api']]),tech([['Ressources indisponibles','resource']]),tech([['Clics sans effet','dead'],['Clics répétés','rage']]),tech([['Formulaires invalides','invalid']]),tech([['LCP moyen ms','lcpAvg'],['Mesures LCP','lcpN'],['INP moyen ms','inpAvg'],['Mesures INP','inpN'],['API moyenne ms','apiAvg'],['Mesures API','apiN']]),section(['Route','Risques'],c.routes.filter(r=>Number(r.risk)>0).map(r=>[val(r.route),val(r.risk)]),sampled+' Appareils dans le détail CSV: risk_device.'),manual],
- '10':[facts([['Origine','ac_xray_r14_pages/origin'],['Navigateur','R13 + R14/browser'],['Sessions','Événements retenus R6/R17'],['Présence','Index sessions R14'],['Santé','angelcare_xray_health_r14']]),coverage,metrics,maps(q.population,'Non résolus: total hors polygones, indiqué séparément; aucune localisation fictive.'),limits,quality,sample,unknown,manual]
+ '09':[maps('risk'),tech([['Erreurs JavaScript','js']]),tech([['Échecs API','api']]),tech([['Ressources indisponibles','resource']]),tech([['Clics sans effet','dead'],['Clics répétés','rage']]),tech([['Formulaires invalides','invalid']]),tech([['LCP moyen ms','lcpAvg'],['Mesures LCP','lcpN'],['INP moyen ms','inpAvg'],['Mesures INP','inpN'],['API moyenne ms','apiAvg'],['Mesures API','apiN']]),section(['Dimension','Route / appareil','Risques'],[...c.routes.filter(r=>Number(r.risk)>0).map(r=>['Route',val(r.route),val(r.risk)]),...c.dimensions.filter(r=>r.dimension==='risk_device').map(r=>['Appareil',val(r.label),val(r.n)])],sampled),manual],
+ '10':[facts([['Origine','ac_xray_r14_pages/origin'],['Navigateur','R13 + R14/browser'],['Sessions','Événements retenus R6/R17'],['Présence','Index sessions R14'],['Santé','angelcare_xray_health_r14']]),coverage,metrics,{...maps(q.population,'Non résolus: total hors polygones, indiqué séparément; aucune localisation fictive.'),mapPeriod:'unknown'},limits,quality,sample,unknown,manual]
  }
 }

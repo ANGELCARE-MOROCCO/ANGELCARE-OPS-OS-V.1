@@ -18,7 +18,7 @@ export function parseReport(q:URLSearchParams,now=Date.now()):ReportConfig{
  if(!['hour','day','week','month'].includes(granularity)||granularity==='hour'&&b-a>31*DAY||!['none','previous','year'].includes(comparison)||!REPORTS.some(r=>r.id===report)||!['flash','detail','country','pack','atlas'].includes(mode)||!['html','pdf','zip','csv'].includes(format)||!MAPS.includes(map as MapMode)||!LAYERS.includes(population as Layer)||!['A4','A3'].includes(paper)||paper==='A3'&&mode!=='atlas')throw Error('INVALID_REPORT')
  const filters:Record<string,string>={}
  for(const k of FILTERS){const v=(q.get(k)||'').trim();if(!v||v==='all')continue;if(v.length>(k==='route'?240:80)||/[\x00-\x1f]/.test(v))throw Error('INVALID_FILTER');filters[k]=v}
- if(filters.country&&!/^(?:[A-Z]{2}|\?\?)$/.test(filters.country)||filters.locale&&!/^(fr|en|ar)$/.test(filters.locale)||filters.device&&!['desktop','mobile','tablet','unknown'].includes(filters.device)||filters.event&&!/^[a-z_]{1,40}$/.test(filters.event))throw Error('INVALID_FILTER')
+ if(filters.intent&&!['browse','product','service','course','booking','cart','checkout','order','quote','contact','demo','search','support'].includes(filters.intent)||filters.country&&!/^(?:[A-Z]{2}|\?\?)$/.test(filters.country)||filters.locale&&!/^(fr|en|ar)$/.test(filters.locale)||filters.device&&!['desktop','mobile','tablet','unknown'].includes(filters.device)||filters.event&&!/^[a-z_]{1,40}$/.test(filters.event))throw Error('INVALID_FILTER')
  if((mode==='country'||map==='country')&&(!filters.country||filters.country==='??'))throw Error('COUNTRY_REQUIRED')
  if(population==='active'&&comparison!=='none'&&map==='change')throw Error('LIVE_COMPARISON_UNAVAILABLE')
  if(map==='change'&&comparison==='none')throw Error('COMPARISON_REQUIRED')
