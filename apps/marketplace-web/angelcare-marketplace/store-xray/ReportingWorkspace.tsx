@@ -1,0 +1,44 @@
+'use client'
+import {useState,useEffect} from 'react'
+import {REPORTS} from './reporting/catalog'
+import {countryCodes,countryName} from './radar-model-r15'
+import {LAYERS,MAPS,DAY} from './reporting/contract'
+import {CountryFlag} from './CountryFlagR15'
+import s from './reporting/reporting.module.css'
+const api='/api/angelcare-marketplace/analytics/xray/reporting'
+const layerLabels=['Documents origine','Signaux de page','Sessions observées','Présence live','Intentions explicites','Commerce','Friction / risques']
+const mapLabels=['Monde','Afrique','Europe','Asie','Amériques','Océanie','Pays','Comparaison']
+function utcInput(ms:number){return new Date(ms).toISOString().slice(0,16)}
+function preset(key:string){const now=Math.floor(Date.now()/60000)*60000,d=new Date(now),today=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()),monday=today-((d.getUTCDay()+6)%7)*DAY
+ if(key==='today')return [today,now];if(key==='yesterday')return [today-DAY,today];if(key==='week')return [monday,now];if(key==='month')return [Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1),now];return [now-Number(key)*DAY,now]}
+export function ReportingWorkspace(){
+ const [range,setRange]=useState(()=>preset('7').map(utcInput)),[presetKey,setPresetKey]=useState('7'),[zone,setZone]=useState('Africa/Casablanca'),[gran,setGran]=useState('day'),[comparison,setComparison]=useState('previous'),[country,setCountry]=useState(''),[population,setPopulation]=useState('all'),[map,setMap]=useState('world'),[paper,setPaper]=useState('A4'),[mode,setMode]=useState('flash'),[filters,setFilters]=useState<Record<string,string>>({}),[preview,setPreview]=useState(''),[previewType,setPreviewType]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview)},[preview])
+ const choose=(k:string)=>{setPresetKey(k);if(k!=='custom'){const r=preset(k);setRange(r.map(utcInput));if(r[1]-r[0]>31*DAY&&gran==='hour')setGran('day')}}
+ const invalid=!range[0]||!range[1]||range[1]<=range[0]||((mode==='country'||map==='country')&&(!country||country==='??'))
+ async function run(report:string,format:string,download:boolean,overrideMode?:string){
+ if(busy||invalid)return;setBusy(true);setError('')
+ try{const m=overrideMode||mode;const q=new URLSearchParams({report,format,mode:m,from:new Date(range[0]+'Z').toISOString(),to:new Date(range[1]+'Z').toISOString(),timezone:zone,granularity:gran,comparison,population,map,paper:m==='atlas'?paper:'A4',...Object.fromEntries(Object.entries(filters).filter(([,v])=>v))});if(country)q.set('country',country);if(download)q.set('download','1')
+ const r=await fetch(api+'?'+q,{cache:'no-store'});if(!r.ok){const j=await r.json().catch(()=>null);throw Error(j?.error?.message||'Export HTTP '+r.status)}
+ const blob=await r.blob(),expected={html:'text/html',pdf:'application/pdf',zip:'application/zip',csv:'text/csv'}[format];if(!expected||!blob.type.includes(expected))throw Error('Réponse inattendue')
+ const url=URL.createObjectURL(blob);if(download){const a=document.createElement('a');a.href=url;a.download='ANGELCARE-XR-AOCC-R01-'+m+'-'+report+'.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}else{setPreviewType(format);setPreview(url)}
+ }catch(e){setError(String(e))}finally{setBusy(false)}}
+ return <section className={s.root} lang="fr"><header><div><strong>ANGELCARE | X-RAY ANALYST 360</strong><h2>GLOBAL INTELLIGENCE REPORTING CENTRE</h2></div><small>AOCC R01 · 10 rapports · 90 sections · UTC</small></header>
+ <div className={s.presets}>{[['today','Aujourd’hui'],['yesterday','Hier'],['1','24 h'],['7','7 jours'],['14','14 jours'],['30','30 jours'],['90','90 jours'],['180','180 jours'],['365','1 an'],['week','Semaine civile'],['month','Mois civil'],['custom','Dates libres']].map(([k,l])=><button key={k} data-active={presetKey===k} onClick={()=>choose(k)}>{l}</button>)}</div>
+ <div className={s.filters}>
+ <label>Début UTC<input type="datetime-local" value={range[0]} onChange={e=>{setPresetKey('custom');setRange([e.target.value,range[1]])}}/></label><label>Fin exclusive UTC<input type="datetime-local" value={range[1]} onChange={e=>{setPresetKey('custom');setRange([range[0],e.target.value])}}/></label>
+ <label>Fuseau des séries<input value={zone} onChange={e=>setZone(e.target.value)}/></label><label>Granularité<select value={gran} onChange={e=>setGran(e.target.value)}>{[['hour','Horaire UTC'],['day','Journalière'],['week','Hebdomadaire'],['month','Mensuelle']].map(([k,l])=><option value={k} key={k}>{l}</option>)}</select></label>
+ <label>Comparaison<select value={comparison} onChange={e=>setComparison(e.target.value)}><option value="previous">Période précédente</option><option value="year">Année précédente</option><option value="none">Sans comparaison</option></select></label>
+ <label>Pays / territoire<select value={country} onChange={e=>setCountry(e.target.value)}><option value="">Monde</option><option value="??">Non résolu</option>{[...countryCodes].sort((a,b)=>countryName(a).localeCompare(countryName(b))).map(c=><option key={c} value={c}>{c} · {countryName(c)}</option>)}</select></label>
+ <label>Population cartographique<select value={population} onChange={e=>setPopulation(e.target.value)}>{LAYERS.map((k,i)=><option value={k} key={k}>{layerLabels[i]}</option>)}</select></label>
+ <label>Carte<select value={map} onChange={e=>setMap(e.target.value)}>{MAPS.map((k,i)=><option key={k} value={k}>{mapLabels[i]}</option>)}</select></label>
+ <label>Mode<select value={mode} onChange={e=>setMode(e.target.value)}>{[['flash','Flash opérationnel'],['detail','Rapport détaillé'],['country','Dossier pays'],['pack','Dossier mondial'],['atlas','Atlas géographique']].map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></label><label>Format atlas<select value={paper} onChange={e=>setPaper(e.target.value)}><option>A4</option><option>A3</option></select></label>
+ {['source','campaign','route','intent','event'].map(k=><label key={k}>{({source:'Source exacte',campaign:'Campagne exacte',route:'Route (contient)',intent:'Intention exacte',event:'Type événement'} as Record<string,string>)[k]}<input value={filters[k]||''} onChange={e=>setFilters(x=>({...x,[k]:e.target.value}))}/></label>)}
+ <label>Appareil<select value={filters.device||''} onChange={e=>setFilters(x=>({...x,device:e.target.value}))}><option value="">Tous</option>{['desktop','mobile','tablet','unknown'].map(k=><option key={k}>{k}</option>)}</select></label><label>Langue<select value={filters.locale||''} onChange={e=>setFilters(x=>({...x,locale:e.target.value}))}><option value="">Toutes</option>{['fr','en','ar'].map(k=><option key={k}>{k}</option>)}</select></label>
+ <button onClick={()=>{setFilters({});setCountry('')}}>Effacer filtres</button></div>
+ <div className={s.actions}>{country&&<CountryFlag code={country}/>}<b>Export réel · sources natives · lecture seule</b><button disabled={busy||invalid} onClick={()=>void run('01','html',false,'pack')}>Aperçu dossier</button><button disabled={busy||invalid} onClick={()=>void run('01','pdf',true,'pack')}>PDF complet</button><button disabled={busy||invalid||!country||country==='??'} onClick={()=>void run('01','zip',true,'country')}>Dossier pays ZIP</button><button disabled={busy||invalid} onClick={()=>void run('01','zip',true,'pack')}>ZIP + CSV</button><button disabled={busy||invalid} onClick={()=>void run('02','pdf',true,'atlas')}>Atlas mondial</button>{busy&&<span role="status">Extraction / génération…</span>}</div>
+ {error&&<p role="alert">{error}</p>}<table><thead><tr><th>Réf.</th><th>Rapport intelligence</th><th>Code</th><th>Sections</th><th>Actions</th></tr></thead><tbody>{REPORTS.map(r=><tr key={r.id}><td>XR-FOT-{r.id}</td><td>{r.title}</td><td>{r.code}</td><td>09</td><td><button disabled={busy||invalid} onClick={()=>void run(r.id,'html',false)}>Aperçu</button> <button disabled={busy||invalid} onClick={()=>void run(r.id,'pdf',false)}>Imprimer</button> <button disabled={busy||invalid} onClick={()=>void run(r.id,'pdf',true)}>PDF</button> <button disabled={busy||invalid} onClick={()=>void run(r.id,'csv',true)}>CSV</button></td></tr>)}</tbody></table>
+ <p>Origine / navigateur / sessions sont des populations séparées. Filtres comportementaux: agrégats minute et présence live N/D. Les plages civiles sont UTC; le fuseau sélectionné regroupe les séries jour/semaine/mois. Rétention non certifiée. Détails limités à 10 000 événements, pas d’IP ni d’identifiants clients. Les exports sont générés à partir d’un instantané commun; une nouvelle demande crée un nouveau relevé.</p>
+ {preview&&<div className={s.preview}>{previewType==='pdf'&&<a href={preview} target="_blank" rel="noreferrer">Ouvrir / imprimer le PDF</a>}<button onClick={()=>setPreview('')}>Fermer</button><iframe title="Rapport AOCC" src={preview} sandbox={previewType==='html'?'':undefined}/></div>}
+ </section>
+}
