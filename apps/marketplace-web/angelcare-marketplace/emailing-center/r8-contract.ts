@@ -4,6 +4,9 @@ type Identity={email?:string|null;verifiedAt?:string|null;bannedUntil?:string|nu
 export function actionEligibility(c:Account,a:Identity){
  const allowed=Boolean(a?.email&&!a.pendingEmailChange&&(!a.bannedUntil||Date.parse(a.bannedUntil)<=Date.now())&&['active','pending_verification'].includes(c.status||''))
  const same=allowed&&!!c.email&&c.email.toLowerCase()===a?.email?.toLowerCase(),verified=Boolean(a?.verifiedAt),active=same&&verified&&c.status==='active'&&!!c.email_verified_at
- return {recover:active,resend:same&&!verified,magic:active,welcome:active,profile_reminder:active&&!!c.public_reference&&(!c.display_name?.trim()||!c.phone?.trim()),reconcile:allowed&&verified&&(!same||!c.email_verified_at),locale:['active','pending_verification'].includes(c.status||''),dispatch:active,cancel:true} as Record<string,boolean>
+ return {recover:active,resend:same&&!verified,magic:active,welcome:active,profile_reminder:active&&!!c.public_reference&&(!c.display_name?.trim()||!c.phone?.trim()),reconcile:allowed&&verified&&(!same||!c.email_verified_at),locale:['active','pending_verification'].includes(c.status||''),sync_auth_locale:active,suspend:c.status==='active',restore:c.status==='suspended'&&!!a?.verifiedAt&&!!c.email_verified_at&&c.email?.toLowerCase()===a.email?.toLowerCase()&&!a.pendingEmailChange&&(!a.bannedUntil||Date.parse(a.bannedUntil)<=Date.now()),review:true,dispatch:active,cancel:true} as Record<string,boolean>
 }
 export function templateClass(key:string){if(['welcome','profile_reminder'].includes(key))return 'independent';if(key==='marketplace_digest')return 'marketing_unavailable';if(['profile_updated','preferences_updated','new_device','account_closed','loyalty_updated'].includes(key))return 'account_event';return 'contextual'}
+
+export const marketingEvents=['product_review','saved_available','basket_reminder','service_feedback','course_feedback','wishlist_price','personalized_offer','marketplace_digest'] as const
+export function canDispatchNative(state:unknown,event:unknown){return ['queued','retry_wait'].includes(String(state))&&!marketingEvents.some(k=>k===event)}

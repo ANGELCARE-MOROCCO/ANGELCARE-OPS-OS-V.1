@@ -18,6 +18,10 @@ export async function processOneAuthEmail(): Promise<Record<string,unknown>> {
  if(error)throw Error('AUTH_EMAIL_LEDGER_UNAVAILABLE')
  if(!data)return {state:'idle'}
  const job=data as AuthEmailJob
+ if(process.env.ANGELCARE_EMAILING_CENTER_R7_ENABLED==='true'&&!jobkixAuthLocale(job)){
+  // Observation is intentionally non-blocking; it never changes the Auth delivery result.
+  try{const observed=await db.rpc('ac_ec_r8_observe_auth',{p_id:job.id,p_lease:job.lease_token});if(observed.error)console.warn('[AUTH MAIL] R8 receipt projection unavailable')}catch{/* native delivery remains authoritative */}
+ }
  let result: {state:'provider_accepted'|'retry_wait'|'failed'|'delivery_unknown';code:string|null;messageId?:string|null}
  try {
   if(!process.env.EMAIL_OS_BRIDGE_URL?.trim()||!process.env.EMAIL_OS_BRIDGE_TOKEN?.trim())throw Error('BRIDGE_REQUIRED')

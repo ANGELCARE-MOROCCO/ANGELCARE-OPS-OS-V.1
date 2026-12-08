@@ -32,13 +32,13 @@ async function identity(db:DB,id:string){
 }
 async function dossier(db:DB,id:string,offset=0){
  const ident=await identity(db,id)
- const [mail,commands,health,revisions]=await Promise.all([
+ const [mail,commands,health,revisions,authHistory]=await Promise.all([
  db.from('ac_customer_mail_r2').select(mailFields,{count:'exact'}).eq('customer_id',id).order('created_at',{ascending:false}).order('id').range(offset,offset+49),
  db.from('ac_ec_r8_commands').select(commandFields,{count:'exact'}).eq('customer_id',id).order('created_at',{ascending:false}).order('id').range(offset,offset+49),
  db.from('ac_ec_r7_heartbeats').select('lane,state,observed_at,diagnostic').eq('world_id','angelcare'),
- db.from('ac_ec_r7_native_templates').select('event_key,locale,revision').order('revision',{ascending:false}).limit(1000)])
+ db.from('ac_ec_r7_native_templates').select('event_key,locale,revision').order('revision',{ascending:false}).limit(1000),db.rpc('ac_ec_r8_auth_history',{p_customer:id,p_offset:offset})])
  const matrix=Object.entries(customerEmailDefinitions).map(([key,d])=>({key,family:d.family,classification:templateClass(key),state:d.states[0],revision:revisions.error?null:revisions.data?.find(r=>r.event_key===key&&r.locale===ident.account.preferred_locale)?.revision??0}))
- return {...ident,eligibility:actionEligibility(ident.account,ident.auth),mail:mail.error?null:mail.data,mailTotal:mail.count,commands:commands.error?null:commands.data,commandTotal:commands.count,health:health.error?null:health.data,matrix,transport:{customerWorkerEnabled:process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED==='true',bridgeConfigured:Boolean(process.env.EMAIL_OS_BRIDGE_URL&&process.env.EMAIL_OS_BRIDGE_TOKEN),authInlineEnabled:process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true',providerProof:'not_observed'}}
+ return {...ident,eligibility:actionEligibility(ident.account,ident.auth),mail:mail.error?null:mail.data,mailTotal:mail.count,commands:commands.error?null:commands.data,commandTotal:commands.count,authHistory:authHistory.error?null:authHistory.data?.rows??null,authTotal:authHistory.error?null:authHistory.data?.total??null,health:health.error?null:health.data,matrix,transport:{customerWorkerEnabled:process.env.ANGELCARE_CUSTOMER_MAIL_R2_ENABLED==='true',bridgeConfigured:Boolean(process.env.EMAIL_OS_BRIDGE_URL&&process.env.EMAIL_OS_BRIDGE_TOKEN),authInlineEnabled:process.env.ANGELCARE_AUTH_EMAIL_INLINE_ENABLED==='true',providerProof:'not_observed'}}
 }
 export async function POST(request:Request){
  const rid=crypto.randomUUID()
@@ -71,18 +71,21 @@ export async function POST(request:Request){
  if(r.data)mail=applyNativeWrapper(mail,r.data)
  return ok({subject:mail.subject,html:mail.html,text:mail.text,locale,revision:r.data?.revision??0,recipient:ident.account.email,sender:'supports@angelcarehub.ma'})
  }
- if(op!=='execute'||!uuid(body.requestId)||typeof body.action!=='string'||!['recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch'].includes(body.action)||typeof body.reason!=='string'||body.reason.trim().length<3||body.reason.trim().length>500)throw invalid()
+ if(op!=='execute'||!uuid(body.requestId)||typeof body.action!=='string'||!['recover','resend','magic','welcome','profile_reminder','reconcile','locale','cancel','dispatch','review','suspend','restore','sync_auth_locale'].includes(body.action)||typeof body.reason!=='string'||body.reason.trim().length<3||body.reason.trim().length>500)throw invalid()
  const action=body.action,argument=typeof body.argument==='string'?body.argument.trim():''
- if((action==='cancel'||action==='dispatch')&&!uuid(argument)||action==='locale'&&!['fr','en','ar'].includes(argument)||argument.length>320)throw invalid()
+ if(['cancel','dispatch','review'].includes(action)&&!uuid(argument)||['locale','sync_auth_locale'].includes(action)&&!['fr','en','ar'].includes(argument)||argument.length>320)throw invalid()
  const result=await db.rpc('ac_ec_r8_command',{p_id:body.requestId,p_customer:id,p_actor:context.actor.id,p_operation:action,p_reason:body.reason.trim(),p_argument:argument})
  if(result.error)throw new MarketplaceError('CONFLICT',/^R8_[A-Z_]+$/.test(result.error.message)?result.error.message:'Commande indisponible; consulter le journal.')
  const r=result.data
  if(!r||!r.id)throw new MarketplaceError('CONFIGURATION_ERROR','Reçu indisponible.')
- if(r.execute&&['recover','resend','magic'].includes(action)){
+ if(r.execute&&['recover','resend','magic','sync_auth_locale'].includes(action)){
  let state='unknown',code='AUTH_RESULT_UNCERTAIN'
  try{
  const ident=await identity(db,id),eligible=actionEligibility(ident.account,ident.auth)
- if(!eligible[action]||ident.auth?.email?.toLowerCase()!==String(r.recipient).toLowerCase()||ident.auth?.id!==r.auth_user_id){state='auth_rejected';code='R8_IDENTITY_CHANGED'}
+ if(!ident.auth||!ident.auth.email||!eligible[action]||ident.auth.email.toLowerCase()!==String(r.recipient).toLowerCase()||ident.auth.id!==r.auth_user_id){state='auth_rejected';code='R8_IDENTITY_CHANGED'}
+ else if(action==='sync_auth_locale'){
+ if(ident.account.preferred_locale!==argument){state='auth_rejected';code='R8_PROFILE_LOCALE_CHANGED'}else{const changed=await db.auth.admin.updateUserById(ident.auth.id,{user_metadata:{locale:argument}});state=changed.error?(changed.error.status&&changed.error.status>=400&&changed.error.status<500?'auth_rejected':'unknown'):changed.data.user?.user_metadata?.locale===argument?'applied':'unknown';code=changed.error?safeCode(changed.error.code):state==='applied'?'AUTH_LOCALE_SYNCHRONIZED':'AUTH_RESULT_UNCERTAIN'}
+ }
  else{
  const email=ident.auth.email!,locale=ident.auth.locale
  const callback=customerCallbackUrl(new Request('https://my.angelcarehub.com'),locale,action==='recover'?'recovery':action==='resend'?'signup':'magic',null)

@@ -7,7 +7,9 @@ BEGIN
  'public.ac_ec_r8_command(uuid,uuid,text,text,text,text)'::regprocedure,
  'public.ac_ec_r8_finish_auth(uuid,text,text,text)'::regprocedure,
  'public.ac_ec_r8_claim(uuid)'::regprocedure,
- 'public.ac_ec_r8_prepare(uuid,uuid,text,text,integer)'::regprocedure]
+ 'public.ac_ec_r8_prepare(uuid,uuid,text,text,integer)'::regprocedure,
+ 'public.ac_ec_r8_observe_auth(uuid,uuid)'::regprocedure,
+ 'public.ac_ec_r8_auth_history(uuid,integer)'::regprocedure]
  LOOP
  IF has_function_privilege('anon',f,'EXECUTE') OR has_function_privilege('authenticated',f,'EXECUTE') OR NOT has_function_privilege('service_role',f,'EXECUTE') THEN RAISE EXCEPTION 'R8_PRIVILEGE_FAILURE'; END IF;
  END LOOP;
