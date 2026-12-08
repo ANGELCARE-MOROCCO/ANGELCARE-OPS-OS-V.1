@@ -1,0 +1,35 @@
+-- Disposable CI only: minimal native schema for R8 transaction tests.
+CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role;
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz,banned_until timestamptz,email_change text DEFAULT '');
+CREATE TABLE public.angelcare_marketplace_customer_accounts(id uuid PRIMARY KEY,auth_user_id uuid,public_reference text,account_kind text DEFAULT 'family',status text,display_name text,email text,phone text,preferred_locale text,email_verified_at timestamptz,updated_at timestamptz DEFAULT now());
+CREATE TABLE public.ac_customer_mail_r2(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),event_key text UNIQUE,event_type text,customer_id uuid,context jsonb,state text DEFAULT 'queued',available_at timestamptz DEFAULT now(),lease_token uuid,lease_until timestamptz,attempts integer DEFAULT 0,error_code text,provider_message_id text,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now());
+CREATE FUNCTION public.ac_customer_mail_enqueue_r2(k text,e text,c uuid,p jsonb) RETURNS void LANGUAGE sql AS $$ INSERT INTO public.ac_customer_mail_r2(event_key,event_type,customer_id,context) VALUES(k,e,c,p) ON CONFLICT(event_key) DO NOTHING $$;
+\i supabase/migrations/20261208011000_emailing_center_r8_customer_operations.sql
+\i angelcare-marketplace/database/emailing-center-r8-verify.sql
+BEGIN;
+DO $$
+DECLARE a uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); j jsonb; m uuid; lease uuid;
+BEGIN
+ INSERT INTO auth.users(id,email,email_confirmed_at) VALUES(a,'test@example.invalid',now());
+ INSERT INTO public.angelcare_marketplace_customer_accounts(id,auth_user_id,public_reference,status,display_name,email,preferred_locale,email_verified_at) VALUES(c,a,'AC-TEST','active','Test','test@example.invalid','fr',now());
+ j:=public.ac_ec_r8_resolve('angelcare','test@example.invalid',0);
+ IF j->>'total'<>'1' THEN RAISE EXCEPTION 'R8_RESOLVE_FAILURE'; END IF;
+ j:=public.ac_ec_r8_command(req,c,'ci','welcome','fixture','');
+ IF j->>'state'<>'queued' OR j->>'execute'<>'true' THEN RAISE EXCEPTION 'R8_ENQUEUE_FAILURE'; END IF;
+ m:=(j->>'mail_id')::uuid;
+ j:=public.ac_ec_r8_command(req,c,'ci','welcome','fixture','');
+ IF j->>'execute'<>'false' OR (SELECT count(*) FROM public.ac_customer_mail_r2)<>1 THEN RAISE EXCEPTION 'R8_REPLAY_FAILURE'; END IF;
+ SELECT lease_token INTO lease FROM public.ac_ec_r8_claim(m);
+ IF lease IS NULL OR NOT public.ac_ec_r8_prepare(m,lease,'test@example.invalid','fr',0) THEN RAISE EXCEPTION 'R8_PREPARE_FAILURE'; END IF;
+ UPDATE auth.users SET email='new@example.invalid' WHERE id=a;
+ IF public.ac_ec_r8_prepare(m,lease,'test@example.invalid','fr',0) THEN RAISE EXCEPTION 'R8_RECIPIENT_MISMATCH'; END IF;
+ j:=public.ac_ec_r8_command(gen_random_uuid(),c,'ci','reconcile','fixture','new@example.invalid');
+ IF j->>'state'<>'applied' OR (SELECT email FROM public.angelcare_marketplace_customer_accounts WHERE id=c)<>'new@example.invalid' THEN RAISE EXCEPTION 'R8_RECONCILE_FAILURE'; END IF;
+ BEGIN
+ PERFORM public.ac_ec_r8_command(gen_random_uuid(),c,'ci','payment_received','fixture','');
+ RAISE EXCEPTION 'R8_INVALID_ACTION_ACCEPTED';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM<>'R8_INVALID_COMMAND' THEN RAISE; END IF; END;
+END $$;
+ROLLBACK;
+SELECT 'AC_EMAILING_CENTER_R8_TRANSACTION_FIXTURE_PASS' AS result;

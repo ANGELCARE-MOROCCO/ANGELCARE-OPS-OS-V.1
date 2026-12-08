@@ -792,4 +792,5 @@ const words:Record<string,[string,string]>={
   "30 ملفاً · 10,000 سطر لكل دفعة"
  ]
 }
+Object.assign(words,{'Commandes client':['Customer operations','عمليات العملاء']});
 export function useR7Language(){const language=useContext(R7Language);const t=(s:string)=>language==='fr'?s:words[s]?.[language==='en'?0:1]||s;return {language,t,format:language==='ar'?'ar-MA':language==='en'?'en-GB':'fr-MA'}}

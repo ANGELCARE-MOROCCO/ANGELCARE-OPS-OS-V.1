@@ -13,7 +13,8 @@
     "../../app/angelcare-marketplace/(protected)/admin/emailing-center/page.tsx",
     "../../angelcare-marketplace/shells/AdminNavigation.tsx",
     "../../angelcare-marketplace/shells/AdminShell.tsx",
-    "../../angelcare-marketplace/shells/AdminShellChrome.tsx"
+    "../../angelcare-marketplace/shells/AdminShellChrome.tsx",
+    "../../app/api/angelcare-marketplace/admin/emailing-center/customer-operations/route.ts"
   ],
   "exclude": [
     "../../node_modules"
