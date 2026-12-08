@@ -50,7 +50,7 @@
     },
     {
       "path": ".github/workflows/angelcare-emailing-center-r8.yml",
-      "blob": "384dcff41120446d48fde967cff3d34225cbfd75",
+      "blob": "a58e69dc00d05d4414b5d194a0d4622efea164bf",
       "mode": "100644"
     },
     {
@@ -2555,7 +2555,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/emailing-center-r7/verify-model.ts",
-      "blob": "f2b703431b2ba858588e60e5a3f345a09779636b",
+      "blob": "ac44c8de6ec30d2bd6e9a17628f8ea9b3e3dcc51",
       "mode": "100644"
     },
     {

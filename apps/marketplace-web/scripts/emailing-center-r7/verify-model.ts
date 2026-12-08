@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
 import {WORLDS,TABS,isWorld,readEmailCsv} from '../../angelcare-marketplace/emailing-center/model.ts'
 assert.equal(WORLDS.length,4)
-assert.equal(TABS.length,12)
+// Preserve all legacy R7 indices; R8 adds one native customer-operations tab.
+assert.deepEqual([...TABS],["Vue d’ensemble","Ressources","Clients","Contacts","Modèles","Automatisations","Campagnes","Planification","Opérations live","Correspondance","Intelligence","Santé du système","Commandes client"])
+assert.equal(new Set(TABS).size,13)
+assert.equal(TABS[12],'Commandes client')
 assert.equal(WORLDS.find(w=>w.id==='jobkix')?.locale,'en')
 assert.equal(isWorld('ops'),false)
 assert.deepEqual(readEmailCsv('email\na@example.invalid\nb@example.invalid'),['a@example.invalid','b@example.invalid'])

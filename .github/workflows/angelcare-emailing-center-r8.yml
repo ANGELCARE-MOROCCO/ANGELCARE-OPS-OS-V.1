@@ -32,7 +32,10 @@ jobs:
         env:
           PGPASSWORD: r8-ci-only
         run: psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/emailing-center-r7/ci-r8-fixture.sql
-      - run: node --experimental-strip-types scripts/emailing-center-r7/verify-r8.ts
+      - name: Preserve R7 model and R8 customer operation compatibility
+        run: |
+          node --experimental-strip-types scripts/emailing-center-r7/verify-model.ts
+          node --experimental-strip-types scripts/emailing-center-r7/verify-r8.ts
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: NODE_OPTIONS=--max-old-space-size=6144 npx --no-install tsc -p scripts/emailing-center-r7/tsconfig.json --pretty false
       - uses: actions/upload-artifact@v4
