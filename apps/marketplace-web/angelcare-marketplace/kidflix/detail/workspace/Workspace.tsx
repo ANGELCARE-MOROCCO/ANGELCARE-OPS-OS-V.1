@@ -16,6 +16,7 @@ import { local, t } from "../copy";
 import { Modal, type PlayerProps } from "../shared";
 import { LoveButton, SocialToolbar,useCardLoveMetric } from "../Social";
 import {composeEstimatedTotal} from "../../engagement-estimates";
+import {usePublicViewsVisibility} from "../../public-views-visibility";
 import { capability } from "../../journey/contract";
 import { j } from "../../journey/copy";
 const CategoryDesk = dynamic(() =>
@@ -66,6 +67,7 @@ export function DetailWorkspace({
     [notice, setNotice] = useState(""),
     [visitedTools, setVisitedTools] = useState(false);
   const metricContext=useCardLoveMetric(),engagement=p.preview?null:metricContext.projection;
+  const showViews=usePublicViewsVisibility();
   const displayViews=composeEstimatedTotal(engagement?.views??null,engagement?.estimatedViews??0,true);
   const displayLikes=composeEstimatedTotal(metricContext.available?metricContext.count:null,engagement?.estimatedLikes??0);
   const estimateLabel=tr(["Est. allocation","Est. allocation","تقدير موزّع"],l);
@@ -355,14 +357,14 @@ export function DetailWorkspace({
               ) : null}
               {m.releaseId && !p.preview ? (
                 <>
-                  <span
+                  {showViews?<span data-kidflix-public-detail-views
                     className={`${s.engagementBadge} ${s.engagementViews}`}
                     title={tr(["Recorded origin page requests; not unique visitors","Requêtes de pages enregistrées à l’origine ; pas des visiteurs uniques","طلبات الصفحات المسجلة؛ وليست زوارًا فريدين"],l)}
                   >
                     <Eye size={13} aria-hidden="true"/>
                     <span>{tr(["Page views","Vues de page","مشاهدات الصفحة"],l)}</span>
                     <strong aria-live="polite">{engagement?.pageRequests===undefined?"—":new Intl.NumberFormat(l).format(engagement.pageRequests)}</strong>
-                  </span>
+                  </span>:null}
                   <span className={`${s.engagementBadge} ${s.engagementClicks}`} title={tr(["Actual consented card-open events; hidden below five distinct subjects","Ouvertures réelles mesurées des cartes ; masquées sous cinq sujets distincts","فتح البطاقات بعد الموافقة؛ مخفي دون خمسة أشخاص"],l)}>
                     <MousePointerClick size={13} aria-hidden="true"/>
                     <span>{tr(["Measured clicks","Clics mesurés","النقرات المقاسة"],l)}</span>
@@ -372,11 +374,11 @@ export function DetailWorkspace({
                     <span>{tr(["Starts","Démarrages","البدايات"],l)}</span>
                     <strong>{!engagement||engagement.nativeAvailable===false?"—":engagement.clicks===null?"<5":new Intl.NumberFormat(l).format(engagement.clicks)}</strong>
                   </span>
-                  {displayViews.estimated?<span className={s.engagementBadge} title={tr(["Allocated historical estimate plus disclosed measured subjects, not page requests","Estimation historique répartie et sujets mesurés publiables, pas des requêtes de pages","تقدير تاريخي موزع وأشخاص مقاسون قابلون للنشر، وليس طلبات الصفحات"],l)}><span>{estimateLabel}</span><strong>{displayViews.total===null?"—":new Intl.NumberFormat(l).format(displayViews.total)}</strong></span>:null}
+                  {showViews&&displayViews.estimated?<span data-kidflix-estimated-views className={s.engagementBadge} title={tr(["Allocated historical estimate plus disclosed measured subjects, not page requests","Estimation historique répartie et sujets mesurés publiables, pas des requêtes de pages","تقدير تاريخي موزع وأشخاص مقاسون قابلون للنشر، وليس طلبات الصفحات"],l)}><span>{estimateLabel}</span><strong>{displayViews.total===null?"—":new Intl.NumberFormat(l).format(displayViews.total)}</strong></span>:null}
                 </>
               ) : null}
             </div>
-            {(displayViews.estimated||displayLikes.estimated)&&!p.preview?<span className={s.estimateDisclosure} data-kidflix-estimate>{tr(["Est. = includes historical allocations, not independently measured experience-level engagement.","Est. = inclut des allocations historiques, non mesurées individuellement par expérience.","تقدير = يشمل توزيعات تاريخية وليست قياسات مستقلة لكل تجربة."],l)}</span>:null}
+            {((showViews&&displayViews.estimated)||displayLikes.estimated)&&!p.preview?<span className={s.estimateDisclosure} data-kidflix-estimate>{tr(["Est. = includes historical allocations, not independently measured experience-level engagement.","Est. = inclut des allocations historiques, non mesurées individuellement par expérience.","تقدير = يشمل توزيعات تاريخية وليست قياسات مستقلة لكل تجربة."],l)}</span>:null}
             <div className={s.badges}>
               <span className={s.categoryBadge}>{tr(w.title, l)}</span>
               {outputs.length ? (

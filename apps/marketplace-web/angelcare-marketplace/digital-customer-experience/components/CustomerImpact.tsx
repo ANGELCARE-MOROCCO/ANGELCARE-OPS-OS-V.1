@@ -3,6 +3,7 @@ import {useEffect,useMemo,useState} from "react";
 import {useUI} from "./ui";
 import {AUDIENCE_FIELDS,readImport,inferMapping,mappedRows,csvText,type ImportRow} from "../impact/import";
 import s from "./impact.module.css";
+import {PublicViewsSwitch} from "./PublicViewsSwitch";
 type Edition={locale:string;releaseId:string;title:string};
 type Item={id:string;key:string;family:string;title:string;editions:Edition[];views:number;likes:number;starts:number};
 type Job={id:string;title:string;kind:string;state:string;version:number;actor?:string;created_at?:string;reason?:string;payload?:{rows:ImportRow[];sourceHash?:string;estimatePublication?:{status?:string;reference?:string};verification?:{reference?:string};governance?:{status?:string;summary?:Record<string,number>}};rows?:ImportRow[];events?:unknown[]};
@@ -41,6 +42,7 @@ export function CustomerImpactWorkspace(){
  const jobTable=<div className={s.table}><table><thead><tr><th>Dossier</th><th>Type</th><th>État</th><th>Version</th><th>Action</th></tr></thead><tbody>{jobs.map(x=><tr key={x.id}><td>{x.title}</td><td>{x.kind}</td><td>{x.state}</td><td>{x.version}</td><td><button disabled={busy} onClick={()=>void open(x.id)}>Ouvrir</button></td></tr>)}</tbody></table></div>;
  const demoCards=(rows:ImportRow[])=><div className={s.demo}><b>SIMULATION · DONNÉES FICTIVES · APERÇU PRIVÉ</b><div className={s.demoGrid}>{rows.map((r,i)=><div className={s.demoCard} key={i}><small>{items.find(x=>x.id===r.experience_id)?.family||"KidFlix"}</small><strong>{items.find(x=>x.id===r.experience_id)?.title||r.experience_key}</strong><b>{fmt(Number(r.count))} · {r.metric}</b><small>Simulation</small></div>)}</div></div>;
  return <div className={s.root} dir={locale==="ar"?"rtl":"ltr"} data-kidflix-impact="r4"><header className={s.hero}><div><h2>KidFlix Customer Impact 360</h2><p>Audience native · gouvernance des sources · rapprochement · simulation privée · audit</p></div><button disabled={busy} onClick={()=>void run(refresh)}>Actualiser</button></header>
+ <PublicViewsSwitch canManage={manage} locale={locale}/>
  <div className={s.kpis}>{[["Expériences",items.length],["Éditions",totalEditions],["Catégories actives",families.length],["Vues mesurées",sum("views")],["J’aime",sum("likes")],["Démarrages",sum("starts")],["Imports actifs",history.filter(x=>x.active).length],["Sélection",selected.length]].map(([l,n])=><div className={s.kpi} key={l}><small>{l}</small><strong>{fmt(Number(n))}</strong></div>)}</div>
  <nav className={s.tabs} aria-label="Customer Impact 360">{tabs.map(([id,label])=><button key={id} aria-current={tab===id?"page":undefined} onClick={()=>setTab(id)}>{label}</button>)}</nav>
  {error&&<div role="alert" className={s.error}>{error}</div>}{notice&&<div role="status" className={s.notice}>{notice}</div>}{busy&&<div role="status">Traitement en cours…</div>}
