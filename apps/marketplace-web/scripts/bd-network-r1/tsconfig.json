@@ -13,7 +13,8 @@
     "../../angelcare-marketplace/shells/AdminShell.tsx",
     "../../angelcare-marketplace/approved-cards/ApprovedOfferCard.tsx",
     "../../angelcare-marketplace/*-commerce-experience/approved-detail/*DetailBody.tsx",
-    "../../angelcare-marketplace/studio-homepage-pro-max/components/HomepageProMaxSectionRuntime.tsx"
+    "../../angelcare-marketplace/studio-homepage-pro-max/components/HomepageProMaxSectionRuntime.tsx",
+    "../../app/api/angelcare-marketplace/admin/bd-network/fot/route.ts"
   ],
   "exclude": [
     "../../node_modules"

@@ -19,10 +19,10 @@ try {
  write('package.json',JSON.stringify({name:'bd-counter-browser-fixture',private:true}));
  write('next.config.mjs','export default {devIndicators:false};');
  write('lib/supabase/client.ts', 'const get=()=> (window as any).__bdTest;\nexport function createClient(){return {from(table:string){const q={select(){return q},eq(){return q},async single(){return {data:{mode:get().mode},error:null}},async maybeSingle(){return {data:table==="ac_bd_visual_public_r1"?{enabled:true,source:"preset",preset_id:"v-arrow-left",image_token:null,motion:"none",schedule:"always",start_date:null,end_date:null,months:[]}:null,error:null}}};return q},channel(){const c={on(_event:any,_filter:any,fn:()=>void){get().signal=fn;return c},subscribe(fn:(status:string)=>void){fn("SUBSCRIBED");return c}};return c},async removeChannel(){}}}');
- write('angelcare-marketplace/bd-network/public-actions.ts','export async function resolveBDReferences(keys:string[]){const x=(window as any).__bdTest;return keys.filter(()=>x.value).map(lookup_key=>({lookup_key,reference:String(x.value)}))}');
+ write('angelcare-marketplace/bd-network/public-actions.ts','export async function resolveBDPublicIdentity(keys:string[]){const x=(window as any).__bdTest;return {revision:String(x.value)+x.mode,rows:keys.filter(()=>x.value).map(lookup_key=>({lookup_key,reference:String(x.value)})),visual:{enabled:true,source:"preset",preset_id:"v-arrow-left",image_png:null,motion:"none",schedule:"always",start_date:null,end_date:null,months:[]},mode:x.mode}}');
  write('angelcare-marketplace/bd-network/rule-actions.ts','import type {BDCounterMode} from "./counter";export async function readBDCounter(_scope:string):Promise<BDCounterMode>{return (window as any).__bdTest.mode} export async function publishBDCounter(_scope:string,mode:BDCounterMode):Promise<BDCounterMode>{const x=(window as any).__bdTest;x.mode=mode;x.signal?.();return mode}');
  write('app/layout.tsx','import type {ReactNode} from "react";export default function Layout({children}:{children:ReactNode}){return <html><body>{children}</body></html>}');
- write('app/page.tsx','"use client";import {BDBadge} from "@/angelcare-marketplace/bd-network/Badge";import CounterWorkspace from "@/angelcare-marketplace/bd-network/CounterWorkspace";export default function Page(){if(typeof window!=="undefined"&&!(window as any).__bdTest)(window as any).__bdTest={value:"490008677",mode:"none"};return <main><div id="badges" style={{display:"flex",gap:12}}>{(["product","service","academy","b2b"] as const).map(kind=><BDBadge key={kind} kind={kind} id="10000000-0000-0000-0000-000000000001"/>)}</div><CounterWorkspace scope="catalogue"/><div style={{height:1800}}/></main>}');
+ write('app/page.tsx','"use client";import {BDBadge} from "@/angelcare-marketplace/bd-network/Badge";import CounterWorkspace from "@/angelcare-marketplace/bd-network/CounterWorkspace";export default function Page(){if(typeof window!=="undefined"&&!(window as any).__bdTest)(window as any).__bdTest={value:"490008677",mode:"none"};return <main><div id="badges" style={{display:"flex",gap:12}}>{(["product","service","academy","b2b"] as const).map(kind=><div key={kind} style={{position:"relative",width:180,height:100}}><BDBadge kind={kind} id="10000000-0000-0000-0000-000000000001" card={kind==="product"}/></div>)}</div><CounterWorkspace scope="catalogue"/><div style={{height:1800}}/></main>}');
  let logs='';
  child=spawn(process.execPath,[require.resolve('next/dist/bin/next'),'dev',temp,'--webpack','--hostname','127.0.0.1','-p',String(port)],{cwd:temp,env:{...process.env,NEXT_TELEMETRY_DISABLED:'1'},stdio:['ignore','pipe','pipe']});
  for(const stream of [child.stdout,child.stderr])stream.on('data',b=>{logs=(logs+b).slice(-12000)});
@@ -38,6 +38,9 @@ try {
   assert.equal(await all.count(),4);assert.equal(await badge.locator('svg').count(),1);assert.equal(await badge.getAttribute('aria-label'),'BD reference '+value);
  };
  await equal('490008677');
+ assert.equal(await badge.getAttribute('data-bd-placement'),'image');
+ assert.equal(await badge.evaluate(el=>getComputedStyle(el).bottom),'4px');
+ assert.equal(await badge.locator('svg').evaluate(el=>getComputedStyle(el).width),'16px');
  const modes=['Odometer Animation','Count-Up Animation','Staggered Digit Roll','Slot Machine Counter','Ease-Out Counter'];
  for(let i=0;i<modes.length;i++){
   await page.getByRole('button',{name:new RegExp('^'+modes[i])}).click();

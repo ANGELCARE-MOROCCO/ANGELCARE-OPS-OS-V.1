@@ -3,6 +3,7 @@ name: Build Marketplace GHCR One-Off
 on:
   push:
     branches:
+      - release/angelcare-marketplace-final-20261209
       - upgrade/next-angelcare-upgrade
       - feat/jobkix-supply-robot-r1
       - integration/marketplace-consolidated-r1-20261129
@@ -55,18 +56,21 @@ jobs:
         if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-kidflix-final-r7.cjs
       - name: Verify approved Marketplace integration file provenance
-        if: ${{ github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
+        if: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' && github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
       - name: Verify final approved-card consolidated release scope
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-unified-20261205.cjs
+      - name: Verify December 9 unified release exact source
+        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' }}
+        run: node apps/marketplace-web/scripts/release/verify-unified-20261209.cjs
       - name: Set up Node 24 for Imagery native-media regression gate
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
       - name: Verify KidFlix R6+R7 source and original player contracts
-        if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -76,7 +80,7 @@ jobs:
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
 
       - name: Verify KidFlix Customer Impact source contracts
-        if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs
 
       - name: Verify canonical AngelCare imagery media contract
@@ -106,8 +110,11 @@ jobs:
           set -euo pipefail
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
-          if [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
             JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs scripts/jobkix/autonomous-recovery-r32.test.cjs
+          fi
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ]; then
+            node --test scripts/verify-kidflix-public-views-visibility-r1.test.mjs
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs

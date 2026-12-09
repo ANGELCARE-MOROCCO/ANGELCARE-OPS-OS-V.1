@@ -340,7 +340,7 @@ export function CourseDetailBody(p: CourseDetailProps) {
               <span>ACADEMY</span>
               {v.reference ? <small>{v.reference}</small> : null}
             </div>
-            <h1>{v.name}</h1>{!p.previewOnly&&<BDBadge kind="academy" id={v.id}/>}
+            {!p.previewOnly&&<BDBadge kind="academy" id={v.id}/>}<h1>{v.name}</h1>
             {v.lead ? <p>{v.lead}</p> : null}
             <div className={s.factGrid}>
               {facts.map((f, i) => {

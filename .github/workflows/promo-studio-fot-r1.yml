@@ -1,0 +1,27 @@
+name: Promo Studio FOT R1 verification
+on:
+  push:
+    branches: [feat/promo-studio-fot-r1]
+  pull_request:
+    paths:
+      - 'apps/marketplace-web/angelcare-marketplace/promo-studio/**'
+      - 'apps/marketplace-web/app/api/angelcare-marketplace/admin/promo-studio/fot/**'
+      - 'apps/marketplace-web/scripts/*promo-fot*'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node scripts/run-promo-fot-r1-tests.mjs
+      - run: node --experimental-strip-types --test scripts/verify-promo-studio-r1.test.mjs
+      - run: NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.promo-studio-r1.json --noEmit --pretty false

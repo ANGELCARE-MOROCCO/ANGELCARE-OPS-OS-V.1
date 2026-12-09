@@ -1,0 +1,77 @@
+name: AngelCare BD FOT R1 verification
+on:
+  push:
+    branches: [feat/angelcare-bd-fot-r1]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ac-bd-fot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_PASSWORD: bd-ci-only
+          POSTGRES_DB: bd
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: apps/marketplace-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngelCare-BD-Network-R1-SQL
+          path: |
+            apps/marketplace-web/supabase/migrations/20261207130000_ac_bd_network_r1.sql
+            apps/marketplace-web/supabase/migrations/20261207131000_ac_bd_visual_r1.sql
+            apps/marketplace-web/supabase/migrations/20261207132000_ac_bd_rules_r1.sql
+            apps/marketplace-web/database/ac-bd-network-r1-verify.sql
+            apps/marketplace-web/supabase/migrations/20261207133000_ac_bd_counter_r1.sql
+      - name: Install actual PostgreSQL cron extension
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec -u root "$PG_CONTAINER" sh -ec 'apt-get update && apt-get install -y --no-install-recommends postgresql-17-cron'
+          docker exec -u postgres "$PG_CONTAINER" sh -ec 'printf "\nshared_preload_libraries = '\''pg_cron'\''\ncron.database_name = '\''bd'\''\n" >> "$PGDATA/postgresql.conf"'
+          docker restart "$PG_CONTAINER"
+          for i in $(seq 1 60); do if docker exec "$PG_CONTAINER" pg_isready -U postgres -d bd; then exit 0; fi; sleep 2; done
+          exit 1
+      - name: PostgreSQL migration and rollback acceptance
+        env:
+          PGPASSWORD: bd-ci-only
+        run: |
+          set -euo pipefail
+          for f in scripts/bd-network-r1/ci-fixture.sql supabase/migrations/20261207130000_ac_bd_network_r1.sql supabase/migrations/20261207131000_ac_bd_visual_r1.sql supabase/migrations/20261207132000_ac_bd_rules_r1.sql supabase/migrations/20261207133000_ac_bd_counter_r1.sql database/ac-bd-network-r1-verify.sql supabase/migrations/20261207234000_ac_bd_fot_snapshot_r1.sql database/ac-bd-fot-r1-verify.sql; do
+            psql -h localhost -U postgres -d bd -v ON_ERROR_STOP=1 -f "$f"
+          done
+      - name: Source and visual model acceptance
+        run: node --experimental-strip-types scripts/bd-network-r1/verify.ts
+      - name: Locked dependency installation
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Scoped TypeScript integration
+        run: npx --no-install tsc -p scripts/bd-network-r1/tsconfig.json --pretty false
+      - name: FOT PDF and native-data regression
+        env:
+          BD_FOT_ARTIFACT_DIR: /tmp/bd-fot-r1
+        run: node scripts/bd-network-r1/run-fot-tests.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AngelCare-BD-FOT-R01-printables
+          path: /tmp/bd-fot-r1/
+      - name: Install isolated Chromium runtime
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Actual counter browser and admin interaction regression
+        run: node scripts/bd-network-r1/counter-browser.mjs
