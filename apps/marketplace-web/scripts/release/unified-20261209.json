@@ -216,6 +216,11 @@
       "path": "apps/marketplace-web/scripts/emailing-center-r7/verify-model.ts",
       "blob": "365f4e9aff4e1225ef4995f3dbdfc161df482e66",
       "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
+      "blob": "c0bbcb472518debc54546cc64936618dca423f43",
+      "mode": "100644"
     }
   ],
   "releaseFiles": [

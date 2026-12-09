@@ -133,6 +133,10 @@ async function decodeImages(locator,{allowFailure=false}={}){
  // Universal experience cards: all sixteen real native category keys, isolated QA fixtures.
  mark('KidFlix 360 geometry and actions');
  const loveState=new Map();
+ // Isolated static browser fixture must explicitly model the public setting; production stays fail-closed.
+ let publicViewsVisible=true,publicViewsStatus=200,publicViewsReads=0;
+ const visibilityRoute='**/api/kidflix/public-views-visibility';
+ await page.route(visibilityRoute,r=>{publicViewsReads++;return r.fulfill({status:publicViewsStatus,contentType:'application/json',body:JSON.stringify({visible:publicViewsVisible})})});
  // Match the public R2 API response; page requests, consented subjects and card clicks are distinct.
  const engagementFixture={available:true,threshold:5,views:12,clicks:6,basis:'consented_unique_visitors',viewAction:'discover',clickAction:'start',scope:'experience_lifetime',nativeAvailable:true,estimates:null,traffic:{basis:'origin_page_requests',pageRequests:19,cardClicks:7,clickBasis:'consented_card_open_events',clickThreshold:5}};
  await page.route('**/api/kidflix/experience/*/love*',async r=>{const key=new URL(r.request().url()).pathname.split('/').at(-2);let liked=loveState.get(key)||false;if(r.request().method()==='PUT'){liked=r.request().postDataJSON().liked===true;loveState.set(key,liked)}await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({liked,count:liked?9:8})})});
@@ -144,6 +148,8 @@ async function decodeImages(locator,{allowFailure=false}={}){
   assert.equal(await cards.locator('[data-card360-live]').count(),16);
   await cards.first().locator('[data-card360-live][data-live=true]').waitFor();
   const expectedNumber=n=>new Intl.NumberFormat(locale,{notation:'compact',maximumFractionDigits:1}).format(n);
+  await page.waitForFunction(expected=>document.querySelector('[data-kidflix-card-360] [data-card360-views] b')?.textContent===expected,expectedNumber(19));
+  assert.equal(await cards.locator('[data-card360-views]').count(),16);
   assert.equal(await cards.first().locator('[data-card360-views] b').textContent(),expectedNumber(19));
    assert.equal(await cards.first().locator('[data-card360-clicks] b').textContent(),expectedNumber(7));
   assert.equal(await cards.first().locator('[data-card360-likes] b').textContent(),expectedNumber(loveState.get('qa-documents')?9:8));
@@ -167,7 +173,40 @@ async function decodeImages(locator,{allowFailure=false}={}){
    await decodeImages(cards.locator('img'));await page.screenshot({path:path.join(out,'kidflix-card360-fr-desktop.png'),fullPage:true,timeout:30000,animations:'disabled'});
   }
  }
- mark('KidFlix disclosed estimate projection');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.route('**/api/kidflix/experience/*/engagement*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...engagementFixture,estimates:{basis:'allocated_estimates_not_measured',estimatedViews:100,estimatedLikes:30}})}));await page.setViewportSize({width:390,height:1050});await page.goto(origin+'/?kidflix360=1&locale=fr');const estimateCard=page.locator('[data-kidflix-card-360]').first();await estimateCard.locator('[data-card360-live][data-estimated=true]').waitFor();assert.equal(await estimateCard.locator('[data-card360-live]').getAttribute('data-live'),'false');assert.equal(await estimateCard.locator('[data-card360-views] b').textContent(),'19');assert.equal(await estimateCard.locator('[data-card360-clicks] b').textContent(),'7');assert.equal(await estimateCard.locator('[data-card360-views] [data-kidflix-estimate]').count(),0);assert.equal(await estimateCard.locator('[data-card360-live] [data-kidflix-estimate]').filter({hasText:/^Est\. 112$/}).count(),1,'Historical allocation must remain separately disclosed, not added to page requests');await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] [data-card360-likes] [data-kidflix-estimate]'));assert.equal(await estimateCard.locator('[data-card360-likes] b').textContent(),String(loveState.get('qa-documents')?39:38));assert.equal(await estimateCard.locator('[data-card360-likes] [data-kidflix-estimate]').textContent(),'Est.');assert(await estimateCard.evaluate(n=>n.scrollWidth<=n.clientWidth+2));console.log('KIDFLIX_R5_ESTIMATE_DISCLOSURE=PASS');
+ mark('KidFlix disclosed estimate projection');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.route('**/api/kidflix/experience/*/engagement*',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({...engagementFixture,estimates:{basis:'allocated_estimates_not_measured',estimatedViews:100,estimatedLikes:30}})}));await page.setViewportSize({width:390,height:1050});await page.goto(origin+'/?kidflix360=1&locale=fr');const estimateCard=page.locator('[data-kidflix-card-360]').first();await estimateCard.locator('[data-card360-live][data-estimated=true]').waitFor();await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] [data-card360-views] b')?.textContent==='19'&&document.querySelector('[data-kidflix-card-360] [data-kidflix-estimated-views] [data-kidflix-estimate]')?.textContent==='Est. 112');assert.equal(await estimateCard.locator('[data-card360-live]').getAttribute('data-live'),'false');assert.equal(await estimateCard.locator('[data-card360-views] b').textContent(),'19');assert.equal(await estimateCard.locator('[data-card360-clicks] b').textContent(),'7');assert.equal(await estimateCard.locator('[data-card360-views] [data-kidflix-estimate]').count(),0);assert.equal(await estimateCard.locator('[data-card360-live] [data-kidflix-estimate]').filter({hasText:/^Est\. 112$/}).count(),1,'Historical allocation must remain separately disclosed, not added to page requests');await page.waitForFunction(()=>document.querySelector('[data-kidflix-card-360] [data-card360-likes] [data-kidflix-estimate]'));assert.equal(await estimateCard.locator('[data-card360-likes] b').textContent(),String(loveState.get('qa-documents')?39:38));assert.equal(await estimateCard.locator('[data-card360-likes] [data-kidflix-estimate]').textContent(),'Est.');assert(await estimateCard.evaluate(n=>n.scrollWidth<=n.clientWidth+2));console.log('KIDFLIX_R5_ESTIMATE_DISCLOSURE=PASS');
+ // Exercise the same mounted cards through OFF, ON and unavailable API states.
+ mark('KidFlix public eye-counter visibility live switch');
+ const allCards=page.locator('[data-kidflix-card-360]');
+ const retainedLikes=String(loveState.get('qa-documents')?39:38);
+ async function assertHidden(){
+  await page.waitForFunction(()=>!document.querySelector('[data-card360-views], [data-kidflix-estimated-views]'));
+  assert.equal(await allCards.count(),16);
+  assert.equal(await allCards.locator('[data-card360-clicks]').count(),16);
+  assert.equal(await allCards.locator('[data-card360-likes]').count(),16);
+  assert.equal(await estimateCard.locator('[data-card360-clicks] b').textContent(),'7');
+  assert.equal(await estimateCard.locator('[data-card360-likes] b').textContent(),retainedLikes);
+  assert.equal(await estimateCard.locator('[data-card360-likes] [data-kidflix-estimate]').textContent(),'Est.');
+ }
+ async function changeVisibility(visible,status=200){
+  publicViewsVisible=visible;publicViewsStatus=status;
+  const before=publicViewsReads;
+  // Same invalidation event used by the admin switch; the API remains authoritative.
+  const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/kidflix/public-views-visibility'&&r.status()===status,{timeout:10000});
+  await page.evaluate(()=>window.dispatchEvent(new Event('kidflix.public-views.changed')));
+  await response;
+  assert(publicViewsReads>before,'Public visibility was not refreshed');
+ }
+ async function assertVisible(){
+  await page.waitForFunction(()=>document.querySelectorAll('[data-card360-views]').length===16&&document.querySelector('[data-kidflix-card-360] [data-card360-views] b')?.textContent==='19'&&document.querySelector('[data-kidflix-card-360] [data-kidflix-estimated-views] [data-kidflix-estimate]')?.textContent==='Est. 112');
+  assert.equal(await estimateCard.locator('[data-card360-clicks] b').textContent(),'7');
+  assert.equal(await estimateCard.locator('[data-card360-likes] b').textContent(),retainedLikes);
+ }
+ await changeVisibility(false);await assertHidden();
+ await changeVisibility(true);await assertVisible();
+ await changeVisibility(true,503);await assertHidden();
+ await changeVisibility(true);await assertVisible();
+ console.log('KIDFLIX_PUBLIC_VIEWS_BROWSER=PASS; LIVE_OFF_ON=PASS; ESTIMATES_HIDDEN=PASS; OTHER_COUNTERS_RETAINED=PASS; FAIL_CLOSED=PASS');
+ await page.unroute(visibilityRoute);
  await page.unroute('**/api/kidflix/experience/*/love*');await page.unroute('**/api/kidflix/experience/*/engagement*');await page.unroute('**/api/kidflix/preview?*');
  console.log('KIDFLIX_CARD_360_BROWSER=PASS; FAMILIES=16; LOCALES=3; WIDTHS=3; LOVE_BOOKMARK_INDEPENDENT=PASS; PREVIEW_SHARE=PASS');
  mark('KidFlix shared header R2');
