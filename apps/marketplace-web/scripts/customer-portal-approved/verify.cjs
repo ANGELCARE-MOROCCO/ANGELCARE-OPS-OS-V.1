@@ -93,7 +93,7 @@ test("all editorial assets exist and registered slots match native imagery regis
       );
   }
 });
-test("all 21 account pages remain present and still require their customer context", () => {
+test("all 21 original account pages and the authenticated email-correction page remain present", () => {
   const base = path.join(root, "app/angelcare-marketplace/[locale]/account");
   const scan = (dir) =>
     fs
@@ -106,7 +106,13 @@ test("all 21 account pages remain present and still require their customer conte
             : [],
       );
   const pages = scan(base);
-  assert.equal(pages.length, 21);
+  const correction = path.join(base, "email-correction/page.tsx");
+  assert.ok(pages.includes(correction), "Missing approved email-correction route");
+  assert.equal(pages.filter(page => page !== correction).length, 21);
+  assert.equal(pages.length, 22);
+  const bytes = fs.readFileSync(correction);
+  const blob = crypto.createHash("sha1").update(Buffer.from("blob " + bytes.length + "\0")).update(bytes).digest("hex");
+  assert.equal(blob, "7f69f621b71f036666a6aa030a9b4f2461e95035", "Unreviewed email-correction route drift");
   for (const page of pages)
     assert.ok(
       fs.readFileSync(page, "utf8").includes("requireCustomerPageContext"),

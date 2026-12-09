@@ -201,6 +201,16 @@
       "path": "apps/marketplace-web/tsconfig.promo-studio-r1.json",
       "blob": "61f430fe565318e5a76589507e8c5b58b7bda9f9",
       "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
+      "blob": "c8af3e9955416461b4d938fa2011531bdc6575fc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/customer-portal-approved/verify.cjs",
+      "blob": "1ef57e4971989d96c4560e80950b42f08f1490ed",
+      "mode": "100644"
     }
   ],
   "releaseFiles": [
