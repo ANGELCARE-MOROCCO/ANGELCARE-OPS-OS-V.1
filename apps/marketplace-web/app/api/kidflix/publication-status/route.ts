@@ -6,7 +6,7 @@ import { getDocuments } from "@/angelcare-marketplace/kidflix/documents/server";
 import { isLocale, path } from "@/angelcare-marketplace/kidflix/catalogue";
 import { publicMediaReadiness } from "@/angelcare-marketplace/digital-customer-experience/public-readiness";
 import { rows, obj, asset, readyOutputs } from "@/angelcare-marketplace/kidflix/detail/model";
-import { fetchDocumentBinary } from "@/angelcare-marketplace/kidflix/documents/delivery";
+import { fetchPublishedDocumentBinary } from "@/angelcare-marketplace/kidflix/documents/delivery";
 import { requireMarketplaceApiContext } from "@/angelcare-marketplace/auth/context";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -41,7 +41,16 @@ export async function GET(request: Request) {
       const manifest = detail.manifest, definition = obj(manifest.definition);
       const candidates: Array<{ kind: string; id: string }> = [];
       if (typeof definition.coverAssetId === "string" && definition.coverAssetId) candidates.push({ kind: "cover", id: definition.coverAssetId });
+      // Probe educational images as well as the separate editorial cover.
+      for (const card of rows(definition.cards)) {
+        for (const id of [card.assetId, card.backAssetId]) {
+          if (typeof id === "string" && id && !candidates.some(c => c.id === id))
+            candidates.push({ kind: "card", id });
+        }
+      }
       for (const unit of rows(definition.units)) {
+        if (unit.kind === "image" && typeof unit.assetId === "string" && !candidates.some(c => c.id === unit.assetId))
+          candidates.push({ kind: "image", id: unit.assetId });
         if (unit.kind === "pdf" && typeof unit.assetId === "string" && !candidates.some(c => c.id === unit.assetId))
           candidates.push({ kind: "pdf", id: unit.assetId });
       }
@@ -54,7 +63,7 @@ export async function GET(request: Request) {
         const a = asset(manifest, candidate.id);
         if (!a) { transportTests.push({ kind: candidate.kind, status: "missing_binding" }); continue; }
         try {
-          const bytes = await fetchDocumentBinary(new URL(a.url, "https://" + host).href, a.mime);
+          const bytes = await fetchPublishedDocumentBinary(candidate.id, a.url, a.mime, host);
           transportTests.push({ kind: candidate.kind, status: "passed", bytes: bytes.byteLength });
         } catch (error) {
           console.error("KIDFLIX_PUBLIC_MEDIA_PROBE_FAILED", { kind: candidate.kind, code: error instanceof Error ? error.message : "unknown" });

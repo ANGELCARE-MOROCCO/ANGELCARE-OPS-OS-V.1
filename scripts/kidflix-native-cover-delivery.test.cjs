@@ -43,5 +43,15 @@ function request(locale='en',crossSite=false){return new Request('https://my.ang
  reset();replyBytes=new Uint8Array([60,104,116,109,108,62]);assert.equal((await GET(request())).status,503);
  reset();replyLength=999999999;assert.equal((await GET(request())).status,503);
  reset();privateDns=false;media.storage_bucket='legacy';media.public_url='https://public-assets.example/cover.png';detail.manifest.bindings.media[coverId].url=media.public_url;const legacy=await GET(request());assert.equal(legacy.status,200);assert.deepEqual(new Uint8Array(await legacy.arrayBuffer()),png);assert.equal(fetchCalls,0);assert.equal(legacyCalls,1);
+ const imageRoute=moduleFor('app/api/kidflix/media/route.ts');await imageRoute.link(link);await imageRoute.evaluate();const imageGET=imageRoute.namespace.GET;
+ const imageRequest=(asset=coverId,release=releaseId,crossSite=false)=>new Request('https://my.angelcarehub.com/api/kidflix/media?'+new URLSearchParams({locale:'en',key:'animals',release,asset}),{headers:{host:'my.angelcarehub.com','sec-fetch-site':crossSite?'cross-site':'same-origin'}});
+ reset();detail.manifest.definition={cards:[{assetId:coverId}]};const gallery=await imageGET(imageRequest());assert.equal(gallery.status,200,'Published gallery must use signed native transport, even with LAN DNS');assert.deepEqual(new Uint8Array(await gallery.arrayBuffer()),png);assert.equal(fetchCalls,1);assert.equal(legacyCalls,0);
+ reset();delete detail.manifest.bindings.media[coverId];assert.equal((await imageGET(imageRequest())).status,404);assert.equal(fetchCalls,0);
+ reset();assert.equal((await imageGET(imageRequest(coverId,'123e4567-e89b-42d3-a456-426614174099'))).status,404);assert.equal(fetchCalls,0);
+ reset();assert.equal((await imageGET(imageRequest(coverId,releaseId,true))).status,400);assert.equal(fetchCalls,0);
+ reset();media.status='inactive';assert.equal((await imageGET(imageRequest())).status,503);assert.equal(fetchCalls,0);
+ reset();replyBytes=new Uint8Array([60,104,116,109,108,62]);assert.equal((await imageGET(imageRequest())).status,503);
+ reset();media.mime_type='image/jpeg';detail.manifest.bindings.media[coverId].mime='image/jpeg';replyMime='image/jpeg';replyBytes=new Uint8Array([255,216,255,217]);const jpeg=await imageGET(imageRequest());assert.equal(jpeg.status,200);assert.deepEqual(new Uint8Array(await jpeg.arrayBuffer()),replyBytes);assert.equal(legacyCalls,0);
+ console.log('KIDFLIX_NATIVE_GALLERY_REGRESSIONS=7/7 PASS');
  console.log('KIDFLIX_NATIVE_COVER_REGRESSIONS=8/8 PASS; LAN native delivery, gateway path prefix, SSRF protection, publication/asset checks, byte and size validation, legacy public delivery');
 })().catch(error=>{console.error(error);process.exitCode=1});
