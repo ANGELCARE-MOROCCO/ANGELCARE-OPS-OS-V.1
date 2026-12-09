@@ -1,0 +1,21 @@
+.viewer{display:grid;gap:8px;min-width:0;width:100%;background:#fff;color:#172e55}
+.canvas{display:flex;align-items:flex-start;justify-content:center;width:100%;min-height:160px;max-height:75dvh;overflow:auto;overscroll-behavior-x:contain;touch-action:pan-y;background:#fff;position:relative;border:1px solid #e3e9f1}
+.canvas[data-zoomed=true]{justify-content:flex-start;touch-action:pan-x pan-y}
+.artwork{display:flex;flex:0 0 auto;align-items:center;justify-content:center;width:100%;min-width:0;min-height:160px;margin:auto;box-sizing:border-box}
+.canvas[data-zoomed=true] .artwork{margin:0}
+.image{display:block!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:70dvh!important;object-fit:contain!important;border:0!important;border-radius:0!important;padding:0!important;box-shadow:none!important;background:transparent!important;user-select:none;-webkit-user-drag:none}
+.canvas[data-zoomed=true] .image{max-height:none!important}
+.canvas[data-modal=true]{max-height:80dvh}
+.canvas[data-modal=true] .image{max-height:76dvh!important}
+.canvas[data-modal=true][data-zoomed=true] .image{max-height:none!important}
+.controls,.downloads{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;min-width:0}
+.controls output{font-variant-numeric:tabular-nums;font-size:12px;color:#34496a}
+.downloads{align-items:stretch;justify-content:flex-start;margin:6px 0}
+.downloads button,.downloads a{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border:1px solid #1262c6;border-radius:4px;background:#1262c6;color:#fff;font:inherit;font-size:13px;font-weight:800;text-decoration:none;cursor:pointer}
+.downloads button:disabled{opacity:.5;cursor:wait}
+.downloads button:focus-visible,.downloads a:focus-visible,.viewer:focus-visible{outline:2px solid #1e6de3;outline-offset:3px}
+.downloads small,.downloads div{flex:1 0 100%;font-size:12px;color:#34496a}
+@media(max-width:540px){.canvas{max-height:62dvh}.image{max-height:60dvh!important}.controls{gap:3px}.controls button{min-height:36px}.downloads button,.downloads a{width:100%;min-height:40px}}
+:global([data-kidflix-immersive-active=true]) .canvas{max-height:calc(100dvh - 105px);border:0}
+:global([data-kidflix-immersive-active=true]) .image{max-height:calc(100dvh - 110px)!important}
+:global([data-kidflix-immersive-active=true]) .canvas[data-zoomed=true] .image{max-height:none!important}

@@ -13,14 +13,11 @@ import {
 import { local, t } from "./copy";
 import s from "./detail.module.css";
 import { j } from "../journey/copy";
-export function VisualCards({
-  m,
-  d,
-  locale,
-  engine,
-  state,
-  update,
-}: PlayerProps) {
+import { VisualArtwork } from "./VisualArtwork";
+import { VisualCollectionActions } from "./VisualCollectionActions";
+import { visualArtworkMode } from "./visual-collection";
+export function VisualCards(p: PlayerProps) {
+  const {m,d,locale,engine,state,update}=p;
   const allCards = rows(d.cards),
     selected: string[] | null = Array.isArray(state.studyIds)
       ? state.studyIds
@@ -86,6 +83,7 @@ export function VisualCards({
         <Empty locale={locale} />
       </>
     );
+  const artworkMode = visualArtworkMode(m,d);
   const canTurn =
       engine === "study" &&
       (asset(m, card.backAssetId, "image/") || str(card.back)),
@@ -167,7 +165,20 @@ export function VisualCards({
           </div>
         </details>
       ) : null}
-      {engine === "gallery" || engine === "lightbox" ? (
+      {artworkMode ? (
+        <>
+          <VisualArtwork p={p} cards={cards} index={index} select={select}/>
+          {engine === "study" ? (
+            <div className={s.controls}>
+              <Button icon="Check" onClick={()=>{
+                const next=known.includes(card.id)?known.filter((id:string)=>id!==card.id):[...known,card.id];
+                update({known:next,complete:next.length===allCards.length});
+              }}>{t(known.includes(card.id)?"unlearn":"learned",locale)}</Button>
+              <Progress value={known.filter((id:string)=>cards.some(c=>c.id===id)).length/cards.length*100} label={known.length+" / "+allCards.length+" "+t("marked",locale)}/>
+            </div>
+          ):null}
+        </>
+      ) : engine === "gallery" || engine === "lightbox" ? (
         <div
           className={s.visualGrid}
           style={{ "--columns": d.columns || 3 } as React.CSSProperties}
@@ -270,7 +281,8 @@ export function VisualCards({
           ) : null}
         </>
       )}
-      {focus ? (
+      {!artworkMode?<VisualCollectionActions p={p} activeId={flipped&&card.backAssetId?card.backAssetId:card.assetId}/>:null}
+      {!artworkMode && focus ? (
         <Modal
           title={local(card, "title", locale)}
           locale={locale}

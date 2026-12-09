@@ -82,3 +82,30 @@ for(const offset of [-2000,-10,0,10,975,976,977,2000]){const a=Array.from({lengt
 const headerR3=fs.readFileSync(path.resolve(root,"../world/WorldHeader.tsx"),"utf8");
 assert.match(headerR3,/if\(dirty\.current\)paint\(\)/);assert.match(headerR3,/getCoalescedEvents/);assert.match(headerR3,/p\.axis="vertical"/);assert.match(headerR3,/releaseVelocity\(p\.samples,t\)/);assert.match(headerR3,/e\.detail>0&&suppress\.current/);
 console.log("KIDFLIX_HEADER_R3_PHYSICS=PASS; BIDIRECTIONAL; STALE_RELEASE; DECAY; 60_120HZ; RAMP; WRAP; GESTURE_GUARDS");
+
+/* R5: source-driven visual artwork and authorization, no fabricated outputs. */
+const visual=require(root+"/visual-collection.ts"),zip=require(root+"/visual-zip.ts");
+const ids=["a1000000-0000-4000-8000-000000000001","a1000000-0000-4000-8000-000000000002","a1000000-0000-4000-8000-000000000003"];
+const visualFixture={family:"visual-cards",key:"qa-visual",releaseId:ids[2],definition:{downloadAllowed:true,printAllowed:true,cards:[{id:"c1",assetId:ids[0]},{id:"c2",assetId:ids[1]},{id:"c3",assetId:ids[0]}]},bindings:{media:{[ids[0]]:{mime:"image/png",url:"/api/angelcare-marketplace/media/"+ids[0]+"/one.png",title:"One"},[ids[1]]:{mime:"image/jpeg",url:"/api/angelcare-marketplace/media/"+ids[1]+"/two.jpg",title:"Deux"}}}};
+assert.ok(visual.visualArtworkMode(visualFixture,visualFixture.definition));
+const plan=visual.visualDownloadPlan(visualFixture);
+assert.deepEqual(plan.files.map(f=>f.id),ids.slice(0,2));assert.equal(plan.complete,true);assert.equal(plan.print,true);
+for(const permission of [false,undefined,"true"]){const m=structuredClone(visualFixture);m.definition.downloadAllowed=permission;assert.equal(visual.visualDownloadPlan(m).files.length,0);}
+const denied=structuredClone(visualFixture);denied.definition.outputs=[{assetId:ids[0],enabled:false}];assert.equal(visual.visualDownloadPlan(denied).files.length,1);assert.equal(visual.visualDownloadPlan(denied).complete,false);
+const missing=structuredClone(visualFixture);delete missing.bindings.media[ids[1]];assert.equal(visual.visualDownloadPlan(missing).complete,false);assert.equal(visual.visualArtworkMode(missing,missing.definition),false);
+const noPrint=structuredClone(visualFixture);noPrint.definition.printAllowed=false;assert.equal(visual.visualDownloadPlan(noPrint).print,false);assert.equal(visual.visualDownloadPlan(noPrint).complete,true);
+const authored=structuredClone(visualFixture);authored.definition.interactivePackage={id:"native"};assert.equal(visual.visualArtworkMode(authored,authored.definition),false);assert.equal(visual.visualDownloadPlan(authored).files.length,0);
+const back=structuredClone(visualFixture);back.definition.cards[0].back="real answer";assert.equal(visual.visualArtworkMode(back,back.definition),false);
+assert.equal(visual.visualDownloadPlan({...visualFixture,family:"documents"}).files.length,0);
+assert.equal(visual.visualDownloadPlan({...visualFixture,releaseId:"invalid"}).files.length,0);
+assert.match(visual.visualDownloadHref(visualFixture,"fr","image",ids[0]),/format=image&asset=/);
+assert.equal(visual.visualFilename("a/b.jpg","image/jpeg",1),"002-a b.jpg");
+assert.equal(zip.visualCrc32(new TextEncoder().encode("123456789")),0xcbf43926);
+const packed=zip.visualZip([{name:"001-École.png",bytes:new Uint8Array([1,2,3])},{name:"002-Deux.jpg",bytes:new Uint8Array([4,5])}]);const view=new DataView(packed.buffer);
+assert.equal(view.getUint32(0,true),0x04034b50);assert.equal(view.getUint32(packed.length-22,true),0x06054b50);assert.equal(view.getUint16(packed.length-12,true),2);
+const centralStart=view.getUint32(packed.length-6,true);assert.equal(view.getUint32(centralStart,true),0x02014b50);
+assert.throws(()=>zip.visualZip([{name:"../bad",bytes:new Uint8Array([1])}]));
+assert.throws(()=>zip.visualZip([{name:"same",bytes:new Uint8Array([1])},{name:"same",bytes:new Uint8Array([2])}]));
+const visualRoute=fs.readFileSync(path.resolve(root,"../../../app/api/kidflix/visual-collection/download/route.ts"),"utf8");
+assert.match(visualRoute,/takeBudget/);assert.match(visualRoute,/fetchPublishedDocumentBinary/);assert.match(visualRoute,/current.releaseId!==release/);assert.match(visualRoute,/fresh.print/);
+console.log("KIDFLIX_VISUAL_R5_CONTRACT=PASS; AUTHORIZATION; ORIGINAL_ORDER; DISABLED_OUTPUT; JPEG_PNG; ZIP32; STALE_RELEASE");

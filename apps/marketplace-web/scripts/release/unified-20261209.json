@@ -6,7 +6,8 @@
     "720872616149f26e7c5315de4d75d6f2a3a3a53a",
     "9eaf742381aaff911098b96d1d45454eb5fedce1",
     "bdf8617156985869e5b69aa0d0391d42d34029f1",
-    "b7016bae61c62a786d9681106833d1a906ea06f0"
+    "b7016bae61c62a786d9681106833d1a906ea06f0",
+    "90f9cad88d6c9a8ad2f394a9cbb00e2bd8a364c7"
   ],
   "files": [
     {
@@ -236,7 +237,57 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
-      "blob": "cd28e0d7e302b80ae6f40f89037acc62e1ff614a",
+      "blob": "3ddd0fdc6b2c937382adee310fd87502917b79e5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/visual-collection.ts",
+      "blob": "6f9ada448213e3f4d96bd863061e10fc7991a456",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/visual-zip.ts",
+      "blob": "4bf1ee7c827a90f311c716a0c388223367bc6f51",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/kidflix/visual-collection/download/route.ts",
+      "blob": "353022ecc3ff749b217a2569582d22a345aa4d1e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/VisualArtwork.tsx",
+      "blob": "3f6dba760565ec34fb11887c8811691a920429b1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/VisualCollectionActions.tsx",
+      "blob": "873f639c542d6dc2e2faffb248f4bb08c052a622",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/visual-artwork.module.css",
+      "blob": "60c36e27d061271d8dea43aae5e7f405f3a11d40",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/VisualCards.tsx",
+      "blob": "a79b84c564586a27c30a26421cac22cfcf2cd8c0",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
+      "blob": "778a8eb9c7b858d403f3e9c2ab22dc800698aa23",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/capabilities.ts",
+      "blob": "2d8912642353ceace1dff782137d6feaefbdab1a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/KIDFLIX_VISUAL_COLLECTION_R5_AUDIT.sql",
+      "blob": "3784492ea12266576aa562abe8e600ee46c25102",
       "mode": "100644"
     }
   ],

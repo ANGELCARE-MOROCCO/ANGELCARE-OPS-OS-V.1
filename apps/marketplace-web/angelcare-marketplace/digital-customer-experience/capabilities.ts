@@ -573,6 +573,8 @@ const additions: Record<
   },
   "visual-cards": {
     fields: [
+      toggle("downloadAllowed","Allow original image downloads","Autoriser le téléchargement des images originales","السماح بتنزيل الصور الأصلية"),
+      toggle("printAllowed","Allow printable collection","Autoriser la collection imprimable","السماح بطباعة المجموعة"),
       select(
         "imageFit",
         "Image fit",

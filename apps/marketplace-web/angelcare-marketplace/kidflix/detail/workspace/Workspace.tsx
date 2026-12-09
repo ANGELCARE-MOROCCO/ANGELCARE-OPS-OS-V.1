@@ -28,6 +28,8 @@ import s from "./workspace.module.css";
 import r8 from "./resource-sidebar.module.css";
 import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "./resource-sidebar-model";
 import { usePublishedFileDownload } from "../published-file-download";
+import { VisualCollectionActions } from "../VisualCollectionActions";
+import { visualDownloadPlan } from "../visual-collection";
 import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
@@ -124,6 +126,7 @@ export function DetailWorkspace({
   ].filter((item) => Boolean(item.value));
   // R11: preserve meaningful native tools; hide empty contextual sections.
   const family = m.family;
+  const visualFiles=p.preview?[]:visualDownloadPlan(m).files;
   const deskFields = family === "tools" ? ["assumptions", "methodology"]
     : family === "community" ? ["source", "caregiverGuidance"]
     : ["instructions", "materials", "caregiverGuidance"];
@@ -381,9 +384,9 @@ export function DetailWorkspace({
             {((showViews&&displayViews.estimated)||displayLikes.estimated)&&!p.preview?<span className={s.estimateDisclosure} data-kidflix-estimate>{tr(["Est. = includes historical allocations, not independently measured experience-level engagement.","Est. = inclut des allocations historiques, non mesurées individuellement par expérience.","تقدير = يشمل توزيعات تاريخية وليست قياسات مستقلة لكل تجربة."],l)}</span>:null}
             <div className={s.badges}>
               <span className={s.categoryBadge}>{tr(w.title, l)}</span>
-              {outputs.length ? (
+              {outputs.length || visualFiles.length ? (
                 <span className={s.availability}>
-                  {t("download", l)} · {outputs.length}
+                  {t("download", l)} · {outputs.length+visualFiles.filter(f=>!outputs.some(o=>o.assetId===f.id)).length}
                 </span>
               ) : null}
               {d.ageMin != null && d.ageMax != null ? (
@@ -639,6 +642,7 @@ export function DetailWorkspace({
               <path d="M50 14C51 3 61 1 71 2 70 13 61 18 50 14Z" fill="#3c9b40"/>
             </svg>
           </header>
+          {visualFiles.length ? <VisualCollectionActions p={p}/> : null}
           {outputs.length > 0 ? (
             <div className={r8.fileStatus}>
               <span className={r8.available}><I name="CircleCheck" size={17} />{tr(["Files ready", "Fichiers disponibles", "ملفات جاهزة"], l)}</span>
