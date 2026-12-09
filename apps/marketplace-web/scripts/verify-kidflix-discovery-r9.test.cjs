@@ -52,3 +52,33 @@ const ctaColors=contract.CARD_FAMILIES.map(f=>contract.exploreColor(f));
 assert.equal(ctaColors.length,16);assert.equal(new Set(ctaColors).size,16);
 for(const color of ctaColors){const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);const lum=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;assert(1.05/(lum+.05)>=4.5,color+' insufficient contrast')}
 console.log('KIDFLIX_CARD_R2_CTA_CONTRAST=PASS');
+
+
+/* KidFlix header R3: signed gesture velocity, damping, idle ramp, wrap continuity. */
+const {recordSwipe,releaseVelocity,advanceMomentum,autoDelta,HEADER_DRAG_THRESHOLD}=require(path.resolve(root,"../world/header-motion.ts"));
+assert.equal(HEADER_DRAG_THRESHOLD,3);
+function swipe(sign){
+ const samples=[];for(let i=0;i<=6;i++)recordSwipe(samples,200-sign*i*12,i*12);
+ return samples;
+}
+const positive=releaseVelocity(swipe(1),72),negative=releaseVelocity(swipe(-1),72);
+assert.ok(positive>.5&&negative<-.5);assert.equal(positive,-negative);
+assert.equal(releaseVelocity(swipe(1),200),0,"No fling after a finger pause");
+assert.equal(releaseVelocity([{x:0,t:1}],2),0);
+const fast=[{x:0,t:0},{x:-1000,t:20}];assert.equal(releaseVelocity(fast,20),2.4);
+const samples=swipe(1);recordSwipe(samples,99,500);assert.equal(samples.length,1);assert.equal(releaseVelocity(samples,500),0);
+for(const sign of [-1,1]){
+ let v=sign*1.5,total=0,lastSpeed=Math.abs(v);
+ for(let i=0;i<100;i++){
+  const next=advanceMomentum(v,1000/60);assert.ok(Math.abs(next.velocity)<=lastSpeed);assert.ok(next.delta*sign>=0);
+  total+=next.delta;v=next.velocity;lastSpeed=Math.abs(v);
+ }
+ assert.equal(v,0);assert.ok(Math.abs(total)>280&&Math.abs(total)<340);
+}
+function simulate(hz){let velocity=1.5,distance=0;for(let i=0;i<hz*2;i++){const next=advanceMomentum(velocity,1000/hz);distance+=next.delta;velocity=next.velocity;}return distance;}
+assert.ok(Math.abs(simulate(60)-simulate(120))<1,"Momentum distance is refresh-rate independent");
+assert.equal(autoDelta(16,0),0);assert.ok(autoDelta(16,175)>0);assert.ok(autoDelta(16,175)<autoDelta(16,350));assert.equal(autoDelta(16,350),14*16/1000);
+for(const offset of [-2000,-10,0,10,975,976,977,2000]){const a=Array.from({length:16},(_,i)=>railX(i,61,16,offset,true)).sort((a,b)=>a-b);assert.deepEqual(a,Array.from({length:16},(_,i)=>railX(i,61,16,offset+976,true)).sort((a,b)=>a-b));}
+const headerR3=fs.readFileSync(path.resolve(root,"../world/WorldHeader.tsx"),"utf8");
+assert.match(headerR3,/if\(dirty\.current\)paint\(\)/);assert.match(headerR3,/getCoalescedEvents/);assert.match(headerR3,/p\.axis="vertical"/);assert.match(headerR3,/releaseVelocity\(p\.samples,t\)/);assert.match(headerR3,/e\.detail>0&&suppress\.current/);
+console.log("KIDFLIX_HEADER_R3_PHYSICS=PASS; BIDIRECTIONAL; STALE_RELEASE; DECAY; 60_120HZ; RAMP; WRAP; GESTURE_GUARDS");

@@ -17,6 +17,7 @@ import {
 import { Search, LayoutGrid, X } from "lucide-react";
 import { I } from "../Icons";
 import { railX, wrap, railMayMove } from "../detail/discovery-motion";
+import {autoDelta,advanceMomentum,recordSwipe,releaseVelocity,HEADER_DRAG_THRESHOLD,type SwipeSample} from "./header-motion";
 import { WORLDS, path, tr, type Locale } from "../catalogue";
 import { PersonalNavigation } from "../personal/PersonalNavigation";
 import { interpretSearch } from "../journey/contract";
@@ -46,17 +47,32 @@ function CategoryTitle({title}:{title:string}){
   return <span ref={box} className={s.categoryTitle}><span ref={text} dir="auto">{title}</span></span>;
 }
 // One real link per category. Physical motion stays right-to-left in all languages.
+type RailPointer={id:number;x:number;y:number;start:number;axis:"pending"|"horizontal"|"vertical";kind:string;samples:SwipeSample[]};
 export function HeaderCategoryRail({locale,family,paused,blocked}:{locale:Locale;family?:string;paused:boolean;blocked:boolean}){
   const rail=useRef<HTMLElement>(null),offset=useRef(0),step=useRef(0),loop=useRef(false),last=useRef(0),held=useRef(false),focused=useRef(false),hovered=useRef(false);
-  const pointer=useRef({id:-1,x:0,y:0,start:0,dragged:false}),suppress=useRef(false);
-  const mark=()=>{last.current=performance.now();if(rail.current)rail.current.dataset.hold="true"};
+  const pointer=useRef<RailPointer|null>(null),suppress=useRef(false),velocity=useRef(0),dirty=useRef(true),autoSince=useRef(0);
+  const mark=()=>{last.current=performance.now();autoSince.current=0;if(rail.current&&rail.current.dataset.hold!=="true")rail.current.dataset.hold="true"};
+  const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.dataset.kidflixMotion==="no";
   const paint=()=>{
     const el=rail.current;if(!el)return;
-    const cycle=step.current*WORLDS.length;
-    offset.current=wrap(offset.current,cycle);
-    Array.from(el.children).forEach((child,i)=>{
-      (child as HTMLElement).style.transform=loop.current?"translate3d("+railX(i,step.current,WORLDS.length,offset.current,true)+"px,0,0)":"";
-    });
+    offset.current=wrap(offset.current,step.current*WORLDS.length);
+    for(let i=0;i<el.children.length;i++){
+      const child=el.children[i] as HTMLElement;
+      child.style.transform=loop.current?"translate3d("+railX(i,step.current,WORLDS.length,offset.current,true)+"px,0,0)":"";
+    }
+    dirty.current=false;
+  };
+  const finish=(id:number,allowFling:boolean,x:number,t:number)=>{
+    const p=pointer.current;if(!p||p.id!==id)return;
+    pointer.current=null;held.current=false;
+    if(allowFling&&p.axis==="horizontal"){
+      const dx=x-p.x;
+      offset.current=p.start-dx;dirty.current=true;
+      if(p.samples.at(-1)?.x!==x)recordSwipe(p.samples,x,t);
+      // Touch and pen get native-style kinetic motion; mouse keeps direct grab control.
+      velocity.current=p.kind!=="mouse"&&!reduced()?releaseVelocity(p.samples,t):0;
+    }else velocity.current=0;
+    mark();
   };
   useEffect(()=>{
     const el=rail.current;if(!el)return;
@@ -65,47 +81,90 @@ export function HeaderCategoryRail({locale,family,paused,blocked}:{locale:Locale
     const resize=()=>{
       const first=el.firstElementChild as HTMLElement|null;
       if(!first)return;
-      const next=small.matches;
+      const next=small.matches,oldStep=step.current,oldLoop=loop.current;
+      // Measure the compact category width before deciding whether circular wrapping is safe.
       el.dataset.loop=String(next);
       step.current=first.offsetWidth;
-      loop.current=next&&step.current*WORLDS.length>el.clientWidth;
+      // One completely offscreen slot is necessary to wrap without duplicating a visible link.
+      loop.current=next&&step.current>0&&step.current*WORLDS.length>=el.clientWidth+step.current;
       el.dataset.loop=String(loop.current);
+      if(oldLoop!==loop.current||oldStep!==step.current){pointer.current=null;held.current=false;velocity.current=0;}
       if(!loop.current)offset.current=0;
       paint();mark();
     };
     function tick(now:number){
       frame=0;if(!small.matches||!visible||document.hidden)return;
-      const dt=previous?Math.min(50,now-previous):0;previous=now;
-      const reduced=motion.matches||document.documentElement.dataset.kidflixMotion==="no";
-      const may=loop.current&&railMayMove(visible,reduced,held.current||focused.current||hovered.current||blocked,paused,now,last.current);
-      el!.dataset.hold=String(!may);
-      if(may){offset.current+=14*dt/1000;paint()}
+      const dt=previous?Math.max(0,Math.min(50,now-previous)):0;previous=now;
+      const reduce=motion.matches||document.documentElement.dataset.kidflixMotion==="no";
+      if(reduce||blocked||!loop.current)velocity.current=0;
+      let phase="idle";
+      if(loop.current&&pointer.current?.axis==="horizontal")phase="drag";
+      else if(loop.current&&velocity.current!==0&&!held.current&&!focused.current&&!hovered.current){
+        const next=advanceMomentum(velocity.current,dt);
+        offset.current+=next.delta;velocity.current=next.velocity;dirty.current=true;
+        mark();phase=velocity.current!==0?"momentum":"idle";
+      }else{
+        // A new input or focus must not resume an old fling later.
+        if(held.current||focused.current||hovered.current)velocity.current=0;
+        const may=loop.current&&railMayMove(visible,reduce,held.current||focused.current||hovered.current||blocked,paused,now,last.current);
+        if(may){
+          if(!autoSince.current)autoSince.current=now;
+          const delta=autoDelta(dt,now-autoSince.current);
+          if(delta){offset.current+=delta;dirty.current=true;}
+          phase="auto";
+        }else autoSince.current=0;
+      }
+      const hold=String(phase!=="auto");
+      if(el!.dataset.hold!==hold)el!.dataset.hold=hold;
+      if(el!.dataset.kfRailMotion!==phase)el!.dataset.kfRailMotion=phase;
+      if(dirty.current)paint();
       frame=requestAnimationFrame(tick);
     }
-    const sync=()=>{if(frame)cancelAnimationFrame(frame);frame=0;previous=0;mark();if(small.matches&&visible&&!document.hidden)frame=requestAnimationFrame(tick)};
+    const sync=()=>{
+      if(frame)cancelAnimationFrame(frame);frame=0;previous=0;
+      if(!visible||document.hidden||!small.matches||motion.matches){velocity.current=0;if(!visible||document.hidden||!small.matches){pointer.current=null;held.current=false;}}
+      mark();if(small.matches&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
+    };
     const ro=new ResizeObserver(resize);ro.observe(el);
     const io=new IntersectionObserver(entries=>{visible=entries.some(e=>e.isIntersecting);sync()});io.observe(el);
-    const release=(e:globalThis.PointerEvent)=>{if(pointer.current.id===e.pointerId){held.current=false;pointer.current.id=-1;mark()}};
-    const wheel=(e:WheelEvent)=>{if(!loop.current||(!e.shiftKey&&Math.abs(e.deltaX)<=Math.abs(e.deltaY)))return;const delta=e.shiftKey?e.deltaY||e.deltaX:e.deltaX;if(!delta)return;e.preventDefault();mark();offset.current+=delta*(e.deltaMode===1?16:e.deltaMode===2?el.clientWidth:1);paint()};
+    const release=(e:globalThis.PointerEvent)=>finish(e.pointerId,e.type==="pointerup",e.clientX,e.timeStamp);
+    const wheel=(e:WheelEvent)=>{
+      if(!loop.current||(!e.shiftKey&&Math.abs(e.deltaX)<=Math.abs(e.deltaY)))return;
+      const delta=e.shiftKey?e.deltaY||e.deltaX:e.deltaX;if(!delta)return;
+      e.preventDefault();velocity.current=0;mark();offset.current+=delta*(e.deltaMode===1?16:e.deltaMode===2?el.clientWidth:1);dirty.current=true;
+    };
     resize();sync();
     small.addEventListener("change",resize);small.addEventListener("change",sync);motion.addEventListener("change",sync);
     window.addEventListener("pointerup",release);window.addEventListener("pointercancel",release);
     document.addEventListener("visibilitychange",sync);el.addEventListener("wheel",wheel,{passive:false});
-    return()=>{ro.disconnect();io.disconnect();if(frame)cancelAnimationFrame(frame);small.removeEventListener("change",resize);small.removeEventListener("change",sync);motion.removeEventListener("change",sync);window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);document.removeEventListener("visibilitychange",sync);el.removeEventListener("wheel",wheel)};
+    return()=>{ro.disconnect();io.disconnect();if(frame)cancelAnimationFrame(frame);small.removeEventListener("change",resize);small.removeEventListener("change",sync);motion.removeEventListener("change",sync);window.removeEventListener("pointerup",release);window.removeEventListener("pointercancel",release);document.removeEventListener("visibilitychange",sync);el.removeEventListener("wheel",wheel);pointer.current=null;held.current=false;velocity.current=0;};
   },[locale,paused,blocked]);
   const down=(e:PointerEvent<HTMLElement>)=>{
     if(!loop.current||!e.isPrimary||e.button!==0)return;
-    held.current=true;suppress.current=false;mark();
-    pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:offset.current,dragged:false};
+    // Interrupt inertia at the currently rendered position, without a jump.
+    velocity.current=0;held.current=true;suppress.current=false;mark();
+    pointer.current={id:e.pointerId,x:e.clientX,y:e.clientY,start:offset.current,axis:"pending",kind:e.pointerType,samples:[{x:e.clientX,t:e.timeStamp}]};
   };
   const move=(e:PointerEvent<HTMLElement>)=>{
-    const p=pointer.current;if(!loop.current||p.id!==e.pointerId)return;
-    mark();const dx=e.clientX-p.x,dy=e.clientY-p.y;
-    if(!p.dragged&&Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)){p.dragged=true;suppress.current=true;e.currentTarget.setPointerCapture(e.pointerId)}
-    if(p.dragged){e.preventDefault();offset.current=p.start-dx;paint()}
+    const p=pointer.current;if(!loop.current||!p||p.id!==e.pointerId)return;
+    const dx=e.clientX-p.x,dy=e.clientY-p.y;
+    if(p.axis==="pending"){
+      if(Math.max(Math.abs(dx),Math.abs(dy))<HEADER_DRAG_THRESHOLD)return;
+      if(Math.abs(dy)>=Math.abs(dx)){p.axis="vertical";suppress.current=true;return;}
+      p.axis="horizontal";suppress.current=true;
+      try{e.currentTarget.setPointerCapture(e.pointerId)}catch{/* The window release listener remains available. */}
+    }
+    if(p.axis!=="horizontal")return;
+    e.preventDefault();mark();
+    const samples=e.nativeEvent.getCoalescedEvents?.()||[];
+    for(const sample of samples)recordSwipe(p.samples,sample.clientX,sample.timeStamp);
+    recordSwipe(p.samples,e.clientX,e.timeStamp);
+    offset.current=p.start-dx;dirty.current=true;
   };
   const end=(e:PointerEvent<HTMLElement>)=>{
-    if(pointer.current.id===e.pointerId){held.current=false;pointer.current.id=-1;mark()}
+    // Implicit capture may move from a child link to the rail; ignore that child's lost-capture event.
+    if(e.type==="lostpointercapture"&&e.target!==e.currentTarget)return;
+    finish(e.pointerId,e.type==="pointerup",e.clientX,e.timeStamp);
     if(e.currentTarget.hasPointerCapture(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
   };
   const key=(e:KeyboardEvent<HTMLElement>)=>{
@@ -113,14 +172,14 @@ export function HeaderCategoryRail({locale,family,paused,blocked}:{locale:Locale
     const links=Array.from(e.currentTarget.querySelectorAll<HTMLAnchorElement>("a"));
     const i=links.indexOf(e.target as HTMLAnchorElement);
     if(["ArrowRight","ArrowLeft","Home","End"].includes(e.key)){
-      e.preventDefault();const n=e.key==="Home"?0:e.key==="End"?links.length-1:((Math.max(0,i)+(e.key==="ArrowRight"?1:-1)+links.length)%links.length);
+      e.preventDefault();velocity.current=0;const n=e.key==="Home"?0:e.key==="End"?links.length-1:((Math.max(0,i)+(e.key==="ArrowRight"?1:-1)+links.length)%links.length);
       offset.current=n*step.current;paint();links[n]?.focus({preventScroll:true});mark();
     }
   };
   return <nav ref={rail} className={s.rail} data-kf-header-rail data-hold="true" aria-label={tr(["Resource categories","Catégories de ressources","فئات الموارد"],locale)}
     onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} onDragStart={e=>e.preventDefault()} onKeyDown={key}
-    onPointerEnter={e=>{if(e.pointerType==="mouse"){hovered.current=true;mark()}}} onPointerLeave={()=>{hovered.current=false;mark()}}
-    onFocusCapture={e=>{const a=(e.target as HTMLElement).closest("a");focused.current=(e.target as HTMLElement).matches(":focus-visible");mark();if(a&&loop.current&&focused.current){const v=e.currentTarget.getBoundingClientRect(),r=a.getBoundingClientRect();if(r.left<v.left||r.right>v.right){offset.current=Array.from(e.currentTarget.children).indexOf(a)*step.current;paint()}}}}
+    onPointerEnter={e=>{if(e.pointerType==="mouse"){hovered.current=true;velocity.current=0;mark()}}} onPointerLeave={()=>{hovered.current=false;mark()}}
+    onFocusCapture={e=>{const a=(e.target as HTMLElement).closest("a");focused.current=(e.target as HTMLElement).matches(":focus-visible");if(focused.current)velocity.current=0;mark();if(a&&loop.current&&focused.current){const v=e.currentTarget.getBoundingClientRect(),r=a.getBoundingClientRect();if(r.left<v.left||r.right>v.right){offset.current=Array.from(e.currentTarget.children).indexOf(a)*step.current;paint()}}}}
     onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget)){focused.current=false;mark()}}}
     onClickCapture={e=>{if(e.detail>0&&suppress.current){e.preventDefault();e.stopPropagation();suppress.current=false;return}mark()}}>
     {WORLDS.map((world,index)=><Link key={world.key} href={path(locale,"/explore/"+world.key)} aria-current={family===world.key?"page":undefined} aria-label={tr(world.title,locale)} title={tr(world.title,locale)} data-kf-header-category={world.key} style={{"--category-color":world.color} as CSSProperties}><CategoryMark index={index}/><CategoryTitle title={tr(world.title,locale)}/></Link>)}

@@ -219,7 +219,22 @@
     },
     {
       "path": "apps/marketplace-web/scripts/approved-cards-r1/browser.test.cjs",
-      "blob": "c0bbcb472518debc54546cc64936618dca423f43",
+      "blob": "82b7be4f7ddec8d7e6ee491031f2cefdc23f0a2e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/world/WorldHeader.tsx",
+      "blob": "4fc4fb9dcf49cb08052f9946f84a066ee8555974",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/world/header-motion.ts",
+      "blob": "b12cf78d7dfe77708c2d1c96cd5788ac226e974a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
+      "blob": "cd28e0d7e302b80ae6f40f89037acc62e1ff614a",
       "mode": "100644"
     }
   ],

@@ -233,7 +233,7 @@ async function decodeImages(locator,{allowFailure=false}={}){
   if(locale==='en'&&width===390){
    const pos=()=>links.first().evaluate(n=>n.getBoundingClientRect().left);
    const box=await rail.boundingBox();assert(box);
-   await page.mouse.move(box.x+100,box.y+20);await page.mouse.down();const a=await pos();await page.mouse.move(box.x+65,box.y+20,{steps:5});const b=await pos();assert(Math.abs(b-a)>15,'Drag did not move rail');await page.mouse.up();await page.mouse.move(5,400);
+   await page.mouse.move(box.x+100,box.y+20);await page.mouse.down();const a=await pos();await page.mouse.move(box.x+65,box.y+20,{steps:5});await page.waitForFunction(a=>Math.abs(document.querySelector('[data-kf-header-category]').getBoundingClientRect().left-a)>25,a);const b=await pos();assert(Math.abs(b-a)>15,'Drag did not move rail');await page.mouse.up();await page.mouse.move(5,400);await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.dataset.kfRailMotion==='idle');
    const before=await pos();await page.waitForTimeout(700);assert(Math.abs(await pos()-before)<1,'Motion resumed too early');
    await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-hold')==='false',null,{timeout:5000});await page.waitForTimeout(350);assert(Math.abs(await pos()-before)>1,'Automatic motion did not resume');
    await page.emulateMedia({reducedMotion:'reduce'});await page.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.getAttribute('data-hold')==='true');const stopped=await pos();await page.waitForTimeout(300);assert(Math.abs(await pos()-stopped)<1);
@@ -245,6 +245,62 @@ async function decodeImages(locator,{allowFailure=false}={}){
   if(locale==='en'&&width===1440)await page.screenshot({path:path.join(out,'kidflix-header-r2-desktop.png'),fullPage:false,animations:'disabled'});
  }
  console.log('KIDFLIX_HEADER_R2_BROWSER=PASS; 16_NATIVE_CATEGORIES; 3_LOCALES; 5_WIDTHS; DRAG; RESUME; REDUCED_MOTION');
+
+ // Real Chromium touch input, not a synthetic mouse drag. Preserve native vertical scrolling.
+ mark('KidFlix header R3 touch gesture physics');
+ const touch=await browser.newPage({viewport:{width:390,height:900},isMobile:true,hasTouch:true});
+ try{
+  touch.setDefaultTimeout(10000);
+  const cdp=await touch.context().newCDPSession(touch);
+  const signedDelta=(from,to,cycle)=>((to-from+cycle*1.5)%cycle)-cycle/2;
+  for(const locale of ['en','ar']){
+   await touch.goto(origin+'/?kidflixHeader=1&locale='+locale+'&family=visual-cards');
+   const touchRail=touch.locator('[data-kf-header-rail]'),touchLinks=touchRail.locator('[data-kf-header-category]');
+   await touch.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.dataset.loop==='true');
+   assert.equal(await touchLinks.count(),16);
+   const initialUrl=touch.url(),cycle=await touchLinks.first().evaluate(n=>n.offsetWidth*16);
+   const position=()=>touchLinks.first().evaluate(n=>n.getBoundingClientRect().left);
+   async function swipe(direction,momentum){
+    const box=await touchRail.boundingBox();assert(box);
+    const x=Math.round(box.x+box.width/2),y=Math.round(box.y+box.height/2),before=await position();
+    const send=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+    await send('touchStart',[{x,y,id:1}]);
+    for(let i=1;i<=5;i++){
+     await send('touchMove',[{x:x+direction*14*i,y,id:1}]);
+     if(i<5)await touch.waitForTimeout(18);
+    }
+    // Release immediately while the velocity sample is fresh.
+    await send('touchEnd',[]);
+    if(momentum){
+     await touch.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.dataset.kfRailMotion==='momentum');
+     await touch.waitForFunction(({from,sign,cycle})=>{const x=document.querySelector('[data-kf-header-category]').getBoundingClientRect().left;const delta=((x-from+cycle*1.5)%cycle)-cycle/2;return delta*sign>80;},{from:before,sign:direction,cycle});
+     await touch.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.dataset.kfRailMotion==='idle');
+    }else{
+     await touch.waitForFunction(()=>document.querySelector('[data-kf-header-rail]')?.dataset.kfRailMotion==='idle');
+    }
+    const stopped=await position(),distance=signedDelta(before,stopped,cycle)*direction;
+    assert(distance>(momentum?80:55),'Touch movement in requested direction '+locale+' '+distance);
+    if(!momentum)assert(distance<85,'Reduced motion must not fling '+distance);
+    await touch.waitForTimeout(120);
+    assert(Math.abs(signedDelta(stopped,await position(),cycle))<1,'Menu must settle before automatic resume');
+    assert.equal(touch.url(),initialUrl,'A swipe must never activate a category link');
+   }
+   await swipe(-1,true);await swipe(1,true);
+   await touch.emulateMedia({reducedMotion:'reduce'});
+   await swipe(-1,false);
+   const verticalBox=await touchRail.boundingBox();assert(verticalBox);
+   const x=Math.round(verticalBox.x+verticalBox.width/2),y=Math.round(verticalBox.y+verticalBox.height/2),before=await position(),scrollBefore=await touch.evaluate(()=>window.scrollY);
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+   for(let i=1;i<=4;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y-i*12,id:1}]});await touch.waitForTimeout(18);}
+   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+   await touch.waitForFunction(start=>window.scrollY>start+5,scrollBefore);
+   assert(Math.abs(signedDelta(before,await position(),cycle))<1,'Vertical page gesture must not move the category rail');
+   assert.equal(touch.url(),initialUrl);
+   await touch.emulateMedia({reducedMotion:'no-preference'});
+  }
+  await cdp.detach();
+ }finally{await touch.close();}
+ console.log('KIDFLIX_HEADER_R3_TOUCH=PASS; EN_AR; BOTH_DIRECTIONS; MOMENTUM; REDUCED_MOTION; VERTICAL_SCROLL; NO_ACCIDENTAL_NAVIGATION');
  mark('KidFlix sharp discovery rails');
  for(const locale of ['en','fr','ar'])for(const width of [1440,390,320]){
   await page.setViewportSize({width,height:900});await page.goto(origin+'/?kidflixDiscoveryRails=1&locale='+locale);
