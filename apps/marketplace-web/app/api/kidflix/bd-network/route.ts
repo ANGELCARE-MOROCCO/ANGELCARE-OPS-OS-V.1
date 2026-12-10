@@ -20,6 +20,9 @@ export async function GET(request:Request){try{
  for(const [scope,items] of scopes){
   const [config,refs]=await Promise.all([db.from("ac_kidflix_bd_config_r1").select("config,revision").eq("scope_key",scope).maybeSingle(),db.from("ac_kidflix_bd_refs_r1").select("record_id,reference").eq("scope_key",scope).in("record_id",items.map(i=>i.id))]);
   if(config.error||refs.error)throw Error("BD_UNAVAILABLE");
+  // A concurrent visual/reference publication must not yield a mixed revision.
+  const after=await db.from("ac_kidflix_bd_config_r1").select("revision").eq("scope_key",scope).maybeSingle();
+  if(after.error||String(after.data?.revision??"0")!==String(config.data?.revision??"0"))throw Error("BD_REVISION_CHANGED");
   const current=config.data?normalizeKFBD(config.data.config):defaultKFBD();if(!current.visible)continue;
   for(const item of items){const reference=refs.data?.find(r=>r.record_id===item.id)?.reference;if(reference)rows.push({key:item.key,release:item.releaseId,reference,visual:bdVisualActive(current.visual)?current.visual:null,mode:current.mode});}
  }

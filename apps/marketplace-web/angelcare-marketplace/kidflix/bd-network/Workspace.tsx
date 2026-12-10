@@ -44,7 +44,7 @@ export function KidFlixBDWorkspace(){
    const result=await call<{published:boolean;revision:string;processed:number}>({},payload);
    if(!result.published)throw Error("Publication not confirmed");
    setAudit(a=>[{revision:result.revision,processed:result.processed},...a]);setNotice(t("Published directly","Publication directe confirmée","تم النشر مباشرة")+" · "+result.processed);
-   window.dispatchEvent(new Event("kidflix:bd-changed"));configDirty.current=false;await load(true);
+   try{localStorage.setItem("kidflix.bd.revision",result.revision+":"+Date.now());}catch{}window.dispatchEvent(new Event("kidflix:bd-changed"));configDirty.current=false;await load(true);
   }catch(e){setError((e as Error).message);setBusy(false);}
  }
  async function upload(file:File){

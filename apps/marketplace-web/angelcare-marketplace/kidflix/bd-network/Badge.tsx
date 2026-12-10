@@ -15,6 +15,7 @@ let timer:ReturnType<typeof setInterval>|undefined,queued=false,running=false,ag
 const signature=(key:string,release:string,locale:Locale)=>locale+":"+key+":"+release;
 function subscribe(fn:()=>void){listeners.add(fn);return()=>{listeners.delete(fn);};}
 function publish(value:ReadonlyMap<string,Identity>){snapshot=value;listeners.forEach(fn=>fn());}
+function storageSignal(e:StorageEvent){if(e.key==="kidflix.bd.revision")schedule();}
 function schedule(){if(queued)return;queued=true;queueMicrotask(()=>{queued=false;void refresh();});}
 async function refresh(){
  if(running){again=true;return;}if(!watches.size||document.visibilityState==="hidden")return;
@@ -39,11 +40,11 @@ async function refresh(){
 function watch(key:string,release:string,locale:Locale){
  const id=signature(key,release,locale),prior=watches.get(id);
  watches.set(id,{key,release,locale,count:(prior?.count||0)+1});if(!prior)version++;
- if(!timer){timer=setInterval(schedule,15000);window.addEventListener("focus",schedule);window.addEventListener("kidflix:bd-changed",schedule);document.addEventListener("visibilitychange",schedule);}
+ if(!timer){timer=setInterval(schedule,15000);window.addEventListener("focus",schedule);window.addEventListener("kidflix:bd-changed",schedule);window.addEventListener("storage",storageSignal);document.addEventListener("visibilitychange",schedule);}
  schedule();
  return()=>{const w=watches.get(id);if(w&&w.count>1){w.count--;return;}watches.delete(id);version++;
  const next=new Map(snapshot);next.delete(id);publish(next);
- if(!watches.size){clearInterval(timer);timer=undefined;window.removeEventListener("focus",schedule);window.removeEventListener("kidflix:bd-changed",schedule);document.removeEventListener("visibilitychange",schedule);publish(empty);}
+ if(!watches.size){clearInterval(timer);timer=undefined;window.removeEventListener("focus",schedule);window.removeEventListener("kidflix:bd-changed",schedule);window.removeEventListener("storage",storageSignal);document.removeEventListener("visibilitychange",schedule);publish(empty);}
  };
 }
 export function KidFlixBDBadge({resourceKey,release,locale,card=false,enabled=true}:{resourceKey:string;release?:string;locale:Locale;card?:boolean;enabled?:boolean}){

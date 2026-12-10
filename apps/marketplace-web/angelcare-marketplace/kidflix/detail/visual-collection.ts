@@ -18,15 +18,16 @@ export function visualDownloadPlan(m:Data){
  const d=m.definition||{},files:VisualFile[]=[],seen=new Set<string>();let complete=true;
  if(m.family!=="visual-cards"||d.downloadAllowed!==true||d.interactivePackage?.id||!publishedMediaUuid(m.releaseId)||typeof m.key!=="string"||!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(m.key))return {files,complete:false,print:false};
  const disabled=new Set(list(d.outputs).filter(o=>o.enabled===false).map(o=>o.assetId));
- const cards=list(d.cards);
+ const cards=list(d.cards);let knownBytes=0;
  for(const card of cards)for(const id of [card.assetId,card.backAssetId]){
   if(!id){if(id===card.assetId)complete=false;continue;}
   if(seen.has(id))continue;seen.add(id);
   const a=media(m,id);
-  if(!publishedMediaUuid(id)||disabled.has(id)||!visualImageMime(a?.mime)||!safeMediaUrl(a?.url)){complete=false;continue;}
+  if(!publishedMediaUuid(id)||disabled.has(id)||!visualImageMime(a?.mime)||!safeMediaUrl(a?.url)||Number(a?.bytes)>VISUAL_MAX_FILE_BYTES){complete=false;continue;}
+  knownBytes+=Math.max(0,Number(a.bytes)||0);
   files.push({id,mime:a.mime,url:a.url,name:String(a.title||card.title||"KidFlix").slice(0,140)});
  }
- complete=complete&&cards.length>0&&files.length>0&&files.length<=VISUAL_MAX_FILES;
+ complete=complete&&cards.length>0&&files.length>0&&files.length<=VISUAL_MAX_FILES&&knownBytes<=VISUAL_MAX_BYTES;
  return {files,complete,print:complete&&d.printAllowed===true};
 }
 export function visualDownloadHref(m:Data,locale:string,format:"image"|"zip"|"pdf"|"print",id?:string){

@@ -29,7 +29,7 @@ import r8 from "./resource-sidebar.module.css";
 import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "./resource-sidebar-model";
 import { usePublishedFileDownload } from "../published-file-download";
 import { VisualCollectionActions } from "../VisualCollectionActions";
-import { visualDownloadPlan } from "../visual-collection";
+import { experienceActions } from "../experience-authority";
 import { KidFlixBDBadge } from "../../bd-network/Badge";
 import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
@@ -127,7 +127,8 @@ export function DetailWorkspace({
   ].filter((item) => Boolean(item.value));
   // R11: preserve meaningful native tools; hide empty contextual sections.
   const family = m.family;
-  const visualFiles=p.preview?[]:visualDownloadPlan(m).files;
+  const actions=experienceActions(m,outputs);
+  const visualFiles=p.preview?[]:actions.visual.files;
   const deskFields = family === "tools" ? ["assumptions", "methodology"]
     : family === "community" ? ["source", "caregiverGuidance"]
     : ["instructions", "materials", "caregiverGuidance"];
@@ -148,7 +149,7 @@ export function DetailWorkspace({
   const hasActivities = hasCategoryTool || hasDeskBrief || hasDeskChapters;
   const tabs = [
     { id: "info", icon: "Info", label: tr(["Details", "Infos", "معلومات"], l), available: true },
-    { id: "content", icon: "List", label: tr(["Contents", "Contenu", "المحتوى"], l), available: entries.length > 0 || outputs.length > 0 },
+    { id: "content", icon: "List", label: tr(["Contents", "Contenu", "المحتوى"], l), available: entries.length > 0 || outputs.length > 0 || visualFiles.length > 0 },
     { id: "objectives", icon: "Target", label: tr(["Objectives", "Objectifs", "الأهداف"], l), available: objectiveLabels.length > 0 },
     { id: "advice", icon: "Lightbulb", label: tr(["Guidance", "Conseils", "نصائح"], l), available: guidanceItems.length > 0 },
     { id: "activities", icon: "Puzzle", label: tr(["Activities", "Activités", "الأنشطة"], l), available: hasActivities },
@@ -388,7 +389,7 @@ export function DetailWorkspace({
               {!p.preview&&m.releaseId?<KidFlixBDBadge resourceKey={m.key} release={m.releaseId} locale={l}/>:null}
               {outputs.length || visualFiles.length ? (
                 <span className={s.availability}>
-                  {t("download", l)} · {outputs.length+visualFiles.filter(f=>!outputs.some(o=>o.assetId===f.id)).length}
+                  {t("download", l)} · {p.preview?outputs.length:actions.downloadCount}
                 </span>
               ) : null}
               {d.ageMin != null && d.ageMax != null ? (
@@ -736,6 +737,7 @@ export function DetailWorkspace({
               className={r8.visualMaxClassMode}
               data-kidflix-class-mode-launcher
               onClick={() => {
+                if(p.openClassroom){setNotice("");p.openClassroom();return;}
                 // Launch the existing native classroom reader. Never create a
                 // second modal, timer, download path, or parallel experience.
                 const classroom = stage.current?.querySelector<HTMLButtonElement>(

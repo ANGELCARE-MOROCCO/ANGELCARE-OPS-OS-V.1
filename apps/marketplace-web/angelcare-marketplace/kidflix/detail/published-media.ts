@@ -1,6 +1,6 @@
 /** Resolve only native references explicitly committed to an immutable public edition. */
 export const MEDIA_REFERENCE_FIELDS = new Set([
-  "assetId", "nativeAssetId", "narrationAssetId", "captionAssetId",
+  "assetId", "contentAssetId", "nativeAssetId", "narrationAssetId", "captionAssetId",
   "backAssetId", "coverAssetId", "posterAssetId",
 ]);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;

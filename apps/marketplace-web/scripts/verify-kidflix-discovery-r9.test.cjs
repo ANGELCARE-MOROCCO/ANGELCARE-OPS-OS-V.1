@@ -133,3 +133,30 @@ const mobileResourceCSS=fs.readFileSync(root+"/workspace/workspace.module.css","
 assert.ok(mobileResourceCSS.includes("  /* Resource acquisition first on single-column screens; desktop grid unchanged. */\n  .workspace[data-kidflix-navigation=\"r6\"] > .sideColumn { order: 0; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .mainColumn { order: 1; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .detailNavigator { order: 2; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .vmRelated { order: 3; }"));
 assert.match(mobileResourceCSS,/@media \(max-width: 900px\) \{\s*\/\* Resource acquisition first/);
 console.log("KIDFLIX_RESOURCE_FIRST_MOBILE_R12=PASS");
+
+/* R6 universal experience integrity: original semantic engines stay authoritative. */
+const authority=require(root+"/experience-authority.ts");
+const familyRegistry=require(path.resolve(root,"../../digital-customer-experience/registry.ts"));
+let integrityCases=0;
+for(const family of familyRegistry.FAMILIES)for(const mode of family.modesContract)for(const locale of ["en","fr","ar"]){
+ const d={mode:mode.key,defaultLocale:locale};
+ const m={family:family.key,definition:d,bindings:{media:{}}};
+ assert.equal(authority.experienceSource(m,d,mode.engine).mode,"native");
+ assert.equal(authority.experienceActions(m,[]).classroom,true);
+ assert.equal(authority.experienceActions({...m,definition:{...d,kidflixClassroom:false}},[]).classroom,false);
+ integrityCases++;
+}
+assert.equal(integrityCases,192);
+const sourceFixture={family:"audio",definition:{units:[{id:"a",assetId:ids[0]},{id:"b",assetId:ids[1]}]},bindings:{media:{[ids[0]]:{mime:"audio/mpeg",url:"/api/angelcare-marketplace/media/"+ids[0]+"/one.mp3"},[ids[1]]:{mime:"video/mp4",url:"/api/angelcare-marketplace/media/"+ids[1]+"/two.mp4"}}}};
+const mixed=authority.experienceSource(sourceFixture,sourceFixture.definition,"playlist");
+assert.equal(mixed.mode,"mixed");assert.deepEqual(mixed.kinds,["audio","video"]);assert.equal(authority.sourcePosition(mixed.units,{readerUnitId:"b",index:0}),1);
+assert.equal(authority.experienceSource({...sourceFixture,family:"learning"},sourceFixture.definition,"course").mode,"native");
+assert.equal(authority.experienceSource(sourceFixture,{...sourceFixture.definition,delivery:{kind:"html"}}).mode,"html");
+assert.equal(authority.experienceSource(sourceFixture,{...sourceFixture.definition,delivery:{kind:"native"},interactivePackage:{id:"stale"}}).mode,"mixed");
+assert.equal(authority.experienceActions(visualFixture,[{assetId:ids[0],mime:"image/png"}]).downloadCount,2);
+assert.equal(authority.experienceActions({...visualFixture,definition:{...visualFixture.definition,downloadAllowed:false}},[]).download,false);
+const integrityUI=fs.readFileSync(root+"/Detail.tsx","utf8"),integrityTools=fs.readFileSync(path.resolve(root,"../journey/Tools.tsx"),"utf8");
+assert.match(integrityUI,/delivery.mode === "mixed"/);assert.match(integrityTools,/props.classroomRequest/);
+assert.match(visualRoute,/VISUAL_PIXEL_BUDGET/);assert.match(visualRoute,/finally\{if\(aggregate\)packRequests--/);
+assert.match(fs.readFileSync(path.resolve(root,"../../digital-customer-experience/components/Workspace.tsx"),"utf8"),/module === "experience-integrity"/);
+console.log("KIDFLIX_INTEGRITY_R6_MODE_LANGUAGE_CASES="+integrityCases);

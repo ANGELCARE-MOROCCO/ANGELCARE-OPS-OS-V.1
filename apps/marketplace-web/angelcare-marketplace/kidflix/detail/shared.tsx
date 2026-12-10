@@ -19,6 +19,8 @@ export const ClassroomPresentationContext = createContext(false);
 
 export interface PlayerProps {
   openPlayer?: () => void;
+  classroomRequest?: number;
+  openClassroom?: () => void;
   preview?: boolean;
   runAction?: (
     operation: string,
@@ -151,6 +153,7 @@ export function Source({
       <div className={s.sourceMissing}>
         <I name="FileText" size={28} />
         <span>{alt}</span>
+        {a&&failed?<Button onClick={()=>setFailed(false)}>{t("retry",locale)}</Button>:null}
         <p>{locale === "fr" ? "La source est indisponible. Vérifiez le fichier lié à cette édition." : locale === "ar" ? "المصدر غير متاح. تحقق من الملف المرتبط بهذه النسخة." : "Source unavailable. Check the file bound to this edition."}</p>
       </div>
     );

@@ -107,11 +107,14 @@ export function ResourceSurface({
     [classroom, setClassroom] = useState(false),
     classroomHost = useRef<HTMLDivElement>(null),
     classroomTrigger = useRef<HTMLButtonElement>(null),
+    launchOrigin = useRef<HTMLElement|null>(null),
+    handledClassroom = useRef(0),
     [toolsOpen, setToolsOpen] = useState(false),
     [ruler, setRuler] = useState(false),
     [minutes, setMinutes] = useState(10),
     [remaining, setRemaining] = useState(600),
     [deadline, setDeadline] = useState(0);
+  useEffect(()=>{const request=props.classroomRequest||0;if(request>handledClassroom.current){handledClassroom.current=request;if(c.classroom){launchOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;window.dispatchEvent(new Event("kidflix:classroom-open"));setClassroom(true);}}},[props.classroomRequest,c.classroom]);
   const classroomPolicy = immersivePolicy(props);
   const classroomImmersive = useImmersiveStage(classroomHost, classroomTrigger, locale);
   useEffect(() => {
@@ -129,7 +132,7 @@ export function ResourceSurface({
   useEffect(() => {
     if (!classroom) return;
     const oldOverflow = document.body.style.overflow;
-    const before = classroomTrigger.current;
+    const before = launchOrigin.current || classroomTrigger.current;
     document.body.style.overflow = "hidden";
     classroomHost.current?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
@@ -179,6 +182,7 @@ export function ResourceSurface({
           <SessionActions m={m} locale={locale} />
           {c.classroom ? (
             <button className={s.button} data-kidflix-open-class-mode ref={classroomTrigger} onClick={() => {
+              launchOrigin.current=classroomTrigger.current;
               window.dispatchEvent(new Event("kidflix:classroom-open"));
               setClassroom(true);
             }}>

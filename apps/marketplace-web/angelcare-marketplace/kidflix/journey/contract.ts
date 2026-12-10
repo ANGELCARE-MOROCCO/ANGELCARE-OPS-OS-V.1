@@ -1,3 +1,4 @@
+import {experienceActions,experienceSource} from "../detail/experience-authority";
 import type { Locale } from "../catalogue";
 import {
   asset,
@@ -135,7 +136,8 @@ export function capability(manifest: Row) {
     m: Row = { ...manifest, definition: d },
     engine = engineFor(m.family, d),
     units = rows(d.units),
-    outputs = readyOutputs(m);
+    outputs = readyOutputs(m),
+    actions=experienceActions(m,outputs),delivery=experienceSource(m,d,engine);
   const audio =
     ((m.family === "audio" || m.family === "video") &&
       units.some((u) =>
@@ -153,7 +155,7 @@ export function capability(manifest: Row) {
   return {
     engine,
     session: d.kidflixSession !== false,
-    classroom: d.kidflixClassroom !== false,
+    classroom: actions.classroom,
     comfort: readable && d.kidflixComfort !== false,
     practice:
       ["assessments", "activities", "visual-cards"].includes(m.family) &&
@@ -166,7 +168,10 @@ export function capability(manifest: Row) {
       outputs.length > 0,
     readable,
     audio,
-    output: outputs.length > 0,
+    output: actions.download,
+    downloadCount:actions.downloadCount,
+    visualCollection:actions.visual.complete,
+    delivery:delivery.mode,
     certificate:
       m.family === "learning" && obj(d.certificatePolicy).enabled === true,
   };

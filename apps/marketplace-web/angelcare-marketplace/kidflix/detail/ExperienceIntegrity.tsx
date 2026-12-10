@@ -1,0 +1,18 @@
+"use client";
+import {useEffect,useState} from "react";
+import {useUI} from "../../digital-customer-experience/components/ui";
+import {tr} from "../catalogue";
+import s from "../bd-network/kidflix-bd.module.css";
+type Row={key:string;locale:string;family:string;mode:string;files:number;download:boolean;classroom:boolean|null;bd:boolean|null;issues:string[]};
+type Audit={rows:Row[];page:number;size:number;total:number;bdAvailable?:boolean;limitations?:string[]};
+export function ExperienceIntegrity(){
+ const {locale}=useUI(),[page,setPage]=useState(1),[refresh,setRefresh]=useState(0),[data,setData]=useState<Audit|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(true);
+ const t=(a:string,b:string,c:string)=>tr([a,b,c],locale);
+ useEffect(()=>{const c=new AbortController();setBusy(true);setError("");void fetch("/api/angelcare-marketplace/admin/digital-customer-experience/experience-integrity?page="+page,{signal:c.signal,cache:"no-store"}).then(async r=>{const v=await r.json();if(!r.ok||v.error)throw Error(v.error?.message||"Audit unavailable");if(!c.signal.aborted)setData(v.data);}).catch(e=>{if(!c.signal.aborted)setError(String(e.message));}).finally(()=>{if(!c.signal.aborted)setBusy(false);});return()=>c.abort();},[page,refresh]);
+ function exportPage(){if(!data)return;const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="KidFlix-integrity-page-"+data.page+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ const mark=(v:boolean|null)=>v===null?"—":v?"✓":"—";
+ return <div className={s.admin} data-kidflix-integrity="r6"><header className={s.hero}><div><small>KIDFLIX · DCE</small><h2>EXPERIENCE INTEGRITY 360</h2><p>{t("Read-only release and source diagnostics. No automatic content changes.","Diagnostic en lecture seule des versions et sources. Aucun changement automatique.","تشخيص الإصدارات والمصادر للقراءة فقط دون تغيير المحتوى.")}</p></div><button disabled={busy} onClick={()=>setRefresh(v=>v+1)}>{t("Refresh","Actualiser","تحديث")}</button></header>
+ {error?<p role="alert" className={s.error}>{error}</p>:null}
+ <section className={s.panel}><h3>{t("Active editions","Éditions actives","الإصدارات النشطة")} · {data?.total??"—"}</h3><p>{t("Page-level diagnostics; a warning is not a publication block.","Diagnostic par page ; un avertissement ne bloque pas la publication.","تشخيص لكل صفحة؛ التحذير لا يمنع النشر.")}</p><div className={s.actions}><button disabled={busy||page<=1} onClick={()=>setPage(p=>p-1)}>←</button><span>{page} / {Math.max(1,Math.ceil((data?.total||0)/(data?.size||30)))}</span><button disabled={busy||!data||page*data.size>=data.total} onClick={()=>setPage(p=>p+1)}>→</button><button disabled={busy||!data} onClick={exportPage}>JSON</button></div>
+ <div className={s.table}><table><thead><tr><th>Key</th><th>Locale</th><th>Family</th><th>Source</th><th>Files</th><th>Download</th><th>Class</th><th>BD</th><th>Diagnostics</th></tr></thead><tbody>{data?.rows.map(r=><tr key={r.key+":"+r.locale}><td>{r.key}</td><td>{r.locale}</td><td>{r.family}</td><td>{r.mode}</td><td>{r.files}</td><td>{mark(r.download)}</td><td>{mark(r.classroom)}</td><td>{mark(r.bd)}</td><td>{r.issues.join(" · ")||"OK"}</td></tr>)}</tbody></table></div>{busy?<p role="status">{t("Reading…","Lecture…","جارٍ القراءة…")}</p>:null}<small>{t("Metadata audit only; live delivery and effective family overrides need runtime verification.","Audit des métadonnées uniquement ; livraison et réglages de famille à vérifier en conditions réelles.","تدقيق البيانات الوصفية فقط؛ يلزم التحقق من التشغيل الفعلي.")}</small></section></div>;
+}

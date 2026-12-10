@@ -24,6 +24,8 @@ import {
 } from "./model";
 import { useProgress } from "./progress";
 import { UniversalInteractivePlayer } from "./UniversalInteractivePlayer";
+import { experienceSource } from "./experience-authority";
+const SourceAwarePlayer = dynamic(() => import("./SourceAwarePlayer").then(m=>m.SourceAwarePlayer));
 import {
   Button,
   Editorial,
@@ -113,7 +115,9 @@ function DetailReady({
     guest = useGuest(),
     progress = useProgress(value, locale),
     [returnTo, setReturnTo] = useState(""),
+    [classroomRequest, setClassroomRequest] = useState(0),
     engine = engineFor(m.family, d),
+    delivery = experienceSource(m,d,engine),
     Player = PLAYER[m.family],
     outputs = readyOutputs(m),
     saved = guest.saved.includes(m.key),
@@ -134,6 +138,8 @@ function DetailReady({
     engine,
     state: progress.state,
     update: progress.update,
+    classroomRequest,
+    openClassroom: () => setClassroomRequest(v=>v+1),
   };
   return (
     <LoveProvider resourceKey={m.key} locale={locale} releaseId={m.releaseId}>
@@ -186,13 +192,15 @@ function DetailReady({
           >
             {progress.ready ? (
               <ResourceSurface props={props} compact>
-                {str(obj(d.interactivePackage).id) ? (
+                {delivery.mode === "html" ? (
                   <UniversalInteractivePlayer
                     p={props}
                     packageId={str(obj(d.interactivePackage).id)}
                     checksum={str(obj(d.interactivePackage).checksum)}
                     entry={str(obj(d.interactivePackage).entry) || "index.html"}
                   />
+                ) : delivery.mode === "mixed" ? (
+                  <SourceAwarePlayer {...props} />
                 ) : (
                   <Player {...props} />
                 )}

@@ -1,3 +1,4 @@
+import {experienceSource,sourcePosition} from "../experience-authority";
 import type { PlayerProps } from "../shared";
 
 /**
@@ -49,10 +50,10 @@ const LANDSCAPE_OPTIONAL = new Set([
 /** Called with the existing published PlayerProps; no hard-coded assets. */
 export function immersivePolicy(p: PlayerProps): ImmersivePolicy {
   const family = String(p.m.family || "");
-  const packageId = p.d.interactivePackage?.id;
+  const delivery=experienceSource(p.m,p.d,p.engine);
   // Published HTML has its OWN secure fullscreen/landscape controls and bridge.
   // Keep those buttons single-source, don't overlay another competing toolbar.
-  if (typeof packageId === "string" && packageId.trim())
+  if (delivery.mode==="html")
     return {
       kind: "interactive",
       allowExpand: true,
@@ -61,6 +62,7 @@ export function immersivePolicy(p: PlayerProps): ImmersivePolicy {
       ownsFullscreen: true,
     };
 
+  if(delivery.mode==="mixed"){const k=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;return {kind:k==="video"?"cinema":k==="audio"?"listening":k==="image"?"visual":"reading",allowExpand:true,allowLandscape:k!=="audio",preferLandscape:k==="video",ownsFullscreen:false};}
   let kind = KIND[family] || "workspace";
   let allowLandscape = LANDSCAPE_OPTIONAL.has(family);
   let preferLandscape = family === "presentations";

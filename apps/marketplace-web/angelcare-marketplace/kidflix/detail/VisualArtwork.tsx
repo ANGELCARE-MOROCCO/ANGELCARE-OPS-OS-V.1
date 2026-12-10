@@ -59,6 +59,6 @@ export function VisualArtwork({p,cards,index,select}:{p:PlayerProps;cards:Row[];
    onKeyDown={e=>{if(e.target!==e.currentTarget)return;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();step(index+(e.key==="ArrowRight"?1:-1)*(locale==="ar"?-1:1));}}} tabIndex={0}>
    {content()}{!focus?controls:null}
    <VisualCollectionActions p={p} activeId={card.assetId}/>
-   {focus?<Modal title={local(card,"title",locale)||m.title} locale={locale} onClose={()=>setFocus(false)}>{content(true)}{controls}</Modal>:null}
+   {focus?<Modal title={local(card,"title",locale)||m.title} locale={locale} onClose={()=>setFocus(false)}>{content(true)}{controls}<VisualCollectionActions p={p} activeId={card.assetId}/></Modal>:null}
   </section>;
 }

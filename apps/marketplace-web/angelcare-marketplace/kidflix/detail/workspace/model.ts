@@ -1,3 +1,4 @@
+import {experienceSource,sourcePosition,sourcePatch} from "../experience-authority";
 import {
   availableNodes,
   blankContinuity,
@@ -208,6 +209,9 @@ function ordered(all: Row[], ids: unknown): Row[] {
 export function workspaceEntries(p: PlayerProps): Entry[] {
   const { m, d, state, engine, locale } = p,
     f = m.family;
+  const delivery=experienceSource(m,d,engine);
+  if(delivery.mode==="html")return [];
+  if(delivery.mode==="mixed")return delivery.units.map(({unit,asset:a,kind},i)=>({id:str(unit.id)||String(i),label:local(unit,"title",locale)||String(i+1),text:local(unit,"text",locale),image:kind==="image"?a.url:"",current:i===sourcePosition(delivery.units,state),locked:false,patch:sourcePatch(unit,i)}));
   let source: Row[] = [],
     navigable = false;
   if (
