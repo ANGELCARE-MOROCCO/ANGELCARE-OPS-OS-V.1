@@ -24,7 +24,7 @@ import {
 } from "./model";
 import { useProgress } from "./progress";
 import { UniversalInteractivePlayer } from "./UniversalInteractivePlayer";
-import { experienceSource } from "./experience-authority";
+import { experienceSource, presentationDefinition } from "./experience-authority";
 const SourceAwarePlayer = dynamic(() => import("./SourceAwarePlayer").then(m=>m.SourceAwarePlayer));
 import {
   Button,
@@ -109,7 +109,7 @@ function DetailReady({
   value: DetailValue;
 }) {
   const manifest = value.manifest,
-    d = definition(manifest.family, obj(manifest.definition)),
+    d = presentationDefinition(manifest.family, definition(manifest.family, obj(manifest.definition))),
     m: Row = { ...manifest, definition: d, releaseId: value.releaseId },
     w = world(m.family)!,
     guest = useGuest(),

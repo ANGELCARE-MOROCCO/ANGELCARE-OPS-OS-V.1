@@ -30,17 +30,57 @@ export function publishedMediaIds(manifest: Record<string, any>): string[] {
   return [...ids];
 }
 
+/** Canonical native source formats and public file-download allowlist. */
+export type SourceKind="image"|"pdf"|"audio"|"video";
+export function sourceKind(mime:unknown):SourceKind|null {
+  if(mime==="application/pdf")return "pdf";
+  if(typeof mime!=="string")return null;
+  if(["image/png","image/jpeg","image/webp","image/avif"].includes(mime))return "image";
+  if(mime.startsWith("audio/"))return "audio";
+  if(mime.startsWith("video/"))return "video";
+  return null;
+}
+export function downloadMimeAllowed(mime:unknown):mime is "application/pdf"|"image/png" {
+  return mime==="application/pdf"||mime==="image/png";
+}
+/** Primary source roles only: never infer content from covers, posters, narration,
+ * exports, unrelated assets or filename extensions. */
+export function sourceCollectionKey(family:unknown):"cards"|"frames"|"units" {
+  return family==="visual-cards"?"cards":family==="presentations"?"frames":"units";
+}
+export function primarySourceId(row:Record<string,any>):string {
+  for(const value of [row.assetId,row.contentAssetId,row.nativeAssetId])
+    if(typeof value==="string"&&value.trim())return value.trim();
+  return "";
+}
+export function primarySourceRows(family:unknown,d:Record<string,any>):Record<string,any>[] {
+  const collection=d[sourceCollectionKey(family)];
+  const rows=Array.isArray(collection)?collection.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)):[];
+  if(rows.length)return rows;
+  const direct=primarySourceId(d);
+  return direct?[{assetId:direct}]:[];
+}
+export function htmlDeliverySelected(d:Record<string,any>):boolean {
+  const explicit=d.delivery?.kind;
+  return explicit==="html"||(explicit!=="native"&&typeof d.interactivePackage?.id==="string"&&!!d.interactivePackage.id.trim());
+}
 export function publishedMediaMimeAllowed(manifest: Record<string, any>, id: string, mime: string): boolean {
   const d = manifest.definition || {};
   if (d.coverAssetId === id && !mime.startsWith("image/")) return false;
+  const primary=primarySourceRows(manifest.family,d).some(row=>primarySourceId(row)===id);
+  // A separately declared, stale output MIME does not invalidate an independently
+  // authorized playable primary source. Output authorization still requires exact
+  // MIME equality in readyOutputs; do not make that invalid output downloadable.
   if (Array.isArray(d.units)) for (const unit of d.units) {
     if (unit?.assetId !== id) continue;
     const expected: Record<string, string> = { pdf:"application/pdf", image:"image/", audio:"audio/", video:"video/" };
     const type = expected[unit.kind];
-    if (type && !(type.endsWith("/") ? mime.startsWith(type) : mime === type)) return false;
+    // A stale declared unit kind must not hide a supported, explicitly published
+    // source. Its verified vault MIME determines playback; other types still fail closed.
+    if (type && !(type.endsWith("/") ? mime.startsWith(type) : mime === type) && !sourceKind(mime)) return false;
   }
   if (Array.isArray(d.outputs)) for (const output of d.outputs) {
-    if (output?.assetId === id && output.enabled !== false && output.mime && output.mime !== mime) return false;
+    if (output?.assetId === id && output.enabled !== false && output.mime && output.mime !== mime && !(primary && sourceKind(mime))) return false;
   }
   return true;
 }
