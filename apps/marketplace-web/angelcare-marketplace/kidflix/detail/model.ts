@@ -7,6 +7,7 @@ import {
 import { outputReadiness } from "../../digital-customer-experience/experience-contract";
 import type { Locale, Tri } from "../catalogue";
 import { safeMediaUrl } from "../media-url";
+import { downloadMimeAllowed } from "./published-media";
 export type Row = Record<string, any>;
 export interface DetailValue {
   releaseId: string;
@@ -39,7 +40,7 @@ export function readyOutputs(m: Row): Row[] {
   const d = obj(m.definition);
   if (d.downloadAllowed !== true) return [];
   return outputReadiness(d, obj(m.bindings)).filter(
-    (o) => o.ready && o.enabled !== false,
+    (o) => o.ready && o.enabled !== false && downloadMimeAllowed(o.mime) && o.asset.mime === o.mime,
   );
 }
 export function mediaUnit(m: Row, u: Row) {

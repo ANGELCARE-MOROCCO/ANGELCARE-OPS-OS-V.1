@@ -89,11 +89,13 @@ const ids=["a1000000-0000-4000-8000-000000000001","a1000000-0000-4000-8000-00000
 const visualFixture={family:"visual-cards",key:"qa-visual",releaseId:ids[2],definition:{downloadAllowed:true,printAllowed:true,cards:[{id:"c1",assetId:ids[0]},{id:"c2",assetId:ids[1]},{id:"c3",assetId:ids[0]}]},bindings:{media:{[ids[0]]:{mime:"image/png",url:"/api/angelcare-marketplace/media/"+ids[0]+"/one.png",title:"One"},[ids[1]]:{mime:"image/jpeg",url:"/api/angelcare-marketplace/media/"+ids[1]+"/two.jpg",title:"Deux"}}}};
 assert.ok(visual.visualArtworkMode(visualFixture,visualFixture.definition));
 const plan=visual.visualDownloadPlan(visualFixture);
-assert.deepEqual(plan.files.map(f=>f.id),ids.slice(0,2));assert.equal(plan.complete,true);assert.equal(plan.print,true);
+assert.deepEqual(plan.files.map(f=>f.id),[ids[0]]);assert.equal(plan.complete,false);assert.equal(plan.print,false);
+const pngFixture=structuredClone(visualFixture);pngFixture.bindings.media[ids[1]].mime="image/png";pngFixture.bindings.media[ids[1]].url="/api/angelcare-marketplace/media/"+ids[1]+"/two.png";
+assert.equal(visual.visualDownloadPlan(pngFixture).complete,true);assert.equal(visual.visualDownloadPlan(pngFixture).print,true);
 for(const permission of [false,undefined,"true"]){const m=structuredClone(visualFixture);m.definition.downloadAllowed=permission;assert.equal(visual.visualDownloadPlan(m).files.length,0);}
-const denied=structuredClone(visualFixture);denied.definition.outputs=[{assetId:ids[0],enabled:false}];assert.equal(visual.visualDownloadPlan(denied).files.length,1);assert.equal(visual.visualDownloadPlan(denied).complete,false);
+const denied=structuredClone(pngFixture);denied.definition.outputs=[{assetId:ids[0],enabled:false}];assert.equal(visual.visualDownloadPlan(denied).files.length,1);assert.equal(visual.visualDownloadPlan(denied).complete,false);
 const missing=structuredClone(visualFixture);delete missing.bindings.media[ids[1]];assert.equal(visual.visualDownloadPlan(missing).complete,false);assert.equal(visual.visualArtworkMode(missing,missing.definition),false);
-const noPrint=structuredClone(visualFixture);noPrint.definition.printAllowed=false;assert.equal(visual.visualDownloadPlan(noPrint).print,false);assert.equal(visual.visualDownloadPlan(noPrint).complete,true);
+const noPrint=structuredClone(pngFixture);noPrint.definition.printAllowed=false;assert.equal(visual.visualDownloadPlan(noPrint).print,false);assert.equal(visual.visualDownloadPlan(noPrint).complete,true);
 const authored=structuredClone(visualFixture);authored.definition.interactivePackage={id:"native"};assert.equal(visual.visualArtworkMode(authored,authored.definition),false);assert.equal(visual.visualDownloadPlan(authored).files.length,0);
 const back=structuredClone(visualFixture);back.definition.cards[0].back="real answer";assert.equal(visual.visualArtworkMode(back,back.definition),false);
 assert.equal(visual.visualDownloadPlan({...visualFixture,family:"documents"}).files.length,0);
@@ -153,10 +155,50 @@ assert.equal(mixed.mode,"mixed");assert.deepEqual(mixed.kinds,["audio","video"])
 assert.equal(authority.experienceSource({...sourceFixture,family:"learning"},sourceFixture.definition,"course").mode,"native");
 assert.equal(authority.experienceSource(sourceFixture,{...sourceFixture.definition,delivery:{kind:"html"}}).mode,"html");
 assert.equal(authority.experienceSource(sourceFixture,{...sourceFixture.definition,delivery:{kind:"native"},interactivePackage:{id:"stale"}}).mode,"mixed");
-assert.equal(authority.experienceActions(visualFixture,[{assetId:ids[0],mime:"image/png"}]).downloadCount,2);
+assert.equal(authority.experienceActions(visualFixture,[{assetId:ids[0],mime:"image/png"}]).downloadCount,1);
 assert.equal(authority.experienceActions({...visualFixture,definition:{...visualFixture.definition,downloadAllowed:false}},[]).download,false);
 const integrityUI=fs.readFileSync(root+"/Detail.tsx","utf8"),integrityTools=fs.readFileSync(path.resolve(root,"../journey/Tools.tsx"),"utf8");
 assert.match(integrityUI,/delivery.mode === "mixed"/);assert.match(integrityTools,/props.classroomRequest/);
 assert.match(visualRoute,/VISUAL_PIXEL_BUDGET/);assert.match(visualRoute,/finally\{if\(aggregate\)packRequests--/);
 assert.match(fs.readFileSync(path.resolve(root,"../../digital-customer-experience/components/Workspace.tsx"),"utf8"),/module === "experience-integrity"/);
 console.log("KIDFLIX_INTEGRITY_R6_MODE_LANGUAGE_CASES="+integrityCases);
+
+/* Source-format authority regression: real MIME, all file families, missing slots, permission guards. */
+const formats=require(root+"/published-media.ts");
+for(const [mime,kind,allowed] of [["application/pdf","pdf",true],["image/png","image",true],["image/jpeg","image",false],["video/mp4","video",false],["audio/mpeg","audio",false],["text/html",null,false],["application/zip",null,false]]){
+ assert.equal(formats.sourceKind(mime),kind);assert.equal(formats.downloadMimeAllowed(mime),allowed);
+ for(const family of ["documents","printables","stories","visual-cards","presentations","audio","video","learning","activities","assessments","tools","planners","forms","community","commerce","bundles"]){
+  const key=family==="visual-cards"?"cards":family==="presentations"?"frames":"units";
+  const d={[key]:[{id:"item",assetId:ids[0]}]},m={family,definition:d,bindings:{media:{[ids[0]]:{mime,url:"https://example.test/file"}}}};
+  const selected=authority.experienceSource(m,d);
+  assert.equal(selected.units[0].kind,kind||"unavailable");
+  assert.equal(selected.units[0].unit.assetId,ids[0]);
+  if(kind&&!["learning"].includes(family)&&!(["documents","printables","stories","visual-cards","presentations"].includes(family)&&["image","pdf"].includes(kind))&&kind!==family)assert.equal(selected.mode,"mixed",family+" "+mime);
+  assert.equal(authority.experienceActions({...m,definition:{...d,downloadAllowed:true}},[{assetId:ids[0],mime}]).download,allowed);
+ }
+}
+const alias={family:"printables",definition:{units:[{id:"alias",contentAssetId:ids[0]},{id:"missing",assetId:ids[2]}]},bindings:{media:{[ids[0]]:{mime:"video/mp4",url:"https://example.test/video.mp4"}}}};
+const aliasPlan=authority.experienceSource(alias,alias.definition);
+assert.equal(aliasPlan.mode,"mixed");assert.equal(aliasPlan.units.length,2);assert.equal(aliasPlan.units[0].unit.assetId,ids[0]);assert.equal(aliasPlan.units[1].kind,"unavailable");assert.equal(aliasPlan.missing,1);assert.equal(authority.sourcePosition(aliasPlan.units,{readerUnitId:"missing"}),1);
+assert.equal(formats.publishedMediaMimeAllowed({definition:{units:[{assetId:ids[0],kind:"pdf"}]}},ids[0],"video/mp4"),true);
+assert.equal(formats.publishedMediaMimeAllowed({definition:{coverAssetId:ids[0]}},ids[0],"video/mp4"),false);
+assert.equal(formats.publishedMediaMimeAllowed({definition:{outputs:[{assetId:ids[0],mime:"application/pdf"}]}},ids[0],"video/mp4"),false);
+assert.equal(formats.publishedMediaMimeAllowed({definition:{units:[{assetId:ids[0],kind:"pdf"}]}},ids[0],"text/html"),false);
+assert.doesNotMatch(visualRoute,/\["image","zip","pdf","print"\]/);
+assert.doesNotMatch(fs.readFileSync(root+"/VisualCollectionActions.tsx","utf8"),/void run\("zip"\)/);
+console.log("KIDFLIX_SOURCE_FORMAT_AUTHORITY_R7_CONTRACT=PASS");
+
+// An unavailable or legacy course attachment must not bypass original progression.
+const course={family:"learning",definition:{units:[{id:"locked",contentAssetId:ids[0],required:true},{id:"next",assetId:ids[1],required:true}]},bindings:{media:{[ids[0]]:{mime:"application/pdf",url:"https://example.test/lesson.pdf"}}}};
+const projected=authority.presentationDefinition("learning",course.definition);
+assert.equal(projected.units[0].assetId,ids[0]);assert.equal(course.definition.units[0].assetId,undefined);
+assert.equal(authority.experienceSource(course,projected,"course").mode,"native");
+assert.equal(authority.experienceSource(course,projected,"course").missing,1);
+const staleOutput={family:"printables",definition:{units:[{assetId:ids[0],kind:"pdf"}],outputs:[{assetId:ids[0],mime:"application/pdf"}]}};
+assert.equal(formats.publishedMediaMimeAllowed(staleOutput,ids[0],"video/mp4"),true);
+assert.equal(formats.publishedMediaMimeAllowed({family:"printables",definition:{outputs:staleOutput.definition.outputs}},ids[0],"video/mp4"),false);
+assert.equal(formats.htmlDeliverySelected({delivery:{kind:"native"},interactivePackage:{id:"historical"}}),false);
+assert.equal(formats.htmlDeliverySelected({delivery:{kind:"html"}}),true);
+assert.equal(authority.experienceSource({family:"video",bindings:{media:{[ids[0]]:{mime:"application/pdf",url:"https://example.test/file.pdf"}}}},{assetId:ids[0]}).mode,"mixed");
+assert.equal(authority.experienceSource({family:"video",bindings:{media:{[ids[0]]:{mime:"image/png",url:"https://example.test/cover.png"}}}},{coverAssetId:ids[0]}).units.length,0);
+assert.match(integrityUI,/presentationDefinition\(manifest.family/);

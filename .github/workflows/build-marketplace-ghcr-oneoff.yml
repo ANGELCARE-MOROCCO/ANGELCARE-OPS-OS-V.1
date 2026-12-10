@@ -118,6 +118,7 @@ jobs:
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
+          node --test scripts/verify-kidflix-bd-network-r2.test.cjs
           echo "=== CONSOLIDATED KIDFLIX AND MEGA-COMMERCE SOURCE GATES ==="
           node --experimental-strip-types --test scripts/verify-kidflix-native-engagement-r2.test.mjs scripts/kidflix-home-merchandising.test.mjs
           node --test scripts/homepage-megacommerce-r1/verify.cjs scripts/kidflix-broad-home.test.cjs scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs

@@ -5,7 +5,6 @@ import { isLocale } from "@/angelcare-marketplace/kidflix/catalogue";
 import { fetchPublishedDocumentBinary } from "@/angelcare-marketplace/kidflix/documents/delivery";
 import { takeBudget } from "@/angelcare-marketplace/kidflix/documents/server";
 import { visualDownloadPlan,visualFilename,VISUAL_MAX_BYTES,VISUAL_MAX_FILE_BYTES } from "@/angelcare-marketplace/kidflix/detail/visual-collection";
-import { visualZip } from "@/angelcare-marketplace/kidflix/detail/visual-zip";
 export const dynamic="force-dynamic";
 export const runtime="nodejs";
 // Keep aggregate generation bounded per worker; do not block original image delivery.
@@ -20,7 +19,7 @@ const headers={"Cache-Control":"private, no-store","X-Content-Type-Options":"nos
 const error=(status:number)=>Response.json({error:"VISUAL_COLLECTION_UNAVAILABLE"},{status,headers});
 export async function GET(request:Request){
  const u=new URL(request.url),locale=u.searchParams.get("locale")||"",key=u.searchParams.get("key")||"",release=u.searchParams.get("release")||"",format=u.searchParams.get("format")||"",id=u.searchParams.get("asset")||"";
- if(!isLocale(locale)||!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(key)||!publishedMediaUuid(release)||!["image","zip","pdf","print"].includes(format)||(format==="image"?!publishedMediaUuid(id):!!id)||request.headers.get("sec-fetch-site")==="cross-site")return error(400);
+ if(!isLocale(locale)||!/^[a-z0-9][a-z0-9._-]{1,119}$/.test(key)||!publishedMediaUuid(release)||!["image","pdf","print"].includes(format)||(format==="image"?!publishedMediaUuid(id):!!id)||request.headers.get("sec-fetch-site")==="cross-site")return error(400);
  const aggregate=format!=="image";
  if(aggregate&&packRequests>=MAX_PACK_REQUESTS)return error(429);
  if(aggregate)packRequests++;
@@ -37,7 +36,7 @@ export async function GET(request:Request){
    if(request.signal.aborted||Date.now()>deadline)throw Error("VISUAL_TIMEOUT");
    const batch=await Promise.all(files.slice(i,i+3).map(async(f,j)=>{
     const bytes=await fetchPublishedDocumentBinary(f.id,f.url,f.mime,host);
-    const signature=f.mime==="image/png"?[137,80,78,71,13,10,26,10]:[255,216,255];
+    const signature=[137,80,78,71,13,10,26,10];
     if(!signature.every((b,k)=>bytes[k]===b)||bytes.length>VISUAL_MAX_FILE_BYTES)throw Error("VISUAL_FILE_INVALID");
     return {bytes,name:visualFilename(f.name,f.mime,format==="image"?undefined:i+j),mime:f.mime};
    }));
@@ -51,11 +50,10 @@ export async function GET(request:Request){
   if(JSON.stringify(confirmed)!==JSON.stringify(files)||(format!=="image"&&!fresh.complete)||((format==="pdf"||format==="print")&&!fresh.print))return error(409);
   let bytes:Uint8Array,mime:string,name:string;
   if(format==="image"){({bytes,mime,name}=entries[0]);}
-  else if(format==="zip"){bytes=visualZip(entries);mime="application/zip";name=visualFilename(String(detail.manifest.title||key),mime);}
   else{
    const {PDFDocument}=await import("pdf-lib"),pdf=await PDFDocument.create();
    for(const entry of entries){
-    const image=entry.mime==="image/png"?await pdf.embedPng(entry.bytes):await pdf.embedJpg(entry.bytes);
+    const image=await pdf.embedPng(entry.bytes);
     const landscape=image.width>image.height,w=landscape?841.89:595.28,h=landscape?595.28:841.89,page=pdf.addPage([w,h]),fit=image.scaleToFit(w-32,h-32);
     page.drawImage(image,{x:(w-fit.width)/2,y:(h-fit.height)/2,width:fit.width,height:fit.height});
    }

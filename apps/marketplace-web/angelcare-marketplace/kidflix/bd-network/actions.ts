@@ -1,0 +1,14 @@
+"use client";
+import {bdCall} from "./client";
+import type {RegistryFilter,RegistrySelector,RegistryPage,BDValue} from "./registry-contract";
+import type {BDVisual} from "../../bd-network/visual";
+type Result={published:true;processed:number;changed:number};
+export const loadBDNetwork=(filter:RegistryFilter,page:number,size:number)=>bdCall<RegistryPage>("registry",{filter,page,size});
+export const exportBDNetwork=(selector:RegistrySelector)=>bdCall<{id:string;items:{title:string;reference:string}[]}>("export",{selector},true);
+export const publishBDBulk=(selector:RegistrySelector,reference:string)=>bdCall<Result>("bulk",{selector,reference},true);
+export const publishBDSequence=(selector:RegistrySelector,reference:string,step:string)=>bdCall<Result>("sequence",{selector,reference,step},true);
+export const publishBDNetwork=(manifest:string|null,rows:BDValue[]|{title:string;reference:string}[])=>bdCall<Result>("references",{manifest,rows},true);
+export const loadBDVisual=()=>bdCall<BDVisual>("visual");
+export const publishBDVisual=(visual:BDVisual)=>bdCall<BDVisual>("visual",{visual},true);
+export const readBDVisibility=()=>bdCall<boolean>("visibility");
+export const publishBDVisibility=(visible:boolean)=>bdCall<boolean>("visibility",{visible},true);
