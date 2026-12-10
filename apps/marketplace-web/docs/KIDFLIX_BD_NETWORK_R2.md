@@ -9,3 +9,5 @@
 
 - Source-only acceptance: `cd apps/marketplace-web && node --test scripts/verify-kidflix-bd-network-r2.test.cjs`. This is not a substitute for production SQL and browser validation.
 - Admin access: existing Digital Customer Experience sidebar > BD NETWORK KIDFLIX. The new dashboard links to the complete seven operational sections.
+
+- R2.1 legacy audit compatibility: production R1 may store the audit operator under `actor` instead of `actor_id`. Both history and FOT now read either schema via JSON projection, without altering R1. If an earlier R2 installation failed within its transaction, run the entire corrected R2 SQL from the beginning.

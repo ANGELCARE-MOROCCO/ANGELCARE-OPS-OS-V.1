@@ -1,4 +1,5 @@
 -- KidFlix BD Network R2: independent full operational parity.
+-- R2.1 compatibility: read legacy audit actor or actor_id without altering R1.
 -- Install R1 first. Retains all R1 references, configuration, and public lookup.
 BEGIN;
 SET LOCAL search_path=public,pg_temp;
@@ -298,7 +299,7 @@ BEGIN
  IF p_page IS NULL OR p_page<0 OR p_size IS NULL OR p_size NOT IN(20,100,1000) THEN RAISE EXCEPTION 'KF_BD_PAGE_INVALID'; END IF;
  WITH history AS MATERIALIZED(
  SELECT r.id::text AS id,r.actor::text AS actor,r.operation,r.created_at,r.result FROM public.ac_kidflix_bd_receipts_r2 r WHERE r.scope_key=p_scope
- UNION ALL SELECT 'r1-'||id::text,actor_id::text,action,created_at,jsonb_build_object('revision',revision::text,'affected',affected) FROM public.ac_kidflix_bd_audit_r1 WHERE scope_key=p_scope
+ UNION ALL SELECT 'r1-'||a.id::text,coalesce(to_jsonb(a)->>'actor',to_jsonb(a)->>'actor_id'),coalesce(to_jsonb(a)->>'action',to_jsonb(a)->>'operation','legacy'),a.created_at,jsonb_build_object('revision',to_jsonb(a)->>'revision','affected',to_jsonb(a)->'affected') FROM public.ac_kidflix_bd_audit_r1 a WHERE a.scope_key=p_scope
  UNION ALL SELECT 'export-'||id::text,actor::text,'export',created_at,jsonb_build_object('processed',jsonb_array_length(items)) FROM public.ac_kidflix_bd_manifests_r2 WHERE scope_key=p_scope
  UNION ALL SELECT 'tick-'||id::text,actor::text,'rule_tick',created_at,jsonb_build_object('changed',jsonb_array_length(changes)) FROM public.ac_kidflix_bd_movements_r2 WHERE scope_key=p_scope AND changes->0->>'type'='rule_tick'
  ), p AS(SELECT * FROM history ORDER BY created_at DESC,id OFFSET p_page::bigint*p_size LIMIT p_size)
@@ -325,9 +326,9 @@ BEGIN
  AND(manifest IS NOT NULL OR m.created_at>=p_from AND m.created_at<p_to) AND((k IS NULL AND entity IS NULL) OR EXISTS(SELECT 1 FROM jsonb_array_elements(m.items) z WHERE(k IS NULL OR z->>'kind'=k) AND(entity IS NULL OR z->>'id'=entity::text))) ORDER BY m.created_at,m.id LIMIT cap+1
  ), audits AS MATERIALIZED(
  SELECT * FROM (
- SELECT a.id::text id,a.actor,a.manifest_id,a.created_at,a.changes FROM public.ac_kidflix_bd_movements_r2 a WHERE a.scope_key=p_scope AND(manifest IS NULL OR a.manifest_id=manifest) AND(who IS NULL OR a.actor=who)
+ SELECT a.id::text id,a.actor::text AS actor,a.manifest_id,a.created_at,a.changes FROM public.ac_kidflix_bd_movements_r2 a WHERE a.scope_key=p_scope AND(manifest IS NULL OR a.manifest_id=manifest) AND(who IS NULL OR a.actor=who)
  AND(manifest IS NOT NULL OR a.created_at>=p_from AND a.created_at<p_to) AND(batch IS NULL OR EXISTS(SELECT 1 FROM jsonb_array_elements(a.changes) b WHERE b->>'batch'=batch::text OR b->>'request'=batch::text)) AND((k IS NULL AND entity IS NULL) OR EXISTS(SELECT 1 FROM jsonb_array_elements(a.changes) z WHERE(k IS NULL OR z->>'kind'=k) AND(entity IS NULL OR z->>'id'=entity::text)))
- UNION ALL SELECT 'r1-'||a.id::text,a.actor_id,NULL::uuid,a.created_at,jsonb_build_array(jsonb_build_object('type','r1_'||a.action,'affected',a.affected,'revision',a.revision::text)) FROM public.ac_kidflix_bd_audit_r1 a WHERE a.scope_key=p_scope AND manifest IS NULL AND batch IS NULL AND k IS NULL AND entity IS NULL AND(who IS NULL OR a.actor_id=who) AND a.created_at>=p_from AND a.created_at<p_to
+ UNION ALL SELECT 'r1-'||a.id::text,coalesce(to_jsonb(a)->>'actor',to_jsonb(a)->>'actor_id'),NULL::uuid,a.created_at,jsonb_build_array(jsonb_build_object('type','r1_'||coalesce(to_jsonb(a)->>'action',to_jsonb(a)->>'operation','legacy'),'affected',to_jsonb(a)->'affected','revision',to_jsonb(a)->>'revision')) FROM public.ac_kidflix_bd_audit_r1 a WHERE a.scope_key=p_scope AND manifest IS NULL AND batch IS NULL AND k IS NULL AND entity IS NULL AND(who IS NULL OR coalesce(to_jsonb(a)->>'actor',to_jsonb(a)->>'actor_id')=who::text) AND a.created_at>=p_from AND a.created_at<p_to
  ) a ORDER BY created_at,id LIMIT cap+1
  ), receipts AS MATERIALIZED(
  SELECT r.id,r.actor,'catalogue'::text scope,r.operation,r.payload,r.result,r.created_at FROM public.ac_kidflix_bd_receipts_r2 r WHERE r.scope_key=p_scope AND manifest IS NULL AND(batch IS NULL OR r.id=batch) AND(who IS NULL OR r.actor=who) AND(batch IS NOT NULL OR r.created_at>=p_from AND r.created_at<p_to) ORDER BY r.created_at,r.id LIMIT cap+1
@@ -419,6 +420,9 @@ BEGIN
   PERFORM public.ac_kidflix_bd_history_r2(target.scope_key,0,20);
   answer:=public.ac_kidflix_bd_fot_r2(target.scope_key,jsonb_build_object('entity',target.entity_id),clock_timestamp()-interval '5 minutes',clock_timestamp()+interval '1 minute');
   IF jsonb_array_length(answer->'rows')<>1 THEN RAISE EXCEPTION 'KF_BD_FOT_SNAPSHOT_FAILED'; END IF;
+  -- Also exercise unfiltered legacy audit extraction and operator-filtered history.
+  PERFORM public.ac_kidflix_bd_fot_r2(target.scope_key,'{}'::jsonb,clock_timestamp()-interval '5 minutes',clock_timestamp()+interval '1 minute');
+  PERFORM public.ac_kidflix_bd_fot_r2(target.scope_key,jsonb_build_object('actor',test_actor),clock_timestamp()-interval '5 minutes',clock_timestamp()+interval '1 minute');
   BEGIN
    PERFORM public.ac_kidflix_bd_targets_r2(target.scope_key||'-isolation-test',selector,false);
    RAISE EXCEPTION 'KF_BD_CROSS_SCOPE_NOT_REJECTED';

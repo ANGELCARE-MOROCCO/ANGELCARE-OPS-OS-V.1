@@ -36,4 +36,7 @@ for(const name of ["Workspace.tsx","RuleWorkspace.tsx","VisualWorkspace.tsx","Co
  const file=path.join(root,name),source=fs.readFileSync(file,"utf8"),res=ts.transpileModule(source,{fileName:file,reportDiagnostics:true,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}});
  assert.equal((res.diagnostics||[]).filter(d=>d.category===ts.DiagnosticCategory.Error).length,0,file);
 }
+const legacyReads=sql.split("\n").filter(l=>l.includes("FROM public.ac_kidflix_bd_audit_r1 a"));
+assert.equal(legacyReads.length,2);
+for(const l of legacyReads){assert.ok(l.includes("coalesce(to_jsonb(a)->>'actor',to_jsonb(a)->>'actor_id')"));assert.doesNotMatch(l,/\ba\.actor_id\b/);}
 console.log("KIDFLIX_BD_NETWORK_R2_SOURCE_CONTRACT=PASS");
