@@ -13,3 +13,5 @@
 - R2.1 legacy audit compatibility: production R1 may store the audit operator under `actor` instead of `actor_id`. Both history and FOT now read either schema via JSON projection, without altering R1. If an earlier R2 installation failed within its transaction, run the entire corrected R2 SQL from the beginning.
 
 - R2.2: deployed legacy audit may also lack `scope_key`. History and FOT now resolve a scope from an explicit legacy scope key, both tenant/territory fields, or an explicit scope value. Rows without a matching, identifiable scope stay in R1 but are not returned by scoped R2 reports. No audit data is rewritten. All R2 operations remain scoped and fully logged.
+
+- R2.3: explicitly parenthesize the FOT JSON visual extraction before removing `image_png`, and cast JSON deletion keys to text. This corrects PostgreSQL 42725 (`unknown - unknown`). Re-run the entire transactional migration after a failed attempt.

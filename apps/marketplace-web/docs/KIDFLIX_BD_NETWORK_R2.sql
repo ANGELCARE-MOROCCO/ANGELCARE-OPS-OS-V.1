@@ -1,4 +1,5 @@
 -- KidFlix BD Network R2: independent full operational parity.
+-- R2.3: explicit JSON extraction and deletion precedence in FOT.
 -- R2.2 compatibility: read legacy audit actor and scope via JSON, without altering R1.
 -- Unscoped legacy rows remain stored but are excluded from scoped history/FOT.
 -- Install R1 first. Retains all R1 references, configuration, and public lookup.
@@ -102,7 +103,7 @@ BEGIN
  IF p_page IS NULL OR p_page<0 OR p_size IS NULL OR p_size NOT IN(20,100,1000) THEN RAISE EXCEPTION 'KF_BD_PAGE_INVALID'; END IF;
  WITH f AS MATERIALIZED(SELECT * FROM public.ac_kidflix_bd_filter_r2(p_scope,p_filter)),
  p AS (SELECT * FROM f ORDER BY kind,entity_id OFFSET p_page::bigint*p_size LIMIT p_size)
- SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg(to_jsonb(p)-'scope_key' ORDER BY kind,entity_id) FROM p),'[]'::jsonb),
+ SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg((to_jsonb(p)-'scope_key'::text) ORDER BY kind,entity_id) FROM p),'[]'::jsonb),
  'total',(SELECT count(*) FROM f),'inventory',(SELECT count(*) FROM public.ac_kidflix_bd_inventory_r2 WHERE scope_key=p_scope),
  'assigned',(SELECT count(*) FROM public.ac_kidflix_bd_inventory_r2 WHERE scope_key=p_scope AND reference IS NOT NULL),
  'domainTotal',(SELECT count(*) FROM public.ac_kidflix_bd_inventory_r2 WHERE scope_key=p_scope AND (coalesce(p_filter->>'kind','catalogue')='catalogue' OR kind=p_filter->>'kind')),
@@ -143,9 +144,9 @@ BEGIN
  WITH f AS MATERIALIZED(SELECT * FROM public.ac_kidflix_bd_rule_filter_r2(p_scope,p_filter)),
  p AS (SELECT * FROM f ORDER BY kind,entity_id OFFSET p_page::bigint*p_size LIMIT p_size),
  totals AS (SELECT jsonb_build_object('total',count(*),'running',count(*) FILTER(WHERE state='running'),'waiting',count(*) FILTER(WHERE state LIKE 'waiting_%'),'stopped',count(*) FILTER(WHERE state IN('stopped','expired','limit')),'applied',coalesce(sum(applied),0),'missed',coalesce(sum(missed),0)) kpis FROM public.ac_kidflix_bd_monitor_r2 WHERE scope_key=p_scope)
- SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg(to_jsonb(p)-'scope_key' ORDER BY kind,entity_id) FROM p),'[]'::jsonb),'total',(SELECT count(*) FROM f),'kpis',(SELECT kpis FROM totals),
+ SELECT jsonb_build_object('rows',coalesce((SELECT jsonb_agg((to_jsonb(p)-'scope_key'::text) ORDER BY kind,entity_id) FROM p),'[]'::jsonb),'total',(SELECT count(*) FROM f),'kpis',(SELECT kpis FROM totals),
  'categories',coalesce((SELECT jsonb_agg(category ORDER BY category) FROM (SELECT DISTINCT category FROM public.ac_kidflix_bd_monitor_r2 WHERE scope_key=p_scope) c),'[]'::jsonb),
- 'health',coalesce((SELECT to_jsonb(h)-'scope_key'||jsonb_build_object('healthy',coalesce(h.last_tick>now()-interval '150 seconds' AND h.last_error IS NULL,false)) FROM public.ac_kidflix_bd_health_r2 h WHERE scope_key=p_scope),jsonb_build_object('healthy',false,'last_tick',NULL,'last_changed',0,'last_waiting',0)),
+ 'health',coalesce((SELECT (to_jsonb(h)-'scope_key'::text)||jsonb_build_object('healthy',coalesce(h.last_tick>now()-interval '150 seconds' AND h.last_error IS NULL,false)) FROM public.ac_kidflix_bd_health_r2 h WHERE scope_key=p_scope),jsonb_build_object('healthy',false,'last_tick',NULL,'last_changed',0,'last_waiting',0)),
  'server_now',now()) INTO result;
  RETURN result;
 END $$;
@@ -337,15 +338,15 @@ BEGIN
  SELECT c.kind,c.entity_id,c.reference registry,CASE WHEN c.published AND coalesce((SELECT (config->>'visible')::boolean FROM public.ac_kidflix_bd_config_r1 WHERE scope_key=p_scope),true) THEN c.reference END projected FROM current_rows c
  )
  SELECT jsonb_build_object('at',statement_timestamp(),'revision',coalesce((SELECT revision::text FROM public.ac_kidflix_bd_config_r1 WHERE scope_key=p_scope),'0'),
- 'rows',coalesce((SELECT jsonb_agg(to_jsonb(c)-'scope_key'||jsonb_build_object('applied',c.applied::text,'missed',c.missed::text) ORDER BY c.kind,c.entity_id) FROM current_rows c),'[]'::jsonb),
+ 'rows',coalesce((SELECT jsonb_agg((to_jsonb(c)-'scope_key'::text)||jsonb_build_object('applied',c.applied::text,'missed',c.missed::text) ORDER BY c.kind,c.entity_id) FROM current_rows c),'[]'::jsonb),
  'manifests',coalesce((SELECT jsonb_agg(to_jsonb(m) ORDER BY m.created_at,m.id) FROM manifests m),'[]'::jsonb),'audit',coalesce((SELECT jsonb_agg(to_jsonb(a) ORDER BY a.created_at,a.id) FROM audits a),'[]'::jsonb),
  'receipts',coalesce((SELECT jsonb_agg(to_jsonb(c) ORDER BY c.created_at,c.id) FROM receipts c),'[]'::jsonb),'projection',coalesce((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.kind,p.entity_id) FROM projection p),'[]'::jsonb),
- 'health',(SELECT to_jsonb(h)-'scope_key'||jsonb_build_object('healthy',coalesce(h.last_tick>statement_timestamp()-interval '150 seconds' AND h.last_error IS NULL,false)) FROM public.ac_kidflix_bd_health_r2 h WHERE scope_key=p_scope),
- 'visual',(SELECT (config->'visual'-'image_png')||jsonb_build_object('updated_at',updated_at,'updated_by',actor_id) FROM public.ac_kidflix_bd_config_r1 WHERE scope_key=p_scope),
+ 'health',(SELECT (to_jsonb(h)-'scope_key'::text)||jsonb_build_object('healthy',coalesce(h.last_tick>statement_timestamp()-interval '150 seconds' AND h.last_error IS NULL,false)) FROM public.ac_kidflix_bd_health_r2 h WHERE scope_key=p_scope),
+ 'visual',(SELECT ((config->'visual'::text)-'image_png'::text)||jsonb_build_object('updated_at',updated_at,'updated_by',actor_id) FROM public.ac_kidflix_bd_config_r1 WHERE scope_key=p_scope),
  'counter',(SELECT jsonb_build_object('mode',config->>'mode','updated_at',updated_at,'updated_by',actor_id) FROM public.ac_kidflix_bd_config_r1 WHERE scope_key=p_scope),
  'overflow',(SELECT count(*)>cap FROM current_rows) OR(SELECT count(*)>cap FROM manifests) OR(SELECT count(*)>cap FROM audits) OR(SELECT count(*)>cap FROM receipts)) INTO result;
  IF (result->>'overflow')::boolean OR octet_length(result::text)>20000000 THEN RAISE EXCEPTION 'KF_BD_FOT_SCOPE_TOO_LARGE'; END IF;
- RETURN result-'overflow';
+ RETURN result-'overflow'::text;
 END $$;
 CREATE OR REPLACE FUNCTION public.ac_kidflix_bd_tick_all_r2()
 RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path=public,pg_temp AS $$
