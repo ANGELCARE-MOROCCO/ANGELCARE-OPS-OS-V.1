@@ -1,0 +1,11 @@
+# KidFlix BD Network R2 — install and verify
+- R1 is prerequisite; R2 keeps its references, scoped visual config, revision and public badge endpoint.
+- Apply docs/KIDFLIX_BD_NETWORK_R2.sql once as the database migration owner (same database as the DCE records). It installs only KidFlix BD tables/views/RPCs and a distinct pg_cron job, and checks arithmetic, grants and scheduler installation before commit. When a published target exists, a rollback-only smoke transaction also exercises reference assignment, CSV, sequence, immediate and recurring increments, stop/expiry, counter config, monitor, history, FOT and scope isolation. If no published target exists it reports that the runtime smoke was skipped. The database owner must review the SQL output.
+- The cron job runs every minute; start performs the first increment in the same transaction. Missing/archived targets and overflow stop safely; missed slots do not generate a catch-up burst. All numeric references are text identifiers, not engagement or sales.
+- The admin R2 route applies the existing DCE read/manage/publish rights, tenant/territory scope, request validation and same-origin protections. Global target selectors are resolved in SQL, CSV round trips use actor/scoped manifests, and all writes are atomic. Limit 20,000 targets per operation; 20/100/1000 page sizes.
+- R2 retains public badge placement and R1 lookup; revision increments make updates visible on the existing 15-second refresh. No experience, player, media or DCE root mutations.
+- Production acceptance after SQL: open registry, compare counts, export and reimport an unchanged CSV, configure visual/counter, start a rule on an explicitly approved test reference, verify immediate increment and subsequent scheduler heartbeat, stop it, verify FOT snapshot and public badge. Do not start test rules on real references without approval.
+- R1 operations remain available to the old image until the R2 image is deployed. Do not remove R1.
+
+- Source-only acceptance: `cd apps/marketplace-web && node --test scripts/verify-kidflix-bd-network-r2.test.cjs`. This is not a substitute for production SQL and browser validation.
+- Admin access: existing Digital Customer Experience sidebar > BD NETWORK KIDFLIX. The new dashboard links to the complete seven operational sections.
