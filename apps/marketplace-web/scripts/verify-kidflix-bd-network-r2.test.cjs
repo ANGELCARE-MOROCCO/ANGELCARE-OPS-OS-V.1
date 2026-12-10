@@ -39,4 +39,5 @@ for(const name of ["Workspace.tsx","RuleWorkspace.tsx","VisualWorkspace.tsx","Co
 const legacyReads=sql.split("\n").filter(l=>l.includes("FROM public.ac_kidflix_bd_audit_r1 a"));
 assert.equal(legacyReads.length,2);
 for(const l of legacyReads){assert.ok(l.includes("coalesce(to_jsonb(a)->>'actor',to_jsonb(a)->>'actor_id')"));assert.doesNotMatch(l,/\ba\.actor_id\b/);}
+for(const l of legacyReads){assert.doesNotMatch(l,/\ba\.scope_key\b/);assert.ok(l.includes("to_jsonb(a)->>'scope_key'"));assert.ok(l.includes("to_jsonb(a) ? 'tenant_id' AND to_jsonb(a) ? 'territory_id'"));assert.ok(l.includes("ELSE nullif(to_jsonb(a)->>'scope','') END)=p_scope"));}
 console.log("KIDFLIX_BD_NETWORK_R2_SOURCE_CONTRACT=PASS");
