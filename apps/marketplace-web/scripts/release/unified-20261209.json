@@ -8,7 +8,8 @@
     "bdf8617156985869e5b69aa0d0391d42d34029f1",
     "b7016bae61c62a786d9681106833d1a906ea06f0",
     "90f9cad88d6c9a8ad2f394a9cbb00e2bd8a364c7",
-    "6e97edfcfb6ca5b28b39be6ea411676766aab87e"
+    "6e97edfcfb6ca5b28b39be6ea411676766aab87e",
+    "15a45b19cb67f784804a708a57e317714ade53d8"
   ],
   "files": [
     {
@@ -238,7 +239,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
-      "blob": "5c1d521fefb7a68ea86eb99c87d86ab8c53fb9d4",
+      "blob": "f95172d1a682568deeee9a73063232c517a1fa7b",
       "mode": "100644"
     },
     {
@@ -339,6 +340,11 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx",
       "blob": "c2bcc5e5c2aeddda38bacdcf53af25eecb251e30",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/workspace.module.css",
+      "blob": "58f7b6399fdf9aafe76a243bf3470ecc8c2337e5",
       "mode": "100644"
     }
   ],

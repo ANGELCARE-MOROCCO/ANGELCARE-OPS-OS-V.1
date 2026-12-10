@@ -3345,9 +3345,10 @@
   min-width: 0;
 }
 @media (max-width: 900px) {
-  .workspace[data-kidflix-navigation="r6"] > .mainColumn { order: 0; }
-  .workspace[data-kidflix-navigation="r6"] > .detailNavigator { order: 1; }
-  .workspace[data-kidflix-navigation="r6"] > .sideColumn { order: 2; }
+  /* Resource acquisition first on single-column screens; desktop grid unchanged. */
+  .workspace[data-kidflix-navigation="r6"] > .sideColumn { order: 0; }
+  .workspace[data-kidflix-navigation="r6"] > .mainColumn { order: 1; }
+  .workspace[data-kidflix-navigation="r6"] > .detailNavigator { order: 2; }
   .workspace[data-kidflix-navigation="r6"] > .vmRelated { order: 3; }
   .workspace[data-kidflix-navigation="r6"] .detailTabButton {
     flex: 0 0 auto;
