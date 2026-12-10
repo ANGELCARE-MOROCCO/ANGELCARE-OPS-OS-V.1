@@ -30,6 +30,7 @@ import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "
 import { usePublishedFileDownload } from "../published-file-download";
 import { VisualCollectionActions } from "../VisualCollectionActions";
 import { visualDownloadPlan } from "../visual-collection";
+import { KidFlixBDBadge } from "../../bd-network/Badge";
 import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
@@ -384,6 +385,7 @@ export function DetailWorkspace({
             {((showViews&&displayViews.estimated)||displayLikes.estimated)&&!p.preview?<span className={s.estimateDisclosure} data-kidflix-estimate>{tr(["Est. = includes historical allocations, not independently measured experience-level engagement.","Est. = inclut des allocations historiques, non mesurées individuellement par expérience.","تقدير = يشمل توزيعات تاريخية وليست قياسات مستقلة لكل تجربة."],l)}</span>:null}
             <div className={s.badges}>
               <span className={s.categoryBadge}>{tr(w.title, l)}</span>
+              {!p.preview&&m.releaseId?<KidFlixBDBadge resourceKey={m.key} release={m.releaseId} locale={l}/>:null}
               {outputs.length || visualFiles.length ? (
                 <span className={s.availability}>
                   {t("download", l)} · {outputs.length+visualFiles.filter(f=>!outputs.some(o=>o.assetId===f.id)).length}

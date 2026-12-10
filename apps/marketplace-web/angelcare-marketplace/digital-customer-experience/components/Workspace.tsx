@@ -72,6 +72,7 @@ const ImageryStudio = lazy(() =>
   })),
 );
 const CustomerImpact = lazy(() => import("./CustomerImpact").then(m=>({default:m.CustomerImpactWorkspace})));
+const KidFlixBD = lazy(() => import("../../kidflix/bd-network/Workspace").then(m=>({default:m.KidFlixBDWorkspace})));
 const InventoryMap = lazy(() =>
   import("../inventory/InventoryMap").then((m) => ({
     default: m.InventoryMap,
@@ -328,6 +329,7 @@ export function Workspace({
   else if (["reports", "revenue"].includes(module))
     body = <Insights section={module} />;
   else if (module === "customer-impact") body = <CustomerImpact />;
+  else if (module === "bd-network-kidflix") body = <KidFlixBD key={boot.health.scopeKey as string}/>;
   else if (module === "inventory-map") body = <InventoryMap />;
   else if (module === "imports")
     body = (

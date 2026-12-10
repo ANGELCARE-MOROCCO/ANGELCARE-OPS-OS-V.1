@@ -109,3 +109,21 @@ assert.throws(()=>zip.visualZip([{name:"same",bytes:new Uint8Array([1])},{name:"
 const visualRoute=fs.readFileSync(path.resolve(root,"../../../app/api/kidflix/visual-collection/download/route.ts"),"utf8");
 assert.match(visualRoute,/takeBudget/);assert.match(visualRoute,/fetchPublishedDocumentBinary/);assert.match(visualRoute,/current.releaseId!==release/);assert.match(visualRoute,/fresh.print/);
 console.log("KIDFLIX_VISUAL_R5_CONTRACT=PASS; AUTHORIZATION; ORIGINAL_ORDER; DISABLED_OUTPUT; JPEG_PNG; ZIP32; STALE_RELEASE");
+
+/* KidFlix BD R1: independent registry, native sidebar and exact badge placement. */
+const kfbd=require(root+"/../bd-network/contract.ts");
+const bdIds=["b1000000-0000-4000-8000-000000000001","b1000000-0000-4000-8000-000000000002"];
+assert.deepEqual(kfbd.sequentialKFBD(bdIds,"0009","2").map(x=>x.reference),["0009","0011"]);
+assert.throws(()=>kfbd.validateKFBDChanges([{id:bdIds[0],reference:"fake"}]));
+assert.throws(()=>kfbd.validateKFBDChanges([{id:bdIds[0],reference:"1"},{id:bdIds[0],reference:"2"}]));
+assert.deepEqual(kfbd.parseKFBD(kfbd.csvKFBD([{id:bdIds[0],key:"demo",title:'A, "B"',family:"visual-cards",locales:["en"],reference:"001"}])),[{id:bdIds[0],reference:"001"}]);
+assert.equal(kfbd.normalizeKFBD(kfbd.defaultKFBD()).visible,true);
+const bdAdmin=fs.readFileSync(path.resolve(root,"../../digital-customer-experience/components/Workspace.tsx"),"utf8");
+const bdRegistry=fs.readFileSync(path.resolve(root,"../../digital-customer-experience/registry.ts"),"utf8");
+assert.match(bdAdmin,/module === "bd-network-kidflix".*KidFlixBD/);
+assert.match(bdRegistry,/key:"bd-network-kidflix",label:\["BD NETWORK KIDFLIX"/);
+const bdCard=fs.readFileSync(path.resolve(root,"../card360/KidFlixExperienceCard360.tsx"),"utf8");
+assert.match(bdCard,/data-card360-cover[^\n]+<KidFlixBDBadge[^\n]+ card enabled=\{near\}/);
+const bdDetail=fs.readFileSync(root+"/workspace/Workspace.tsx","utf8");
+assert.match(bdDetail,/!p.preview&&m.releaseId\?<KidFlixBDBadge/);
+console.log("KIDFLIX_BD_NETWORK_R1_SOURCE_CONTRACT=PASS");

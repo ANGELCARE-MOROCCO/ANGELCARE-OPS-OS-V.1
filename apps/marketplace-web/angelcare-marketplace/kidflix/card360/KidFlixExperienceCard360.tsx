@@ -13,6 +13,7 @@ import {CATEGORY_ATLAS,categoryPosition,projectCard,exploreColor,type CardResour
 import {composeEstimatedTotal} from "../engagement-estimates";
 import {usePublicViewsVisibility} from "../public-views-visibility";
 import s from "./card360.module.css";
+import {KidFlixBDBadge} from "../bd-network/Badge";
 let atlasLoaded=false;
 function CategoryArt({family}:{family:string}){const p=categoryPosition(family);useEffect(()=>{if(!atlasLoaded){atlasLoaded=true;const image=new Image();image.src=CATEGORY_ATLAS}},[]);return p?<span className={s.categoryArt} aria-hidden="true" style={{backgroundImage:"url("+CATEGORY_ATLAS+")",backgroundPosition:p.x+"% "+p.y+"%"}}/>:null}
 function Lane({children,label,className="",focusable=true}:{children:ReactNode;label:string;className?:string;focusable?:boolean}){
@@ -52,7 +53,7 @@ function CardBody({item,locale,href:providedHref,className="",rail=false,weekly=
  const visit=()=>{guest.visit(item.key);if(item.releaseId)void emitVisitor(item.key,p.contentLocale,item.releaseId,'card_open')};
  return <article ref={cardRef} className={s.card+" "+className} data-kidflix-card-360="r1" data-resource-key={item.key} data-card-family={item.family} data-family={item.family} data-card-kind={kind} data-r9-card={rail?item.key:undefined} data-document-key={documentCard?item.key:undefined} data-library-resource={library?item.key:undefined} dir={locale==="ar"?"rtl":"ltr"} style={{"--family":p.category?.color||"#6750cb","--tint":p.category?.tint||"#f2efff","--explore":exploreColor(item.family)} as CSSProperties}>
  <div className={s.header}><div className={s.category} data-card360-category><CategoryArt family={item.family}/><Lane label={category} className={s.categoryLane}><span dir="auto">{category}</span></Lane></div>{p.audience?<div className={s.audience} title={p.audience}><I name="Users" size={12}/><Lane label={p.audience} className={s.audienceLane}><span dir="auto">{p.audience}</span></Lane></div>:null}<Love locale={locale}/><button type="button" className={s.bookmark} data-card360-bookmark aria-pressed={saved} aria-label={tr(saved?["Remove bookmark","Retirer des favoris","إزالة الحفظ"]:["Bookmark","Enregistrer","حفظ"],locale)+" · "+item.title} onClick={()=>guest.toggle(item.key)}><I name={saved?"BookmarkCheck":"Bookmark"} size={17}/></button></div>
- <Link href={href} className={s.cover} data-card360-cover onClick={visit} aria-label={item.title} draggable={false}><Cover item={item} locale={locale}/></Link>
+ <Link href={href} className={s.cover} data-card360-cover onClick={visit} aria-label={item.title} draggable={false}><Cover item={item} locale={locale}/><KidFlixBDBadge resourceKey={item.key} release={item.releaseId} locale={p.contentLocale} card enabled={near}/></Link>
  <div className={s.titleRow}><Link href={href} className={s.title} title={item.title} aria-label={item.title} onClick={visit}><Lane label={item.title} focusable={false}><span dir="auto">{item.title}</span></Lane></Link><LiveMetrics locale={locale} near={near}/></div>
  {p.primary.length>0?<Lane label={p.primary.map(f=>f.label).join(" · ")} className={s.primaryFacts}>{p.primary.map(f=><Chip key={f.label} fact={f}/>)}</Lane>:null}
  {p.details.length>0?<Lane label={p.details.map(f=>f.label).join(" · ")} className={s.detailFacts}>{p.details.map(f=><Chip key={f.label} fact={f}/>)}</Lane>:null}

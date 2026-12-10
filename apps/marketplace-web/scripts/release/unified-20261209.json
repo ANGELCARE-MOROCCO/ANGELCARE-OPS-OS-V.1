@@ -7,7 +7,8 @@
     "9eaf742381aaff911098b96d1d45454eb5fedce1",
     "bdf8617156985869e5b69aa0d0391d42d34029f1",
     "b7016bae61c62a786d9681106833d1a906ea06f0",
-    "90f9cad88d6c9a8ad2f394a9cbb00e2bd8a364c7"
+    "90f9cad88d6c9a8ad2f394a9cbb00e2bd8a364c7",
+    "6e97edfcfb6ca5b28b39be6ea411676766aab87e"
   ],
   "files": [
     {
@@ -237,7 +238,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-discovery-r9.test.cjs",
-      "blob": "3ddd0fdc6b2c937382adee310fd87502917b79e5",
+      "blob": "5c1d521fefb7a68ea86eb99c87d86ab8c53fb9d4",
       "mode": "100644"
     },
     {
@@ -277,7 +278,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
-      "blob": "778a8eb9c7b858d403f3e9c2ab22dc800698aa23",
+      "blob": "8d21efa7af9b4d202969afe473c340756a32c1d1",
       "mode": "100644"
     },
     {
@@ -288,6 +289,56 @@
     {
       "path": "apps/marketplace-web/docs/KIDFLIX_VISUAL_COLLECTION_R5_AUDIT.sql",
       "blob": "3784492ea12266576aa562abe8e600ee46c25102",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/bd-network/contract.ts",
+      "blob": "9f49be47740fe18b73bafd044b07b89c73ddf7fa",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/KIDFLIX_BD_NETWORK_R1.sql",
+      "blob": "1e6fe882bf89bda6fe000017edc5a4652df5582f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/digital-customer-experience/bd-network-kidflix/route.ts",
+      "blob": "24de8b3f22bae4086178689d9f251b42ea5920ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/kidflix/bd-network/route.ts",
+      "blob": "aa8fe86a8138dc9baba2e9a8f53da127f2e1a8c4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/bd-network/Badge.tsx",
+      "blob": "b427edc8a3d581e92810c85a639042d6bbbc987e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/bd-network/kidflix-bd.module.css",
+      "blob": "5b98523af435ee6fb578820cc3ef1538175d59c7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/bd-network/Workspace.tsx",
+      "blob": "a5c2101e08ef3eb2db0605a70ac79bdfc2a408e3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/registry.ts",
+      "blob": "0334cdd9b48dd9a068716a74d15fa94953360db6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/digital-customer-experience/components/Workspace.tsx",
+      "blob": "45b9e1665ba076d6c726c4a775e204722a461732",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/card360/KidFlixExperienceCard360.tsx",
+      "blob": "c2bcc5e5c2aeddda38bacdcf53af25eecb251e30",
       "mode": "100644"
     }
   ],
