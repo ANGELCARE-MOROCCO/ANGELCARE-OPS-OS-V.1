@@ -1,5 +1,6 @@
 import 'server-only';
 import {safeMediaUrl} from '../media-url';
+import {verifiedCardFormats} from '../format-projection-server';
 import {createServiceClient}from '@/lib/supabase/server';
 import {card,filters,publicHost,getExperience}from '../server';
 import {emptyCatalogue,world,type Locale}from '../catalogue';
@@ -19,14 +20,14 @@ export function project(row:any,locale:Locale):Item|null {
  facts.certificate=r.family==='learning'&&d.certificatePolicy?.enabled===true&&Array.isArray(d.certificatePolicy.locales)&&d.certificatePolicy.locales.includes(locale);
  const raw=object(row.discovery),strings=(v:unknown)=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string').slice(0,100):[];
  const discovery:ReferenceMetadata={subtype:typeof raw.subtype==='string'?raw.subtype:'',paper:typeof raw.paper==='string'?raw.paper:'',orientation:typeof raw.orientation==='string'?raw.orientation:'',colourMode:typeof raw.colourMode==='string'?raw.colourMode:'',focus:strings(raw.focus),themes:strings(raw.themes),needs:strings(raw.needs),quick:strings(raw.quick),printAllowed:raw.printAllowed===true,contentLocale:['en','fr','ar'].includes(raw.contentLocale)?raw.contentLocale:locale};
- const previewImages=Array.isArray(row.previewImages)?row.previewImages.filter((x:any)=>x&&safeMediaUrl(x.url)&&typeof x.alt==='string').slice(0,3).map((x:any)=>({url:x.url,alt:x.alt.slice(0,500)})):[];return {...r,formats:facts.formats,facts,discovery,previewImages};
+ const previewImages=Array.isArray(row.previewImages)?row.previewImages.filter((x:any)=>x&&safeMediaUrl(x.url)&&typeof x.alt==='string').slice(0,3).map((x:any)=>({url:x.url,alt:x.alt.slice(0,500)})):[];return {...r,formats:r.formatsVerified?r.formats:facts.formats,facts,discovery,previewImages};
 }
 export async function getStorefront(host:string,locale:Locale,family:string,input:Record<string,unknown>={},withCurated=true):Promise<StorefrontData>{
  if(!world(family))throw Error('Unknown world');
  const reference=FAMILIES.includes(family),native=filters(input),f=reference?{...cleanFilters(input,family),...classificationSearch(typeof input.q==='string'?input.q:'',family),...(native.keys?{keys:native.keys}:{})}:native;
  const db=await createServiceClient(),r=await db.rpc(reference?'ac_kidflix_reference_discovery_r1':'ac_kidflix_storefront',{p_host:publicHost(host),p_locale:locale,p_family:family,p_filters:f,p_page:Math.max(1,Math.min(10000,Math.floor(Number(input.page)||1)))});
  if(r.error){console.error('KIDFLIX_STOREFRONT_RPC_FAILED',{family,locale,code:r.error.code});const e=new Error('Discovery unavailable')as Error&{setupRequired?:boolean};e.setupRequired=['PGRST202','42883','42P01'].includes(r.error.code);throw e;}
- const v=object(r.data),c=object(v.catalogue),rows=(Array.isArray(c.rows)?c.rows:[]).map((r:any)=>project(r,locale)).filter((r:Item|null):r is Item=>!!r),base=defaults(family,locale),edition=v.edition?normalize(v.edition,locale,family):base;
+ const v=object(r.data),c=object(v.catalogue),rows=(await verifiedCardFormats(db,c.rows,locale)).map((r:any)=>project(r,locale)).filter((r:Item|null):r is Item=>!!r),base=defaults(family,locale),edition=v.edition?normalize(v.edition,locale,family):base;
  // The RPC distinguishes an unresolved public host/locale from empty inventory.
  // The editorial edition's configured flag is separate; default artwork is valid.
  if(reference){

@@ -2,6 +2,7 @@ import "server-only";
 import { cataloguePages } from "./home-merchandising/model";
 import { safeMediaUrl } from "./media-url";
 import { publishedCoverHref } from "./detail/published-media";
+import { verifiedCardFormats } from "./format-projection-server";
 import { discoveryFacts } from "./detail/discovery-facts";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
@@ -124,7 +125,8 @@ export function card(
     difficulty: str(d.difficulty, 40),
     subject: str(d.subject, 100),
     skills: str(d.skillTags, 4000).split(/\r?\n/).filter(Boolean),
-    formats: [
+    formatsVerified: Array.isArray(row.verifiedFormats),
+    formats: Array.isArray(row.verifiedFormats) ? row.verifiedFormats : [
       ...new Set(
         [
           ...(Array.isArray(d.outputs)
@@ -194,10 +196,10 @@ export async function getCatalogue(
       p_home: home,
     });
   if (r.error) throw Error("KidFlix discovery is temporarily unavailable.");
-  const d = obj(r.data);
+  const d = obj(r.data), projected = await verifiedCardFormats(db,d.rows,locale);
   return {
     ...emptyCatalogue,
-    rows: (Array.isArray(d.rows) ? d.rows : [])
+    rows: projected
       .map((r: any) => card(r, locale, true))
       .filter((r: Resource | null): r is Resource => !!r),
     total: Number(d.total) || 0,

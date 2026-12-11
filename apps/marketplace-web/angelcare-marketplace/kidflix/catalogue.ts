@@ -414,6 +414,7 @@ export interface Resource {
   subject: string;
   skills: string[];
   formats: string[];
+  formatsVerified?: boolean;
   publishedAt: string;
   intent: string[];
   collection: string[];

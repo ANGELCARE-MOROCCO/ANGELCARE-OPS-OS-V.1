@@ -146,14 +146,14 @@ export function Source({
 }) {
   const a = asset(m, id),
     [failed, setFailed] = useState(false),
-    [pdfRevision, setPdfRevision] = useState(0);
+    [sourceRevision, setSourceRevision] = useState(0);
   useEffect(() => setFailed(false), [id, a?.url]);
   if (!a || failed)
     return (
       <div className={s.sourceMissing}>
         <I name="FileText" size={28} />
         <span>{alt}</span>
-        {a&&failed?<Button onClick={()=>setFailed(false)}>{t("retry",locale)}</Button>:null}
+        {a&&failed?<Button onClick={()=>{setSourceRevision(v=>v+1);setFailed(false);}}>{t("retry",locale)}</Button>:null}
         <p>{locale === "fr" ? "La source est indisponible. Vérifiez le fichier lié à cette édition." : locale === "ar" ? "المصدر غير متاح. تحقق من الملف المرتبط بهذه النسخة." : "Source unavailable. Check the file bound to this edition."}</p>
       </div>
     );
@@ -165,6 +165,7 @@ export function Source({
   const publicPdf = a.mime === "application/pdf" ? a.url : "";
   return a.mime.startsWith("image/") ? (
     <img
+      key={a.url+":"+sourceRevision}
       className={className}
       src={publicImage || a.url}
       alt={alt || a.alt || ""}
@@ -173,20 +174,20 @@ export function Source({
       onError={() => setFailed(true)}
     />
   ) : a.mime === "application/pdf" ? (
-    <section aria-label={alt || "PDF"}>
-      <div className={s.controls}>
-        <a className={s.secondary} href={publicPdf || a.url} target="_blank" rel="noopener noreferrer">
-          {locale === "fr" ? "Ouvrir le PDF dans un nouvel onglet" : locale === "ar" ? "فتح ملف PDF في تبويب جديد" : "Open PDF in a new tab"}
-        </a>
-        <Button onClick={() => setPdfRevision((v) => v + 1)}>{t("retry", locale)}</Button>
-      </div>
-      <p role="status">{locale === "fr" ? "Le lecteur de votre navigateur gère les pages du PDF. Si l’aperçu est vide, ouvrez le fichier dans un nouvel onglet." : locale === "ar" ? "يتولى قارئ المتصفح عرض صفحات PDF. إذا كانت المعاينة فارغة، افتح الملف في تبويب جديد." : "Your browser’s PDF reader handles the pages. If the preview is blank, open the file in a new tab."}</p>
-      <iframe key={a.url + ":" + pdfRevision}
+    <section className={s.pdfSource} data-kidflix-native-source="pdf" aria-label={alt || "PDF"}>
+      <iframe key={a.url + ":" + sourceRevision}
         className={s.pdf}
         src={(publicPdf || a.url) + "#toolbar=1"}
         title={alt || "PDF"}
         loading="eager"
+        onError={()=>setFailed(true)}
       />
+      <div className={s.pdfSourceFooter}>
+        <span>PDF</span>
+        <a href={publicPdf || a.url} target="_blank" rel="noopener noreferrer">
+          {locale === "fr" ? "Ouvrir le document" : locale === "ar" ? "فتح المستند" : "Open document"} <I name="ArrowUpRight" size={14}/>
+        </a>
+      </div>
     </section>
   ) : null;
 }
@@ -276,9 +277,9 @@ export function Modal({
       </section>
     </div>
   );
-  // Portaling Class Mode escapes detail-page stacking contexts and keeps
-  // sticky promotion banners behind the classroom presentation.
-  return presentation === "classroom" && typeof document !== "undefined"
+  // All dialogs escape detail-page stacking contexts. The expanded reader
+  // itself uses the existing immersive stage; no second PDF is mounted.
+  return typeof document !== "undefined"
     ? createPortal(rendered, document.body)
     : rendered;
 }

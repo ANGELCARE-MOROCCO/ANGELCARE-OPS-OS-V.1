@@ -3324,3 +3324,21 @@
 .detail [data-kidflix-immersive-active=true] .slide img {max-height:calc(100dvh - 85px);object-fit:contain}
 .detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] :is([data-kidflix-view-tools],.readerTools,.presentation>.controls,.presentation>.thumbs) {display:none!important}
 .detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div>img {border-radius:0}
+
+/* R8 — square-edged native reader; PDF controls belong to the browser. */
+.reference .readerTools[data-kidflix-view-tools]{background:#fff;border:1px solid #d5deea;border-radius:0;box-shadow:none;padding:4px 6px;gap:6px;min-height:34px;color:#183655}
+.reference .readerTools[data-kidflix-view-tools] :is(button,.button,input,output){border-radius:0;background:#fff;box-shadow:none;border:1px solid #c9d5e3;color:#173d63;min-height:30px}
+.reference .readerTools[data-kidflix-view-tools] button:hover:not(:disabled){background:#eef4fa}
+.reference .readerTools[data-kidflix-view-tools] output{border-inline:0;font-variant-numeric:tabular-nums}
+.reference .readingCanvas[data-kidflix-reading-format]{border-radius:0;background:#f0f3f7;border:1px solid #d1dbe5;box-shadow:none;padding:8px}
+.reference .readingCanvas[data-kidflix-reading-format="pdf"]{padding:0;background:#edf1f5}
+.reference .readingCanvas[data-kidflix-reading-format="image-text"]>img{width:calc(100% * var(--reader-zoom,1));max-width:none;height:auto;max-height:none;object-fit:contain;margin-inline:auto;box-shadow:none}
+.pdfSource{display:block;min-width:0;width:100%;background:#edf1f5;color:#183655;border:1px solid #d1dbe5;box-sizing:border-box}
+.pdfSource iframe,.reference .pdfSource iframe{display:block;width:100%;height:clamp(420px,60dvh,820px);min-height:0;border:0;border-radius:0;background:#fff}
+.pdfSourceFooter{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;background:#fff;color:#183655;border-top:1px solid #d1dbe5;font-size:12px;font-weight:650}
+.pdfSourceFooter a{display:inline-flex;align-items:center;gap:4px;color:#164e8a;text-decoration:none}
+.pdfSourceFooter a:hover{text-decoration:underline}
+.backdrop{z-index:2147483001}
+.modal{border-radius:0}
+.detail [data-kidflix-immersive-active=true] .pdfSource iframe{height:calc(100dvh - 88px)!important}
+@media(max-width:540px){.pdfSource iframe,.reference .pdfSource iframe{height:clamp(320px,58dvh,640px)}.reference .readerTools[data-kidflix-view-tools]{justify-content:flex-start}}

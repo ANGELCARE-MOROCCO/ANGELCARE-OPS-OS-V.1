@@ -63,6 +63,8 @@ export function immersivePolicy(p: PlayerProps): ImmersivePolicy {
     };
 
   if(delivery.mode==="mixed"){const k=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;return {kind:k==="video"?"cinema":k==="audio"?"listening":k==="image"?"visual":"reading",allowExpand:true,allowLandscape:k!=="audio",preferLandscape:k==="video",ownsFullscreen:false};}
+  const activeKind=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
+  if(activeKind==="pdf")return {kind:"reading",allowExpand:true,allowLandscape:true,preferLandscape:false,ownsFullscreen:false};
   let kind = KIND[family] || "workspace";
   let allowLandscape = LANDSCAPE_OPTIONAL.has(family);
   let preferLandscape = family === "presentations";

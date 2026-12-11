@@ -29,7 +29,8 @@ import r8 from "./resource-sidebar.module.css";
 import { sidebarRows, sidebarProgress, sidebarKeywords, sidebarFileSize } from "./resource-sidebar-model";
 import { usePublishedFileDownload } from "../published-file-download";
 import { VisualCollectionActions } from "../VisualCollectionActions";
-import { experienceActions } from "../experience-authority";
+import { experienceActions,experienceSource,sourcePosition } from "../experience-authority";
+import { sourceFormats,displayFormat } from "../published-media";
 import { KidFlixBDBadge } from "../../bd-network/Badge";
 import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
@@ -60,6 +61,9 @@ export function DetailWorkspace({
     w = world(m.family)!,
     entries = workspaceEntries(p),
     outputs = readyOutputs(m),
+    formats = sourceFormats(m,d),
+    delivery=experienceSource(m,d,p.engine),
+    activeFormat=delivery.mode==="html"?"HTML":displayFormat(delivery.units[sourcePosition(delivery.units,p.state)]?.asset?.mime),
     cover = asset(m, d.coverAssetId, "image/"),
     facts = capabilityFacts(m, l),
     extent = readingExtent(m),
@@ -262,11 +266,7 @@ export function DetailWorkspace({
     {
       icon: "FileText",
       label: tr(["Format", "Format", "الصيغة"], l),
-      value: [
-        ...new Set(
-          outputs.map((o) => (o.mime === "application/pdf" ? "PDF" : "PNG")),
-        ),
-      ].join(" · "),
+      value: formats.join(" · "),
     },
     {
       icon: "Clock",
@@ -406,11 +406,7 @@ export function DetailWorkspace({
                   <I name="ShieldCheck" size={13} /> {str(d.edition)}
                 </span>
               ) : null}
-              {outputs.some((o) => o.mime === "application/pdf") ? (
-                <span className={s.visualMaxPdfBadge}>
-                  <I name="FileText" size={13} /> PDF
-                </span>
-              ) : null}
+              {formats.map(format=><span key={format} className={s.visualMaxPdfBadge} data-kidflix-format={format}><I name={format==="PDF"?"FileText":format==="MP4"?"Play":format==="MP3"?"Headphones":format==="HTML"?"Layers":"Image"} size={13}/> {format}</span>)}
               {Number(d.estimatedMinutes) > 0 ? (
                 <span className={s.visualMaxTimeBadge}>
                   <I name="Clock" size={13} /> {Number(d.estimatedMinutes)} min
@@ -472,10 +468,10 @@ export function DetailWorkspace({
             </div> : null}
             <div className={s.visualMaxPlayerBrand}>
               <span><I name={profile.icon} size={17} /> KidFlix Experience Player</span>
-              <small>
-                {entries.length > 1
+              <small data-kidflix-player-formats={formats.join(",")}>
+                {activeFormat || (entries.length > 1
                   ? `${position + 1} / ${entries.length} · ${tr(["sections", "étapes", "خطوات"], l)}`
-                  : tr(["Interactive resource viewer", "Lecteur de la ressource", "عارض المورد"], l)}
+                  : tr(["Interactive resource viewer", "Lecteur de la ressource", "عارض المورد"], l))}
               </small>
             </div>
             <div className={s.modeRow}>

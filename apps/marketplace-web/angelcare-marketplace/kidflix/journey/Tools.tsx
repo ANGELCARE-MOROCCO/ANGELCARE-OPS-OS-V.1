@@ -7,6 +7,7 @@ import { j } from "./copy";
 import { path, tr, type Locale } from "../catalogue";
 import { obj, rows, str, time, type Row } from "../detail/model";
 import { local } from "../detail/copy";
+import { experienceSource,sourcePosition } from "../detail/experience-authority";
 import { Button, ClassroomPresentationContext, action, type PlayerProps } from "../detail/shared";
 import s from "./journey.module.css";
 import { immersivePolicy } from "../detail/workspace/immersive-policy";
@@ -94,9 +95,8 @@ export function ResourceSurface({
   const { m, d, state, update, locale } = props,
     c = capability(m),
     readingUnits = rows(d.units),
-    classroomPdf = ["documents", "printables"].includes(m.family) &&
-      (props.engine === "pdf" ||
-        readingUnits.some((unit) => unit.kind === "pdf" || unit.mime === "application/pdf")),
+    delivery = experienceSource(m,d,props.engine),
+    classroomPdf = delivery.mode!=="html" && delivery.units[sourcePosition(delivery.units,state)]?.kind==="pdf",
     readingMarks: string[] = Array.isArray(state.readingMarks)
       ? state.readingMarks
           .map((n: string | number) =>

@@ -3772,3 +3772,10 @@
   inset:auto max(4px,env(safe-area-inset-right)) calc(38px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
   width:auto;margin:0;border:1px solid #b5cde7;background:#fff;border-radius:0;
 }
+
+/* R8 professional player command strip; preserve immersive sizing and active state. */
+.workspace[data-kidflix-navigation="r6"] .viewerRow[data-kf-player-shell-r4] .stage:not([data-kf-html=true])>.modeRow{background:#fff;color:#173d63;border:1px solid #d1dbe5;border-radius:0;box-shadow:none;min-height:34px;padding:3px 6px}
+.workspace[data-kidflix-navigation="r6"] .viewerRow[data-kf-player-shell-r4] .stage:not([data-kf-html=true])>.modeRow .focusButton{border:1px solid #c9d5e3;border-radius:0;box-shadow:none;background:#fff;color:#173d63}
+.workspace[data-kidflix-navigation="r6"] .viewerRow[data-kf-player-shell-r4] .stage:not([data-kf-html=true])>.modeRow .focusButton svg{color:#173d63}
+.visualMaxPdfBadge[data-kidflix-format]{border-radius:0}
+.visualMaxPdfBadge[data-kidflix-format]:not([data-kidflix-format="PDF"]){color:#17436c;background:#edf4fb;border-color:#cadceb}

@@ -5,6 +5,8 @@ import { tr, world, type Tri } from "../../catalogue";
 import { capability } from "../../journey/contract";
 import { asset, obj, rows, str, readingExtent, readyOutputs, type Row } from "../model";
 import { local } from "../copy";
+import { sourceFormats } from "../published-media";
+import { experienceSource,sourcePosition } from "../experience-authority";
 import type { PlayerProps } from "../shared";
 
 export type SidebarRow = { key: string; icon: string; label: string; value: string };
@@ -110,7 +112,9 @@ export function sidebarRows(p: PlayerProps): SidebarRow[] {
   add("language","Languages",["Language","Langue","اللغة"],l==="fr"?"Français":l==="ar"?"العربية":"English");
   if(w) add("category",w.icon,["Category","Catégorie","الفئة"],tr(w.title,l));
   const modeIndex=family?.modesContract?.findIndex(x=>x.key===d.mode)??-1;
-  if(modeIndex>=0&&modes[f]?.[modeIndex]) add("mode",w?.icon||"Layers",["Experience mode","Mode d’expérience","نمط التجربة"],tr(modes[f][modeIndex],l));
+  const delivery=experienceSource(m,d,engine),active=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
+  if(delivery.mode!=="html"&&active==="pdf"&&f!=="learning")add("mode","FileText",["Experience mode","Mode d’expérience","نمط التجربة"],tr(["PDF reader","Lecteur PDF","قارئ PDF"],l));
+  else if(modeIndex>=0&&modes[f]?.[modeIndex]) add("mode",w?.icon||"Layers",["Experience mode","Mode d’expérience","نمط التجربة"],tr(modes[f][modeIndex],l));
   // Subtype/classifications are selected by the author, not inferred from the title.
   authored(["subtype","Layers",["Resource type","Type de ressource","نوع المورد"]]);
   const c=countSpecs[f], extent=readingExtent(m);
@@ -126,7 +130,7 @@ export function sidebarRows(p: PlayerProps): SidebarRow[] {
     }
   }
   const outputs=readyOutputs(m);
-  add("format","FileText",["File formats","Formats de fichiers","صيغ الملفات"],[...new Set(outputs.map(o=>o.mime==="application/pdf"?"PDF":"PNG"))].join(" · "));
+  add("format","FileText",["File formats","Formats de fichiers","صيغ الملفات"],sourceFormats(m,d).join(" · "));
   authored(["estimatedMinutes","Clock",["Estimated duration","Durée estimée","المدة التقديرية"],"minutes"]);
   authored(["subject","Target",["Subject","Sujet","الموضوع"]]);
   authored(["educationalLevel","GraduationCap",["Educational level","Niveau éducatif","المستوى التعليمي"]]);

@@ -1,3 +1,4 @@
+import { primarySourceRows,primarySourceId } from "./published-media";
 import { restorePersonalState } from "../../digital-customer-experience/experience-depth";
 import { familyByKey } from "../../digital-customer-experience/registry";
 import {
@@ -63,18 +64,19 @@ export function storyProfile(m: Row) {
   };
 }
 export function readingExtent(m: Row): { count: number; label: Tri } | null {
-  if (!["documents", "printables"].includes(str(m.family))) return null;
-  const units = rows(obj(m.definition).units);
+  const d=obj(m.definition);
+  const units = primarySourceRows(m.family,d);
+  if (!["documents", "printables"].includes(str(m.family)) && (!units.length || m.family==="learning" || !units.some(u=>asset(m,primarySourceId(u))?.mime==="application/pdf") || !units.every(u=>{const mime=asset(m,primarySourceId(u))?.mime;return mime==="application/pdf"||str(mime).startsWith("image/");}))) return null;
   if (!units.length) return null;
   let pages = 0, known = true, pdf = false;
   for (const unit of units) {
-    const source = asset(m, unit.assetId);
-    if (unit.kind === "pdf" || source?.mime === "application/pdf") {
+    const source = asset(m, primarySourceId(unit));
+    if (source?.mime === "application/pdf") {
       pdf = true;
       const count = Number(unit.pageCount || source?.pages);
       if (Number.isSafeInteger(count) && count > 0) pages += count;
       else known = false;
-    } else if (unit.kind === "image" || str(source?.mime).startsWith("image/")) pages++;
+    } else if (str(source?.mime).startsWith("image/")) pages++;
     else known = false;
   }
   if (known) return { count: pages, label: pages === 1 ? ["page", "page", "صفحة"] : ["pages", "pages", "صفحات"] };
@@ -170,10 +172,7 @@ export function capabilityFacts(m: Row, l: Locale) {
       label: d.estimatedMinutes + " " + (l === "ar" ? "د" : "min"),
       icon: "Clock",
     });
-  for (const f of new Set(
-    readyOutputs(m).map((o) => (o.mime === "application/pdf" ? "PDF" : "PNG")),
-  ))
-    facts.push({ label: f, icon: "Download" });
+  // R8: format identity is rendered once in the hero by the shared source projection.
   if (family === "printables" && str(d.paper))
     facts.push({
       label: [d.paper, d.orientation].filter(Boolean).join(" · "),
