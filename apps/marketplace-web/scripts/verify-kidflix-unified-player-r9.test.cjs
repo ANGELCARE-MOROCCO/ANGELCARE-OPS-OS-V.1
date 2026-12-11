@@ -43,3 +43,11 @@ test("A14 bounded catalogue fanout, preserve order and per-page failures",async(
  assert.ok(peak<=4&&peak>=2);assert.equal(out.length,pages.length);for(let i=0;i<pages.length;i++)if(i===7)assert.equal(out[i].status,"rejected");else assert.deepEqual(out[i],{status:"fulfilled",value:i*2});assert.deepEqual(await settledCataloguePages([],async()=>1),[]);
  const server=read("format-projection-server.ts");assert.match(server,/createFormatProjectionCache/);assert.match(server,/memo.get\(id\)/);assert.match(server,/nativeReferenceInScope\(a,z\)/);assert.match(server,/rights_expires_at/);assert.match(read("server.ts"),/settledCataloguePages\(cataloguePages/);
 });
+
+// R9 compilation regression: CSS Modules requires a local class on this selector.
+test("Session tools retain local CSS Module scope",()=>{
+ const css=read("journey/journey.module.css"), tools=read("journey/Tools.tsx");
+ assert.match(css,/\.button\[data-workspace-session-toggle\]\{border-radius:0/);
+ assert.doesNotMatch(css,/(?:^|[{}])\s*button\[data-workspace-session-toggle\]\s*\{/m);
+ assert.match(tools,/className=\{s\.button\} data-workspace-session-toggle/);
+});

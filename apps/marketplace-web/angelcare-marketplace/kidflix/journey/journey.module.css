@@ -637,7 +637,7 @@
 /* KIDFLIX_R7_CLASS_MODE_STABLE_TREE_END */
 
 /* R8 shared session controls retain existing actions with restrained styling. */
-button[data-workspace-session-toggle]{border-radius:0;background:#fff;color:#173d63;border:1px solid #c9d5e3;box-shadow:none;min-height:30px}
+.button[data-workspace-session-toggle]{border-radius:0;background:#fff;color:#173d63;border:1px solid #c9d5e3;box-shadow:none;min-height:30px}
 
 
 /* R9 class uses the same presentation lease, in-flow toolbar and persistent player. */
