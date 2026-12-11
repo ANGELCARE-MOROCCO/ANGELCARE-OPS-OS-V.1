@@ -16,7 +16,8 @@
     "8283aaf1caf27afb51b3e0409db5e16c537e02c9",
     "c9e29762929a2507d67cf3abe4a9c9603ca5af53",
     "1520fe518e4540b4313e76ad9351cda3ca624b73",
-    "9296eb3a4e6cb55898b695dd2aa674f1613ece8c"
+    "9296eb3a4e6cb55898b695dd2aa674f1613ece8c",
+    "2bf37ff43a198af6ae716edbb02f8e14b4de3b8c"
   ],
   "files": [
     {
@@ -582,6 +583,11 @@
     {
       "path": "apps/marketplace-web/scripts/emailing-center-r7/verify-model.ts",
       "blob": "365f4e9aff4e1225ef4995f3dbdfc161df482e66",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-home-merchandising.test.mjs",
+      "blob": "c0327f36e209c15bb584bd89a9772a639b803ca5",
       "mode": "100644"
     },
     {

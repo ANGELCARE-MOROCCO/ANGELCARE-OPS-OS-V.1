@@ -13,6 +13,8 @@ function pureModule(relative) {
   const source = readFileSync(url, "utf8");
   const js = ts.transpileModule(source, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS } }).outputText;
   new Function("exports", "module", "require", js)(module.exports, module, name => {
+    // The production cache module's server-only marker has no behavior in this server-side test.
+    if (relative === "format-projection-server.ts" && name === "server-only") return {};
     assert.ok(name.startsWith("."), "Pure native model test does not load application services");
     const dependency = new URL(name + ".ts", url);
     const prefix = new URL("../angelcare-marketplace/kidflix/", import.meta.url).href;
@@ -133,15 +135,17 @@ function actualLoader(getHome, getCatalogue) {
   const node = tree.statements.find(node => ts.isFunctionDeclaration(node) && node.name?.text === "loadHome");
   assert.ok(node, "Read the actual public home loader, not a copied test implementation");
   const js = ts.transpileModule(node.getText(tree).replace(/^export\s+/, ""), { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext } }).outputText;
-  return new Function("getHome", "getCatalogue", "defaultHome", "emptyCatalogue", "cataloguePages", js + ";return loadHome;")(
-    getHome, getCatalogue, () => ({ edition: { featured: [] } }), { rows: [], total: 0 }, cataloguePages,
+  const { createFormatProjectionCache } = pureModule("format-projection-server.ts");
+  const { settledCataloguePages } = pureModule("bounded-catalogue.ts");
+  return new Function("getHome", "getCatalogue", "defaultHome", "emptyCatalogue", "cataloguePages", "createFormatProjectionCache", "settledCataloguePages", js + ";return loadHome;")(
+    getHome, getCatalogue, () => ({ edition: { featured: [] } }), { rows: [], total: 0 }, cataloguePages, createFormatProjectionCache, settledCataloguePages,
   );
 }
 
 test("actual home loader retrieves the second page and retains real catalogue metadata", async () => {
   const first = resource("language-02"), second = resource("geography-01"), calls = [];
-  const loader = actualLoader(async () => ({ edition: { featured: [] } }), async (host, locale, filters = {}, home) => {
-    calls.push({ host, locale, filters, home });
+  const loader = actualLoader(async () => ({ edition: { featured: [] } }), async (host, locale, filters = {}, home, projection) => {
+    calls.push({ host, locale, filters, home, projection });
     return { rows: [filters.page === "2" ? second : first], total: 34, counts: { "visual-cards": 32, documents: 2 } };
   });
   const result = await loader("my.angelcarehub.com", "ar");
@@ -149,6 +153,10 @@ test("actual home loader retrieves the second page and retains real catalogue me
   assert.equal(result.catalogue.total, 34);
   assert.ok(calls.every(call => call.locale === "ar" && call.host === "my.angelcarehub.com" && call.home !== true));
   assert.deepEqual(calls[1].filters, { page: "2" });
+  assert.equal(calls[0].home, false);
+  assert.ok(calls[0].projection.releases instanceof Map);
+  assert.ok(calls[0].projection.media instanceof Map);
+  assert.equal(calls[0].projection, calls[1].projection, "One projection cache across catalogue pages");
 });
 
 test("actual loader preserves available releases and signals a partial read instead of fabricating cards", async () => {
@@ -160,6 +168,24 @@ test("actual loader preserves available releases and signals a partial read inst
   const result = await loader("my.angelcarehub.com", "fr");
   assert.deepEqual(result.catalogue.rows, [first]);
   assert.equal(result.catalogue.error, true);
+});
+
+test("home loader shares projection with featured pages but isolates concurrent page requests", async () => {
+  const calls = [];
+  const loader = actualLoader(async () => ({ edition: { featured: ["featured-key"] } }), async (host, locale, filters = {}, home, projection) => {
+    calls.push({ host, locale, filters, home, projection });
+    return { rows: [resource(locale + (filters.keys ? "-featured" : "-" + (filters.page || "1")))], total: 34 };
+  });
+  const [en, fr] = await Promise.all([loader("my.angelcarehub.com", "en"), loader("my.angelcarehub.com", "fr")]);
+  for (const locale of ["en", "fr"]) {
+    const group = calls.filter(c => c.locale === locale);
+    assert.equal(group.length, 3);
+    assert.ok(group.every(c => c.projection === group[0].projection && c.home === false));
+    assert.ok(group.some(c => c.filters.keys === "featured-key"));
+  }
+  assert.notEqual(calls.find(c => c.locale === "en").projection, calls.find(c => c.locale === "fr").projection);
+  assert.equal(en.catalogue.rows.length, 3);
+  assert.equal(fr.catalogue.rows.length, 3);
 });
 
 test("new hardcoded photographic placements have stable distinct imagery identities", () => {
