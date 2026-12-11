@@ -31,9 +31,13 @@ const mocks={
 };
 const moduleFor=file=>new vm.SourceTextModule(stripTypeScriptTypes(fs.readFileSync(path.join(root,file),'utf8')),{context});
 const delivery=moduleFor('angelcare-marketplace/kidflix/documents/delivery.ts'),published=moduleFor('angelcare-marketplace/kidflix/detail/published-media.ts');
-async function link(spec){if(spec==='@/angelcare-marketplace/kidflix/documents/delivery')return delivery;if(spec==='@/angelcare-marketplace/kidflix/detail/published-media')return published;if(!(spec in mocks))throw Error('Unexpected import '+spec);return stub(mocks[spec])}
+// Link the production URL validator, not a permissive test stub.
+const mediaUrl=moduleFor('angelcare-marketplace/kidflix/media-url.ts');
+async function link(spec){if(spec==='../media-url'||spec==='@/angelcare-marketplace/kidflix/media-url')return mediaUrl;if(spec==='@/angelcare-marketplace/kidflix/documents/delivery')return delivery;if(spec==='@/angelcare-marketplace/kidflix/detail/published-media')return published;if(!(spec in mocks))throw Error('Unexpected import '+spec);return stub(mocks[spec])}
 function request(locale='en',crossSite=false){return new Request('https://my.angelcarehub.com/api/kidflix/cover?'+new URLSearchParams({locale,key:'animals',release:releaseId}),{headers:{host:'my.angelcarehub.com','sec-fetch-site':crossSite?'cross-site':'same-origin'}})}
 (async()=>{
+ await mediaUrl.link(link);await mediaUrl.evaluate();
+ assert.equal(mediaUrl.namespace.safeMediaUrl(raw),true);assert.equal(mediaUrl.namespace.safeMediaUrl('javascript:alert(1)'),false);assert.equal(mediaUrl.namespace.safeMediaUrl('//untrusted.example/cover.png'),false);
  await delivery.link(link);await delivery.evaluate();await published.link(link);await published.evaluate();const route=moduleFor('app/api/kidflix/cover/route.ts');await route.link(link);await route.evaluate();const GET=route.namespace.GET;
  reset();const image=await GET(request());assert.equal(image.status,200,'Native published covers must work when the public hostname resolves to Dell LAN');assert.deepEqual(new Uint8Array(await image.arrayBuffer()),png);assert.equal(fetchCalls,1);assert.equal(legacyCalls,0);
  reset();await assert.rejects(delivery.namespace.fetchDocumentBinary('https://untrusted.example/cover.png','image/png'),/UNSAFE_DOCUMENT_ORIGIN/);assert.equal(legacyCalls,0);
