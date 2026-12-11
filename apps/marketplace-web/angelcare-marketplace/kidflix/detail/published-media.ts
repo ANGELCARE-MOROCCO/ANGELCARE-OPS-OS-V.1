@@ -1,3 +1,4 @@
+import {safeMediaUrl} from "../media-url";
 /** Resolve only native references explicitly committed to an immutable public edition. */
 export const MEDIA_REFERENCE_FIELDS = new Set([
   "assetId", "contentAssetId", "nativeAssetId", "narrationAssetId", "captionAssetId",
@@ -95,4 +96,29 @@ export function publishedCoverHref(
   return "/api/kidflix/cover?" + new URLSearchParams({
     locale: String(locale), key, release, // URLSearchParams encodes every parameter.
   }).toString();
+}
+
+/** R8: display format is independent of download permission and category. */
+export function displayFormat(mime:unknown):string {
+ return ({"application/pdf":"PDF","image/png":"PNG","image/jpeg":"JPEG","image/webp":"WEBP","image/avif":"AVIF","audio/mpeg":"MP3","video/mp4":"MP4"} as Record<string,string>)[String(mime)]||"";
+}
+/** Output-only documents may have no primary unit: retain their existing verified
+ * PDF/PNG recognition without turning an output into a playable source. */
+function formatOutputs(d:Record<string,any>):Record<string,any>[] {
+ const outputs=Array.isArray(d.outputs)?d.outputs.filter(o=>o&&typeof o==="object"):[]; 
+ return outputs.filter(o=>o.enabled!==false&&downloadMimeAllowed(o.mime)&&publishedMediaUuid(o.assetId)&&typeof o.id==="string"&&!!o.id&&typeof o.label==="string"&&!!o.label&&(!o.scope||["whole","page","set"].includes(o.scope))&&outputs.filter(q=>q.id===o.id).length===1);
+}
+export function formatSourceIds(family:unknown,d:Record<string,any>):string[]{
+ const ids=primarySourceRows(family,d).map(primarySourceId).filter(publishedMediaUuid);
+ return [...new Set(ids.length?ids:formatOutputs(d).map(o=>o.assetId as string))];
+}
+export function sourceFormats(m:Record<string,any>,d:Record<string,any>=m.definition||{}):string[]{
+ if(htmlDeliverySelected(d))return typeof d.interactivePackage?.id==="string"&&d.interactivePackage.id.trim()?["HTML"]:[];
+ const media=m.bindings?.media||{},formats=new Set<string>();
+ const primary=primarySourceRows(m.family,d).map(primarySourceId).filter(publishedMediaUuid);
+ for(const id of formatSourceIds(m.family,d)){
+  const a=media[id],format=displayFormat(a?.mime);
+  if(id&&format&&safeMediaUrl(a?.url)&&publishedMediaMimeAllowed({...m,definition:d},id,a.mime)&&(primary.length||formatOutputs(d).some(o=>o.assetId===id&&o.mime===a.mime)))formats.add(format);
+ }
+ return [...formats];
 }

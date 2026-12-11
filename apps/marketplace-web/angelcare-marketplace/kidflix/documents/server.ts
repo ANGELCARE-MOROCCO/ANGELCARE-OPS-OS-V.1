@@ -13,6 +13,7 @@ import {
   type DocumentItem,
 } from "./model";
 import type { Locale } from "../catalogue";
+import { verifiedCardFormats } from "../format-projection-server";
 const obj = (v: any): Record<string, any> =>
   v && typeof v === "object" && !Array.isArray(v) ? v : {};
 const strings = (v: any) =>
@@ -54,11 +55,7 @@ export function documentCard(row: any, locale: Locale): DocumentItem | null {
         ),
       ],
     },
-    formats: [
-      ...new Set<string>(
-        outputs.map((o: any) => (o.mime === "application/pdf" ? "PDF" : "PNG")),
-      ),
-    ],
+    formats: r.formatsVerified ? r.formats : [...new Set<string>(outputs.map((o:any)=>o.mime==="application/pdf"?"PDF":"PNG"))],
     subtype: typeof x.subtype === "string" ? x.subtype : "",
     documentUses: strings(x.documentUses),
     grades: strings(x.grades),
@@ -96,11 +93,13 @@ export async function getDocuments(
     );
     throw e;
   }
-  const v = obj(result.data),
+  const v = obj(result.data), groups=Array.isArray(v.collections)?v.collections.slice(0,8):[],
+    all=[v.rows,v.ranked,v.today,...groups.map((c:any)=>c.rows)].flatMap(x=>Array.isArray(x)?x:[]),
+    verified=await verifiedCardFormats(db,all,locale), byRelease=new Map(verified.map(x=>[x.release_id,x.verifiedFormats])),
     map = (rows: any) =>
       Array.isArray(rows)
         ? rows
-            .map((x) => documentCard(x, locale))
+            .map((x) => documentCard({...x,verifiedFormats:byRelease.get(x.release_id)||[]}, locale))
             .filter((x): x is DocumentItem => !!x)
         : [];
   if(v.configured===false){console.error("KIDFLIX_DOCUMENTS_SCOPE_UNCONFIGURED",{host:publicHost(host),locale});const e=new Error("DOCUMENTS_SETUP_REQUIRED") as Error&{setupRequired?:boolean};e.setupRequired=true;throw e;}

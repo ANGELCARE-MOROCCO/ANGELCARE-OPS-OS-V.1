@@ -2,6 +2,8 @@ import "server-only";
 import { cataloguePages } from "./home-merchandising/model";
 import { safeMediaUrl } from "./media-url";
 import { publishedCoverHref } from "./detail/published-media";
+import { verifiedCardFormats,createFormatProjectionCache,type FormatProjectionCache } from "./format-projection-server";
+import {settledCataloguePages} from "./bounded-catalogue";
 import { discoveryFacts } from "./detail/discovery-facts";
 import { createServiceClient } from "@/lib/supabase/server";
 import {
@@ -124,7 +126,8 @@ export function card(
     difficulty: str(d.difficulty, 40),
     subject: str(d.subject, 100),
     skills: str(d.skillTags, 4000).split(/\r?\n/).filter(Boolean),
-    formats: [
+    formatsVerified: Array.isArray(row.verifiedFormats),
+    formats: Array.isArray(row.verifiedFormats) ? row.verifiedFormats : [
       ...new Set(
         [
           ...(Array.isArray(d.outputs)
@@ -182,6 +185,7 @@ export async function getCatalogue(
   locale: Locale,
   input: Record<string, unknown> = {},
   home = false,
+  projection?:FormatProjectionCache,
 ): Promise<Catalogue> {
   const db = await createServiceClient(),
     f = filters(input),
@@ -194,10 +198,10 @@ export async function getCatalogue(
       p_home: home,
     });
   if (r.error) throw Error("KidFlix discovery is temporarily unavailable.");
-  const d = obj(r.data);
+  const d = obj(r.data), projected = await verifiedCardFormats(db,d.rows,locale,projection);
   return {
     ...emptyCatalogue,
-    rows: (Array.isArray(d.rows) ? d.rows : [])
+    rows: projected
       .map((r: any) => card(r, locale, true))
       .filter((r: Resource | null): r is Resource => !!r),
     total: Number(d.total) || 0,
@@ -232,20 +236,21 @@ export async function getExperience(host: string, locale: Locale, key: string) {
   };
 }
 export async function loadHome(host: string, locale: Locale) {
-  const [homeResult,catalogueResult] = await Promise.allSettled([getHome(host,locale),getCatalogue(host,locale)]);
+  const projection=createFormatProjectionCache();
+  const [homeResult,catalogueResult] = await Promise.allSettled([getHome(host,locale),getCatalogue(host,locale,{},false,projection)]);
   const config=homeResult.status==="fulfilled"?homeResult.value:defaultHome(locale);
   const catalogue:Catalogue=catalogueResult.status==="fulfilled"?catalogueResult.value:{...emptyCatalogue,error:true};
   if(homeResult.status==="rejected")catalogue.error=true;
   // Homepage merchandising needs the actual catalogue, not the old six-per-family sample.
   // The public RPC's existing language/host/release authority remains unchanged.
   if(catalogueResult.status==="fulfilled"){
-    const pages=await Promise.allSettled(cataloguePages(catalogue.total).map(page=>getCatalogue(host,locale,{page:String(page)})));
+    const pages=await settledCataloguePages(cataloguePages(catalogue.total),page=>getCatalogue(host,locale,{page:String(page)},false,projection));
     const by=new Map(catalogue.rows.map(row=>[row.key,row]));
     for(const page of pages){if(page.status==="fulfilled")for(const row of page.value.rows)by.set(row.key,row);else catalogue.error=true;}
     catalogue.rows=[...by.values()];
   }
   if(config.edition.featured.length){
-    const keys=config.edition.featured.join(","), pages=await Promise.allSettled(Array.from({length:Math.ceil(config.edition.featured.length/24)},(_,i)=>getCatalogue(host,locale,{keys,page:String(i+1)})));
+    const keys=config.edition.featured.join(","), pages=await settledCataloguePages(Array.from({length:Math.ceil(config.edition.featured.length/24)},(_,i)=>i+1),page=>getCatalogue(host,locale,{keys,page:String(page)},false,projection));
     const by=new Map(catalogue.rows.map(r=>[r.id,r]));
     for(const page of pages){if(page.status==="fulfilled")for(const row of page.value.rows)by.set(row.id,row);else catalogue.error=true;}
     catalogue.rows=[...by.values()];

@@ -1,16 +1,18 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext,useEffect, useRef, useState, type ReactNode } from "react";
 import { capability, cleanKeys } from "./contract";
 import { usePersonal } from "./store";
 import { j } from "./copy";
 import { path, tr, type Locale } from "../catalogue";
 import { obj, rows, str, time, type Row } from "../detail/model";
 import { local } from "../detail/copy";
+import { experienceSource,sourcePosition } from "../detail/experience-authority";
 import { Button, ClassroomPresentationContext, action, type PlayerProps } from "../detail/shared";
 import s from "./journey.module.css";
 import { immersivePolicy } from "../detail/workspace/immersive-policy";
-import { useImmersiveStage } from "../detail/workspace/use-immersive-stage";
+import { useImmersiveStage,closeActivePresentation } from "../detail/workspace/use-immersive-stage";
+import {NativeViewContext,NativeViewToolbar,ClassroomControllerContext} from "../detail/workspace/view-controls";
 export function SessionActions({ m, locale }: { m: Row; locale: Locale }) {
   const p = usePersonal(),
     allowed = capability(m).session,
@@ -87,16 +89,15 @@ export function ResourceSurface({
   children: ReactNode;
   compact?: boolean;
 }) {
-  const personal = usePersonal();
+  const personal = usePersonal(),nativeView=useContext(NativeViewContext);
   const size=personal.data.preferences.readingSize, spacing=personal.data.preferences.readingSpacing;
   const setSize=(value:number)=>personal.change(p=>({...p,preferences:{...p.preferences,readingSize:value}}));
   const setSpacing=(value:number)=>personal.change(p=>({...p,preferences:{...p.preferences,readingSpacing:value}}));
   const { m, d, state, update, locale } = props,
     c = capability(m),
     readingUnits = rows(d.units),
-    classroomPdf = ["documents", "printables"].includes(m.family) &&
-      (props.engine === "pdf" ||
-        readingUnits.some((unit) => unit.kind === "pdf" || unit.mime === "application/pdf")),
+    delivery = experienceSource(m,d,props.engine),
+    classroomPdf = delivery.mode!=="html" && (nativeView?.view?nativeView.view.format==="PDF":m.family!=="visual-cards"&&delivery.units[sourcePosition(delivery.units,state)]?.kind==="pdf"),
     readingMarks: string[] = Array.isArray(state.readingMarks)
       ? state.readingMarks
           .map((n: string | number) =>
@@ -105,21 +106,24 @@ export function ResourceSurface({
           .filter(Boolean)
       : [],
     [classroom, setClassroom] = useState(false),
+    [classroomError,setClassroomError]=useState(false),
     classroomHost = useRef<HTMLDivElement>(null),
     classroomTrigger = useRef<HTMLButtonElement>(null),
-    launchOrigin = useRef<HTMLElement|null>(null),
     handledClassroom = useRef(0),
     [toolsOpen, setToolsOpen] = useState(false),
     [ruler, setRuler] = useState(false),
     [minutes, setMinutes] = useState(10),
     [remaining, setRemaining] = useState(600),
     [deadline, setDeadline] = useState(0);
-  useEffect(()=>{const request=props.classroomRequest||0;if(request>handledClassroom.current){handledClassroom.current=request;if(c.classroom){launchOrigin.current=document.activeElement instanceof HTMLElement?document.activeElement:null;window.dispatchEvent(new Event("kidflix:classroom-open"));setClassroom(true);}}},[props.classroomRequest,c.classroom]);
-  const classroomPolicy = immersivePolicy(props);
-  const classroomImmersive = useImmersiveStage(classroomHost, classroomTrigger, locale);
-  useEffect(() => {
-    if (!classroom && classroomImmersive.active) void classroomImmersive.close();
-  }, [classroom, classroomImmersive.active, classroomImmersive.close]);
+  const classroomPolicy=immersivePolicy(props,nativeView?.view?.format),classroomImmersive=useImmersiveStage(classroomHost,classroomTrigger,locale),entering=useRef(false);
+  async function openClassroom(){
+   if(!c.classroom||classroom||entering.current)return;
+   entering.current=true;setClassroomError(false);
+   try{if(await closeActivePresentation()){const ok=await classroomImmersive.open(false,false);if(ok)setClassroom(true);else setClassroomError(true);}else setClassroomError(true);}finally{entering.current=false;}
+  }
+  async function closeClassroom(){if(await classroomImmersive.close())setClassroom(false);}
+  useEffect(()=>{const request=props.classroomRequest||0;if(request>handledClassroom.current){handledClassroom.current=request;void openClassroom()}},[props.classroomRequest,c.classroom]);
+  useEffect(()=>{if(classroom&&!classroomImmersive.active&&!entering.current)setClassroom(false)},[classroom,classroomImmersive.active]);
   useEffect(() => {
     if (!deadline) return;
     const id = setInterval(() => {
@@ -129,36 +133,6 @@ export function ResourceSurface({
     }, 250);
     return () => clearInterval(id);
   }, [deadline]);
-  useEffect(() => {
-    if (!classroom) return;
-    const oldOverflow = document.body.style.overflow;
-    const before = launchOrigin.current || classroomTrigger.current;
-    document.body.style.overflow = "hidden";
-    classroomHost.current?.focus({ preventScroll: true });
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        setClassroom(false);
-        return;
-      }
-      if (event.key !== "Tab" || !classroomHost.current) return;
-      const buttons = Array.from(classroomHost.current.querySelectorAll<HTMLElement>(
-        'button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]',
-      )).filter((node) => node.getClientRects().length > 0);
-      if (!buttons.length) { event.preventDefault(); classroomHost.current.focus(); return; }
-      if (event.shiftKey && (document.activeElement === buttons[0] || document.activeElement === classroomHost.current)) {
-        event.preventDefault(); buttons[buttons.length - 1].focus();
-      } else if (!event.shiftKey && document.activeElement === buttons[buttons.length - 1]) {
-        event.preventDefault(); buttons[0].focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = oldOverflow;
-      document.removeEventListener("keydown", onKey);
-      if (before?.isConnected) before.focus({ preventScroll: true });
-    };
-  }, [classroom]);
   const view = (
     <div
       className={`${s.readingSurface} ${ruler ? s.ruler : ""}`}
@@ -176,16 +150,13 @@ export function ResourceSurface({
   );
   return (
     <>
+      {classroomError?<p role="status">{tr(["Close the active presentation before opening Class Mode.","Fermez l’affichage actif avant d’ouvrir le Mode Classe.","أغلق العرض النشط قبل فتح وضع الفصل."],locale)}</p>:null}
       {compact ? <button type="button" className={s.button} data-workspace-session-toggle aria-expanded={toolsOpen} onClick={() => setToolsOpen(v => !v)}>{tr(["Session & reading tools", "Séance et confort de lecture", "أدوات الجلسة والقراءة"], locale)} {toolsOpen ? "−" : "+"}</button> : null}
       <div className={s.surface} hidden={compact && !toolsOpen}>
         <div className={s.toolbar}>
           <SessionActions m={m} locale={locale} />
           {c.classroom ? (
-            <button className={s.button} data-kidflix-open-class-mode ref={classroomTrigger} onClick={() => {
-              launchOrigin.current=classroomTrigger.current;
-              window.dispatchEvent(new Event("kidflix:classroom-open"));
-              setClassroom(true);
-            }}>
+            <button className={s.button} data-kidflix-open-class-mode ref={classroomTrigger} onClick={()=>void openClassroom()}>
               {j("classroom", locale)}
             </button>
           ) : null}
@@ -259,7 +230,7 @@ export function ResourceSurface({
       <div
         ref={classroomHost}
         className={`${s.classroomHost} ${classroom ? s.classroomHostActive : ""}`}
-        tabIndex={classroom ? -1 : undefined}
+        tabIndex={-1}
         role={classroom ? "dialog" : undefined}
         aria-modal={classroom || undefined}
         aria-label={classroom ? m.title + " · " + j("classroom", locale) : undefined}
@@ -271,27 +242,12 @@ export function ResourceSurface({
             <>
               <div className={s.classroomTitle}>
                 <strong>{m.title} · {j("classroom", locale)}</strong>
-                {classroomPolicy.allowLandscape && !classroomPolicy.ownsFullscreen ? (
-                  <button
-                    type="button"
-                    className={s.button}
-                    aria-pressed={classroomImmersive.landscape}
-                    onClick={() => { void classroomImmersive.toggle(true); }}
-                    data-kidflix-classroom-landscape
-                  >
-                    {tr(
-                      classroomImmersive.landscape
-                        ? ["Exit landscape", "Quitter paysage", "الخروج من العرض الأفقي"]
-                        : ["Fullscreen landscape", "Plein écran paysage", "ملء الشاشة أفقياً"],
-                      locale,
-                    )}
-                  </button>
-                ) : null}
-                <button type="button" className={s.button} onClick={() => setClassroom(false)}>
+                <button type="button" className={s.button} onClick={()=>void closeClassroom()}>
                   {tr(["Close classroom", "Quitter le mode Classe", "إغلاق وضع الفصل"], locale)}
                 </button>
               </div>
-              {classroomImmersive.notice ? (
+              {!classroomPolicy.ownsFullscreen?<NativeViewToolbar locale={locale} controller={classroomImmersive} view={nativeView?.view||null} allowLandscape={classroomPolicy.allowLandscape} allowExpand={false}/>:null}
+              {classroomImmersive.notice && classroomPolicy.ownsFullscreen ? (
                 <p role="status" className={s.classroomOrientationNotice}>{classroomImmersive.notice}</p>
               ) : null}
             <div className={s.classroomControlBar}>
@@ -371,7 +327,7 @@ export function ResourceSurface({
             data-kidflix-classroom-stage={classroom ? (classroomPdf ? "pdf" : "interactive") : "normal"}
           >
             <ClassroomPresentationContext.Provider value={classroom}>
-              {view}
+              <ClassroomControllerContext.Provider value={classroom?classroomImmersive:null}>{view}</ClassroomControllerContext.Provider>
             </ClassroomPresentationContext.Provider>
           </div>
         </div>

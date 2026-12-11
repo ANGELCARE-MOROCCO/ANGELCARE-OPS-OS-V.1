@@ -49,7 +49,7 @@ export function projectCard(item:CardResource,locale:Locale){
  const contentLocale=item.contentLocale??discovery.contentLocale??locale;
  if(contentLocale==="en"||contentLocale==="fr"||contentLocale==="ar")add(details,"Languages",contentLocale.toUpperCase());
  for(const v of Array.isArray(item.skills)?item.skills:[])add(details,"Sparkles",text(v));
- const formats=[...new Set((Array.isArray(item.formats)?item.formats:[]).map(f=>text(f).toUpperCase()).filter(f=>["PDF","PNG","JPEG","WEBP","MP3","MP4","HTML"].includes(f)&&!(item.family==="visual-cards"&&["MP3","MP4"].includes(f))))];
+ const formats=[...new Set((Array.isArray(item.formats)?item.formats:[]).map(f=>text(f).toUpperCase()).filter(f=>["PDF","PNG","JPEG","WEBP","AVIF","MP3","MP4","HTML"].includes(f)&&!(item.formatsVerified!==true&&item.family==="visual-cards"&&["MP3","MP4"].includes(f))))];
  const rating=typeof item.rating==="number"&&Number.isFinite(item.rating)&&item.rating>=1&&item.rating<=5&&safeCount(item.ratingCount)&&item.ratingCount>0?{value:item.rating,count:item.ratingCount}:null;
  return {category,primary,details,formats,rating,audience:Object.hasOwn(audiences,item.audience)?tr(audiences[item.audience],locale):"",contentLocale:contentLocale==="fr"||contentLocale==="ar"||contentLocale==="en"?contentLocale:locale,likes:safeCount(item.loveCount)?item.loveCount:null,weekly:safeCount(item.recentStarts)&&item.recentStarts>=5?item.recentStarts:null};
 }

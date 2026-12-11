@@ -3345,9 +3345,9 @@
   min-width: 0;
 }
 @media (max-width: 900px) {
-  /* Resource acquisition first on single-column screens; desktop grid unchanged. */
-  .workspace[data-kidflix-navigation="r6"] > .sideColumn { order: 0; }
-  .workspace[data-kidflix-navigation="r6"] > .mainColumn { order: 1; }
+  /* R9: hero and persistent player first; match DOM/focus order. */
+  .workspace[data-kidflix-navigation="r6"] > .mainColumn { order: 0; }
+  .workspace[data-kidflix-navigation="r6"] > .sideColumn { order: 1; }
   .workspace[data-kidflix-navigation="r6"] > .detailNavigator { order: 2; }
   .workspace[data-kidflix-navigation="r6"] > .vmRelated { order: 3; }
   .workspace[data-kidflix-navigation="r6"] .detailTabButton {
@@ -3747,28 +3747,23 @@
   padding:0;gap:0;margin:0;background:#fff;
 }
 .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]::before,
-.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > :is(.visualMaxPlayerBrand,.modeRow,.r4PlayerFooter) {display:none}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > :is(.r4PlayerFooter) {display:none}
 .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .canvas {
   padding:0;border:0;border-radius:0;box-shadow:none;background:#fff;
 }
 .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .position {min-height:0;padding:2px;flex:none}
-.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true][data-kidflix-immersive-tools=true] > .modeRow {
-  display:flex;position:absolute;z-index:3;
-  inset:calc(42px + env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) auto max(4px,env(safe-area-inset-left));
-  padding:3px;border:1px solid #b5cde7;background:#fff;max-height:35dvh;overflow:auto;
-}
-.immersiveActions {
-  position:absolute;z-index:4;top:max(3px,env(safe-area-inset-top));
-  inset-inline-end:max(3px,env(safe-area-inset-right));display:flex;gap:3px;
-}
-.immersiveActions button {
-  display:grid;place-items:center;width:36px;height:36px;padding:0;
-  border:1px solid #afc6df;border-radius:0;background:#ffffffeb;color:#123c70;cursor:pointer;
-}
-.immersiveActions button:focus-visible {outline:2px solid #1265d6;outline-offset:-2px}
 .workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true] > .thumbnailRail {display:none}
-.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true][data-kidflix-immersive-tools=true] > .thumbnailRail {
-  display:flex;position:absolute;z-index:3;
-  inset:auto max(4px,env(safe-area-inset-right)) calc(38px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
-  width:auto;margin:0;border:1px solid #b5cde7;background:#fff;border-radius:0;
-}
+
+.visualMaxPdfBadge[data-kidflix-format]{border-radius:0}
+.visualMaxPdfBadge[data-kidflix-format]:not([data-kidflix-format="PDF"]){color:#17436c;background:#edf4fb;border-color:#cadceb}
+
+/* R9: one in-flow command strip, no overlays over the content. */
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]{padding:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));gap:2px}
+.workspace[data-kidflix-navigation="r6"] .viewerRow[data-kf-player-shell-r4] .stage[data-kf-html=false]>.modeRow[data-kidflix-native-toolbar]{display:block;position:static;inset:auto;margin:0 0 2px;padding:0;min-height:0;max-height:none;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.visualMaxPlayerBrand{display:flex;min-height:22px;padding:0 2px}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.canvas{flex:1 1 0;min-height:0;overflow:auto}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.position button{border-radius:0;padding:2px;min-height:30px}
+.workspace[data-kidflix-navigation="r6"] .stage[data-kf-html=false]:has([data-kidflix-classroom-active=true])>.modeRow{display:none!important}
+@media(max-width:900px){.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.position button{min-width:44px;min-height:44px}}
+
+@media(max-height:480px) and (orientation:landscape){.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.modeRow[data-kidflix-native-toolbar]{max-height:40dvh;overflow:auto}.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.visualMaxPlayerBrand{min-height:18px}.workspace[data-kidflix-navigation="r6"] .stage[data-kidflix-immersive-active=true]>.position{min-height:0}}

@@ -5,7 +5,6 @@ import {
   Button,
   Editorial,
   Empty,
-  Modal,
   Pager,
   Source,
   type PlayerProps,
@@ -13,11 +12,12 @@ import {
 import { MediaPlayer } from "./Media";
 import { local, t } from "./copy";
 import s from "./detail.module.css";
+import {useNativeView} from "./workspace/view-controls";
+import {displayFormat} from "./published-media";
 export function Reading(props: PlayerProps) {
   const { m, d, locale, engine, state, update } = props,
     [search, setSearch] = useState(""),
     [zoom, setZoom] = useState(1),
-    [focus, setFocus] = useState(false),
     [playing, setPlaying] = useState(false),
     story = m.family === "stories",
     printable = m.family === "printables",
@@ -35,7 +35,13 @@ export function Reading(props: PlayerProps) {
         ? all.findIndex((u) => u.id === state.readerUnitId)
         : clampIndex(state.index, all.length),
     unit = all[index],
-    profile = story ? storyProfile(m) : null;
+    profile = story ? storyProfile(m) : null,
+    activePdf = asset(m,unit?.assetId)?.mime === "application/pdf",
+    canSearch=d.searchEnabled===true&&!story&&all.length>1;
+  const readingFormat=displayFormat(asset(m,unit?.assetId)?.mime);
+  const readable=!!unit&&(readingFormat!==""||(!printable&&engine!=="slideshow"))||rows(d.blocks).length>0||!!str(d.body),canZoom=d.allowZoom!==false&&readable;
+  useNativeView({enabled:!activePdf&&!(story&&profile?.narration),identity:String(unit?.id||"text"),format:readingFormat,zoom:canZoom?zoom:undefined,min:.75,max:2,step:delta=>setZoom(v=>Math.max(.75,Math.min(2,v+delta))),fit:canZoom?()=>setZoom(1):undefined});
+  useEffect(()=>setZoom(1),[unit?.id,unit?.assetId]);
   function select(i: number) {
     const next = all[clampIndex(i, all.length)];
     if (next) update({ index: i, readerUnitId: next.id });
@@ -65,6 +71,7 @@ export function Reading(props: PlayerProps) {
         <MediaPlayer
           key={id + (d.narrationAssetId ? ":whole" : ":" + unit?.id)}
           {...props}
+          viewPrimary
           d={{ ...d, transcript: "" }}
           unit={audioUnit}
         />
@@ -87,6 +94,8 @@ export function Reading(props: PlayerProps) {
         id={unit.assetId}
         alt={local(unit, "alt", locale) || local(unit, "title", locale)}
         pdf={unit.kind === "pdf" || engine === "pdf"}
+        primaryView={activePdf}
+        allowZoom={d.allowZoom!==false}
       /> : null}
       {!printable && engine !== "slideshow" ? (
         <div className={s.storyText}>
@@ -110,15 +119,17 @@ export function Reading(props: PlayerProps) {
     <div
       className={`${s.readingCanvas} ${story ? s.storyCanvas : ""} ${printable ? s.paperCanvas : ""}`}
       data-layout={d.pageLayout}
+      data-kidflix-reading-format={activePdf?"pdf":"image-text"}
+      data-kidflix-reading-zoomed={!activePdf&&zoom!==1}
       style={{ "--reader-zoom": zoom } as React.CSSProperties}
     >
       {source}
     </div>
   );
   return (
-    <div className={`${s.reading} ${printable ? s.printAtelier : ""}`}>
-      <div className={s.readerTools}>
-        {d.searchEnabled === true && !story ? (
+    <div className={`${s.reading} ${printable ? s.printAtelier : ""}`} data-kidflix-reader-scaling style={{"--reader-zoom":activePdf?1:zoom} as React.CSSProperties}>
+      {(canSearch || engine==="slideshow") ? <div className={s.readerTools} data-kidflix-view-tools>
+        {canSearch ? (
           <label className={s.search}>
             <input
               value={search}
@@ -131,31 +142,13 @@ export function Reading(props: PlayerProps) {
           </label>
         ) : null}
         <div className={s.controls}>
-          <Button
-            onClick={() => setZoom((v) => Math.max(0.75, v - 0.25))}
-            disabled={zoom <= 0.75}
-            aria-label={t("zoomOut", locale)}
-          >
-            −
-          </Button>
-          <output>{Math.round(zoom * 100)}%</output>
-          <Button
-            onClick={() => setZoom((v) => Math.min(2, v + 0.25))}
-            disabled={zoom >= 2}
-            aria-label={t("zoomIn", locale)}
-          >
-            +
-          </Button>
-          <Button icon="ArrowUpRight" onClick={() => setFocus(true)}>
-            {t("focus", locale)}
-          </Button>
           {engine === "slideshow" ? (
             <Button primary onClick={() => setPlaying((v) => !v)}>
               {t(playing ? "pause" : "play", locale)}
             </Button>
           ) : null}
         </div>
-      </div>
+      </div> : null}
       <div className={s.readerLayout}>
         {all.length > 1 ? (
           <aside className={s.pageList}>
@@ -226,19 +219,7 @@ export function Reading(props: PlayerProps) {
           ) : null}
         </details>
       ) : null}
-      {focus ? (
-        <Modal title={m.title} locale={locale} onClose={() => setFocus(false)}>
-          {reader}
-          {all.length > 1 ? (
-            <Pager
-              index={index}
-              count={all.length}
-              locale={locale}
-              onChange={select}
-            />
-          ) : null}
-        </Modal>
-      ) : null}
+
     </div>
   );
 }

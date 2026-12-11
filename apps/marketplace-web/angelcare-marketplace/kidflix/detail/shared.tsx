@@ -14,6 +14,10 @@ import type { Locale } from "../catalogue";
 import { asset, obj, rows, str, type Row } from "./model";
 import { local, t } from "./copy";
 import s from "./detail.module.css";
+import {useNativeView} from "./workspace/view-controls";
+import {activePresentationElement} from "./workspace/use-immersive-stage";
+import {acquirePresentationScrollLock} from "./workspace/scroll-lock";
+import {displayFormat} from "./published-media";
 // Presentation hint, scoped to the Class Mode player only. Normal readers are unchanged.
 export const ClassroomPresentationContext = createContext(false);
 
@@ -135,6 +139,8 @@ export function Source({
   id,
   alt = "",
   className = "",
+  primaryView = false,
+  allowZoom = true,
   locale = m.editionLocale === "fr" ? "fr" : m.editionLocale === "ar" ? "ar" : "en",
 }: {
   m: Row;
@@ -142,18 +148,24 @@ export function Source({
   alt?: string;
   className?: string;
   pdf?: boolean;
+  primaryView?: boolean;
+  allowZoom?: boolean;
   locale?: Locale;
 }) {
   const a = asset(m, id),
     [failed, setFailed] = useState(false),
-    [pdfRevision, setPdfRevision] = useState(0);
-  useEffect(() => setFailed(false), [id, a?.url]);
+    [sourceRevision, setSourceRevision] = useState(0),
+    [viewportZoom,setViewportZoom]=useState(1);
+  const viewPort=useRef<HTMLDivElement>(null),format=displayFormat(a?.mime),isPdf=a?.mime==="application/pdf";
+  const resetView=()=>{setViewportZoom(1);viewPort.current?.scrollTo({left:0,top:0})};
+  useEffect(() => {setFailed(false);resetView()}, [id, a?.url]);
+  useNativeView({enabled:primaryView,identity:String(id),format:failed?"":format,zoom:a&&!failed&&allowZoom?viewportZoom:undefined,min:1,max:3,zoomLabel:isPdf?"viewport":"content",step:delta=>setViewportZoom(v=>Math.max(1,Math.min(3,v+delta))),fit:a&&!failed&&allowZoom?resetView:undefined,fitLabel:isPdf?(locale==="fr"?"Largeur normale":locale==="ar"?"عرض عادي":"Reset width"):undefined});
   if (!a || failed)
     return (
       <div className={s.sourceMissing}>
         <I name="FileText" size={28} />
         <span>{alt}</span>
-        {a&&failed?<Button onClick={()=>setFailed(false)}>{t("retry",locale)}</Button>:null}
+        {a&&failed?<Button onClick={()=>{setSourceRevision(v=>v+1);setFailed(false);}}>{t("retry",locale)}</Button>:null}
         <p>{locale === "fr" ? "La source est indisponible. Vérifiez le fichier lié à cette édition." : locale === "ar" ? "المصدر غير متاح. تحقق من الملف المرتبط بهذه النسخة." : "Source unavailable. Check the file bound to this edition."}</p>
       </div>
     );
@@ -163,8 +175,9 @@ export function Source({
   // This media binding comes from the authorized published edition.
   // Match the working admin-preview transport without an extra PDF proxy.
   const publicPdf = a.mime === "application/pdf" ? a.url : "";
-  return a.mime.startsWith("image/") ? (
+  const rendered=a.mime.startsWith("image/") ? (
     <img
+      key={a.url+":"+sourceRevision}
       className={className}
       src={publicImage || a.url}
       alt={alt || a.alt || ""}
@@ -173,22 +186,23 @@ export function Source({
       onError={() => setFailed(true)}
     />
   ) : a.mime === "application/pdf" ? (
-    <section aria-label={alt || "PDF"}>
-      <div className={s.controls}>
-        <a className={s.secondary} href={publicPdf || a.url} target="_blank" rel="noopener noreferrer">
-          {locale === "fr" ? "Ouvrir le PDF dans un nouvel onglet" : locale === "ar" ? "فتح ملف PDF في تبويب جديد" : "Open PDF in a new tab"}
-        </a>
-        <Button onClick={() => setPdfRevision((v) => v + 1)}>{t("retry", locale)}</Button>
-      </div>
-      <p role="status">{locale === "fr" ? "Le lecteur de votre navigateur gère les pages du PDF. Si l’aperçu est vide, ouvrez le fichier dans un nouvel onglet." : locale === "ar" ? "يتولى قارئ المتصفح عرض صفحات PDF. إذا كانت المعاينة فارغة، افتح الملف في تبويب جديد." : "Your browser’s PDF reader handles the pages. If the preview is blank, open the file in a new tab."}</p>
-      <iframe key={a.url + ":" + pdfRevision}
+    <section className={s.pdfSource} data-kidflix-native-source="pdf" aria-label={alt || "PDF"}>
+      <iframe key={a.url + ":" + sourceRevision}
         className={s.pdf}
         src={(publicPdf || a.url) + "#toolbar=1"}
         title={alt || "PDF"}
         loading="eager"
+        onError={()=>setFailed(true)}
       />
+      <div className={s.pdfSourceFooter}>
+        <span>PDF</span>
+        <a href={publicPdf || a.url} target="_blank" rel="noopener noreferrer">
+          {locale === "fr" ? "Ouvrir le document" : locale === "ar" ? "فتح المستند" : "Open document"} <I name="ArrowUpRight" size={14}/>
+        </a>
+      </div>
     </section>
   ) : null;
+  return primaryView?<div className={s.nativeViewPort} ref={viewPort} data-kidflix-source-viewport={isPdf?"pdf":"image"} data-zoomed={viewportZoom>1}><div className={s.nativeViewContent} style={{width:viewportZoom*100+"%"}}>{rendered}</div></div>:rendered;
 }
 export function Modal({
   title,
@@ -209,14 +223,16 @@ export function Modal({
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement,
-      overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+      releaseScroll=acquirePresentationScrollLock();
     ref.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      const dialogs=document.querySelectorAll("[data-kidflix-modal-root]");
+      if(dialogs[dialogs.length-1]!==ref.current)return;
+      if (e.key === "Escape") {e.preventDefault();close.current();return;}
       if (e.key === "Tab") {
+        if(!ref.current)return;
         const nodes = [
-            ...ref.current!.querySelectorAll<HTMLElement>(
+            ...ref.current.querySelectorAll<HTMLElement>(
               'button:not(:disabled),a[href],input:not(:disabled),select,textarea,[tabindex="0"]',
             ),
           ].filter((n) => n.getClientRects().length),
@@ -245,7 +261,7 @@ export function Modal({
     };
     document.addEventListener("keydown", key);
     return () => {
-      document.body.style.overflow = overflow;
+      releaseScroll();
       document.removeEventListener("keydown", key);
       before?.isConnected && before.focus();
     };
@@ -260,6 +276,7 @@ export function Modal({
       <section
         ref={ref}
         role="dialog"
+        data-kidflix-modal-root
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
@@ -276,10 +293,10 @@ export function Modal({
       </section>
     </div>
   );
-  // Portaling Class Mode escapes detail-page stacking contexts and keeps
-  // sticky promotion banners behind the classroom presentation.
-  return presentation === "classroom" && typeof document !== "undefined"
-    ? createPortal(rendered, document.body)
+  // All dialogs escape detail-page stacking contexts. The expanded reader
+  // itself uses the existing immersive stage; no second PDF is mounted.
+  return typeof document !== "undefined"
+    ? createPortal(rendered, activePresentationElement()||document.body)
     : rendered;
 }
 export function Editorial({

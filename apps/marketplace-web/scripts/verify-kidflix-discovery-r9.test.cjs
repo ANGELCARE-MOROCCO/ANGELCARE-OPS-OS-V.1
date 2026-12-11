@@ -132,8 +132,9 @@ console.log("KIDFLIX_BD_NETWORK_R1_SOURCE_CONTRACT=PASS");
 
 /* Mobile R12: resource acquisition above the stable player; desktop layout retained. */
 const mobileResourceCSS=fs.readFileSync(root+"/workspace/workspace.module.css","utf8");
-assert.ok(mobileResourceCSS.includes("  /* Resource acquisition first on single-column screens; desktop grid unchanged. */\n  .workspace[data-kidflix-navigation=\"r6\"] > .sideColumn { order: 0; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .mainColumn { order: 1; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .detailNavigator { order: 2; }\n  .workspace[data-kidflix-navigation=\"r6\"] > .vmRelated { order: 3; }"));
-assert.match(mobileResourceCSS,/@media \(max-width: 900px\) \{\s*\/\* Resource acquisition first/);
+assert.match(mobileResourceCSS,/@media \(max-width: 900px\) \{\s*\/\* R9: hero and persistent player first/);
+assert.match(mobileResourceCSS,/> \.mainColumn \{ order: 0; \}[\s\S]*?> \.sideColumn \{ order: 1; \}/);
+assert.match(mobileResourceCSS,/> \.detailNavigator \{ order: 2; \}[\s\S]*?> \.vmRelated \{ order: 3; \}/);
 console.log("KIDFLIX_RESOURCE_FIRST_MOBILE_R12=PASS");
 
 /* R6 universal experience integrity: original semantic engines stay authoritative. */

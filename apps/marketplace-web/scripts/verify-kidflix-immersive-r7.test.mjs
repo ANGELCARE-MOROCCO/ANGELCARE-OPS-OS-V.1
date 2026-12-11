@@ -8,6 +8,8 @@ const base = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path) => readFileSync(resolve(base, path), "utf8");
 const d = "angelcare-marketplace/kidflix/detail/";
 const w = read(d + "workspace/Workspace.tsx");
+const toolbar = read(d + "workspace/view-controls.tsx");
+const scrollLock = read(d + "workspace/scroll-lock.ts");
 const policy = read(d + "workspace/immersive-policy.ts");
 const hook = read(d + "workspace/use-immersive-stage.ts");
 const css = read(d + "workspace/workspace.module.css");
@@ -56,7 +58,7 @@ test("Exact original player and HTML runtime selection are retained", () => {
   assert.match(universal, /e\.origin!=='null'/);
   assert.match(universal, /action:'restore'/);
   assert.match(policy, /ownsFullscreen: true/);
-  assert.match(w, /!policy\.ownsFullscreen && policy\.allowExpand/);
+  assert.match(w, /!policy\.ownsFullscreen\?<div/);assert.match(w,/allowExpand=\{policy\.allowExpand\}/);
 });
 test("One persistent player in R6 stage, not cloned or portaled on fullscreen", () => {
   assert.equal((w.match(/data-native-player-persistent/g)||[]).length,1);
@@ -67,8 +69,8 @@ test("One persistent player in R6 stage, not cloned or portaled on fullscreen", 
   assert.match(w, /data-kidflix-immersive-kind=\{policy\.kind\}/);
   assert.match(hook, /el\.requestFullscreen/);
   assert.match(hook, /document\.exitFullscreen/);
-  assert.match(hook, /document\.fullscreenElement === el/);
-  assert.match(hook, /savedScroll/);
+  assert.match(hook, /document\.fullscreenElement===el/);
+  assert.match(hook, /prior\.current/);assert.match(scrollLock,/acquirePresentationScrollLock/);
   assert.match(hook, /setFallback\(!native\)/);
 });
 test("Landscape is optional and never forced on first resource load", () => {
@@ -77,7 +79,7 @@ test("Landscape is optional and never forced on first resource load", () => {
   assert.match(policy, /preferLandscape = !vertical/);
   assert.match(policy, /family === "learning"/);
   assert.match(hook, /await orientation\.lock\("landscape"\)/);
-  assert.match(hook, /if \(requestLandscape\)/);
+  assert.match(hook, /if\(requestLandscape\)/);
   assert.match(hook, /"ORIENTATION_UNAVAILABLE"/);
   assert.match(hook, /unlock\(\)/);
   assert.doesNotMatch(hook, /useEffect\(\(\) => \{\s*void open\(/);
@@ -87,13 +89,13 @@ test("Class Mode keeps one stable child tree and original teacher controls", () 
   assert.match(session, /<ClassroomPresentationContext\.Provider value=\{classroom\}>/);
   assert.match(session, /classroom \? s\.classroomContent : undefined/);
   assert.match(session, /data-kidflix-classroom-active=\{classroom \? "true" : "false"\}/);
-  assert.match(session, /data-kidflix-classroom-landscape/);
+  assert.match(session, /<NativeViewToolbar/);assert.match(session,/ClassroomControllerContext\.Provider/);
   assert.match(session, /data-kidflix-open-class-mode/);
   assert.match(session, /className=\{s\.classroomClock\}/);
   assert.match(session, /className=\{s\.classroomTimerActions\}/);
   assert.doesNotMatch(session, /classroom \? \(\s*<Modal/);
   assert.match(sessionCss, /KIDFLIX_R7_CLASS_MODE_STABLE_TREE_BEGIN/);
-  assert.match(session, /event\.key === "Escape"/);
+  assert.match(hook, /e\.key==="Escape"/);assert.match(session,/await closeActivePresentation\(\)/);
 });
 test("Class Mode cannot change PDF source URL and cause a reload", () => {
   assert.match(source, /src=\{\(publicPdf \|\| a\.url\) \+ "#toolbar=1"\}/);
@@ -102,7 +104,7 @@ test("Class Mode cannot change PDF source URL and cause a reload", () => {
 });
 test("R7 controls use registered real icon and preserve authored HTML sandbox", () => {
   assert.match(icons, /RotateCw,/);
-  assert.match(w, /name="RotateCw"/);
+  assert.match(toolbar, /name="RotateCw"/);
   assert.match(authoredActivity, /sandbox="allow-scripts"/);
   assert.match(authoredActivity, /srcDoc=\{html\}/);
   assert.match(universal, /key=\{src\}/);

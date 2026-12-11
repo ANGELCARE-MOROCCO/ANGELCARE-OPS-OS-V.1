@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useContext,useEffect, useRef, useState } from "react";
 import {
   asset,
   clampIndex,
@@ -14,13 +14,14 @@ import {
   Button,
   Empty,
   ErrorNote,
-  Modal,
   Pager,
   Source,
   type PlayerProps,
 } from "./shared";
 import { local, t } from "./copy";
 import s from "./detail.module.css";
+import {useNativeView,NativeViewContext} from "./workspace/view-controls";
+import {displayFormat} from "./published-media";
 import { TimedTranscript, Waveform } from "./experience/MediaTools";
 import { j } from "../journey/copy";
 import { usePersonal } from "../journey/store";
@@ -34,6 +35,7 @@ export function MediaPlayer({
   onComplete,
   video = false,
   autoPlay = false,
+  viewPrimary = true,
 }: {
   m: Row;
   d: Row;
@@ -44,8 +46,9 @@ export function MediaPlayer({
   onComplete?: (naturalEnd?: boolean) => void;
   autoPlay?: boolean;
   video?: boolean;
+  viewPrimary?: boolean;
 }) {
-  const personal = usePersonal();
+  const personal = usePersonal(),hostView=useContext(NativeViewContext);
   const ref = useRef<HTMLMediaElement | null>(null),
     a = asset(m, unit.assetId, video ? "video/" : "audio/"),
     poster = asset(
@@ -67,7 +70,9 @@ export function MediaPlayer({
     [speed, setSpeed] = useState(1),
     [volume, setVolume] = useState(1),
     last = useRef(0),
-    thresholdReported = useRef(false);
+    thresholdReported = useRef(false),
+    [fitHeight,setFitHeight]=useState(true);
+  useNativeView({enabled:viewPrimary,identity:id,format:displayFormat(a?.mime),fit:video&&a?()=>setFitHeight(v=>!v):undefined,fitLabel:video?(fitHeight?(locale==="fr"?"Pleine largeur":locale==="ar"?"عرض كامل":"Fit width"):(locale==="fr"?"Ajuster écran":locale==="ar"?"ملاءمة الشاشة":"Fit screen")):undefined});
   function remember() {
     const node = ref.current;
     if (node && Number.isFinite(node.currentTime))
@@ -206,6 +211,7 @@ export function MediaPlayer({
     <div
       className={`${s.mediaPlayer} ${video ? s.videoPlayer : s.audioPlayer}`}
       data-vertical={video && d.mode === "Vertical / Mobile Video Viewer"}
+      data-kidflix-video-fit={fitHeight?"screen":"width"}
     >
       {video ? (
         <video
@@ -214,6 +220,7 @@ export function MediaPlayer({
             ref.current = n;
           }}
           controls
+          controlsList={hostView?"nofullscreen":undefined}
           playsInline
           poster={poster?.url}
         >
@@ -535,9 +542,11 @@ export function Presentations(props: PlayerProps) {
     index = clampIndex(state.index, frames.length),
     frame = frames[index],
     [playing, setPlaying] = useState(false),
-    [focus, setFocus] = useState(false),
     [zoom, setZoom] = useState(1),
     stageRef = useRef<HTMLDivElement | null>(null);
+  const slideMime=asset(m,frame?.assetId)?.mime,isPdf=slideMime==="application/pdf";
+  useNativeView({enabled:!isPdf,identity:String(frame?.id),format:displayFormat(slideMime),zoom:frame&&d.allowZoom!==false?zoom:undefined,min:1,max:1.5,step:delta=>setZoom(v=>Math.max(1,Math.min(1.5,v+delta))),fit:frame&&d.allowZoom!==false?()=>setZoom(1):undefined});
+  useEffect(()=>setZoom(1),[frame?.id]);
   useEffect(() => {
     function keys(e: KeyboardEvent) {
       if (
@@ -574,59 +583,17 @@ export function Presentations(props: PlayerProps) {
   }, [playing, index, frames.length, frame?.seconds, d.defaultSeconds, d.loop]);
   return frame ? (
     <div className={s.presentation} ref={stageRef}>
-      <div
-        className={s.slide}
-        style={{
-          transform: `scale(${zoom})`,
-          transformOrigin: "center top",
-          marginBottom: (zoom - 1) * 260,
-        }}
-      >
-        <Source m={m} id={frame.assetId} alt={local(frame, "title", locale)} />
+      <div className={s.slideZoomViewport} data-zoomed={!isPdf&&zoom>1}><div className={s.slide} style={{width:(!isPdf?zoom:1)*100+"%"}}>
+        <Source m={m} id={frame.assetId} alt={local(frame, "title", locale)} primaryView={isPdf} allowZoom={d.allowZoom!==false}/>
         <div>
           <h2>{local(frame, "title", locale)}</h2>
           <p>{local(frame, "text", locale)}</p>
         </div>
-      </div>
+      </div></div>
       {frame.publicNotes === true && str(frame.publicNoteText) ? (
         <aside className={s.callout}>{frame.publicNoteText}</aside>
       ) : null}
       <div className={s.controls}>
-        <Button onClick={() => setFocus(true)}>{t("focus", locale)}</Button>
-        <Button
-          onClick={() => {
-            if (stageRef.current?.closest('[data-kidflix-immersive-active]')) {
-              stageRef.current.dispatchEvent(new CustomEvent("kidflix:request-immersive", {bubbles:true}));
-              return;
-            }
-            if (stageRef.current?.requestFullscreen)
-              void stageRef.current
-                .requestFullscreen()
-                .catch(() => setFocus(true));
-            else setFocus(true);
-          }}
-        >
-          {locale === "fr"
-            ? "Présenter en plein écran"
-            : locale === "ar"
-              ? "عرض بملء الشاشة"
-              : "Present fullscreen"}
-        </Button>
-        <Button
-          disabled={zoom <= 1}
-          aria-label={t("zoomOut", locale)}
-          onClick={() => setZoom((v) => Math.max(1, v - 0.25))}
-        >
-          −
-        </Button>
-        <output>{Math.round(zoom * 100)}%</output>
-        <Button
-          disabled={zoom >= 1.5}
-          aria-label={t("zoomIn", locale)}
-          onClick={() => setZoom((v) => Math.min(1.5, v + 0.25))}
-        >
-          +
-        </Button>
         {engine === "autoplay" ? (
           <Button primary onClick={() => setPlaying((v) => !v)}>
             {t(playing ? "pause" : "autoplay", locale)}
@@ -641,32 +608,7 @@ export function Presentations(props: PlayerProps) {
           />
         ) : null}
       </div>
-      {focus ? (
-        <Modal
-          title={local(frame, "title", locale) || m.title}
-          locale={locale}
-          onClose={() => setFocus(false)}
-        >
-          <Source
-            m={m}
-            id={frame.assetId}
-            alt={local(frame, "title", locale)}
-          />
-          <h2>{local(frame, "title", locale)}</h2>
-          <p>{local(frame, "text", locale)}</p>
-          {frame.publicNotes === true && str(frame.publicNoteText) ? (
-            <p>{frame.publicNoteText}</p>
-          ) : null}
-          {d.navigationAllowed !== false || engine !== "autoplay" ? (
-            <Pager
-              index={index}
-              count={frames.length}
-              locale={locale}
-              onChange={(i) => update({ index: i })}
-            />
-          ) : null}
-        </Modal>
-      ) : null}
+
       <div className={s.thumbs}>
         {frames.map((f, i) => (
           <button
@@ -675,7 +617,7 @@ export function Presentations(props: PlayerProps) {
             aria-current={i === index ? "true" : undefined}
             onClick={() => update({ index: i })}
           >
-            <Source m={m} id={f.assetId} alt={local(f, "title", locale)} />
+            {asset(m,f.assetId)?.mime==="application/pdf"?<span className={s.pdfGalleryTile}>PDF</span>:<Source m={m} id={f.assetId} alt={local(f,"title",locale)}/>}
             <span>{i + 1}</span>
           </button>
         ))}
