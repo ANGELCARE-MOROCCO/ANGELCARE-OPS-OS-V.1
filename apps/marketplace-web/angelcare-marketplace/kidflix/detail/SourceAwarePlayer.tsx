@@ -11,6 +11,6 @@ export function SourceAwarePlayer(p:PlayerProps){
  const {unit,kind}=entry,select=(i:number)=>{const next=plan.units[i];if(next)update(sourcePatch(next.unit,i));};
  return <section className={s.cardAtelier} data-kidflix-source-player={kind}>
   {plan.units.length>1?<Pager index={index} count={plan.units.length} locale={locale} onChange={select}/>:null}
-  {kind==="unavailable"?<Empty locale={locale}/>:kind==="audio"||kind==="video"?<MediaPlayer key={String(unit.id||index)+":"+unit.assetId} {...p} unit={unit} video={kind==="video"}/>:<Source key={String(unit.id||index)+":"+unit.assetId} m={m} id={unit.assetId} locale={locale} alt={local(unit,"alt",locale)||local(unit,"title",locale)||m.title}/>}
+  {kind==="unavailable"?<Empty locale={locale}/>:kind==="audio"||kind==="video"?<MediaPlayer key={String(unit.id||index)+":"+unit.assetId} {...p} unit={unit} video={kind==="video"}/>:<Source key={String(unit.id||index)+":"+unit.assetId} m={m} id={unit.assetId} locale={locale} primaryView allowZoom={d.allowZoom!==false} alt={local(unit,"alt",locale)||local(unit,"title",locale)||m.title}/>}
  </section>;
 }

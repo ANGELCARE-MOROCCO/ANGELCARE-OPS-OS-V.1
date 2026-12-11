@@ -102,6 +102,8 @@ export function Learning(props: PlayerProps) {
               id={unit.assetId}
               alt={local(unit, "title", locale)}
               pdf={a.mime === "application/pdf"}
+              primaryView
+              allowZoom={d.allowZoom!==false}
             />
           ) : null}
           {unit.contentId && m.bindings.records?.[unit.contentId] ? (

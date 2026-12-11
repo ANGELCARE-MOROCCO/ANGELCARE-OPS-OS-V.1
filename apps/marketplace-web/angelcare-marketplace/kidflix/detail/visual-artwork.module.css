@@ -19,3 +19,9 @@
 :global([data-kidflix-immersive-active=true]) .canvas{max-height:calc(100dvh - 105px);border:0}
 :global([data-kidflix-immersive-active=true]) .image{max-height:calc(100dvh - 110px)!important}
 :global([data-kidflix-immersive-active=true]) .canvas[data-zoomed=true] .image{max-height:none!important}
+
+/* Preserve native pinch and navigation, no modal clone. */
+.controls{gap:3px}.controls button{border-radius:0;box-shadow:none;padding:2px 5px;min-height:30px}
+.canvas[data-zoomed=true] .image{max-height:none!important;max-width:100%!important}
+.artwork:has([data-kidflix-source-viewport=pdf]){min-width:0;width:100%}
+@media(max-width:900px){.controls button{min-width:44px;min-height:44px}}

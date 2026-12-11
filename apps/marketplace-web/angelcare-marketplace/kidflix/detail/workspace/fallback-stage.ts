@@ -20,6 +20,16 @@ export function presentFallbackStage(el: HTMLElement): () => void {
     }
   }
   const restore: Array<() => void> = [];
+  // Legacy fixed-position fallback: temporarily suppress competing sibling chrome,
+  // without moving the player or resetting its media. Restore all original values.
+  for(let branch:HTMLElement=el;branch.parentElement;branch=branch.parentElement!){
+   for(const sibling of Array.from(branch.parentElement.children)){
+    if(sibling===branch||!(sibling instanceof HTMLElement)||["SCRIPT","STYLE","LINK","META","NOSCRIPT","TEMPLATE"].includes(sibling.tagName))continue;
+    const hadStyle=sibling.hasAttribute("style"),hadInert=sibling.hasAttribute("inert"),opacity=sibling.style.getPropertyValue("opacity"),op=sibling.style.getPropertyPriority("opacity"),pointer=sibling.style.getPropertyValue("pointer-events"),pp=sibling.style.getPropertyPriority("pointer-events");
+    sibling.setAttribute("inert","");sibling.style.setProperty("opacity","0","important");sibling.style.setProperty("pointer-events","none","important");
+    restore.push(()=>{if(!hadInert)sibling.removeAttribute("inert");if(opacity)sibling.style.setProperty("opacity",opacity,op);else sibling.style.removeProperty("opacity");if(pointer)sibling.style.setProperty("pointer-events",pointer,pp);else sibling.style.removeProperty("pointer-events");if(!hadStyle&&!sibling.style.length)sibling.removeAttribute("style");});
+   }
+  }
   const emptyStyle: HTMLElement[] = [];
   for (let parent = el.parentElement; parent; parent = parent.parentElement) {
     const node = parent, style = parent.style, computed = getComputedStyle(parent);

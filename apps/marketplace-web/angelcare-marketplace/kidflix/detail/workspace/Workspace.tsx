@@ -35,6 +35,7 @@ import { KidFlixBDBadge } from "../../bd-network/Badge";
 import { EasyQR } from "../easy-qr/EasyQR";
 import { immersivePolicy } from "./immersive-policy";
 import { useImmersiveStage } from "./use-immersive-stage";
+import { NativeViewContext,NativeViewToolbar,type ViewRegistration } from "./view-controls";
 
 type Props = {
   p: PlayerProps;
@@ -63,7 +64,7 @@ export function DetailWorkspace({
     outputs = readyOutputs(m),
     formats = sourceFormats(m,d),
     delivery=experienceSource(m,d,p.engine),
-    activeFormat=delivery.mode==="html"?"HTML":displayFormat(delivery.units[sourcePosition(delivery.units,p.state)]?.asset?.mime),
+    fallbackFormat=delivery.mode==="html"?"HTML":m.family==="visual-cards"?"":displayFormat(delivery.units[sourcePosition(delivery.units,p.state)]?.asset?.mime),
     cover = asset(m, d.coverAssetId, "image/"),
     facts = capabilityFacts(m, l),
     extent = readingExtent(m),
@@ -82,10 +83,11 @@ export function DetailWorkspace({
     stage = useRef<HTMLDivElement>(null),
     focusButton = useRef<HTMLButtonElement>(null),
     rail = useRef<HTMLElement>(null);
-  const policy = immersivePolicy(p);
+  const [nativeView,setNativeView]=useState<ViewRegistration|null>(null);
+  const activeFormat=nativeView?.format??fallbackFormat;
+  const policy = immersivePolicy(p,activeFormat);
   const immersive = useImmersiveStage(stage, focusButton, l);
-  const [immersiveTools,setImmersiveTools] = useState(false);
-  useEffect(()=>{if(!immersive.active)setImmersiveTools(false)},[immersive.active]);
+
   const current = entries.findIndex((e) => e.current),
     position = Math.max(0, current),
     selectable = entries.some((e) => e.patch),
@@ -188,19 +190,6 @@ export function DetailWorkspace({
               : 0,
       });
   }, [position]);
-  useEffect(() => {
-    // Class Mode and personal immersion never compete for the same stage.
-    const classroomOpened = () => { if (immersive.active) void immersive.close(); };
-    window.addEventListener("kidflix:classroom-open", classroomOpened);
-    return () => window.removeEventListener("kidflix:classroom-open", classroomOpened);
-  }, [immersive.active, immersive.close]);
-  useEffect(() => {
-    const host = stage.current;
-    if (!host || policy.ownsFullscreen) return;
-    const requested = (event: Event) => { event.stopPropagation(); void immersive.open(false); };
-    host.addEventListener("kidflix:request-immersive", requested);
-    return () => host.removeEventListener("kidflix:request-immersive", requested);
-  }, [policy.ownsFullscreen, immersive.open]);
   function openPlayer() {
     requestAnimationFrame(() =>
       document
@@ -297,7 +286,7 @@ export function DetailWorkspace({
       value: str(d.edition),
     },
   ].filter((r) => r.value);
-  const resourceRows = sidebarRows(p), resourceProgress = sidebarProgress(p), resourceKeywords = sidebarKeywords(p);
+  const resourceRows = sidebarRows(p,activeFormat), resourceProgress = sidebarProgress(p), resourceKeywords = sidebarKeywords(p);
   const downloadFile = usePublishedFileDownload(p, setNotice);
   const tile = (e: Entry, i: number, grid = false) => (
     <button
@@ -460,12 +449,8 @@ export function DetailWorkspace({
             data-kidflix-immersive-kind={policy.kind}
             data-kidflix-immersive-landscape={immersive.landscape ? "true" : "false"}
             data-kidflix-immersive-active={immersive.active ? "true" : "false"}
-            data-kidflix-immersive-tools={immersiveTools ? "true" : "false"}
+            data-kidflix-immersive-tools="true"
           >
-            {immersive.active ? <div className={s.immersiveActions}>
-              <button type="button" onClick={()=>setImmersiveTools(v=>!v)} aria-expanded={immersiveTools} aria-label={tr(["Player tools","Outils du lecteur","أدوات المشغل"],l)}><I name="SlidersHorizontal" size={17}/></button>
-              <button type="button" onClick={()=>void immersive.close()} aria-label={tr(["Exit immersive view","Quitter l’affichage immersif","الخروج من العرض الغامر"],l)}><I name="Minimize" size={17}/></button>
-            </div> : null}
             <div className={s.visualMaxPlayerBrand}>
               <span><I name={profile.icon} size={17} /> KidFlix Experience Player</span>
               <small data-kidflix-player-formats={formats.join(",")}>
@@ -474,56 +459,13 @@ export function DetailWorkspace({
                   : tr(["Interactive resource viewer", "Lecteur de la ressource", "عارض المورد"], l))}
               </small>
             </div>
-            <div className={s.modeRow}>
-              {!policy.ownsFullscreen && policy.allowExpand ? (
-                <>
-                  <button
-                    type="button"
-                    className={s.focusButton}
-                    ref={focusButton}
-                    onClick={() => { void immersive.toggle(false); }}
-                    aria-pressed={immersive.active}
-                    aria-label={tr(
-                      immersive.active
-                        ? ["Exit immersive view", "Quitter l’affichage immersif", "الخروج من العرض الغامر"]
-                        : ["Immersive view", "Vue immersive", "عرض غامر"],
-                      l,
-                    )}
-                    title={tr(["Immersive view", "Vue immersive", "عرض غامر"], l)}
-                    data-kidflix-immersive-toggle
-                  >
-                    <I name={immersive.active ? "Minimize" : "Maximize"} size={20} />
-                  </button>
-                  {policy.allowLandscape ? (
-                    <button
-                      type="button"
-                      className={s.focusButton}
-                      onClick={() => { void (immersive.active ? immersive.close() : immersive.open(true)); }}
-                      aria-pressed={immersive.landscape}
-                      aria-label={tr(
-                        immersive.landscape
-                          ? ["Exit landscape view", "Quitter l’affichage paysage", "الخروج من العرض الأفقي"]
-                          : ["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"],
-                        l,
-                      )}
-                      title={tr(["Immersive landscape", "Plein écran paysage", "ملء الشاشة أفقياً"], l)}
-                      data-kidflix-immersive-landscape
-                    >
-                      <I name="RotateCw" size={19} />
-                    </button>
-                  ) : null}
-                </>
-              ) : null}
-              {immersive.notice ? (
-                <span className={s.immersiveNotice} role="status">{immersive.notice}</span>
-              ) : null}
-            </div>
+            {!policy.ownsFullscreen?<div className={s.modeRow} data-kidflix-native-toolbar><NativeViewToolbar locale={l} controller={immersive} view={nativeView} allowLandscape={policy.allowLandscape} allowExpand={policy.allowExpand} trigger={focusButton}/></div>:null}
             <div
               className={s.canvas}
               data-workspace-canvas
               data-native-player-persistent
             >
-              {children}
+              <NativeViewContext.Provider value={{view:nativeView,setView:setNativeView,controller:immersive}}>{children}</NativeViewContext.Provider>
             </div>
             {entries.length > 1 ? (
             <aside

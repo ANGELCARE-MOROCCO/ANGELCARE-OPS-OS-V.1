@@ -638,4 +638,14 @@
 
 /* R8 shared session controls retain existing actions with restrained styling. */
 button[data-workspace-session-toggle]{border-radius:0;background:#fff;color:#173d63;border:1px solid #c9d5e3;box-shadow:none;min-height:30px}
-.classroomHostActive .classroomPdfView [data-kidflix-native-source="pdf"] iframe{height:calc(100dvh - 176px)!important;min-height:0}
+
+
+/* R9 class uses the same presentation lease, in-flow toolbar and persistent player. */
+.classroomHostActive[data-kidflix-classroom-active=true]{padding:max(3px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left));margin:0;max-width:none;max-height:none;border:0}
+.classroomHostActive>.classroomContent{display:flex;flex-direction:column;gap:3px;padding:3px;border-radius:0;box-shadow:none}
+.classroomHostActive .classroomTitle,.classroomHostActive .classroomControlBar{gap:3px;padding:3px;border-radius:0}
+.classroomHostActive :is(.classroomTitle,.classroomTimerActions,.classroomExtras) button{border-radius:0;box-shadow:none;padding:2px 5px;min-height:30px}
+.classroomHostActive .classroomView{padding:2px;min-height:0;overflow:auto}
+.classroomHostActive .classroomPdfView [data-kidflix-source-viewport=pdf] iframe{width:100%;max-width:none;height:clamp(280px,55dvh,820px);min-height:0}
+.classroomHostActive .classroomView [data-kidflix-reading-zoomed=true]>img{max-width:none}
+@media(max-width:900px){.classroomHostActive :is(.classroomTitle,.classroomTimerActions,.classroomExtras) button{min-height:44px;min-width:44px}.classroomHostActive .classroomTitle{flex-wrap:wrap}.classroomHostActive .classroomTitle strong{flex:1 1 100%}}

@@ -1,7 +1,8 @@
 'use client';
-import { useEffect,useRef,useState } from 'react';
+import { useContext,useEffect,useRef,useState } from 'react';
 import { Maximize, Minimize, RotateCw, RefreshCw, Focus, CircleHelp, Scan, ShieldCheck, Monitor, SlidersHorizontal } from 'lucide-react';
 import { useImmersiveStage } from './workspace/use-immersive-stage';
+import { ClassroomControllerContext,NativeViewToolbar } from './workspace/view-controls';
 import { baseViewport,fitScale,scaledSize,stageHeight,validGeometry,clamp,type FitMode,type Size } from './player-fit-r4';
 import type { PlayerProps } from './shared';
 import s from './interactive-player-controls.module.css';
@@ -14,21 +15,21 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
   const [percent,setPercent]=useState<number|null>(null);
   const viewport=useRef<HTMLDivElement>(null);
   const [mode,setMode]=useState<FitMode>("smart"),[manual,setManual]=useState(1),[focus,setFocus]=useState(false),[help,setHelp]=useState(false);
-  const [immersiveTools,setImmersiveTools]=useState(false);
+
   const [space,setSpace]=useState<Size>({width:800,height:600});
-  const immersive=useImmersiveStage(shell,fullButton,p.locale);
+  const ownImmersive=useImmersiveStage(shell,fullButton,p.locale),classController=useContext(ClassroomControllerContext),immersive=classController||ownImmersive;
   const base=immersive.active?{width:Math.round(clamp(space.width,320,1440)),height:Math.round(clamp(space.height,320,2400))}:baseViewport(space),basis=base.width+":"+base.height;
   const [geometry,setGeometry]=useState<{basis:string;size:Size}|null>(null);
   const size=geometry?.basis===basis?geometry.size:base;
   const zoom=fitScale(mode,size,space,manual),rendered=scaledSize(size,zoom);
   const lastReport=useRef<{basis:string;width:number;height:number}|null>(null);
-  useEffect(()=>{if(!immersive.active)setImmersiveTools(false)},[immersive.active]);
+
   const setFit=(value:FitMode)=>{if(value==="manual")setManual(clamp(zoom,.25,3));setMode(value);viewport.current?.scrollTo({top:0,left:0})};
   const step=(delta:number)=>{setManual(clamp(Math.round((zoom+delta)*100)/100,.25,3));setMode("manual")};
   useEffect(()=>{setChannel(crypto.randomUUID());setReady(false);setBridge(false);setFailure('');setPercent(null);setGeometry(null);lastReport.current=null},[packageId,p.m.releaseId,reload]);
   const configuredOrigin=process.env.NEXT_PUBLIC_KIDFLIX_INTERACTIVE_RUNTIME_ORIGIN||'';
   const officialLogo=process.env.NEXT_PUBLIC_KIDFLIX_OFFICIAL_LOGO_PATH||'/kidflix/kidflix-official.png';
-  const [origin,setOrigin]=useState('');
+  const [origin,setOrigin]=useState(''),[originResolved,setOriginResolved]=useState(false);
   useEffect(()=>{
     try{
       const u=new URL(configuredOrigin||window.location.origin);
@@ -38,7 +39,7 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
          u.origin==='https://angelcarehub.com'&&u.pathname==='/'&&!u.search&&!u.hash)
         u.hostname='my.angelcarehub.com';
       setOrigin(u.protocol==='https:'&&u.pathname==='/'&&!u.search&&!u.hash?u.origin:'');
-    }catch{setOrigin('')}
+    }catch{setOrigin('')}finally{setOriginResolved(true)}
   },[configuredOrigin]);
   const valid=!!channel&&uuid(packageId)&&uuid(String(p.m.releaseId))&&/^[a-f0-9]{64}$/i.test(checksum)&&!!origin&&/^[A-Za-z0-9/_.-]+\.html$/.test(entry)&&!entry.split('/').includes('..')&&/^\/[A-Za-z0-9/_.-]+\.png$/.test(officialLogo);
   // Available space is independent of the scaled canvas.
@@ -47,14 +48,14 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
     const measure=()=>{
       const height=immersive.active?el.clientHeight:(window.visualViewport?.height||window.innerHeight)*.76;
       const chrome=(toolbar.current?.offsetHeight||0)+(footer.current?.offsetHeight||0)+24;
-      const next=immersive.active&&viewport.current?{width:Math.max(1,viewport.current.clientWidth),height:Math.max(1,viewport.current.clientHeight)}:{width:Math.max(1,el.clientWidth-12),height:Math.max(64,Math.floor(Math.min(height,800)-chrome))};
+      const next=ownImmersive.active&&viewport.current?{width:Math.max(1,viewport.current.clientWidth),height:Math.max(1,viewport.current.clientHeight)}:classController?{width:Math.max(1,el.clientWidth-6),height:Math.max(64,(el.closest('[data-kidflix-classroom-stage]')?.clientHeight||height)-chrome)}:{width:Math.max(1,el.clientWidth-12),height:Math.max(64,Math.floor(Math.min(height,800)-chrome))};
       setSpace(v=>v.width===next.width&&v.height===next.height?v:next);
     };
     measure();const observer=new ResizeObserver(measure);observer.observe(el);if(viewport.current)observer.observe(viewport.current);if(toolbar.current)observer.observe(toolbar.current);if(footer.current)observer.observe(footer.current);
     window.addEventListener('resize',measure);window.visualViewport?.addEventListener('resize',measure);
     return()=>{observer.disconnect();window.removeEventListener('resize',measure);window.visualViewport?.removeEventListener('resize',measure)};
-  },[valid,immersive.active,focus,help]);
-  useEffect(()=>{const close=()=>{if(immersive.active)void immersive.close()};window.addEventListener("kidflix:classroom-open",close);return()=>window.removeEventListener("kidflix:classroom-open",close)},[immersive.active,immersive.close]);
+  },[valid,immersive.active,ownImmersive.active,!!classController,focus,help]);
+
   const src=valid?`${origin}/api/kidflix/interactive/runtime/release/${encodeURIComponent(String(p.m.releaseId))}/${packageId}/${entry.split('/').map(encodeURIComponent).join('/')}#kfchannel=${channel}`:'';
   useEffect(()=>{
     if(!valid)return;
@@ -84,11 +85,13 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
     return()=>window.removeEventListener('message',receive);
   },[origin,channel,valid,p.update,p.state.interactiveState,basis,size.width,size.height,base.width]);
   useEffect(()=>{if(!valid||ready)return;const timeoutId=setTimeout(()=>{if(!ready)setFailure(t('The experience is not responding yet. You can reload it.','L’expérience ne répond pas encore. Vous pouvez la relancer.','التجربة لا تستجيب بعد. يمكنك إعادة تحميلها.'))},16000);return()=>clearTimeout(timeoutId)},[valid,ready,src]);
-  if(!valid)return <div role="alert" style={{padding:22,background:'#fff5f1',borderRadius:12}}>{t('The interactive player configuration is unavailable. Please contact the publisher.','La configuration du lecteur interactif est indisponible. Contactez l’éditeur.','إعداد المشغل التفاعلي غير متاح. يرجى الاتصال بالناشر.')}</div>;
+  if(!valid)return <section ref={shell} tabIndex={-1} className={`${s.shell} ${ownImmersive.fallback?s.fullscreenShell:''}`} data-kf-player-r4 data-immersive={ownImmersive.active}>
+    <NativeViewToolbar locale={p.locale} controller={immersive} view={null} trigger={fullButton}/>
+    <div role="status" className={s.message}>{!channel||!originResolved?t('Preparing interactive player…','Préparation du lecteur interactif…','جارٍ إعداد المشغل التفاعلي…'):t('The interactive player configuration is unavailable. Please contact the publisher.','La configuration du lecteur interactif est indisponible. Contactez l’éditeur.','إعداد المشغل التفاعلي غير متاح. يرجى الاتصال بالناشر.')}</div>
+  </section>;
   const labels:Record<FitMode,string>={smart:t('Smart Fit','Ajustement intelligent','ملاءمة ذكية'),width:t('Fit width','Ajuster la largeur','ملاءمة العرض'),height:t('Fit height','Ajuster la hauteur','ملاءمة الارتفاع'),entire:t('Fit entire experience','Ajuster toute l’expérience','ملاءمة التجربة كاملة'),actual:t('Actual size','Taille réelle','الحجم الفعلي'),manual:t('Manual zoom','Zoom manuel','تكبير يدوي')};
   const retry=()=>{setReady(false);setFailure('');setBusy(true);setReload(x=>x+1)};
-  return <section ref={shell} tabIndex={-1} className={`${s.shell} ${immersive.fallback?s.fullscreenShell:''}`} data-kf-player-r4 data-fit={mode} data-focus={focus} data-immersive={immersive.active} data-immersive-tools={immersiveTools} role={immersive.active?'dialog':undefined} aria-modal={immersive.active||undefined} aria-label={t('KidFlix interactive experience','Expérience KidFlix interactive','تجربة كيدفليكس التفاعلية')} onKeyDown={e=>{if(e.target!==e.currentTarget&&e.target!==viewport.current)return;if(e.key==='+'||e.key==='='){e.preventDefault();step(.25)}else if(e.key==='-'){e.preventDefault();step(-.25)}else if(e.key==='0'){e.preventDefault();setFit("smart")}}}>
-    {immersive.active?<div className={s.immersiveActions}><button type="button" onClick={()=>setImmersiveTools(v=>!v)} aria-expanded={immersiveTools} aria-label={t('Player tools','Outils du lecteur','أدوات المشغل')}><SlidersHorizontal size={17}/></button><button type="button" onClick={()=>void immersive.close()} aria-label={t('Exit fullscreen','Quitter le plein écran','الخروج من ملء الشاشة')}><Minimize size={17}/></button></div>:null}
+  return <section ref={shell} tabIndex={-1} className={`${s.shell} ${ownImmersive.fallback?s.fullscreenShell:''}`} data-kf-player-r4 data-fit={mode} data-focus={focus} data-immersive={ownImmersive.active} data-immersive-tools={true} role={immersive.active&&!classController?'dialog':undefined} aria-modal={immersive.active&&!classController||undefined} aria-label={t('KidFlix interactive experience','Expérience KidFlix interactive','تجربة كيدفليكس التفاعلية')} onKeyDown={e=>{if(e.target!==e.currentTarget&&e.target!==viewport.current)return;if(e.key==='+'||e.key==='='){e.preventDefault();step(.25)}else if(e.key==='-'){e.preventDefault();step(-.25)}else if(e.key==='0'){e.preventDefault();setFit("smart")}}}>
     <div ref={toolbar} className={s.toolbar}>
       <div className={s.brandRow}>
         <div className={s.brand}><span className={s.brandIcon}><SlidersHorizontal size={20}/></span><div className={s.brandText}><strong>KidFlix Experience Player</strong><span>{String(p.m.title||'')} · {p.locale.toUpperCase()}</span></div></div>
@@ -100,7 +103,7 @@ export function UniversalInteractivePlayer({p,packageId,checksum,entry='index.ht
         <div className={s.zoomGroup}><button type="button" className={s.control} disabled={zoom<=.25} aria-label={t('Zoom out','Réduire','تصغير')} onClick={()=>step(-.25)}>−</button><output className={s.scale} aria-label={t('Zoom level','Niveau de zoom','مستوى التكبير')}>{Math.round(zoom*100)}%</output><button type="button" className={s.control} disabled={zoom>=3} aria-label={t('Zoom in','Agrandir','تكبير')} onClick={()=>step(.25)}>+</button></div>
         <button type="button" className={s.control} onClick={()=>setFit("entire")}><Scan size={16}/>{t('Fit','Ajuster','ملاءمة')}</button>
         <button type="button" className={s.control} aria-pressed={focus} onClick={()=>setFocus(v=>!v)}><Focus size={16}/>{t('Focus','Concentration','تركيز')}</button>
-        <button type="button" className={s.control} onClick={()=>void (immersive.active?immersive.close():immersive.open(true))} aria-pressed={immersive.landscape}><RotateCw size={16}/>{t('Landscape','Paysage','أفقي')}</button>
+        <button type="button" className={s.control} onClick={()=>void immersive.toggleLandscape()} aria-pressed={immersive.orientationLocked}><RotateCw size={16}/>{t('Landscape','Paysage','أفقي')}</button>
         <button ref={fullButton} type="button" className={s.control} onClick={()=>void immersive.toggle(false)} aria-pressed={immersive.active}>{immersive.active?<Minimize size={16}/>:<Maximize size={16}/>} {immersive.active?t('Exit fullscreen','Quitter le plein écran','الخروج من ملء الشاشة'):t('Fullscreen','Plein écran','ملء الشاشة')}</button>
       </div>
       {help&&<p className={s.message}>{t('Smart Fit adapts to your screen. Choose Fit Width for long pages. Use +, − or 0 while the player frame is focused; scroll to pan enlarged content.','L’ajustement intelligent s’adapte à votre écran. Ajustez la largeur pour les pages longues. Utilisez +, − ou 0 avec le cadre sélectionné. Faites défiler pour explorer.','تتكيف الملاءمة الذكية مع شاشتك. اختر ملاءمة العرض للصفحات الطويلة. استخدم + أو − أو 0 عند تحديد الإطار ومرر لاستعراض المحتوى.')}</p>}

@@ -48,7 +48,7 @@ const LANDSCAPE_OPTIONAL = new Set([
 ]);
 
 /** Called with the existing published PlayerProps; no hard-coded assets. */
-export function immersivePolicy(p: PlayerProps): ImmersivePolicy {
+export function immersivePolicy(p: PlayerProps,actualFormat?:string): ImmersivePolicy {
   const family = String(p.m.family || "");
   const delivery=experienceSource(p.m,p.d,p.engine);
   // Published HTML has its OWN secure fullscreen/landscape controls and bridge.
@@ -62,8 +62,12 @@ export function immersivePolicy(p: PlayerProps): ImmersivePolicy {
       ownsFullscreen: true,
     };
 
+  if(actualFormat==="PDF")return {kind:"reading",allowExpand:true,allowLandscape:true,preferLandscape:false,ownsFullscreen:false};
+  if(["PNG","JPEG","WEBP","AVIF"].includes(actualFormat||""))return {kind:family==="visual-cards"?"visual":"reading",allowExpand:true,allowLandscape:true,preferLandscape:false,ownsFullscreen:false};
+  if(actualFormat==="MP3")return {kind:"listening",allowExpand:true,allowLandscape:false,preferLandscape:false,ownsFullscreen:false};
+  if(actualFormat==="MP4")return {kind:"cinema",allowExpand:true,allowLandscape:true,preferLandscape:false,ownsFullscreen:false};
   if(delivery.mode==="mixed"){const k=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;return {kind:k==="video"?"cinema":k==="audio"?"listening":k==="image"?"visual":"reading",allowExpand:true,allowLandscape:k!=="audio",preferLandscape:k==="video",ownsFullscreen:false};}
-  const activeKind=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
+  const activeKind=family==="visual-cards"?undefined:delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
   if(activeKind==="pdf")return {kind:"reading",allowExpand:true,allowLandscape:true,preferLandscape:false,ownsFullscreen:false};
   let kind = KIND[family] || "workspace";
   let allowLandscape = LANDSCAPE_OPTIONAL.has(family);

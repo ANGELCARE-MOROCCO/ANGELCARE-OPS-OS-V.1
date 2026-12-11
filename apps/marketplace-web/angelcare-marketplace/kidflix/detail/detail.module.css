@@ -3315,11 +3315,11 @@
 .detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] [data-workspace-session-toggle],
 .detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] [data-workspace-session-toggle] + div {display:none!important}
 .detail [data-kidflix-immersive-active=true] [data-kidflix-reading] {padding:0;border:0;border-radius:0;box-shadow:none}
-.detail [data-kidflix-immersive-active=true] .readingCanvas {padding:0;border:0;border-radius:0;min-height:calc(100dvh - 60px)}
-.detail [data-kidflix-immersive-active=true] .readingCanvas iframe {height:calc(100dvh - 60px)!important}
+
+
 .detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual] {padding:0!important;border:0}
 .detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div {border:0;border-radius:0;box-shadow:none}
-.detail [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div>img {max-height:calc(100dvh - 110px)!important}
+
 .detail [data-kidflix-immersive-active=true] :is(.presentation,.slide) {padding:0;border:0;border-radius:0;box-shadow:none}
 .detail [data-kidflix-immersive-active=true] .slide img {max-height:calc(100dvh - 85px);object-fit:contain}
 .detail [data-kidflix-immersive-active=true][data-kidflix-immersive-tools=false] :is([data-kidflix-view-tools],.readerTools,.presentation>.controls,.presentation>.thumbs) {display:none!important}
@@ -3340,5 +3340,35 @@
 .pdfSourceFooter a:hover{text-decoration:underline}
 .backdrop{z-index:2147483001}
 .modal{border-radius:0}
-.detail [data-kidflix-immersive-active=true] .pdfSource iframe{height:calc(100dvh - 88px)!important}
+
 @media(max-width:540px){.pdfSource iframe,.reference .pdfSource iframe{height:clamp(320px,58dvh,640px)}.reference .readerTools[data-kidflix-view-tools]{justify-content:flex-start}}
+
+/* R9: resize the rendered viewport, never claim to control native PDF page zoom. */
+.nativeViewPort,.slideZoomViewport{display:block;box-sizing:border-box;min-width:0;width:100%;max-width:100%;overflow:auto;overscroll-behavior-inline:contain;background:#fff}
+.nativeViewContent{min-width:0;max-width:none;box-sizing:border-box}.nativeViewContent>img{display:block;width:100%;height:auto;max-width:100%;object-fit:contain;margin:0}
+.nativeViewPort[data-zoomed=true] .nativeViewContent>img{max-height:none!important}
+.nativeViewPort[data-kidflix-source-viewport=pdf] .pdfSource iframe{width:100%;max-width:none;min-height:0;height:clamp(320px,60dvh,820px)}
+.pdfGalleryTile{display:grid;place-items:center;min-height:60px;background:#fff0f0;color:#aa2031;font-weight:800;border:1px solid #e3c5c9}
+.reference .slideZoomViewport .slide{box-sizing:border-box;max-width:none;transform:none;margin:0;border-radius:0}
+.reference .slideZoomViewport[data-zoomed=true] .slide img{max-height:none!important}
+.reference .readingCanvas[data-kidflix-reading-zoomed=true]>img{max-width:none!important;max-height:none!important;width:calc(100% * var(--reader-zoom,1));height:auto!important}
+.reference .mediaPlayer[data-kidflix-video-fit=screen] video{max-height:65dvh;object-fit:contain;width:100%}.reference .mediaPlayer[data-kidflix-video-fit=width] video{max-height:none;object-fit:contain;width:100%}
+.reference [data-kidflix-native-source] iframe{border-radius:0}.reference [data-kidflix-view-tools] :is(button,.button),.reference [data-kidflix-source-player] .pager button{border-radius:0;box-shadow:none;padding:2px 5px;min-height:30px}
+.reference .readerTools[data-kidflix-view-tools]{min-height:0;padding:3px;gap:3px;margin-bottom:3px}
+.detail [data-kidflix-immersive-active=true] .nativeViewPort[data-kidflix-source-viewport=pdf] iframe{height:calc(100dvh - 118px)!important;max-width:none}
+.detail [data-kidflix-immersive-active=true] .readingCanvas{padding:0;min-height:0}
+.detail [data-kidflix-immersive-active=true] .readingCanvas[data-kidflix-reading-zoomed=true]>img{max-width:none!important}
+.reference [data-kidflix-immersive-active=true] .studyCard[data-kf-r4-visual]>div{border-radius:0}
+@media(max-width:900px){.reference [data-kidflix-view-tools] :is(button,.button),.reference [data-kidflix-source-player] .pager button{min-height:44px;min-width:44px}}
+
+/* Scale actual text as well as its reader image; keep controls at native size. */
+.reference [data-kidflix-reader-scaling] .storyText h2{font-size:calc(18px * var(--reader-zoom,1))}.reference [data-kidflix-reader-scaling] .storyText p{font-size:calc(14px * var(--reader-zoom,1))}
+.reference [data-kidflix-reader-scaling] .readerMain>.editorial{zoom:var(--reader-zoom,1)}
+.reference .cardAtelier[data-kidflix-source-player]>.pager{display:flex}
+.reference .studyCard[data-kf-r4-visual]>div:has([data-kidflix-source-viewport=pdf]){width:100%;zoom:1}
+.reference .studyCard[data-kf-r4-visual]>div{border-radius:0}
+.reference :is(.readerTools,.mediaControls,.presentation>.controls,.cardAtelier>.controls,.pager) :is(button,.button){border-radius:0;box-shadow:none;padding:2px 5px;line-height:1.1}
+@media(max-width:900px){.reference :is(.readerTools,.mediaControls,.presentation>.controls,.cardAtelier>.controls,.pager) :is(button,.button){min-height:44px;min-width:44px}}
+
+.detail [data-kidflix-immersive-active=true] [data-kidflix-modal-root]{max-width:calc(100vw - 12px);max-height:calc(100dvh - 12px)}
+.reference [data-kidflix-reader-scaling] .storyText .editorial{zoom:var(--reader-zoom,1)}

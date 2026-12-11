@@ -70,7 +70,8 @@ test("R4 host fit math, validated geometry and persistent sandbox",async()=>{
 test("R4 immersive controls use existing lifecycle and preserve localization",()=>{
  const hook=read(dir+"workspace/use-immersive-stage.ts");
  assert.match(player,/useImmersiveStage\(shell,fullButton,p.locale\)/);
- for(const token of ["requestFullscreen","document.exitFullscreen","orientation.lock","fullscreenchange","savedScroll","Escape","document.body.style.overflow"])assert.ok(hook.includes(token),token);
+ for(const token of ["requestFullscreen","document.exitFullscreen","orientation.lock","fullscreenchange","prior.current","Escape","acquirePresentationScrollLock"])assert.ok(hook.includes(token),token);
+ assert.match(read(dir+"workspace/scroll-lock.ts"),/document\.body\.style\.overflow/);
  assert.match(controls,/:fullscreen/);
  assert.match(controls,/prefers-reduced-motion/);
  for(const label of ["'Zoom in','Agrandir','تكبير'","'Zoom out','Réduire','تصغير'","'Landscape','Paysage','أفقي'"])assert.ok(player.includes(label),label);

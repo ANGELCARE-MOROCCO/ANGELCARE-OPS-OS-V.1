@@ -1,10 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useContext,useEffect, useMemo, useState } from "react";
 import { asset, clampIndex, rows, str } from "./model";
 import {
   Button,
   Empty,
-  Modal,
   Pager,
   Progress,
   Source,
@@ -16,6 +15,8 @@ import { j } from "../journey/copy";
 import { VisualArtwork } from "./VisualArtwork";
 import { VisualCollectionActions } from "./VisualCollectionActions";
 import { visualArtworkMode } from "./visual-collection";
+import {useNativeView,NativeViewContext,ClassroomControllerContext} from "./workspace/view-controls";
+import {displayFormat} from "./published-media";
 export function VisualCards(p: PlayerProps) {
   const {m,d,locale,engine,state,update}=p;
   const allCards = rows(d.cards),
@@ -32,7 +33,7 @@ export function VisualCards(p: PlayerProps) {
     index = clampIndex(state.index, original.length),
     [flipped, setFlipped] = useState(false),
     [zoom, setZoom] = useState(1),
-    [focus, setFocus] = useState(false),
+    [selectedView,setSelectedView]=useState(false),
     known = Array.isArray(state.known)
       ? state.known.filter((id: string) => allCards.some((c) => c.id === id))
       : [],
@@ -47,6 +48,10 @@ export function VisualCards(p: PlayerProps) {
       [JSON.stringify(original), JSON.stringify(order)],
     ),
     card = cards[index];
+  const artworkMode=visualArtworkMode(m,d),nativeCtx=useContext(NativeViewContext),classController=useContext(ClassroomControllerContext),controller=classController||nativeCtx?.controller;
+  const gallery=!artworkMode&&(engine==="gallery"||engine==="lightbox"),activeAsset=asset(m,flipped&&card?.backAssetId?card.backAssetId:card?.assetId),isPdf=activeAsset?.mime==="application/pdf",cardSelected=!gallery||selectedView;
+  useNativeView({enabled:!artworkMode&&cardSelected&&!isPdf,identity:String(card?.id)+":"+flipped,format:displayFormat(activeAsset?.mime),zoom:card&&d.allowZoom!==false?zoom:undefined,min:.25,max:3,step:delta=>setZoom(v=>Math.max(.25,Math.min(3,v+delta))),fit:card&&d.allowZoom!==false?()=>setZoom(1):undefined});
+  useEffect(()=>{if(controller&&!controller.active&&gallery)setSelectedView(false)},[controller?.active,gallery]);
   useEffect(() => {
     if (d.shuffle === true && !order.length && original.length) {
       const ids = original.map((c) => c.id);
@@ -60,7 +65,7 @@ export function VisualCards(p: PlayerProps) {
   useEffect(() => {
     setFlipped(false);
     setZoom(1);
-  }, [index]);
+  }, [index,card?.id]);
   function select(i: number) {
     setFlipped(false);
     update({ index: i });
@@ -83,7 +88,6 @@ export function VisualCards(p: PlayerProps) {
         <Empty locale={locale} />
       </>
     );
-  const artworkMode = visualArtworkMode(m,d);
   const canTurn =
       engine === "study" &&
       (asset(m, card.backAssetId, "image/") || str(card.back)),
@@ -96,6 +100,8 @@ export function VisualCards(p: PlayerProps) {
           <Source
             m={m}
             id={flipped && card.backAssetId ? card.backAssetId : card.assetId}
+            primaryView={isPdf&&cardSelected&&!artworkMode}
+            allowZoom={d.allowZoom!==false}
             alt={local(card, "alt", locale) || local(card, "title", locale)}
           />
           <h2>{local(card, "title", locale)}</h2>
@@ -178,7 +184,7 @@ export function VisualCards(p: PlayerProps) {
             </div>
           ):null}
         </>
-      ) : engine === "gallery" || engine === "lightbox" ? (
+      ) : gallery && !selectedView ? (
         <div
           className={s.visualGrid}
           style={{ "--columns": d.columns || 3 } as React.CSSProperties}
@@ -188,14 +194,11 @@ export function VisualCards(p: PlayerProps) {
               key={c.id}
               onClick={() => {
                 select(i);
-                setFocus(true);
+                setSelectedView(true);
+                if(controller&&!controller.active)void controller.open(false).then(ok=>{if(!ok)setSelectedView(false)});
               }}
             >
-              <Source
-                m={m}
-                id={c.assetId}
-                alt={local(c, "alt", locale) || local(c, "title", locale)}
-              />
+              {asset(m,c.assetId)?.mime==="application/pdf"?<span className={s.pdfGalleryTile}>PDF</span>:<Source m={m} id={c.assetId} alt={local(c,"alt",locale)||local(c,"title",locale)}/>}
               <strong>{local(c, "title", locale)}</strong>
               <span>{local(c, "front", locale)}</span>
             </button>
@@ -211,6 +214,7 @@ export function VisualCards(p: PlayerProps) {
           />
           {content}
           <div className={s.controls}>
+            {gallery?<Button onClick={()=>setSelectedView(false)}>{t("close",locale)}</Button>:null}
             {canTurn ? (
               <Button
                 primary
@@ -237,29 +241,6 @@ export function VisualCards(p: PlayerProps) {
                 {t(known.includes(card.id) ? "unlearn" : "learned", locale)}
               </Button>
             ) : null}
-            {d.allowZoom !== false ? (
-              <span className={s.controls} data-kidflix-view-tools>
-                <Button
-                  disabled={zoom <= 0.25}
-                  onClick={() => setZoom((v) => Math.max(0.25, v - 0.25))}
-                  aria-label={t("zoomOut", locale)}
-                >
-                  −
-                </Button>
-                <Button
-                  disabled={zoom >= 3}
-                  onClick={() => setZoom((v) => Math.min(3, v + 0.25))}
-                  aria-label={t("zoomIn", locale)}
-                >
-                  +
-                </Button>
-                <output aria-label={locale==="fr"?"Niveau de zoom":locale==="ar"?"مستوى التكبير":"Zoom level"}>{Math.round(zoom*100)}%</output>
-                <Button icon="Maximize" onClick={()=>setZoom(1)}>{locale==="fr"?"Ajuster":locale==="ar"?"ملاءمة":"Fit"}</Button>
-                <Button onClick={() => setFocus(true)}>
-                  {t("focus", locale)}
-                </Button>
-              </span>
-            ) : null}
           </div>
           {engine === "study" ? (
             <Progress
@@ -282,26 +263,7 @@ export function VisualCards(p: PlayerProps) {
         </>
       )}
       {!artworkMode?<VisualCollectionActions p={p} activeId={flipped&&card.backAssetId?card.backAssetId:card.assetId}/>:null}
-      {!artworkMode && focus ? (
-        <Modal
-          title={local(card, "title", locale)}
-          locale={locale}
-          onClose={() => setFocus(false)}
-        >
-          {content}
-          {canTurn ? (
-            <Button onClick={() => setFlipped((v) => !v)}>
-              {t("turn", locale)}
-            </Button>
-          ) : null}
-          <Pager
-            index={index}
-            count={cards.length}
-            locale={locale}
-            onChange={select}
-          />
-        </Modal>
-      ) : null}
+
     </div>
   );
 }

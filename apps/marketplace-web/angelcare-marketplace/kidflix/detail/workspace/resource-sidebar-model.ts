@@ -76,7 +76,7 @@ function finite(value: unknown): number | null {
   if (typeof value === "string" && !value.trim()) return null;
   const n = Number(value); return Number.isFinite(n) ? n : null;
 }
-export function sidebarRows(p: PlayerProps): SidebarRow[] {
+export function sidebarRows(p: PlayerProps,activeFormat?:string): SidebarRow[] {
   const {m,d,locale:l,engine} = p, f = str(m.family), family = familyByKey(f), w = world(f);
   const result: SidebarRow[] = [], fmt = new Intl.NumberFormat(l), cap = capability(m);
   const add = (key: string, icon: string, label: Tri, value: string) => {
@@ -112,7 +112,7 @@ export function sidebarRows(p: PlayerProps): SidebarRow[] {
   add("language","Languages",["Language","Langue","اللغة"],l==="fr"?"Français":l==="ar"?"العربية":"English");
   if(w) add("category",w.icon,["Category","Catégorie","الفئة"],tr(w.title,l));
   const modeIndex=family?.modesContract?.findIndex(x=>x.key===d.mode)??-1;
-  const delivery=experienceSource(m,d,engine),active=delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
+  const delivery=experienceSource(m,d,engine),active=activeFormat!==undefined?(activeFormat==="PDF"?"pdf":undefined):f==="visual-cards"?undefined:delivery.units[sourcePosition(delivery.units,p.state)]?.kind;
   if(delivery.mode!=="html"&&active==="pdf"&&f!=="learning")add("mode","FileText",["Experience mode","Mode d’expérience","نمط التجربة"],tr(["PDF reader","Lecteur PDF","قارئ PDF"],l));
   else if(modeIndex>=0&&modes[f]?.[modeIndex]) add("mode",w?.icon||"Layers",["Experience mode","Mode d’expérience","نمط التجربة"],tr(modes[f][modeIndex],l));
   // Subtype/classifications are selected by the author, not inferred from the title.

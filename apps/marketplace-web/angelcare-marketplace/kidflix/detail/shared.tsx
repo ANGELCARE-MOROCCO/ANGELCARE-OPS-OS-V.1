@@ -14,6 +14,10 @@ import type { Locale } from "../catalogue";
 import { asset, obj, rows, str, type Row } from "./model";
 import { local, t } from "./copy";
 import s from "./detail.module.css";
+import {useNativeView} from "./workspace/view-controls";
+import {activePresentationElement} from "./workspace/use-immersive-stage";
+import {acquirePresentationScrollLock} from "./workspace/scroll-lock";
+import {displayFormat} from "./published-media";
 // Presentation hint, scoped to the Class Mode player only. Normal readers are unchanged.
 export const ClassroomPresentationContext = createContext(false);
 
@@ -135,6 +139,8 @@ export function Source({
   id,
   alt = "",
   className = "",
+  primaryView = false,
+  allowZoom = true,
   locale = m.editionLocale === "fr" ? "fr" : m.editionLocale === "ar" ? "ar" : "en",
 }: {
   m: Row;
@@ -142,12 +148,18 @@ export function Source({
   alt?: string;
   className?: string;
   pdf?: boolean;
+  primaryView?: boolean;
+  allowZoom?: boolean;
   locale?: Locale;
 }) {
   const a = asset(m, id),
     [failed, setFailed] = useState(false),
-    [sourceRevision, setSourceRevision] = useState(0);
-  useEffect(() => setFailed(false), [id, a?.url]);
+    [sourceRevision, setSourceRevision] = useState(0),
+    [viewportZoom,setViewportZoom]=useState(1);
+  const viewPort=useRef<HTMLDivElement>(null),format=displayFormat(a?.mime),isPdf=a?.mime==="application/pdf";
+  const resetView=()=>{setViewportZoom(1);viewPort.current?.scrollTo({left:0,top:0})};
+  useEffect(() => {setFailed(false);resetView()}, [id, a?.url]);
+  useNativeView({enabled:primaryView,identity:String(id),format:failed?"":format,zoom:a&&!failed&&allowZoom?viewportZoom:undefined,min:1,max:3,zoomLabel:isPdf?"viewport":"content",step:delta=>setViewportZoom(v=>Math.max(1,Math.min(3,v+delta))),fit:a&&!failed&&allowZoom?resetView:undefined,fitLabel:isPdf?(locale==="fr"?"Largeur normale":locale==="ar"?"عرض عادي":"Reset width"):undefined});
   if (!a || failed)
     return (
       <div className={s.sourceMissing}>
@@ -163,7 +175,7 @@ export function Source({
   // This media binding comes from the authorized published edition.
   // Match the working admin-preview transport without an extra PDF proxy.
   const publicPdf = a.mime === "application/pdf" ? a.url : "";
-  return a.mime.startsWith("image/") ? (
+  const rendered=a.mime.startsWith("image/") ? (
     <img
       key={a.url+":"+sourceRevision}
       className={className}
@@ -190,6 +202,7 @@ export function Source({
       </div>
     </section>
   ) : null;
+  return primaryView?<div className={s.nativeViewPort} ref={viewPort} data-kidflix-source-viewport={isPdf?"pdf":"image"} data-zoomed={viewportZoom>1}><div className={s.nativeViewContent} style={{width:viewportZoom*100+"%"}}>{rendered}</div></div>:rendered;
 }
 export function Modal({
   title,
@@ -210,14 +223,16 @@ export function Modal({
   close.current = onClose;
   useEffect(() => {
     const before = document.activeElement as HTMLElement,
-      overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+      releaseScroll=acquirePresentationScrollLock();
     ref.current?.focus();
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close.current();
+      const dialogs=document.querySelectorAll("[data-kidflix-modal-root]");
+      if(dialogs[dialogs.length-1]!==ref.current)return;
+      if (e.key === "Escape") {e.preventDefault();close.current();return;}
       if (e.key === "Tab") {
+        if(!ref.current)return;
         const nodes = [
-            ...ref.current!.querySelectorAll<HTMLElement>(
+            ...ref.current.querySelectorAll<HTMLElement>(
               'button:not(:disabled),a[href],input:not(:disabled),select,textarea,[tabindex="0"]',
             ),
           ].filter((n) => n.getClientRects().length),
@@ -246,7 +261,7 @@ export function Modal({
     };
     document.addEventListener("keydown", key);
     return () => {
-      document.body.style.overflow = overflow;
+      releaseScroll();
       document.removeEventListener("keydown", key);
       before?.isConnected && before.focus();
     };
@@ -261,6 +276,7 @@ export function Modal({
       <section
         ref={ref}
         role="dialog"
+        data-kidflix-modal-root
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
@@ -280,7 +296,7 @@ export function Modal({
   // All dialogs escape detail-page stacking contexts. The expanded reader
   // itself uses the existing immersive stage; no second PDF is mounted.
   return typeof document !== "undefined"
-    ? createPortal(rendered, document.body)
+    ? createPortal(rendered, activePresentationElement()||document.body)
     : rendered;
 }
 export function Editorial({
