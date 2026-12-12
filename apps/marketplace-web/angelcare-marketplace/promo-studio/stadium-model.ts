@@ -27,3 +27,11 @@ export function sequence(cards:Asset[],m:Motion,lane:number,now:number):Segment[
 export const wrap=(x:number,n:number)=>n>0?((x%n)+n)%n:0
 export function locate(widths:number[],x:number){let p=0;for(let i=0;i<widths.length;i++){if(x<p+widths[i])return {index:i,start:p};p+=widths[i]}return {index:0,start:0}}
 export function direction(m:Motion,lane:number){return m.mode==='alternating'&&lane%2===1?(m.direction==='rtl'?'ltr':'rtl'):m.direction}
+
+/** Only emit whitelisted values. Media URLs and titles are resolved by the native repository. */
+export function canonicalMotion(m:Motion,resolve:(id:string)=>Asset):Motion{
+ const effect=(v:Effect):Effect=>({preset:v.preset,trigger:v.trigger,speed:v.speed,href:v.href,duration:v.duration})
+ return {mode:m.mode,direction:m.direction,speed:m.speed,items:Object.fromEntries(Object.entries(m.items).map(([id,v])=>[id,effect(v)])),inserts:m.inserts.map(i=>({id:i.id,asset:resolve(i.asset.id),lane:i.lane,after:i.after,every:i.every,starts:i.starts,ends:i.ends,width:i.width,effect:effect(i.effect)}))}
+}
+/** True when a periodic marker is crossed, including a wrap in either direction. */
+export function crossed(from:number,to:number,marker:number,total:number){if(total<=0||from===to)return false;return to>from?Math.floor((to-marker)/total)>Math.floor((from-marker)/total):Math.ceil((to-marker)/total)<Math.ceil((from-marker)/total)}

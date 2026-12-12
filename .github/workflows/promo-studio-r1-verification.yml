@@ -42,3 +42,10 @@ jobs:
           psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f scripts/verify-promo-studio-r1-install.sql
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: NODE_OPTIONS=--max-old-space-size=6144 npx tsc -p tsconfig.promo-studio-r1.json --noEmit --pretty false
+      - name: Verify actual motion, zero gaps, failure recovery and native fallback
+        run: |
+          npm install --prefix "$RUNNER_TEMP/stadium-tools" --no-audit --no-fund esbuild@0.25.12
+          export NODE_PATH="$RUNNER_TEMP/stadium-tools/node_modules"
+          export STADIUM_CHROME="$(command -v google-chrome)"
+          test -n "$STADIUM_CHROME"
+          node scripts/verify-promo-stadium-browser.cjs
