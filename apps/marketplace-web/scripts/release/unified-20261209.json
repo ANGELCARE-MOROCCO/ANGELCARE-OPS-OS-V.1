@@ -20,7 +20,9 @@
     "2bf37ff43a198af6ae716edbb02f8e14b4de3b8c",
     "75c6870776062af14f849a6917ec79e8c188bbeb",
     "72773636303a44d80c2233d4a1f9dcccefef1280",
-    "7627b292027c01258a5519a482c75668ca6f8d35"
+    "7627b292027c01258a5519a482c75668ca6f8d35",
+    "7b95fb528533631860c16a252166876a087d0556",
+    "966ee51ab57169431560763b9f364ce8fb40d76c"
   ],
   "files": [
     {
@@ -36,6 +38,11 @@
     {
       "path": ".github/workflows/promo-studio-fot-r1.yml",
       "blob": "33405d600f5ab42b8928ea223dcd3f9f1bf5a580",
+      "mode": "100644"
+    },
+    {
+      "path": ".github/workflows/promo-studio-r1-verification.yml",
+      "blob": "39f019b3be6665567f68d24a5590bd6de1e165cc",
       "mode": "100644"
     },
     {
@@ -454,8 +461,28 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/PreviewMap.tsx",
+      "blob": "8b7c39eaf3f071f6e7613bafc7d1d83ade338f0f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Runtime.tsx",
+      "blob": "6f0edad0981f9b489eb023e0b58026d4f0e6aa85",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Stadium.tsx",
+      "blob": "dda0ce13e6b86d3b67e37f3b1f21f8b35a459bf5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/StadiumControls.tsx",
+      "blob": "827169df5eec1bf2ff94b468721d230d63c6c294",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Studio.tsx",
-      "blob": "7bcd14746294b644f59cc505768b36ad228f43cd",
+      "blob": "16360ca8d39310e9ece21ecc92417d8a1501d942",
       "mode": "100644"
     },
     {
@@ -465,7 +492,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/fot-data.ts",
-      "blob": "819caf57e52d5bef698311e09784ca7bf0c6c1fd",
+      "blob": "91bd6042ed83232e7f5010d420998f2ef19b6e7f",
       "mode": "100644"
     },
     {
@@ -476,6 +503,26 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/fot.module.css",
       "blob": "ca442d1fa094c9bcdd3a9e1a6f1555d79c6fb239",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/model.ts",
+      "blob": "0d74b5558757403831a8910d8447517b53cf0ce9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/promo.module.css",
+      "blob": "9c3ad0134b50f1ad92b6ae53594b4de5b61a16fe",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/repository.ts",
+      "blob": "fe8b55d608464e28cb628549a29053b8b5a7a2fc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/stadium-model.ts",
+      "blob": "d3bd43197278af7da0dd6dcf6acb858c5a68a7a6",
       "mode": "100644"
     },
     {
@@ -510,7 +557,7 @@
     },
     {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/promo-studio/fot/route.ts",
-      "blob": "207e4584116db995462224bcdb656df402b76150",
+      "blob": "df979b2a9baf02c5c2cea60314c6fb7ba8bc0965",
       "mode": "100644"
     },
     {
@@ -581,6 +628,11 @@
     {
       "path": "apps/marketplace-web/docs/promo-studio-fot-r1.md",
       "blob": "557ed0e7d203c7c1d9713890285dbc59d1b32186",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/promo-studio-stadium-r1.md",
+      "blob": "34b66c14b90cabd286378048ca34fb9c8dc8e490",
       "mode": "100644"
     },
     {
@@ -669,6 +721,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/promo-stadium-browser-entry.tsx",
+      "blob": "025627a51d0d02e82443a8838bfc40607f14d667",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
       "blob": "c8af3e9955416461b4d938fa2011531bdc6575fc",
       "mode": "100644"
@@ -719,8 +776,28 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/verify-promo-stadium-browser.cjs",
+      "blob": "40703bae7dac693924a977decd06e490ceac855a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-promo-studio-stadium-r1-postgres.sql",
+      "blob": "443514dd4384c27b82246b3331d38957ad4c9c4f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-promo-studio-stadium-r1.test.mjs",
+      "blob": "21a21cb3d3f698d164ecc23b4c94ca0d68bb060c",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/supabase/migrations/20261207234000_ac_bd_fot_snapshot_r1.sql",
       "blob": "8e52bd94ea193837591d02c947c59efd65095903",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261212220000_angelcare_promo_studio_stadium_r1.sql",
+      "blob": "ba4b6975707727fde7a8c49d0dfb996ed63a209c",
       "mode": "100644"
     },
     {
