@@ -121,8 +121,8 @@ jobs:
           keytool -printcert -jarfile "$AAB" > dist/AAB-CERTIFICATE.txt
           aab_actual=$(sed -n 's/^[[:space:]]*SHA256: //p' dist/AAB-CERTIFICATE.txt | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
           test "$aab_actual" = "$expected"
-          cp "$APK" "dist/KidFlix-R1.0.0-release.apk"
-          cp "$AAB" "dist/KidFlix-R1.0.0-release.aab"
+          cp "$APK" "dist/KidFlix-R1.0.1-release.apk"
+          cp "$AAB" "dist/KidFlix-R1.0.1-release.aab"
           (cd dist && sha256sum *.apk *.aab > SHA256SUMS.txt)
           printf '%s\n' "$GITHUB_SHA" > dist/SOURCE-COMMIT.txt
           echo KIDFLIX_SIGNED_RELEASE=PASS
