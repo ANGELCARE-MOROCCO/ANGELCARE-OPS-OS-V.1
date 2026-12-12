@@ -27,7 +27,7 @@ export async function GET(request:Request){
  const chosen=campaign?rows.find(e=>e.id===campaign):undefined
  if(campaign&&mode!=='blank'&&!chosen)return fail('Campagne introuvable dans ce périmètre')
  if(chosen)rows=rows.filter(e=>e.world===chosen.world)
- const ids=[...new Set(rows.flatMap(e=>e.cards.flatMap(c=>c.map(a=>a.id))))],metadata:Meta[]=[]
+ const ids=[...new Set(rows.flatMap(e=>[...e.cards.flatMap(c=>c.map(a=>a.id)),...(e.motion?.inserts||[]).map(i=>i.asset.id)]))],metadata:Meta[]=[]
  const eligible=ids.length?await media(ids):new Map()
  if(ids.length){const db=await createServiceClient();for(let i=0;i<ids.length;i+=100){const {data,error}=await db.from('angelcare_marketplace_media_assets').select('id,public_url,desktop_url,file_name,mime_type,status,rights_status,license_type,rights_expires_at').in('id',ids.slice(i,i+100));if(error)throw error;metadata.push(...(data||[]) as Meta[])}}
  const input:FotInput={mode:mode as FotInput['mode'],world:world||chosen?.world,page,slot,campaign,from,to,at,rows,metadata,eligible:new Set(eligible.keys())}
