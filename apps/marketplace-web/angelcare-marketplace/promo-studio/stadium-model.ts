@@ -26,7 +26,7 @@ export type Segment={key:string;asset:Asset;effect:Effect;width:number}
 export function sequence(cards:Asset[],m:Motion,lane:number,now:number):Segment[]{const result:Segment[]=[];const inserts=m.inserts.filter(i=>i.lane===lane&&insertActive(i,now));cards.forEach((a,n)=>{result.push({key:'asset:'+a.id+':'+n,asset:a,effect:m.items[a.id]||defaultEffect(),width:1});for(const i of inserts){if(i.after===a.id||!i.after&&(i.every?(n+1)%i.every===0:n===cards.length-1))result.push({key:'insert:'+i.id+':'+n,asset:i.asset,effect:i.effect,width:i.width})}});return result}
 export const wrap=(x:number,n:number)=>n>0?((x%n)+n)%n:0
 export function locate(widths:number[],x:number){let p=0;for(let i=0;i<widths.length;i++){if(x<p+widths[i])return {index:i,start:p};p+=widths[i]}return {index:0,start:0}}
-export function direction(m:Motion,lane:number){return m.mode==='alternating'&&lane%2===1?(m.direction==='rtl'?'ltr':'rtl'):m.direction}
+export function direction(m:Motion,lane:number,placement=0){return m.mode==='alternating'&&(lane+placement)%2===1?(m.direction==='rtl'?'ltr':'rtl'):m.direction}
 
 /** Only emit whitelisted values. Media URLs and titles are resolved by the native repository. */
 export function canonicalMotion(m:Motion,resolve:(id:string)=>Asset):Motion{

@@ -109,6 +109,6 @@ export function buildFot(input:FotInput):Record<string,Row[]>{
  desktop:inspection('desktop'),mobile:inspection('mobile'),
  localeCheck:worlds.flatMap(w=>PAGES[w].filter(p=>!input.page||input.page===p).flatMap(p=>['FR','EN','AR'].map(l=>[short(w),p,l,blank?'':'Non vérifié']))),
  logoCheck:logoNow.map(r=>[r[0],r[1],'','Non observé']),
- motionCheck:rows.map(e=>[e.name,EFFECTS[e.effect],e.seconds,'Non observé'])
+ motionCheck:rows.map(e=>[e.name,e.motion?e.motion.mode+' / '+e.motion.inserts.length+' inserts':EFFECTS[e.effect],e.motion&&e.motion.mode!=='classic'?e.motion.speed+' px/s':e.seconds,'Non observé'])
  }
 }

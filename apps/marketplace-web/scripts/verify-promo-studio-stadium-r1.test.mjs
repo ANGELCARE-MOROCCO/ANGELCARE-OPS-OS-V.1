@@ -7,3 +7,5 @@ test('timed and periodic inserts',()=>{const m={...defaultMotion(),inserts:[{...
 test('direction, wrapping and links',()=>{assert.equal(wrap(-1,300),299);assert.equal(wrap(300,300),0);assert.equal(locate([100,50,100],120).index,1);assert.equal(direction({...defaultMotion(),mode:'alternating'},1),'ltr');for(const x of ['javascript:alert(1)','//evil.test','/\\evil.test','https://user:pass@host.test',' https://host.test'])assert.equal(destination(x),false,x);assert.ok(destination('/kidflix/en'));assert.ok(destination('https://example.org'))})
 
 test('periodic crossings do not repeat on pause and work in both directions',()=>{assert.ok(crossed(98,102,0,100));assert.ok(crossed(2,-2,0,100));assert.ok(!crossed(0,0,0,100));assert.ok(!crossed(1,2,0,100));assert.ok(!crossed(1,0,50,100));const m=canonicalMotion({...defaultMotion(),inserts:[insert]},()=>a(7));assert.equal(m.inserts[0].asset.id,id(7))})
+
+test('alternation across native placement index and triple lanes',()=>{const m={...defaultMotion(),mode:'alternating'};assert.equal(direction(m,0,0),'rtl');assert.equal(direction(m,0,1),'ltr');assert.equal(direction(m,1,1),'rtl')})
