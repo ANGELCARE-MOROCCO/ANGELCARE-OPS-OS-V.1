@@ -66,6 +66,8 @@ public final class KidFlixLauncherActivity extends ComponentActivity {
         web=new WebView(this);web.setBackgroundColor(Color.WHITE);webContainer.addView(web,new FrameLayout.LayoutParams(-1,-1));
         WebView.setWebContentsDebuggingEnabled(false);
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
+        // Presentation capability only; no native bridge or permission changes.
+        s.setUserAgentString(s.getUserAgentString()+" KidFlixAPK/1.0.1");
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
         s.setGeolocationEnabled(false);s.setMediaPlaybackRequiresUserGesture(true);s.setSaveFormData(false);s.setCacheMode(WebSettings.LOAD_DEFAULT);

@@ -1,0 +1,9 @@
+.reader{width:100%;min-width:0;background:#fff;color:#183655;box-sizing:border-box}
+.pageBar{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px;border-bottom:1px solid #d1dbe5;background:#fff;flex-wrap:wrap}
+.pageBar button,.notice button{appearance:none;border:1px solid #cbd5e1;border-radius:0;min-height:44px;padding:4px 8px;background:#fff;color:#183655;font:inherit}
+.pageBar button:disabled{opacity:.45}
+.pageBar output{font-size:12px;font-variant-numeric:tabular-nums;padding:0 4px}
+.paper{width:100%;min-width:0;min-height:120px;background:#fff;position:relative}
+.paper canvas{display:block;width:100%;height:auto;margin:0;max-width:100%;background:white}
+.notice{min-height:100px;display:grid;place-content:center;text-align:center;gap:8px;padding:8px;font-size:14px}
+.notice p{margin:0}

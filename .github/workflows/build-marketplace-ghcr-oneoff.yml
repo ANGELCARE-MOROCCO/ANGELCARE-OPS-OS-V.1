@@ -118,7 +118,7 @@ jobs:
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
           node --test scripts/verify-kidflix-resource-sidebar-r81.test.cjs scripts/verify-kidflix-discovery-r9.test.cjs scripts/verify-kidflix-easy-qr-r10.test.cjs
-          node --test scripts/verify-kidflix-bd-network-r2.test.cjs scripts/verify-kidflix-universal-presentation-r8.test.cjs scripts/verify-kidflix-unified-player-r9.test.cjs
+          node --test scripts/verify-kidflix-bd-network-r2.test.cjs scripts/verify-kidflix-universal-presentation-r8.test.cjs scripts/verify-kidflix-unified-player-r9.test.cjs scripts/verify-kidflix-apk-pdf-r10.test.cjs
           echo "=== CONSOLIDATED KIDFLIX AND MEGA-COMMERCE SOURCE GATES ==="
           node --experimental-strip-types --test scripts/verify-kidflix-native-engagement-r2.test.mjs scripts/kidflix-home-merchandising.test.mjs
           node --test scripts/homepage-megacommerce-r1/verify.cjs scripts/kidflix-broad-home.test.cjs scripts/product-detail-approved/verify.cjs scripts/product-detail-approved/database.cjs
@@ -187,6 +187,16 @@ jobs:
           export PRODUCT_DETAIL_PLAYWRIGHT="playwright"
           export PRODUCT_DETAIL_EVIDENCE="$RUNNER_TEMP/product-detail-approved-evidence"
           timeout --signal=TERM --kill-after=15s 5m node scripts/product-detail-approved/browser.cjs
+      - name: Verify isolated KidFlix APK PDF canvas rendering
+        timeout-minutes: 6
+        working-directory: apps/marketplace-web
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
+          export KIDFLIX_QA_CHROME="$(command -v google-chrome)"
+          test -n "$KIDFLIX_QA_CHROME"
+          timeout --signal=TERM --kill-after=15s 4m node scripts/kidflix-apk-pdf-r10-browser.cjs
       - name: Verify approved checkout, service and customer portal browser contracts
         timeout-minutes: 25
         working-directory: apps/marketplace-web

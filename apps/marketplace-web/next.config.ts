@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
   },
 
   outputFileTracingIncludes: {
+    '/api/kidflix/pdf-runtime/\\[\\.\\.\\.file\\]': ['node_modules/pdfjs-dist/legacy/build/pdf.mjs', 'node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs', 'node_modules/pdfjs-dist/cmaps/**/*', 'node_modules/pdfjs-dist/standard_fonts/**/*', 'node_modules/pdfjs-dist/LICENSE'],
     '/api/angelcare-marketplace/admin/seo-power': ['angelcare-marketplace/seo-power/INSTALL_SEO_POWER_R1.sql'],
     '/api/academy/cohorts/[id]/pdf': ['node_modules/@sparticuz/chromium/bin/**/*'],
     '/api/academy/programs/[id]/pdf': ['node_modules/@sparticuz/chromium/bin/**/*'],

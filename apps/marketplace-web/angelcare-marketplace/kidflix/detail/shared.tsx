@@ -1,6 +1,7 @@
 "use client";
 import {
   createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -18,6 +19,9 @@ import {useNativeView} from "./workspace/view-controls";
 import {activePresentationElement} from "./workspace/use-immersive-stage";
 import {acquirePresentationScrollLock} from "./workspace/scroll-lock";
 import {displayFormat} from "./published-media";
+import {usesApkPdfCompatibility} from "./apk-pdf-policy";
+import {ApkPdfContext} from "./apk-pdf-context";
+import {ApkPdfCompatibility} from "./ApkPdfCompatibility";
 // Presentation hint, scoped to the Class Mode player only. Normal readers are unchanged.
 export const ClassroomPresentationContext = createContext(false);
 
@@ -157,6 +161,11 @@ export function Source({
     [sourceRevision, setSourceRevision] = useState(0),
     [viewportZoom,setViewportZoom]=useState(1);
   const viewPort=useRef<HTMLDivElement>(null),format=displayFormat(a?.mime),isPdf=a?.mime==="application/pdf";
+  const requestApk=useContext(ApkPdfContext);
+  const [clientApk,setClientApk]=useState(false);
+  useEffect(()=>{if(requestApk===null&&isPdf&&m.releaseId&&m.key)setClientApk(usesApkPdfCompatibility(navigator.userAgent));},[requestApk,isPdf,m.releaseId,m.key]);
+  const apk=requestApk??clientApk;
+  const apkPdf=isPdf&&apk===true&&!!m.releaseId&&!!m.key;
   const resetView=()=>{setViewportZoom(1);viewPort.current?.scrollTo({left:0,top:0})};
   useEffect(() => {setFailed(false);resetView()}, [id, a?.url]);
   useNativeView({enabled:primaryView,identity:String(id),format:failed?"":format,zoom:a&&!failed&&allowZoom?viewportZoom:undefined,min:1,max:3,zoomLabel:isPdf?"viewport":"content",step:delta=>setViewportZoom(v=>Math.max(1,Math.min(3,v+delta))),fit:a&&!failed&&allowZoom?resetView:undefined,fitLabel:isPdf?(locale==="fr"?"Largeur normale":locale==="ar"?"عرض عادي":"Reset width"):undefined});
@@ -185,6 +194,9 @@ export function Source({
       draggable={false}
       onError={() => setFailed(true)}
     />
+  ) : apkPdf ? (
+    <ApkPdfCompatibility key={a.url+":"+id+":"+sourceRevision} locale={locale} alt={alt||"PDF"}
+      href={typeof id==="string"?"/api/kidflix/pdf-compat?"+new URLSearchParams({locale,key:m.key,asset:id,release:m.releaseId}):""}/>
   ) : a.mime === "application/pdf" ? (
     <section className={s.pdfSource} data-kidflix-native-source="pdf" aria-label={alt || "PDF"}>
       <iframe key={a.url + ":" + sourceRevision}

@@ -13,6 +13,8 @@ import {
 import { publicHost } from "@/angelcare-marketplace/kidflix/server";
 import { getDetail } from "@/angelcare-marketplace/kidflix/detail/service";
 import { Detail } from "@/angelcare-marketplace/kidflix/detail/Detail";
+import { ApkPdfBoundary } from "@/angelcare-marketplace/kidflix/detail/apk-pdf-context";
+import { usesApkPdfCompatibility } from "@/angelcare-marketplace/kidflix/detail/apk-pdf-policy";
 
 import { experienceMetadata } from "@/angelcare-marketplace/kidflix/detail/share-metadata";
 export const dynamic = "force-dynamic";
@@ -51,7 +53,7 @@ async function NativePage({
     const releaseId=value.releaseId;
     after(async()=>{try{const db=await createServiceClient();const {data,error}=await db.rpc("ac_kidflix_record_page_request_r2",{p_release_id:releaseId}).abortSignal(AbortSignal.timeout(3000));if(error||data!==true)console.warn("[KIDFLIX] PAGE_REQUEST_NOT_RECORDED")}catch{console.warn("[KIDFLIX] PAGE_REQUEST_UNAVAILABLE")}});
   }
-  return <Detail locale={locale} value={value} />;
+  return <ApkPdfBoundary enabled={usesApkPdfCompatibility(h.get("user-agent")||"")}><Detail locale={locale} value={value}/></ApkPdfBoundary>;
 }
 
 type SeoPageProps={params:Promise<{locale:string;key:string}>};
