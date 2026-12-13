@@ -159,7 +159,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/xray-r18-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
           export XRAY_R18_CHROME="$(command -v google-chrome)"
           export XRAY_R18_EVIDENCE="$RUNNER_TEMP/xray-r18-evidence"
-          node --test scripts/verify-xray-r18.cjs
+          node --test scripts/verify-xray-r18.cjs scripts/verify-promo-nano-r2.cjs
           node scripts/xray-r18/browser.cjs
       - name: Retain X-Ray R18 browser evidence
         if: always()

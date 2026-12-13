@@ -14,12 +14,22 @@ function load(file){if(loaded.has(file))return loaded.get(file).exports;const m=
  if(name==='@/lib/supabase/server')return {createServiceClient:async()=>({rpc:async(name,args)=>{originSignals.push({name,args});return {error:null}}})};
  if(name==='@/components/compliance/consent-policy')return load(path.join(app,'components/compliance/consent-policy.ts'));
  if(name==='@/angelcare-marketplace/seo-public-r6/locale')return load(path.join(app,'angelcare-marketplace/seo-public-r6/locale.ts'));
- if(name.startsWith('./'))return load(path.resolve(path.dirname(file),name+'.ts'));
+ if(name.startsWith('./')||name.startsWith('../')){const target=path.resolve(path.dirname(file),name);return load(fs.existsSync(target)?target:target+'.ts');}
  return require(name);
 };m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,file);return m.exports;}
 const originSignals=[];
 const {proxy,config}=load(path.join(app,'proxy.ts'));
-test('X-Ray origin collection preserves routing and excludes private, opt-out and prefetch requests',async()=>{const jobs=[];const ev={waitUntil(p){jobs.push(p)}};for(const [route,h] of [['/angelcare-marketplace/fr',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/en/account',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','sec-gpc':'1'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','next-router-prefetch':'1'}]])await proxy(new NextRequest('https://original.example.test'+route,{headers:h}),ev);await Promise.all(jobs);assert.equal(originSignals.length,1);assert.deepEqual(originSignals[0],{name:'angelcare_xray_origin_signal_r14',args:{p_country:'FR'}})});
+test('X-Ray origin collection covers four worlds and preserves routing, privacy and legacy signals',async()=>{
+ const jobs=[],ev={waitUntil(p){jobs.push(p)}};
+ for(const [route,h] of [
+  ['/angelcare-marketplace/fr',{'sec-fetch-dest':'document'}],['/kidflix/en',{'sec-fetch-dest':'document'}],['/jobkix/en/jobs',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/fr/sanila',{'sec-fetch-dest':'document'}],['/',{'sec-fetch-dest':'document'}],
+  ['/angelcare-marketplace/en/account',{'sec-fetch-dest':'document'}],['/kidflix/en/account',{'sec-fetch-dest':'document'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','sec-gpc':'1'}],['/jobkix/en',{'sec-fetch-dest':'document','dnt':'1'}],['/angelcare-marketplace/fr',{'sec-fetch-dest':'document','next-router-prefetch':'1'}]
+ ])await proxy(new NextRequest('https://original.example.test'+route,{headers:h}),ev);
+ await Promise.all(jobs);
+ const unified=originSignals.filter(x=>x.name==='angelcare_xray_ingest_r18');assert.equal(unified.length,5);assert.deepEqual(new Set(unified.map(x=>x.args.p_events[0].world)),new Set(['angelcare','kidflix','jobkix','sanila']));
+ for(const {args}of unified){assert.equal(args.p_received,1);const e=args.p_events[0];assert.equal(e.country,'FR');assert.equal(e.kind,'document_request');assert.equal(e.session_key,null);assert.equal(e.visitor_key,null)}
+ const legacy=originSignals.filter(x=>x.name==='angelcare_xray_origin_signal_r14');assert.equal(legacy.length,3);for(const x of legacy)assert.deepEqual(x.args,{p_country:'FR'});
+});
 const hints={'x-jobkix-path':'/jobkix/ar','x-jobkix-locale':'ar','x-angelcare-marketplace-locale':'ar'};
 const native={'x-forwarded-host':'original.example.test','x-vercel-ip-country':'CA','x-tenant-id':'fixture-tenant',origin:'https://original.example.test'};
 function request(route,headers={}){return new NextRequest('https://original.example.test'+route,{headers:{...native,...headers}});}

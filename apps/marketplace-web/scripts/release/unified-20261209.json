@@ -473,7 +473,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Runtime.tsx",
-      "blob": "6f0edad0981f9b489eb023e0b58026d4f0e6aa85",
+      "blob": "4896792eecdda3b7a379abdce222422c6fa01a75",
       "mode": "100644"
     },
     {
@@ -483,17 +483,17 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/StadiumControls.tsx",
-      "blob": "827169df5eec1bf2ff94b468721d230d63c6c294",
+      "blob": "3ddf72c63774e0cd71c6c76ae8725c18ad166fc7",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Studio.tsx",
-      "blob": "16360ca8d39310e9ece21ecc92417d8a1501d942",
+      "blob": "d9f42b3658d49cfea75f68fbaee69e104487f219",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/fot-catalog.ts",
-      "blob": "8c3cf9ef52a2d6edea7301bb02449234b803b2bf",
+      "blob": "aa125dd283712cdad9cf9de7501c03eea91eb9db",
       "mode": "100644"
     },
     {
@@ -513,12 +513,12 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/model.ts",
-      "blob": "0d74b5558757403831a8910d8447517b53cf0ce9",
+      "blob": "a56b10b1b76a68ac42899b502ff58bfd25010fdd",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/promo.module.css",
-      "blob": "9c3ad0134b50f1ad92b6ae53594b4de5b61a16fe",
+      "blob": "431ae06d59bd641794096e13094da7bf47168316",
       "mode": "100644"
     },
     {
@@ -707,6 +707,16 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/docs/PROMO_NANO_FLUSH_R2.md",
+      "blob": "be78e0f9159ffb81081fed2e31b236d9a074d5d5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/PROMO_NANO_FLUSH_R2_SQL.txt",
+      "blob": "eef41adcd2c5c05c1413162828b03d075491972b",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/docs/XRAY_R18_ALL_SQL.txt",
       "blob": "c4df9431c1816aef332a714a8757fa10df009f70",
       "mode": "100644"
@@ -792,6 +802,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/jobkix/presentation-routing.test.cjs",
+      "blob": "5212b46f784a88a9e821b7a0da6fdf70be9309c5",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/kidflix-apk-pdf-r10-acceptance.md",
       "blob": "dc80d80f8c91418f1ebb58ceee9bf908c14d8b7f",
       "mode": "100644"
@@ -818,7 +833,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/promo-stadium-browser-entry.tsx",
-      "blob": "025627a51d0d02e82443a8838bfc40607f14d667",
+      "blob": "dc4b83374e86601ab73ce0b4f7df77d2550c2777",
       "mode": "100644"
     },
     {
@@ -873,12 +888,22 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-promo-fot-r1.test.mjs",
-      "blob": "3aa44970ef6a27a86d310ce6b541cf9f532885fd",
+      "blob": "06a212427cdb4b383405e0f702b55fbd8610e4c5",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-promo-nano-r2.cjs",
+      "blob": "812866f00bfef78d7535f82e761baa1450f9f204",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-promo-stadium-browser.cjs",
-      "blob": "40703bae7dac693924a977decd06e490ceac855a",
+      "blob": "21694405a59990a1fa2526183bceee2512b004ce",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-promo-studio-r1.test.mjs",
+      "blob": "d9c0f3b1e93716345dfaacf1000e1a18919d7e3f",
       "mode": "100644"
     },
     {
@@ -934,6 +959,11 @@
     {
       "path": "apps/marketplace-web/supabase/migrations/20261212235000_angelcare_xray_unified_r18.sql",
       "blob": "8cecdebd7d7ffc1d3cc550b2794031e14605e8ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261213022000_angelcare_promo_nano_flush_r2.sql",
+      "blob": "2e7088d0cfaa9e4394447f8ad257afc47a297fbd",
       "mode": "100644"
     },
     {

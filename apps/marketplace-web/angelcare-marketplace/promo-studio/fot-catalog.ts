@@ -439,10 +439,10 @@ export const FOT:readonly FotSpec[] = [
         6
       ],
       [
-        "Référentiel des dix formats",
+        "Référentiel des onze formats",
         "ID|Format|Dimensions|Cartes",
         "formats",
-        10
+        11
       ],
       [
         "Référentiel des vingt effets",
