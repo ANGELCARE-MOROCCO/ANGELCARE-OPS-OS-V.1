@@ -79,7 +79,7 @@ async function nativeMetadata({ params }: { params: Promise<{ locale: string; sl
   }
   const result = await getPublicPage({ locale, slug }).catch(() => null)
   if (!result) return { title: 'ANGELCARE Marketplace', other:{'seo-power-body':'none'} }
-  return { title: translated(result.page.seo_title || result.page.title), description: translated(result.page.seo_description || result.page.description), alternates: { canonical: result.page.canonical_url || undefined } }
+  return { title: translated(result.page.seo_title || result.page.title), description: translated(result.page.seo_description || result.page.description), alternates: { canonical: result.page.canonical_url || undefined }, ...(result.page.sensitive?{robots:{index:false,follow:false}}:{}) }
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: string; slug?: string[] }> }) {

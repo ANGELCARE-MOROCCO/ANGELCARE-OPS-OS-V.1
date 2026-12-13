@@ -3,16 +3,16 @@ import fs from 'node:fs'
 import ts from 'typescript'
 const read = path=>fs.readFileSync(path,'utf8')
 const robots=read('app/robots.ts')
-const rootSitemap=read('app/sitemap.ts')
+const rootSitemap=read('app/sitemap.xml/route.ts')
 const rootLayout=read('app/layout.tsx')
 const marketplaceLayout=read('app/angelcare-marketplace/layout.tsx')
 const publisher=read('angelcare-marketplace/localization-intelligence/publisher/policy.ts')
 const xml=read('app/angelcare-marketplace/publisher-sitemap.xml/route.ts')
 const shards=read('app/angelcare-marketplace/publisher-sitemaps/[part]/route.ts')
-assert(robots.includes('appendJobkixSitemap'), 'JobKix sitemap authority preserved')
+assert(read('angelcare-marketplace/public-indexing/sources.ts').includes('jobkix_sitemap_page'),'native JobKix authority preserved')
 assert(robots.includes('buildRobots()'), 'Web Presence robots preserved')
-assert(robots.includes('/seo-power-sitemap.xml'), 'SEO Power sitemap authority preserved')
-assert(rootSitemap.includes('buildSitemap()'), 'existing Web Presence root sitemap preserved')
+assert(read('angelcare-marketplace/seo-power/distribution.ts').includes('nativeSitemapIndex'),'legacy SEO sitemap preserved')
+assert(rootSitemap.includes('sitemapIndex()'),'native master index')
 assert(rootLayout.includes('buildWebPresenceMetadata'), 'root Web Presence metadata preserved')
 assert(marketplaceLayout.includes('buildWebPresenceMetadata'), 'Marketplace Web Presence metadata preserved')
 assert(marketplaceLayout.includes('CareOrbitNavigation'), 'existing marketplace navigation preserved')
@@ -28,9 +28,9 @@ for(const name of ['MarketplaceTelemetry','UnifiedTelemetryR18']){
 }
 assert(publisher.includes("export const ORIGIN='https://my.angelcarehub.com'"), 'correct canonical Marketplace host')
 assert(!publisher.includes("export const ORIGIN='https://angelcarehub.com'"), 'no Shopify root in canonical authority')
-assert(robots.includes('ANGELCARE_PUBLISHER_DISCOVERY_R2') && robots.includes("=== 'enabled'"), 'gated robots')
-assert(xml.includes("ANGELCARE_PUBLISHER_DISCOVERY_R2 !== 'enabled'"), 'gated publisher sitemap')
-assert(shards.includes("ANGELCARE_PUBLISHER_DISCOVERY_R2 !== 'enabled'"), 'gated shards')
+assert(!robots.includes('ANGELCARE_PUBLISHER_DISCOVERY_R2'),'no production activation gate')
+assert(xml.includes("sitemapIndex('angelcare')"),'publisher alias uses native source')
+assert(shards.includes('sitemapPart(')&&!shards.includes('ANGELCARE_PUBLISHER_DISCOVERY_R2'),'legacy leaf aliases remain operational')
 assert(read('public/ads.txt').trim()==='google.com, pub-3739265101116240, DIRECT, f08c47fec0942fa0','existing ads.txt preserved')
 for (const path of [
   'app/robots.ts',
