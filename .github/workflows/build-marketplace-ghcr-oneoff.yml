@@ -149,6 +149,26 @@ jobs:
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.dce-completion.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 node scripts/jobkix/check-types.cjs
 
+      - name: Verify X-Ray R18 database and four-world browser behavior
+        working-directory: apps/marketplace-web
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/xray-r18-tools" --ignore-scripts --no-audit --no-fund typescript@5.9.3 @electric-sql/pglite@0.3.14 esbuild@0.25.12 puppeteer-core@25.1.0
+          export NODE_PATH="$RUNNER_TEMP/xray-r18-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
+          export XRAY_R18_CHROME="$(command -v google-chrome)"
+          export XRAY_R18_EVIDENCE="$RUNNER_TEMP/xray-r18-evidence"
+          node --test scripts/verify-xray-r18.cjs
+          node scripts/xray-r18/browser.cjs
+      - name: Retain X-Ray R18 browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xray-r18-${{ env.TARGET_SHA }}
+          path: ${{ runner.temp }}/xray-r18-evidence/*.png
+          if-no-files-found: warn
+
       - name: Verify BD Network counter browser behavior
         working-directory: apps/marketplace-web
         timeout-minutes: 5

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { consentAnalyticsAllowed, subscribeConsent, trackingAllowedOnPath } from '@/components/compliance/consent-policy'
 import { usePathname, useSearchParams } from 'next/navigation'
 import {publicRouteR18,parentDomainR18} from './unified-policy-r18'
@@ -307,6 +307,7 @@ function classifyApi(apiPath: string, method: string, status: number, currentPat
 
 export function MarketplaceTelemetry() {
   const pathname = usePathname()
+  const [sessionEpoch,setSessionEpoch]=useState(0)
   const searchParams = useSearchParams()
   const world=publicRouteR18(pathname||'')?.world||'angelcare'
   const telemetryConsent=useSyncExternalStore(subscribeConsent,()=>adultAllowedR18(world),()=>false)
@@ -444,7 +445,7 @@ export function MarketplaceTelemetry() {
       enqueue('form_step', { ...formIdentity(form), step })
     }
 
-    const onActivity = () => { lastActivity = Date.now() }
+    const onActivity = () => { const identity=adultContextR18(world);if(identity&&identity.session!==sessionKey)setSessionEpoch(n=>n+1);lastActivity=Date.now() }
     const onClick = (event: MouseEvent) => {
       onActivity()
       const target = meaningfulTarget(event.target, event)
@@ -653,7 +654,7 @@ export function MarketplaceTelemetry() {
       if (retryTimer != null) window.clearTimeout(retryTimer)
       if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey); deliveryWake.delete(sessionKey) }
     }
-  }, [pathname, searchParams, telemetryConsent, world])
+  }, [pathname, searchParams, telemetryConsent, world, sessionEpoch])
 
   return null
 }

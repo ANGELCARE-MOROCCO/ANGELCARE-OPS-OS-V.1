@@ -22,7 +22,8 @@
     "72773636303a44d80c2233d4a1f9dcccefef1280",
     "7627b292027c01258a5519a482c75668ca6f8d35",
     "7b95fb528533631860c16a252166876a087d0556",
-    "966ee51ab57169431560763b9f364ce8fb40d76c"
+    "966ee51ab57169431560763b9f364ce8fb40d76c",
+    "6d391b45571f1926f1b034573c27eae999795d9f"
   ],
   "files": [
     {
@@ -416,6 +417,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/information/Privacy.tsx",
+      "blob": "3f70cb4712fbb365cc53bf99e9ce1110d908ccac",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/journey/Tools.tsx",
       "blob": "f40f53f6472bb84ce1ed3b95b71a682b67c26efb",
       "mode": "100644"
@@ -531,6 +537,61 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/MarketplaceTelemetry.tsx",
+      "blob": "833fae472e600c097a8c6da1c58a4d48dda815a2",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/StoreXrayCommand.tsx",
+      "blob": "44747d1c5c16d478422bf4ca64cbbca116d4a69b",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/UnifiedCommandR18.tsx",
+      "blob": "e50ed90f6d397c568e602bdc0a27fef6f0851ed7",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/UnifiedTelemetryR18.tsx",
+      "blob": "dc11c12471d4fcd199073278e4007691176257f4",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/adult-context-r18.ts",
+      "blob": "342d9544e6f8714cacdab0c1eb186cef568a8f7a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/origin-r14.ts",
+      "blob": "a35bc47aa97a6e9cace0d53c9e5e0641ddba9b03",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/repository.ts",
+      "blob": "6a8a3170e93ed2530058b7c48083df358a5c10c9",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/unified-policy-r18.ts",
+      "blob": "8cc60de44d8ccb15729fd1152f19c98a0527d34d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/unified-r18.module.css",
+      "blob": "bf0ab656da8598fe4f6fe2536c0c03b0e9048b4f",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/store-xray/unified-repository-r18.ts",
+      "blob": "bc48b983658a5230cb7e88ecc5ded6c750b6900a",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/angelcare-marketplace/layout.tsx",
+      "blob": "dddd09f55a3131bd1b17ceb6f01d54bdb3878a7d",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/app/api/angelcare-marketplace/admin/bd-network/fot/route.ts",
       "blob": "ae22dc1209d0771e323628bd8e8ab9c30da40668",
       "mode": "100644"
@@ -561,6 +622,16 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/collect/route.ts",
+      "blob": "f600c34ac59a0bb6aef21121c80506e1338122c6",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/angelcare-marketplace/analytics/xray/snapshot/route.ts",
+      "blob": "e525c5e870d4b45e5446926996bc93bad0d3cf69",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/app/api/kidflix/bd-network/route.ts",
       "blob": "a5d49d86db4ea215ca6e3746356c37655fd72b2d",
       "mode": "100644"
@@ -586,8 +657,23 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/app/layout.tsx",
+      "blob": "eafc3d46f82f12f181747571375ddfdd115bf597",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/database/ac-bd-fot-r1-verify.sql",
       "blob": "9ba425ac643d453564cfcc35f891e912b14b07e1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/database/xray-r18-schedule.sql",
+      "blob": "ad1ee1287b9b90e5c5491a2eb90f3d6a2e324c1d",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/database/xray-r18-verification.sql",
+      "blob": "ca86ce785810a2d190d209b503b6c9809c8f6798",
       "mode": "100644"
     },
     {
@@ -618,6 +704,16 @@
     {
       "path": "apps/marketplace-web/docs/KIDFLIX_VISUAL_COLLECTION_R5_AUDIT.sql",
       "blob": "3784492ea12266576aa562abe8e600ee46c25102",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/XRAY_R18_ALL_SQL.txt",
+      "blob": "c4df9431c1816aef332a714a8757fa10df009f70",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/docs/XRAY_R18_EXECUTION.md",
+      "blob": "e4398ae3ed2d7d5161050fa5abf021ce665f604f",
       "mode": "100644"
     },
     {
@@ -791,6 +887,36 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/verify-store-xray-r14.test.mjs",
+      "blob": "82ab4192b8b669201f46e345f9231a673d3a32d3",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/verify-xray-r18.cjs",
+      "blob": "f8f4ed5be848fa52a6db175bd460467c2324a0bb",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/xray-r18/browser.cjs",
+      "blob": "60cd2d527d4615a5ac61dabc0331e556c48c37c8",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/xray-r18/dynamic.tsx",
+      "blob": "b639f0973cfa0edbc349e55511d8e27620a8e431",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/xray-r18/navigation.tsx",
+      "blob": "a69d727cfcbc312fb70c04f32796f0a62d460cba",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/xray-r18/preview.tsx",
+      "blob": "cbb4c639a3db902611a5ba70234768acb682ef1a",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/supabase/migrations/20261207234000_ac_bd_fot_snapshot_r1.sql",
       "blob": "8e52bd94ea193837591d02c947c59efd65095903",
       "mode": "100644"
@@ -798,6 +924,11 @@
     {
       "path": "apps/marketplace-web/supabase/migrations/20261212220000_angelcare_promo_studio_stadium_r1.sql",
       "blob": "ba4b6975707727fde7a8c49d0dfb996ed63a209c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/supabase/migrations/20261212235000_angelcare_xray_unified_r18.sql",
+      "blob": "8cecdebd7d7ffc1d3cc550b2794031e14605e8ff",
       "mode": "100644"
     },
     {
