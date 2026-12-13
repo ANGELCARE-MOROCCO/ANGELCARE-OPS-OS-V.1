@@ -116,9 +116,10 @@ async function cmsEntries(db: Db, page: number) {
       )[0];
     if (mode.modern && (!revision || revision.page_id !== p.id))
       throw Error("INDEXING_CMS_PUBLISHED_REVISION_MISSING");
-    const v = { ...p, ...object(revision?.page_snapshot) },
-      l = String(v.locale || p.published_locale || "fr"),
-      s = String(v.slug || p.published_slug || "");
+    const snapshot = object(revision?.page_snapshot),
+      v = { ...p, ...snapshot },
+      l = String(snapshot.locale || p.published_locale || p.locale || "fr"),
+      s = String(snapshot.slug || p.published_slug || p.slug || "");
     if (
       !(LOCALES as readonly string[]).includes(l) ||
       !cmsSlug(s) ||

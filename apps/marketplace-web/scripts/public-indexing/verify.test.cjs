@@ -245,3 +245,50 @@ test("KidFlix uses active public editions, scope joins and bounded pages beyond 
     ),
   );
 });
+
+test("CMS sitemap uses published routing fields when an older immutable snapshot omits locale and slug", async () => {
+  const { mod } = sources({
+    reply: (table, args, ops) => {
+      if (table === "angelcare_marketplace_territories")
+        return { data: { id: "MA" }, error: null };
+      if (table === "angelcare_marketplace_cms_pages") {
+        if (ops.some((o) => o[0] === "select" && o[2]?.head))
+          return { count: 1, data: [], error: null };
+        return {
+          count: 1,
+          error: null,
+          data: [
+            {
+              id: "page",
+              locale: "en",
+              slug: "unpublished-draft",
+              published_locale: "fr",
+              published_slug: "learning-at-home-guide",
+              published_revision_id: "revision",
+              sensitive: false,
+            },
+          ],
+        };
+      }
+      if (table === "angelcare_marketplace_cms_revisions")
+        return {
+          error: null,
+          data: [
+            {
+              id: "revision",
+              page_id: "page",
+              page_snapshot: { title: "Published guide" },
+              created_at: "2026-12-01T00:00:00Z",
+            },
+          ],
+        };
+    },
+  });
+  const urls = await mod.sourceEntries("angelcare", "cms-0");
+  assert.equal(urls.length, 1);
+  assert.equal(
+    urls[0].loc,
+    p.ORIGIN + "/angelcare-marketplace/fr/learning-at-home-guide",
+  );
+  assert.equal(urls[0].lastmod, "2026-12-01T00:00:00.000Z");
+});
