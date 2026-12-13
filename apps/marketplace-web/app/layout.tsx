@@ -1,3 +1,6 @@
+import {Suspense} from 'react';
+import {UnifiedTelemetryR18} from '@/angelcare-marketplace/store-xray/UnifiedTelemetryR18';
+import {MarketplaceTelemetry} from '@/angelcare-marketplace/store-xray/MarketplaceTelemetry';
 import { WorldBoundary } from '@/angelcare-marketplace/jobkix/client/WorldBoundary';
 import type { Metadata } from "next";
 import "./globals.css";
@@ -24,6 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="min-h-full flex flex-col">
         {children}
         <WorldBoundary><GlobalLocalStoragePersistenceBridge /><DesktopRuntimeBridge /></WorldBoundary>
+        <Suspense fallback={null}><UnifiedTelemetryR18/><MarketplaceTelemetry/></Suspense>
         <AngelCareAnalytics />
       </body>
     </html>

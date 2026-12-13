@@ -1,3 +1,4 @@
+import {getUnifiedR18} from '@/angelcare-marketplace/store-xray/unified-repository-r18'
 import { requireMarketplaceApiContext } from '@/angelcare-marketplace/auth/context'
 import { apiFailure, apiSuccess, requestId } from '@/angelcare-marketplace/server/request'
 import { MarketplaceError } from '@/angelcare-marketplace/server/errors'
@@ -14,6 +15,7 @@ export async function GET(request: Request) {
     const minutes = Number(params.get('window') || 30)
     if(!Number.isFinite(minutes)||minutes<0) throw new MarketplaceError('VALIDATION_ERROR','Invalid time window.')
     const mode=params.get('mode')
+    if(mode==='unified-r18')return apiSuccess(await getUnifiedR18(request),{requestId:id})
     if(mode==='detail') {
       const key=params.get('session')||''
       if(!key||key.length>160) throw new MarketplaceError('VALIDATION_ERROR','Invalid session key.')

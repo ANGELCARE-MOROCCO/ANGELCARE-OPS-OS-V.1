@@ -1,3 +1,4 @@
+import {recordUnifiedR18} from '@/angelcare-marketplace/store-xray/unified-repository-r18'
 import { NextResponse } from 'next/server'
 import { MarketplaceError } from '@/angelcare-marketplace/server/errors'
 import { recordXrayBatch, recordXrayPageSignalR13, recordXrayPageSignalR16 } from '@/angelcare-marketplace/store-xray/repository'
@@ -24,6 +25,10 @@ export async function POST(request: Request) {
     try { body=JSON.parse(raw) } catch { return NextResponse.json({recorded:0},{status:400}) }
     if (!body || typeof body !== 'object' || Array.isArray(body)) return NextResponse.json({ recorded: 0 }, { status: 400 })
     const payload = body as Record<string, unknown>
+    if (payload.mode === 'unified-r18') {
+      if(!sameOrigin(request))return NextResponse.json({recorded:0},{status:403})
+      return NextResponse.json(await recordUnifiedR18(payload,request),{headers:{'cache-control':'no-store'}})
+    }
     if (payload.mode === 'page-signal-r16') {
       if (Object.keys(payload).length!==2 || !sameOrigin(request) ||
           typeof payload.receipt!=='string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.receipt))

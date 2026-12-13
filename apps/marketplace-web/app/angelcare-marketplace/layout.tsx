@@ -6,7 +6,6 @@ import { LocalizationRuntime } from '@/angelcare-marketplace/localization-intell
 import { buildWebPresenceMetadata } from '@/angelcare-marketplace/web-presence/runtime'
 import { HotlinePublic } from '@/angelcare-marketplace/hotline-os/components/HotlinePublic'
 import { CareOrbitNavigation } from '@/angelcare-marketplace/navigation-care-orbit/CareOrbitNavigation'
-import { MarketplaceTelemetry } from '@/angelcare-marketplace/store-xray/MarketplaceTelemetry'
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -20,7 +19,6 @@ export default function AngelCareMarketplaceLayout({ children }: { children: Rea
     <div className={styles.scope}>
       <CareOrbitNavigation />
       <HotlinePublic />
-      <Suspense fallback={null}><MarketplaceTelemetry /></Suspense>
       <Suspense fallback={children}>
         <LocalizationRuntime>{children}</LocalizationRuntime>
       </Suspense>

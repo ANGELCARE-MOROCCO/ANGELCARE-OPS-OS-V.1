@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { consentAnalyticsAllowed, subscribeConsent, trackingAllowedOnPath } from '@/components/compliance/consent-policy'
 import { usePathname, useSearchParams } from 'next/navigation'
+import {publicRouteR18,parentDomainR18} from './unified-policy-r18'
+import {adultContextR18,adultAllowedR18,campaignContextR18} from './adult-context-r18'
 
 type EventPayload = {
   id: string
@@ -47,7 +49,9 @@ function storageSet(scope:'session'|'local', key:string, value:string) {
   try { (scope === 'session' ? window.sessionStorage : window.localStorage).setItem(key,value) } catch { /* memory-only fallback */ }
 }
 function getSessionKey() {
-  let value = storageGet('session', SESSION_KEY)
+  const identity=adultContextR18(publicRouteR18(location.pathname)?.world||'angelcare'),previous=storageGet('session',SESSION_KEY)
+  let value=identity?.session||previous
+  if(identity&&identity.session!==previous){storageSet('session',SESSION_KEY,identity.session);storageSet('session',LANDING_KEY,'');storageSet('session',START_KEY,String(Date.now()));storageSet('session',STARTED_KEY,'')}
   if (!value) {
     value = randomKey('s')
     storageSet('session', SESSION_KEY, value)
@@ -56,7 +60,7 @@ function getSessionKey() {
 }
 
 function getVisitorKey() {
-  let value = storageGet('local', VISITOR_KEY)
+  let value=adultContextR18(publicRouteR18(location.pathname)?.world||'angelcare')?.visitor||storageGet('local',VISITOR_KEY)
   if (!value) {
     value = randomKey('v')
     storageSet('local', VISITOR_KEY, value)
@@ -120,11 +124,13 @@ function trafficContext() {
     const value = url.searchParams.get(key)
     if (value) clickIds[key] = value.slice(0, 220)
   }
-  const source = url.searchParams.get('utm_source') || (referrerDomain ? referrerDomain.replace(/^www\./, '') : 'Direct')
+  if(parentDomainR18(referrerDomain)&&parentDomainR18(referrerDomain)===parentDomainR18(location.hostname))referrerDomain=''
+  const inherited=campaignContextR18(publicRouteR18(location.pathname)?.world||'angelcare',{source:url.searchParams.get('utm_source')||referrerDomain||'Direct',medium:url.searchParams.get('utm_medium')||'',campaign:url.searchParams.get('utm_campaign')||'',qr:url.searchParams.get('qr')||url.searchParams.get('qr_id')||''})
+  const source=inherited.source
   return {
     source: source.slice(0, 180),
-    medium: (url.searchParams.get('utm_medium') || '').slice(0, 180),
-    campaign: (url.searchParams.get('utm_campaign') || '').slice(0, 220),
+    medium: (inherited.medium || '').slice(0, 180),
+    campaign: (inherited.campaign || '').slice(0, 220),
     content: (url.searchParams.get('utm_content') || '').slice(0, 220),
     term: (url.searchParams.get('utm_term') || '').slice(0, 220),
     referrer,
@@ -143,7 +149,7 @@ function touchContext(key: string) {
 function ensureTouchContext() {
   const current = trafficContext()
   if (!storageGet('local', FIRST_TOUCH_KEY)) storageSet('local', FIRST_TOUCH_KEY, JSON.stringify(current))
-  storageSet('local', LAST_TOUCH_KEY, JSON.stringify(current))
+  if(!storageGet('local',LAST_TOUCH_KEY)||current.campaign||current.source!=='Direct')storageSet('local',LAST_TOUCH_KEY,JSON.stringify(current))
 }
 
 function baseDevice() {
@@ -302,40 +308,13 @@ function classifyApi(apiPath: string, method: string, status: number, currentPat
 export function MarketplaceTelemetry() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const telemetryConsent = useSyncExternalStore(subscribeConsent, () => consentAnalyticsAllowed('angelcare'), () => false)
+  const world=publicRouteR18(pathname||'')?.world||'angelcare'
+  const telemetryConsent=useSyncExternalStore(subscribeConsent,()=>adultAllowedR18(world),()=>false)
 
-  const lastPageSignal = useRef<{path:string;id:string}|null>(null)
-  useEffect(() => {
-    // Independent coarse measurement; no storage, identifiers or personalized tracking.
-    if (!pathname || !trackingAllowedOnPath(pathname) || !pathname.startsWith('/angelcare-marketplace')) { lastPageSignal.current = null; return }
-    if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
-    if (lastPageSignal.current?.path === pathname) return
-    // Random single-event receipt, never reused across page signals or stored on device.
-    const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : null
-    lastPageSignal.current = {path:pathname,id:id || ''}
-    const send = async () => {
-      const body = JSON.stringify(id ? {mode:'page-signal-r16',receipt:id} : {mode:'page-signal-r13'})
-      for (let attempt=0;attempt<(id?3:1);attempt++) {
-        if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
-        try {
-          const response = await fetch('/api/angelcare-marketplace/analytics/xray/collect', {
-            method:'POST',headers:{'content-type':'application/json'},body,credentials:'omit',
-            referrerPolicy:'no-referrer',cache:'no-store',keepalive:true,
-          })
-          if (response.ok) return
-          if (response.status!==429 && response.status<500) { console.warn('[X-Ray] Aggregate page signal rejected',response.status); return }
-        } catch { /* retry only idempotent signals */ }
-        if (attempt<2 && id) await new Promise<void>(resolve=>window.setTimeout(resolve,1000*(attempt+1)))
-      }
-      console.warn('[X-Ray] Aggregate page signal unavailable')
-    }
-    void send()
-  }, [pathname])
   useEffect(() => {
     // Privacy boundary: no session/visitor IDs, fetch hooks or beacons without opt-in.
     if (!telemetryConsent) { pendingBySession.clear(); retryDelay.clear(); retryUntil.clear(); memorySession.clear(); memoryVisitor.clear(); return }
-    if (!pathname || !trackingAllowedOnPath(pathname) || pathname.includes('/admin')) return
-    if (!pathname.startsWith('/angelcare-marketplace')) return
+    if(!pathname||!publicRouteR18(pathname)||world==='kidflix')return
     if (navigator.doNotTrack === '1' || (navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl) return
 
     const sessionKey = getSessionKey()
@@ -361,7 +340,7 @@ export function MarketplaceTelemetry() {
     const formSteps = new WeakMap<HTMLFormElement, string>()
     const recentClicks = new Map<string, number[]>()
 
-    const allowed = () => consentAnalyticsAllowed('angelcare') && navigator.doNotTrack !== '1' && !(navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl && trackingAllowedOnPath(window.location.pathname)
+    const allowed = () => adultAllowedR18(world) && navigator.doNotTrack !== '1' && !(navigator as Navigator & {globalPrivacyControl?: boolean}).globalPrivacyControl && Boolean(publicRouteR18(window.location.pathname))
     const scheduleRetry = (delay: number) => {
       if (disposed || retryTimer != null || !allowed()) return
       retryTimer = window.setTimeout(() => { retryTimer = null; flush() }, delay)
@@ -441,6 +420,7 @@ export function MarketplaceTelemetry() {
         id: randomKey('e'), kind, at: new Date().toISOString(), pathname: current,
         locale: locale(), metadata: {
           ...metadata,
+          hostname:location.hostname,world,category:publicRouteR18(window.location.pathname)?.category||'',
           title: document.title.slice(0, 300),
           intent: metadata.intent || inferIntent(current, label, href),
           traffic: trafficContext(),
@@ -673,7 +653,7 @@ export function MarketplaceTelemetry() {
       if (retryTimer != null) window.clearTimeout(retryTimer)
       if(allowed())flush(true); else { queue.length=0; pendingBySession.delete(sessionKey); deliveryWake.delete(sessionKey) }
     }
-  }, [pathname, searchParams, telemetryConsent])
+  }, [pathname, searchParams, telemetryConsent, world])
 
   return null
 }

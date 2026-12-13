@@ -1,3 +1,4 @@
+import {publicRouteR18} from './unified-policy-r18'
 import { createHash } from 'node:crypto'
 import { countryForHeaders, requestIp as trustedRequestIp } from '../visitor-country/lookup'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -173,8 +174,9 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
   const customer = await getCustomerContext().catch(() => null)
   const now = new Date().toISOString()
   const rows = events.flatMap((event,batchIndex) => {
-    const pathname = text(event.pathname).slice(0, 500) || '/'
-    if (!pathname.startsWith('/angelcare-marketplace/') || !trackingAllowedOnPath(pathname.split('?')[0])) return []
+    const pathname=text(event.pathname).split('?')[0].slice(0,500)||'/'
+    const route=publicRouteR18(pathname)
+    if(!route||route.world==='kidflix')return []
     const eventId = text(event.id).slice(0, 160)
     if (!eventId) return []
     // Deterministic UUID: a retry of the same session/event has the same primary key.
@@ -199,6 +201,7 @@ export async function recordXrayBatch(input: Record<string, unknown>, request: R
       metadata: {
         ...payload,
         xray: true,
+        world:route.world,category:route.category,hostname:new URL(request.url).hostname,
         visitorKey,
         eventId: text(event.id).slice(0, 160),
         clientAt: text(event.at).slice(0, 80),

@@ -14,12 +14,13 @@ import styles from './store-xray.module.css'
 import { CountryFlag, CountryLabel } from './CountryFlagR15'
 import { countryName } from './radar-model-r15'
 import { GlobalRadarCommand } from './GlobalRadarCommand'
+import {UnifiedCommandR18} from './UnifiedCommandR18'
 import { HistoricalIntelligenceR6 } from './HistoricalIntelligenceR6'
 import { XrayLedgerR14 } from './XrayLedgerR14'
 import {XrayRecordDrawer,type RecordSelection} from './XrayRecordDrawer'
 
 type ApiEnvelope<T> = { data?: T; error?: { message?: string } }
-type Tab = 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
+type Tab = 'unified' | 'ledger' | 'historical' | 'live' | 'visitors' | 'journeys' | 'commerce' | 'discovery' | 'experience' | 'performance' | 'errors' | 'alerts' | 'capabilities'
 type Segment = 'all' | 'active' | 'returning' | 'known' | 'high-intent' | 'friction' | 'errors' | 'sanila' | 'checkout' | 'booking'
 
 
@@ -84,7 +85,7 @@ const capabilities = [
 
 export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const [snapshot, setSnapshot] = useState(initial)
-  const [tab, setTab] = useState<Tab>('live')
+  const [tab, setTab] = useState<Tab>('unified')
   const [selected, setSelected] = useState<XraySession | null>(null)
   const [countrySessions,setCountrySessions]=useState<XraySession[]|null>(null)
   const [follow, setFollow] = useState(false)
@@ -204,7 +205,7 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
   const compareSessions = compare.map((key) => snapshot.sessionsLive.find((session) => session.sessionKey === key)).filter((value): value is XraySession => Boolean(value))
 
   const tabs: Array<[Tab, string]> = [
-    ['live', 'Vue globale'], ['ledger', 'Registre intégral R14'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
+    ['unified','Vue globale · 4 univers'], ['live', 'Détail adulte historique'], ['ledger', 'Registre intégral R14'], ['historical', 'Historique & carte R6'], ['visitors', 'Visiteurs'], ['journeys', 'Journeys'], ['commerce', 'Commerce'], ['discovery', 'Discovery'],
     ['experience', 'Experience'], ['performance', 'Performance'], ['errors', 'Erreurs'], ['alerts', `Alertes ${snapshot.alerts.filter((x) => x.level !== 'success').length || ''}`.trim()], ['capabilities', 'X-Ray MAX'],
   ]
 
@@ -224,9 +225,10 @@ export function StoreXrayCommand({ initial }: { initial: XraySummary }) {
 
     <nav className={styles.tabs}>{tabs.map(([key, label]) => <button key={key} className={tab === key ? styles.tabActive : ''} onClick={() => setTab(key)}>{label}</button>)}<Link className={styles.tabLink} href="/angelcare-marketplace/admin/analytics/data-quality">Data Quality <ArrowUpRight size={12}/></Link></nav>
     {lastError ? <div className={styles.errorBanner}><AlertTriangle size={14}/>{lastError}</div> : null}
-    {snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Vue globale échantillonnée pour la performance. Le registre intégral permet de parcourir les événements conservés.</div> : null}
+    {tab!=='unified' && snapshot.truncated ? <div className={styles.warningBanner}><AlertTriangle size={14}/>Vue globale échantillonnée pour la performance. Le registre intégral permet de parcourir les événements conservés.</div> : null}
 
     <div className={styles.r13Layout} data-inspecting={Boolean(selected || record)}><main className={styles.r13Main}>
+    {tab === 'unified' ? <UnifiedCommandR18 minutes={windowMinutes} paused={paused} refreshMs={refreshMs}/> : null}
     {tab === 'historical' ? <HistoricalIntelligenceR6/> : null}
     {tab === 'ledger' ? <XrayLedgerR14 key={ledgerCountry+'|'+ledgerSession} initialCountry={ledgerCountry} initialSession={ledgerSession} initialMinutes={ledgerSession?0:ledgerCountry?windowMinutes:1440} onRecord={value=>{setSelected(null);setRecord(value)}}/> : null}
     {tab === 'live' ? <>
