@@ -1,8 +1,9 @@
+import {sitemapIndex} from '../public-indexing/runtime'
 import 'server-only'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { MarketplaceRequestContext } from '@/angelcare-marketplace/domain/types'
 import { getPublishedWebPresence, resolveAsset } from './repository'
-import { buildManifest, buildRobots, buildSitemap, buildWebPresenceMetadata } from './runtime'
+import { buildManifest, buildRobots, buildWebPresenceMetadata } from './runtime'
 import { WebPresenceInputError } from './schema'
 import type {
   WebPresenceHealthStatus,
@@ -221,8 +222,10 @@ async function checkGlobalOutputs(revision: number, requestId: string): Promise<
   }
   const startedSitemap = Date.now()
   try {
-    const sitemap = await buildSitemap()
-    results.push(evidence({ checkKey: 'sitemap', label: 'sitemap.xml', kind: 'sitemap', checkedUrl: `${ORIGIN}/sitemap.xml`, revision, requestId, latencyMs: Date.now() - startedSitemap, effectiveValues: { verificationMode: 'DIRECT_RUNTIME_AUTHORITY', urlCount: sitemap.length } }))
+    const sitemap = await sitemapIndex()
+    if(!sitemap.ok)throw new Error('PUBLIC_INDEXING_SOURCE_UNAVAILABLE')
+    const document=await sitemap.text()
+    results.push(evidence({ checkKey: 'sitemap', label: 'sitemap.xml', kind: 'sitemap', checkedUrl: `${ORIGIN}/sitemap.xml`, revision, requestId, latencyMs: Date.now() - startedSitemap, effectiveValues: { verificationMode: 'DIRECT_RUNTIME_AUTHORITY', sectionCount:(document.match(/<sitemap>/g)||[]).length,worlds:['angelcare','kidflix','sanila','jobkix'] } }))
   } catch (error) {
     results.push(evidence({ checkKey: 'sitemap', label: 'sitemap.xml', kind: 'sitemap', checkedUrl: `${ORIGIN}/sitemap.xml`, revision, requestId, status: 'FAIL', failures: ['SITEMAP_RUNTIME_FAILED'], effectiveValues: { error: error instanceof Error ? error.message : 'UNKNOWN' } }))
   }

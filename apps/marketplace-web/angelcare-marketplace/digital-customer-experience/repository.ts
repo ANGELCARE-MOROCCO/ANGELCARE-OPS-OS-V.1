@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../public-indexing/invalidate'
 import { activeDeliveryData, activeDeliveryRecord, isHtmlDelivery } from "./delivery-contract";
 import { vaultMedia, vaultFolders } from "./media-vault-authority";
 import { parseCsv } from "./imports";
@@ -1637,7 +1638,8 @@ export async function bootstrap(c: Context, days = 30): Promise<Bootstrap> {
     },
   };
 }
-export async function command(c: Context, cmd: Command): Promise<any> {
+export async function command(c: Context, cmd: Command): Promise<any> {const value=await nativeCommand(c,cmd);invalidatePublicIndexing();return value;}
+async function nativeCommand(c: Context, cmd: Command): Promise<any> {
   if (cmd.action === "publication_repair_batch") return (await import("./publication-service")).publicationRepairBatch(c, cmd);
   if (cmd.action === "publication_repair") return (await import("./publication-service")).publicationRepair(c, cmd);
   if (cmd.action.startsWith("delivery_")) return (await import("./delivery-service")).deliveryCommand(c,cmd);

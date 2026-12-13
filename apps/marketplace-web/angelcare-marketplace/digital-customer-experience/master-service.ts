@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../public-indexing/invalidate'
 import { effectiveCoverAssetId } from "./cover-contract";
 import { selectedEditionLanguages } from "./dossier-workspace-contract";
 import { isHtmlDelivery } from "./delivery-contract";
@@ -363,7 +364,8 @@ async function prepareEditionCommand(c: Context, cmd: Command) {
     },
   };
 }
-export async function editionCommand(c: Context, cmd: Command) {
+export async function editionCommand(c: Context, cmd: Command) {const value=await nativeEditionCommand(c,cmd);invalidatePublicIndexing();return value;}
+async function nativeEditionCommand(c: Context, cmd: Command) {
   const prepared = await prepareEditionCommand(c, cmd);
   return checked(
     (await createServiceClient()).rpc(
@@ -952,5 +954,6 @@ export async function runEditionSchedules(limit = 20, context?: Context) {
       results.push({ id: release.id, state: "retry_pending" });
     }
   }
+  if(results.some(result=>result.state==="published"))invalidatePublicIndexing();
   return { state: "processed", processed: results.length, results };
 }

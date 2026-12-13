@@ -23,7 +23,7 @@ export function compiledWebPresence(scope: WebPresenceScope): WebPresenceConfigu
     } : localized,
     icons: { favicon: { ...icon }, highResolution: { ...icon }, appleTouch: { ...icon }, manifest192: { ...icon, purpose: 'any' }, manifest512: { ...icon, purpose: 'any' }, monochromeMask: { ...icon, purpose: 'maskable' }, organizationLogo: { ...icon } },
     social: { defaultImageAssetKey: null, openGraphSiteName: siteName, openGraphType: 'website', openGraphLocale: 'fr_MA', alternateLocales: ['en_US', 'ar_MA'], twitterCard: 'summary_large_image', twitterSite: null, twitterCreator: null },
-    robots: { productionIndex: false, follow: true, imagePreview: 'large', maxSnippet: -1 },
+    robots: { productionIndex: true, follow: true, imagePreview: 'large', maxSnippet: -1 },
     sitemap: { enabled: true },
     manifest: { name: siteName, shortName: marketplace ? 'Marketplace' : 'ANGELCARE', description, startUrl: marketplace ? '/angelcare-marketplace/fr' : '/', scope: marketplace ? '/angelcare-marketplace/' : '/', display: 'browser', orientation: 'any', themeColor: '#102847', backgroundColor: '#ffffff', language: 'fr' },
     structuredData: { organization: { legalName: '', brandName: 'ANGELCARE', canonicalUrl: 'https://my.angelcarehub.com', description: localized.fr.defaultDescription, telephone: null, email: null, address: null, socialProfiles: [], foundingDate: null, contactPoints: [] }, website: { siteName, alternateName: marketplace ? 'ANGELCARE Marketplace' : 'AngelCare Hub', url: 'https://my.angelcarehub.com', supportedLanguages: ['fr', 'en', 'ar'] } },
