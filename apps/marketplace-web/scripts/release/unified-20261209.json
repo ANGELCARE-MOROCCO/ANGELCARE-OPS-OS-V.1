@@ -822,6 +822,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/scripts/publisher-discovery-modern-r2.test.mjs",
+      "blob": "a36f79068020f6dd60fffae6698b772d6f59c161",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/scripts/release/approved-integration-contract.cjs",
       "blob": "c8af3e9955416461b4d938fa2011531bdc6575fc",
       "mode": "100644"

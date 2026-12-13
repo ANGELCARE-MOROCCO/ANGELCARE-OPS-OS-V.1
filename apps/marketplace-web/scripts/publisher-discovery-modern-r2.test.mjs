@@ -16,7 +16,16 @@ assert(rootSitemap.includes('buildSitemap()'), 'existing Web Presence root sitem
 assert(rootLayout.includes('buildWebPresenceMetadata'), 'root Web Presence metadata preserved')
 assert(marketplaceLayout.includes('buildWebPresenceMetadata'), 'Marketplace Web Presence metadata preserved')
 assert(marketplaceLayout.includes('CareOrbitNavigation'), 'existing marketplace navigation preserved')
-assert(marketplaceLayout.includes('MarketplaceTelemetry'), 'existing market telemetry preserved')
+function mounts(source, name) {
+  const ast=ts.createSourceFile('layout.tsx',source,ts.ScriptTarget.Latest,true,ts.ScriptKind.TSX)
+  let count=0
+  const visit=node=>{if((ts.isJsxSelfClosingElement(node)||ts.isJsxOpeningElement(node))&&node.tagName.getText(ast)===name)count++;ts.forEachChild(node,visit)}
+  visit(ast);return count
+}
+for(const name of ['MarketplaceTelemetry','UnifiedTelemetryR18']){
+  assert.equal(mounts(rootLayout,name),1,name+' mounted once at the cross-world root')
+  assert.equal(mounts(marketplaceLayout,name),0,name+' must not mount a second time in the Marketplace layout')
+}
 assert(publisher.includes("export const ORIGIN='https://my.angelcarehub.com'"), 'correct canonical Marketplace host')
 assert(!publisher.includes("export const ORIGIN='https://angelcarehub.com'"), 'no Shopify root in canonical authority')
 assert(robots.includes('ANGELCARE_PUBLISHER_DISCOVERY_R2') && robots.includes("=== 'enabled'"), 'gated robots')
