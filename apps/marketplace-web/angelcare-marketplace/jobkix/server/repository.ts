@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../../public-indexing/invalidate';
 import 'server-only';
 import { cache } from 'react';
 import {publicReadR25} from './public-read-r25';
@@ -181,7 +182,7 @@ export async function executeCommand(action:string,payload:Record<string,unknown
  if(action==='external.saved.save'||action==='external.saved.remove')
   return object(await rpc('jobkix_r3_external_save',{p_vacancy:payload.vacancyId,p_saved:action==='external.saved.save',p_collection:payload.collection||'default',p_expected_version:version,p_key:key}));
  if(action==='resource.save')return object(await rpc('jobkix_save_resource',{p_document:payload.documentId,p_locale:payload.locale,p_saved:payload.saved,p_collection:payload.collection,p_expected_version:version,p_idempotency_key:key}));
- return object(await rpc(WORKSPACE_ACTIONS.has(action)?'jobkix_workspace_command':'jobkix_command',{p_action:action,p_payload:payload,p_expected_version:version,p_idempotency_key:key}));
+ const value=object(await rpc(WORKSPACE_ACTIONS.has(action)?'jobkix_workspace_command':'jobkix_command',{p_action:action,p_payload:payload,p_expected_version:version,p_idempotency_key:key}));if(/vacancy|publish|editorial|taxonomy|employer|organization/.test(action))invalidatePublicIndexing();return value;
 }
 
 export async function pipelineReceipt(key:string):Promise<DataRow|null>{await requireJobkixSession();const value=await rpc('jobkix_pipeline_receipt',{p_key:key});return value===null?null:object(value);}

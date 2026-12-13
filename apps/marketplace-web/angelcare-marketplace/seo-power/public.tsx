@@ -1,3 +1,4 @@
+import {canonicalMetadata,HOSTS} from '../public-indexing/policy';
 import "server-only";
 import { trackingGrant } from "./growth-telemetry";
 import { GrowthSignals } from "./GrowthSignals";
@@ -11,10 +12,8 @@ import { pageStructuredData, safeJsonLd } from "./structured";
 import styles from "./public.module.css";
 export async function samePublicHost(origin: string) {
   try {
-    return (
-      (await headers()).get("host")?.toLowerCase() ===
-      new URL(origin).host.toLowerCase()
-    );
+    const host=((await headers()).get("host")||"").toLowerCase().replace(/:\d+$/, ""),expected=new URL(origin).hostname;
+    return host===expected||(HOSTS as readonly string[]).includes(host)&&(HOSTS as readonly string[]).includes(expected);
   } catch {
     return false;
   }
@@ -86,6 +85,7 @@ export async function seoMetadata(
   } catch {
     return base;
   }
+  base=canonicalMetadata(path,base);
   const sourceStamp = nativeStamp(base),
     observed = {
       ...base,

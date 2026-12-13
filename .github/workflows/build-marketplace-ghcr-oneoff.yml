@@ -143,7 +143,8 @@ jobs:
           node --experimental-strip-types --test scripts/angelcare-marketplace/verify-homepage-payload-projection-r1.test.mjs
           node scripts/publisher-discovery-r1.test.mjs
           node scripts/publisher-discovery-modern-r2.test.mjs
-          node --test scripts/angelcare-marketplace/sitemap-seo-r6.test.cjs scripts/jobkix/presentation-routing.test.cjs
+          node --test scripts/angelcare-marketplace/sitemap-seo-r6.test.cjs scripts/jobkix/presentation-routing.test.cjs scripts/public-indexing/verify.test.cjs
+          node scripts/public-indexing/check-types.cjs
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.vercel-production.json --noEmit --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.sanila-world-360.json --pretty false
           NODE_OPTIONS=--max-old-space-size=8192 npx tsc -p tsconfig.dce-completion.json --pretty false

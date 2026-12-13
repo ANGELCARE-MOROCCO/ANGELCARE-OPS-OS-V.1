@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../public-indexing/invalidate'
 import 'server-only'
 import type { Data } from '@puckeditor/core'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -65,6 +66,7 @@ export async function mutateSanilaWorld({action,payload={},context,expectedRevis
   }
   const verified=await getSanilaWorldState()
   if(verified.revision!==next.revision)throw new SanilaWorldConflict()
+  invalidatePublicIndexing()
   return verified
 }
 export async function saveSanilaWorldPage(input:{slug:string;data:Data;context:MarketplaceRequestContext;expectedRevision?:number}){

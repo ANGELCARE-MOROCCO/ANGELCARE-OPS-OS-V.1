@@ -1,3 +1,4 @@
+import {kidflixAlternates} from '@/angelcare-marketplace/public-indexing/runtime';
 import { seoMetadata, SeoEnhancements, noindex } from '@/angelcare-marketplace/seo-power/public';
 import { cache } from "react";
 import { after } from "next/server";
@@ -37,7 +38,9 @@ async function nativeMetadata({
   if (!isLocale(locale))
     return { title: "KidFlix", robots: { index: false, follow: false } };
   const { value, origin } = await load(locale, key);
-  return experienceMetadata(value, origin, locale, key);
+  const base=experienceMetadata(value, origin, locale, key);
+  if(!value)return base;
+  try{const languages=await kidflixAlternates(key);return {...base,alternates:{...base.alternates,...(Object.keys(languages).length>1?{languages}:{})}}}catch{return base;}
 }
 async function NativePage({
   params,

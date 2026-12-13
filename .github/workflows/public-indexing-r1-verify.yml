@@ -1,0 +1,35 @@
+name: Public indexing R1 verification
+on:
+  push:
+    branches: [fix/universal-indexing-r1-20261213]
+  pull_request:
+    paths:
+      - apps/marketplace-web/angelcare-marketplace/public-indexing/**
+      - apps/marketplace-web/app/sitemaps/**
+      - .github/workflows/public-indexing-r1-verify.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install verification dependencies
+        run: |
+          npm install --prefix "$RUNNER_TEMP/indexing-tools" --ignore-scripts --omit=optional --no-audit --no-fund typescript@5.9.3 @types/node@24 next@16.2.10 react@19.2.4 react-dom@19.2.4 @types/react@19 @supabase/supabase-js@2.103.0
+          ln -s "$RUNNER_TEMP/indexing-tools/node_modules" apps/marketplace-web/node_modules
+      - name: Verify XML, native publication rules, canonical identity and preserved workflows
+        working-directory: apps/marketplace-web
+        run: |
+          node --test scripts/public-indexing/verify.test.cjs scripts/angelcare-marketplace/sitemap-seo-r6.test.cjs scripts/jobkix/presentation-routing.test.cjs scripts/jobkix/domain.test.cjs
+          node scripts/public-indexing/check-types.cjs
+          node scripts/publisher-discovery-modern-r2.test.mjs
+          node scripts/publisher-discovery-r1.test.mjs
+          node --experimental-strip-types --test scripts/angelcare-marketplace/verify-web-presence-production-readiness.test.ts scripts/angelcare-marketplace/verify-web-presence-final-closeout.test.ts
+          python3 -m py_compile scripts/public-indexing/verify-live.py
+      - name: Verify Sanila native source compatibility
+        run: node --experimental-strip-types --test apps/marketplace-web/scripts/angelcare-marketplace/verify-sanila-world-360-source.test.mjs

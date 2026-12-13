@@ -1,3 +1,4 @@
+import {canonicalMetadata} from '@/angelcare-marketplace/public-indexing/policy'
 import { canonicalLegalAlias } from '@/angelcare-marketplace/compliance/legal-policy'
 import { seoMetadata } from '@/angelcare-marketplace/seo-power/public'
 import type { Metadata } from 'next'
@@ -78,7 +79,7 @@ async function nativeMetadata({ params }: { params: Promise<{ locale: string; sl
   }
   const result = await getPublicPage({ locale, slug }).catch(() => null)
   if (!result) return { title: 'ANGELCARE Marketplace', other:{'seo-power-body':'none'} }
-  return { title: translated(result.page.seo_title || result.page.title), description: translated(result.page.seo_description || result.page.description), alternates: { canonical: result.page.canonical_url || undefined } }
+  return { title: translated(result.page.seo_title || result.page.title), description: translated(result.page.seo_description || result.page.description), alternates: { canonical: result.page.canonical_url || undefined }, ...(result.page.sensitive?{robots:{index:false,follow:false}}:{}) }
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: string; slug?: string[] }> }) {
@@ -236,4 +237,4 @@ export default async function Page({ params }: { params: Promise<{ locale: strin
   return <GlobalPublicShell seoPath={seoPath} seoBase={seoBase} locale={locale} navigation={result.navigation} variant={slug==='contact'?'marketplace':'standard'}><PublicPageRenderer experience={result} locale={locale}/></GlobalPublicShell>
 }
 
-export async function generateMetadata(props:{params:Promise<{locale:string;slug?:string[]}>}):Promise<Metadata>{const p=await props.params;const base=await nativeMetadata(props);if(p.locale==='fr'&&(p.slug?.[0]==='sanila'))return base;return seoMetadata('angelcare',`/angelcare-marketplace/${p.locale}${p.slug?.length?"/"+p.slug.join("/"):""}`,base);}
+export async function generateMetadata(props:{params:Promise<{locale:string;slug?:string[]}>}):Promise<Metadata>{const p=await props.params;const base=await nativeMetadata(props);if(p.locale==='fr'&&(p.slug?.[0]==='sanila'))return canonicalMetadata(`/angelcare-marketplace/${p.locale}/${p.slug.join('/')}`,base);return seoMetadata('angelcare',`/angelcare-marketplace/${p.locale}${p.slug?.length?"/"+p.slug.join("/"):""}`,base);}

@@ -1,3 +1,5 @@
+import {sitemapIndex as nativeSitemapIndex} from '../public-indexing/runtime';
+import {WORLDS as INDEXING_WORLDS,type World as IndexingWorld} from '../public-indexing/policy';
 import "server-only";
 import { NextResponse } from "next/server";
 import { db } from "./repository";
@@ -19,59 +21,9 @@ const headers = {
   "Content-Type": "application/xml; charset=utf-8",
   "Cache-Control": "public, max-age=60, s-maxage=60",
 };
-export async function sitemap(request: Request) {
-  try {
-    const url = new URL(request.url),
-      w = url.searchParams.get("world");
-    if (!WORLDS.includes(w as World))
-      return new NextResponse("Unknown world", { status: 400 });
-    const pages = (await publicPages(w as World)).filter(
-      (p) => new URL(String(p.origin)).host === url.host,
-    );
-    return new NextResponse(
-      '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-        pages
-          .map(
-            (p) =>
-              "<url><loc>" +
-              xml(String(p.origin) + String(p.path)) +
-              "</loc>" +
-              (p.last_scanned_at
-                ? "<lastmod>" +
-                  xml(new Date(String(p.last_scanned_at)).toISOString()) +
-                  "</lastmod>"
-                : "") +
-              "</url>",
-          )
-          .join("") +
-        "</urlset>",
-      { headers },
-    );
-  } catch {
-    return new NextResponse("SEO inventory unavailable", {
-      status: 503,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-}
-export async function sitemapIndex(request: Request) {
-  const url = new URL(request.url);
-  return new NextResponse(
-    '<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-      WORLDS.map(
-        (w) =>
-          "<sitemap><loc>" +
-          xml(
-            url.origin +
-              "/api/angelcare-marketplace/public/seo-power/sitemap?world=" +
-              w,
-          ) +
-          "</loc></sitemap>",
-      ).join("") +
-      "</sitemapindex>",
-    { headers },
-  );
-}
+/** Legacy entry points use the same native authority, never the internal proxy origin. */
+export async function sitemap(request:Request){const world=new URL(request.url).searchParams.get('world');if(!INDEXING_WORLDS.includes(world as IndexingWorld))return new NextResponse('Unknown world',{status:400});return nativeSitemapIndex(world as IndexingWorld)}
+export async function sitemapIndex(_request:Request){return nativeSitemapIndex()}
 export async function feed(request: Request) {
   try {
     const url = new URL(request.url),

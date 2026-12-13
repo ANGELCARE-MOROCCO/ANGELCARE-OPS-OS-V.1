@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../public-indexing/invalidate'
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -24,6 +25,7 @@ import { hash } from "./network";
 import { SEO_CACHE_TAG } from "./public";
 
 export function refresh(path: string) {
+  invalidatePublicIndexing();
   revalidateTag(SEO_CACHE_TAG, { expire: 0 });
   revalidatePath(path);
   revalidatePath("/seo-power-sitemap.xml");

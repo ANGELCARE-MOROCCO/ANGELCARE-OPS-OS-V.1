@@ -1,3 +1,4 @@
+import {invalidatePublicIndexing} from '../public-indexing/invalidate'
 import { revalidatePath, revalidateTag } from 'next/cache'
 
 const localePaths = (locale: string) => [
@@ -28,6 +29,7 @@ export function affectedCommercePaths(input: {
 }
 
 export function refreshCommerceSurfaces(paths: string[]): void {
+  invalidatePublicIndexing()
   for (const path of paths) revalidatePath(path)
   revalidateTag('angelcare-marketplace-homepage', 'max')
   revalidateTag('angelcare-marketplace-catalog', 'max')

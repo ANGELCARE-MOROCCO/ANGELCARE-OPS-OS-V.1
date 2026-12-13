@@ -1,0 +1,28 @@
+{
+  "version": "public-indexing-r1",
+  "canonicalOrigin": "https://my.angelcarehub.com",
+  "entryPoints": [
+    "https://angelcarehub.com",
+    "https://my.angelcarehub.com"
+  ],
+  "searchConsoleProperty": "sc-domain:angelcarehub.com",
+  "submit": "https://my.angelcarehub.com/sitemap.xml",
+  "worldIndexes": {
+    "angelcare": "https://my.angelcarehub.com/angelcare-marketplace/publisher-sitemap.xml",
+    "kidflix": "https://my.angelcarehub.com/kidflix/sitemap.xml",
+    "sanila": "https://my.angelcarehub.com/sanila/sitemap.xml",
+    "jobkix": "https://my.angelcarehub.com/jobkix/sitemap.xml"
+  },
+  "legacyIndex": "https://my.angelcarehub.com/seo-power-sitemap.xml",
+  "health": "https://my.angelcarehub.com/indexing-status.json",
+  "leafPattern": "https://my.angelcarehub.com/sitemaps/{world}/{part}.xml",
+  "nativeCacheSeconds": 300,
+  "sharedCacheSeconds": 60,
+  "activationRequired": false,
+  "requiredSql": [],
+  "optionalSql": [
+    "database/OPTIONAL_PERFORMANCE_INDEXES.sql"
+  ],
+  "readOnlyVerificationSql": "database/VERIFY_READ_ONLY.sql",
+  "googleIndexingGuaranteed": false
+}
