@@ -1,0 +1,22 @@
+name: Public indexing continuity
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release/angelcare-marketplace-final-20261209
+      - name: Reconcile native sitemap sources and both public domains
+        run: python3 apps/marketplace-web/scripts/public-indexing/verify-live.py --report public-indexing-health.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-indexing-health
+          path: public-indexing-health.json
