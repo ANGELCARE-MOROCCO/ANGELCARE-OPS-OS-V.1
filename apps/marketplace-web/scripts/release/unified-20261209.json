@@ -28,7 +28,8 @@
     "789b0acb716e65b8886228f54945c512ead3fe84",
     "b0ff84177130202885e8702089e197d61cdc87b4",
     "2073dfc6e86239e8a7efcfd654f372dc2405917f",
-    "365a57a3e8fe29d6a0709d4b7a6d244b73426f99"
+    "365a57a3e8fe29d6a0709d4b7a6d244b73426f99",
+    "4568b13e458c9776523da2fffb058f914936295d"
   ],
   "files": [
     {
@@ -553,7 +554,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Runtime.tsx",
-      "blob": "4896792eecdda3b7a379abdce222422c6fa01a75",
+      "blob": "6acf59d8daed24001c7202ba74d4c5002f9fafd6",
       "mode": "100644"
     },
     {
@@ -568,7 +569,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/Studio.tsx",
-      "blob": "d9f42b3658d49cfea75f68fbaee69e104487f219",
+      "blob": "91297f25e420477066f6f4975160c06c4a306b9e",
       "mode": "100644"
     },
     {
@@ -593,12 +594,12 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/model.ts",
-      "blob": "a56b10b1b76a68ac42899b502ff58bfd25010fdd",
+      "blob": "5b52bb8308265a8f2452a59d17e839fcb6b3fe04",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/promo-studio/promo.module.css",
-      "blob": "431ae06d59bd641794096e13094da7bf47168316",
+      "blob": "ed90c0ab4a982c538d0caeca8e248ad9fe7aaf65",
       "mode": "100644"
     },
     {
@@ -952,6 +953,11 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/docs/PROMO_NANO_FLASH_R3_SQL.sql",
+      "blob": "e500f935ed2e74808ea0a12206cac60941cfbd34",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/docs/PROMO_NANO_FLUSH_R2.md",
       "blob": "be78e0f9159ffb81081fed2e31b236d9a074d5d5",
       "mode": "100644"
@@ -1083,7 +1089,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/promo-stadium-browser-entry.tsx",
-      "blob": "dc4b83374e86601ab73ce0b4f7df77d2550c2777",
+      "blob": "cf1e4083e8f27dfe7e07b20bea5d882efcfde464",
       "mode": "100644"
     },
     {
@@ -1163,17 +1169,17 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-promo-nano-r2.cjs",
-      "blob": "812866f00bfef78d7535f82e761baa1450f9f204",
+      "blob": "f86b33069cc6895bb57fc6b4a5358918c0b765db",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-promo-stadium-browser.cjs",
-      "blob": "21694405a59990a1fa2526183bceee2512b004ce",
+      "blob": "71c8aab74091b6f743fee4a304aec0aafb7440a6",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/verify-promo-studio-r1.test.mjs",
-      "blob": "d9c0f3b1e93716345dfaacf1000e1a18919d7e3f",
+      "blob": "e067071ff261dd0d52fa67cb466d846f82b9b73e",
       "mode": "100644"
     },
     {
