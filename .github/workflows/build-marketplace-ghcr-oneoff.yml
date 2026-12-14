@@ -27,7 +27,8 @@ on:
 
 concurrency:
   group: marketplace-image-${{ github.ref }}
-  cancel-in-progress: true
+  # Do not interrupt an in-flight canonical release promotion.
+  cancel-in-progress: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' }}
 
 permissions:
   contents: read
@@ -320,8 +321,21 @@ jobs:
           aptPkgs = []
           EOF
 
-      - name: Show Nixpacks build plan
-        run: nixpacks plan apps/marketplace-web --config /tmp/nixpacks-ci.toml
+      - name: Prepare exact tracked Marketplace build context (no CI dependencies or caches)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          mkdir -p "$RUNNER_TEMP/angelcare-release-source"
+          git archive "$TARGET_SHA" apps/marketplace-web | tar -xf - -C "$RUNNER_TEMP/angelcare-release-source"
+          SOURCE="$RUNNER_TEMP/angelcare-release-source/apps/marketplace-web"
+          test -f "$SOURCE/package-lock.json"
+          test ! -d "$SOURCE/node_modules"
+          test ! -d "$SOURCE/.next"
+          printf '%s\n' "$TARGET_SHA" > "$SOURCE/ANGELCARE_RELEASE_REVISION"
+          echo "MARKETPLACE_RELEASE_SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          du -sh "$SOURCE"
+          nixpacks plan "$SOURCE" --config /tmp/nixpacks-ci.toml
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -332,7 +346,7 @@ jobs:
 
       - name: Build exact Marketplace image
         run: |
-          nixpacks build apps/marketplace-web \
+          nixpacks build "$MARKETPLACE_RELEASE_SOURCE" \
             --config /tmp/nixpacks-ci.toml \
             --no-cache \
             --name "${IMAGE}:${TARGET_SHA}" \
@@ -743,6 +757,30 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Push exact Marketplace image
-        run: docker push "${IMAGE}:${TARGET_SHA}"
+      - name: Certify image identity and capture packaging evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/angelcare-release-evidence"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$TARGET_SHA")" = "$TARGET_SHA"
+          test "$(docker run --rm --entrypoint cat "$IMAGE:$TARGET_SHA" /app/ANGELCARE_RELEASE_REVISION)" = "$TARGET_SHA"
+          docker image inspect --format 'ID={{.Id}} SIZE_BYTES={{.Size}}' "$IMAGE:$TARGET_SHA" | tee "$RUNNER_TEMP/angelcare-release-evidence/image-size.txt"
+          docker history --format '{{.Size}}' "$IMAGE:$TARGET_SHA" > "$RUNNER_TEMP/angelcare-release-evidence/layer-sizes.txt"
+          node --test apps/marketplace-web/scripts/release/always-on-r1.test.cjs
+
+      - name: Push exact Marketplace image and verify registry identity
+        shell: bash
+        env:
+          ALWAYS_ON_ENABLED: ${{ vars.ANGELCARE_ALWAYS_ON_R1_ENABLED }}
+          APPROVED_WORKER_SOURCE: ${{ vars.ANGELCARE_JOBKIX_COMPATIBLE_SHA }}
+          MAX_IMAGE_BYTES: ${{ vars.ANGELCARE_MAX_IMAGE_BYTES }}
+        run: bash apps/marketplace-web/scripts/release/always-on-r1-publish.sh
+
+      - name: Preserve release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelcare-always-on-r1-${{ env.TARGET_SHA }}
+          path: ${{ runner.temp }}/angelcare-release-evidence/
+          if-no-files-found: warn
 # manual-build-trigger: 20260920-070702
