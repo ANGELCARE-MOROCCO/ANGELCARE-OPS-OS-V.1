@@ -27,7 +27,8 @@
     "97f142377002b967c9ff307cfdbd5534fed5809f",
     "789b0acb716e65b8886228f54945c512ead3fe84",
     "b0ff84177130202885e8702089e197d61cdc87b4",
-    "2073dfc6e86239e8a7efcfd654f372dc2405917f"
+    "2073dfc6e86239e8a7efcfd654f372dc2405917f",
+    "365a57a3e8fe29d6a0709d4b7a6d244b73426f99"
   ],
   "files": [
     {
@@ -37,7 +38,7 @@
     },
     {
       "path": ".github/workflows/build-kidflix-android.yml",
-      "blob": "f7920a0eb351ed3ea86ecc034280d1f272336c96",
+      "blob": "3f20db6dccc28a077e3a02a07348fa3ce62e38ac",
       "mode": "100644"
     },
     {
@@ -282,12 +283,12 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/ApkPdfCompatibility.tsx",
-      "blob": "3375a4940c01f93c9fae3b205ed809f8fb4a82e0",
+      "blob": "10865cfaf3c81e6504379a0f91f0df67074e3d95",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Detail.tsx",
-      "blob": "83524b88acf2e182fd63f34935eb6cab1f79cbd0",
+      "blob": "6edd024428f7b3e87774b1471be97c1f02ae30a6",
       "mode": "100644"
     },
     {
@@ -303,6 +304,16 @@
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/Media.tsx",
       "blob": "06b8b608ce2932a73472350660ff741069f0eddc",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/PdfDownloadProvider.tsx",
+      "blob": "606242d1baf4e38846ce885544c3a8e2c1ad6aee",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/PdfReader.tsx",
+      "blob": "fd2c9b2ddd0fe2254fb957264639f000a0532d08",
       "mode": "100644"
     },
     {
@@ -337,7 +348,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/apk-pdf-compat.module.css",
-      "blob": "2b59fa62a16bd998b92847aad02e4c57cb7bc3c3",
+      "blob": "ea8dcedd940f4510a12c223cab33c2d6b6687e56",
       "mode": "100644"
     },
     {
@@ -371,13 +382,38 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/pdf-download-context.tsx",
+      "blob": "7de4c6c2845254cd5541ece7db8b19a1cc62aee1",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/pdf-download.module.css",
+      "blob": "83a051f1c91efcad125cb977b615401a91ad4d4e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/pdf-policy.ts",
+      "blob": "e4d1ed3e79371f79ac349d139b9811bbc785ff6c",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/pdf-transfer.ts",
+      "blob": "4977be4d9695d0e938cfd7e35186c8520a82d2ff",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/published-file-download.ts",
+      "blob": "940c2f20ffb7115be5e7dce73ead9cacb9d9f0e6",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/published-media.ts",
       "blob": "b7722b6bb5288ce893b3135405ab4f351c1f0aa7",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/shared.tsx",
-      "blob": "ff4439edf6756af8a1461900a47b84a92708bb62",
+      "blob": "4977be561c3669769b69bb830dfa56c61a217661",
       "mode": "100644"
     },
     {
@@ -397,7 +433,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/Workspace.tsx",
-      "blob": "bcd722cae5e41b1970b86e4dadf4af8f0637877c",
+      "blob": "19c4a587243ca1c136be0a8bee5801c688876322",
       "mode": "100644"
     },
     {
@@ -432,17 +468,22 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/view-controls.module.css",
-      "blob": "c57adda43f40f65d2a716f9bec3f8e373f2b1ff9",
+      "blob": "a279a0a1bbe044e97e623c8db615016a59834e30",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/view-controls.tsx",
-      "blob": "940257f9b0c09c95f6607c4c0796fb0341f36536",
+      "blob": "cdbfa7ab2cfd7b28643164c749b30b95f3fa2497",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/kidflix/detail/workspace/workspace.module.css",
       "blob": "85850f57b0a5654b2a92a12a13d85c8ff16e1148",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx",
+      "blob": "212e3330afa1d448c19fda71cfbd9bde8dc818d5",
       "mode": "100644"
     },
     {
@@ -797,7 +838,12 @@
     },
     {
       "path": "apps/marketplace-web/app/api/kidflix/pdf-compat/route.ts",
-      "blob": "0f2269a20510bc22cb611409411a2934125431bf",
+      "blob": "d7dae5c68f97bbf1eb634869226f1478dea272ba",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/app/api/kidflix/pdf-download-info/route.ts",
+      "blob": "654f35fba0f9382111ed79076ed1aa268534cae5",
       "mode": "100644"
     },
     {
@@ -817,7 +863,7 @@
     },
     {
       "path": "apps/marketplace-web/app/kidflix/[locale]/experience/[key]/page.tsx",
-      "blob": "14f2435069e6a9f5f1761679ca625d768991e824",
+      "blob": "71903a4ad0bd254a27c17517f8a521a4fc4a9d96",
       "mode": "100644"
     },
     {
@@ -1007,12 +1053,12 @@
     },
     {
       "path": "apps/marketplace-web/scripts/kidflix-apk-pdf-r10-acceptance.md",
-      "blob": "dc80d80f8c91418f1ebb58ceee9bf908c14d8b7f",
+      "blob": "2fc840315cfe22c939cf15205cadfe2c57c87248",
       "mode": "100644"
     },
     {
       "path": "apps/marketplace-web/scripts/kidflix-apk-pdf-r10-browser.cjs",
-      "blob": "9f306fad649d2d7099f25a918c0abd73b85ca20d",
+      "blob": "4f7134c5288e0ccbe62411dbc0cc5e40b25a6d55",
       "mode": "100644"
     },
     {
@@ -1028,6 +1074,11 @@
     {
       "path": "apps/marketplace-web/scripts/kidflix-mobile-fullscreen/preview-entry.tsx",
       "blob": "ae224e07c2d77ad0b826f1279cdb9628cc61fc1e",
+      "mode": "100644"
+    },
+    {
+      "path": "apps/marketplace-web/scripts/kidflix-pdf-r11-preview.tsx",
+      "blob": "32e89813dfdf314f38a5ea5cf94a9f16f9681feb",
       "mode": "100644"
     },
     {
@@ -1072,7 +1123,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-apk-pdf-r10.test.cjs",
-      "blob": "fba5f6485ef8dcb519650ca4986b3b9a6a183bc3",
+      "blob": "63623f061f5f5c567defc8cfd2fccfdc10906f65",
       "mode": "100644"
     },
     {
@@ -1087,7 +1138,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs",
-      "blob": "b56eb4a6fb3d0df39dadebbc3c25aca9e7a92963",
+      "blob": "a877b3dba2980f99580ca1e973b9402dfa2c6976",
       "mode": "100644"
     },
     {
@@ -1102,7 +1153,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/verify-kidflix-universal-presentation-r8.test.cjs",
-      "blob": "4de908d61f45efea74440745454235f64a074303",
+      "blob": "785ee64a0ce0614cb61e684a8385a1dc637db6c9",
       "mode": "100644"
     },
     {
@@ -1186,18 +1237,48 @@
       "mode": "100644"
     },
     {
+      "path": "apps/marketplace-web/tsconfig.kidflix-pdf-r11.json",
+      "blob": "b327ce4b2fd13e3668b9346f6f696ba535896c2a",
+      "mode": "100644"
+    },
+    {
       "path": "apps/marketplace-web/tsconfig.promo-studio-r1.json",
       "blob": "61f430fe565318e5a76589507e8c5b58b7bda9f9",
       "mode": "100644"
     },
     {
       "path": "mobile/kidflix-android/app/build.gradle",
-      "blob": "c24aa36a62d10675c2e172579085efbeaeed92ca",
+      "blob": "a39d391ebfd2ed71169529a43b115240d59ce244",
       "mode": "100644"
     },
     {
       "path": "mobile/kidflix-android/app/src/main/java/com/angelcare/kidflix/KidFlixLauncherActivity.java",
-      "blob": "ea98005786390e8c0b4381fd1e68d11fc8fdd9e8",
+      "blob": "0c82b899c60bd4914f5adf08f606835911326e71",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/java/com/angelcare/kidflix/KidFlixUrlPolicy.java",
+      "blob": "a076c6758da1be5e10f772b80923a88f44046212",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values-ar/strings.xml",
+      "blob": "51e687de365000900c3e1775862c8b94ad74aa91",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values-fr/strings.xml",
+      "blob": "39253b85167b5e1ac6e034af2ef8cc76d542e56b",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/main/res/values/strings.xml",
+      "blob": "414010975ca754163bd0c14ed3e8a1aa21cea108",
+      "mode": "100644"
+    },
+    {
+      "path": "mobile/kidflix-android/app/src/test/java/com/angelcare/kidflix/KidFlixUrlPolicyTest.java",
+      "blob": "30d5525ea71094f0f3545cea8bd68001ef342c1f",
       "mode": "100644"
     },
     {
