@@ -1,0 +1,11 @@
+[Unit]
+Description=AngelCare Always-On R1 certified production reconciliation
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/angelcare-always-on-r1/CERTIFIED
+
+[Service]
+Type=oneshot
+ExecStart=/opt/angelcare-always-on-r1/deploy.sh --certified production
+TimeoutStartSec=2h
+UMask=0077
