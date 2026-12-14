@@ -110,6 +110,10 @@ jobs:
           set -euo pipefail
           cd apps/marketplace-web
           npm ci --ignore-scripts --no-audit --no-fund
+          # The PDF policy/route regression imports esbuild before the browser gates.
+          npm install --prefix "$RUNNER_TEMP/approved-card-tools" --no-package-lock --ignore-scripts --no-audit --no-fund esbuild@0.28.2
+          export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
+          node -e 'require("esbuild"); console.log("PDF_REGRESSION_ESBUILD=READY")'
           if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
             JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs scripts/jobkix/autonomous-recovery-r32.test.cjs
           fi
@@ -185,7 +189,6 @@ jobs:
         run: |
           set -euo pipefail
           node --test scripts/approved-cards-r1/model.test.cjs
-          npm install --prefix "$RUNNER_TEMP/approved-card-tools" --no-package-lock --ignore-scripts --no-audit --no-fund esbuild@0.28.2
           export CARD_ESBUILD_TOOLS="$RUNNER_TEMP/approved-card-tools/node_modules/esbuild"
           export CARD_QA_DIR="$RUNNER_TEMP/approved-card-browser"
           export CARD_CHROME="$(command -v google-chrome || true)"
