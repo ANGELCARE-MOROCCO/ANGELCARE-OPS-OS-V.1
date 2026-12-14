@@ -4,7 +4,7 @@ on:
     branches: [feat/kidflix-android-r1-20261205, release/angelcare-jobkix-r2-paired-20261130, main]
     paths: ['mobile/kidflix-android/**', '.github/workflows/build-kidflix-android.yml', 'apps/marketplace-web/public/.well-known/assetlinks.json']
   pull_request:
-    branches: [release/angelcare-jobkix-r2-paired-20261130, main]
+    branches: [release/angelcare-jobkix-r2-paired-20261130, release/angelcare-marketplace-final-20261209, main]
     paths: ['mobile/kidflix-android/**', '.github/workflows/build-kidflix-android.yml', 'apps/marketplace-web/public/.well-known/assetlinks.json']
   workflow_dispatch:
     inputs:

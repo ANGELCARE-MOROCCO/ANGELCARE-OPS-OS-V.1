@@ -1,9 +1,12 @@
-.reader{width:100%;min-width:0;background:#fff;color:#183655;box-sizing:border-box}
-.pageBar{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px;border-bottom:1px solid #d1dbe5;background:#fff;flex-wrap:wrap}
-.pageBar button,.notice button{appearance:none;border:1px solid #cbd5e1;border-radius:0;min-height:44px;padding:4px 8px;background:#fff;color:#183655;font:inherit}
-.pageBar button:disabled{opacity:.45}
-.pageBar output{font-size:12px;font-variant-numeric:tabular-nums;padding:0 4px}
-.paper{width:100%;min-width:0;min-height:120px;background:#fff;position:relative}
-.paper canvas{display:block;width:100%;height:auto;margin:0;max-width:100%;background:white}
-.notice{min-height:100px;display:grid;place-content:center;text-align:center;gap:8px;padding:8px;font-size:14px}
-.notice p{margin:0}
+.reader{width:100%;min-width:0;background:#f0f3f7;color:#183655;box-sizing:border-box;outline:none}
+.pages{display:inline-flex;align-items:center;gap:3px;color:#fff;font-size:12px;font-variant-numeric:tabular-nums}
+.pages input{box-sizing:border-box;width:48px;min-height:36px;border:1px solid #486487;border-radius:0;background:#fff;color:#102b50;text-align:center;font:inherit;font-weight:700;padding:2px}
+.viewport{width:100%;min-width:0;max-height:75dvh;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.paper{min-width:0;min-height:120px;background:white;position:relative;margin-inline:auto;box-sizing:border-box}
+.paper canvas{display:block;width:100%;height:auto;margin:0;background:white}
+.notice{min-height:70px;display:grid;place-content:center;text-align:center;gap:5px;padding:6px;font-size:13px;background:#fff}
+.notice p{margin:0}.notice small{font-size:10px;color:#52677c;overflow-wrap:anywhere}
+.notice button{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid #254e79;border-radius:0;min-height:36px;padding:3px 8px;background:#102b50;color:white;font:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){.pages input{min-height:44px}.viewport{max-height:70dvh}}
+@media print{.reader{display:none!important}}

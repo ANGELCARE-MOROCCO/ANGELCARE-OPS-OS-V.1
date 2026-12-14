@@ -58,7 +58,7 @@ test("Exact original player and HTML runtime selection are retained", () => {
   assert.match(universal, /e\.origin!=='null'/);
   assert.match(universal, /action:'restore'/);
   assert.match(policy, /ownsFullscreen: true/);
-  assert.match(w, /!policy\.ownsFullscreen\?<div/);assert.match(w,/allowExpand=\{policy\.allowExpand\}/);
+  assert.match(w, /!policy\.ownsFullscreen&&!nativeView\?\.internalToolbar\?<div/);assert.match(w,/allowExpand=\{policy\.allowExpand\}/);
 });
 test("One persistent player in R6 stage, not cloned or portaled on fullscreen", () => {
   assert.equal((w.match(/data-native-player-persistent/g)||[]).length,1);
@@ -97,10 +97,10 @@ test("Class Mode keeps one stable child tree and original teacher controls", () 
   assert.match(sessionCss, /KIDFLIX_R7_CLASS_MODE_STABLE_TREE_BEGIN/);
   assert.match(hook, /e\.key==="Escape"/);assert.match(session,/await closeActivePresentation\(\)/);
 });
-test("Class Mode cannot change PDF source URL and cause a reload", () => {
-  assert.match(source, /src=\{\(publicPdf \|\| a\.url\) \+ "#toolbar=1"\}/);
-  assert.doesNotMatch(source, /classroomPresentation \? "#page=1/);
-  assert.match(source, /referrerPolicy|loading="eager"/);
+test("Class Mode uses the stable canvas PDF source without native controls", () => {
+  assert.match(source, /<PdfReader/);
+  assert.match(source, /pdfHref\(m,id,locale\)/);
+  assert.doesNotMatch(source, /#toolbar=1|<iframe/);
 });
 test("R7 controls use registered real icon and preserve authored HTML sandbox", () => {
   assert.match(icons, /RotateCw,/);

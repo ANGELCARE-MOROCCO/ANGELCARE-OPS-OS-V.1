@@ -26,8 +26,8 @@ const html=source("printables","application/pdf",true);html.definition.delivery=
 const mixed=source("printables","application/pdf",false);mixed.definition.units.push({contentAssetId:other});mixed.bindings.media[other].mime="image/png";assert.deepEqual(sourceFormats(mixed),["PDF","PNG"]);
 const read=f=>fs.readFileSync(path.join(root,f),"utf8");
 const shared=read("detail/shared.tsx"),reading=read("detail/Reading.tsx"),workspace=read("detail/workspace/Workspace.tsx"),sidebar=read("detail/workspace/resource-sidebar-model.ts"),session=read("journey/Tools.tsx"),server=read("format-projection-server.ts");
-const pdf=shared.slice(shared.indexOf('data-kidflix-native-source="pdf"'),shared.indexOf('export function Modal'));
-assert.doesNotMatch(pdf,/t\("retry"/);assert.match(pdf,/onError=\{\(\)=>setFailed\(true\)\}/);
+assert.match(shared,/<PdfReader/);assert.doesNotMatch(shared,/<iframe|#toolbar=1/);
+const pdf=read("detail/PdfReader.tsx");assert.match(pdf,/setAttempt\(n=>n\+1\)/);assert.match(pdf,/render\?\.cancel\(\)/);
 assert.match(shared,/a&&failed\?<Button/);assert.match(shared,/createPortal\(rendered, activePresentationElement\(\)\|\|document.body\)/);
 assert.doesNotMatch(reading,/<Modal|setFocus\(/);assert.match(reading,/useNativeView\(/);assert.match(reading,/primaryView=\{activePdf\}/);assert.match(reading,/data-kidflix-reading-format/);
 assert.match(workspace,/sourceFormats\(m,d\)/);assert.match(read("detail/workspace/view-controls.tsx"),/data-kidflix-immersive-toggle/);assert.match(sidebar,/sourceFormats\(m,d\)/);assert.match(session,/classroomPdf = delivery.mode!==/);

@@ -1,9 +1,19 @@
-# KidFlix R10 APK-only PDF compatibility
-Baseline 72773636303a44d80c2233d4a1f9dcccefef1280. No production merge or deployment. The public detail request supplies the marker to the renderer, so ordinary desktop and mobile-browser first render remains the original iframe.
-- Strict marker from native shell 1.0.1 (versionCode 2). Older APKs and ordinary browsers keep the old renderer. Marker is not authentication.
-- One page rendered at a time; existing R9 controls continue to change the viewport width. No new download, print, annotation or external-link behavior. Text selection is not introduced.
-- Same-origin, exact published release and primary viewing-role check; visual-card back sources are included. Existing bounded binary authority (64 MiB, 25 s upstream) is reused; this first implementation intentionally does not enable range streaming or change the shared gateway. Larger PDFs or unsupported documents report retryable error.
-- PDF.js legacy build 4.10.38; engine and worker served from the same version, no external CDN. Disable eval and XFA. Validate actual WebView versions; API 24 alone does not establish JS support.
-- Before production: npm ci --ignore-scripts; node --test scripts/verify-kidflix-apk-pdf-r10.test.cjs scripts/verify-kidflix-unified-player-r9.test.cjs; node scripts/kidflix-apk-pdf-r10-browser.cjs (requires esbuild and Chrome); npm run build; Android gradle test/lint/assemble. Confirm versioned runtime assets work on deployed image and scan dependency security.
-- On physical Android APK 1.0.1: compare same published PDF desktop Chrome / Android Chrome / APK; assert actual canvas first-page nonblank; navigate first/last pages; retry failed fetch; zoom/fullscreen/rotation; switch document and verify cleanup; scan/large PDFs; EN FR AR; cards (including back), presentations, documents, printables, stories and learning; verify PNG/MP4/MP3/HTML, admin preview and download policy unchanged. Test old WebView and current WebView, low memory, offline and signed URL expiry.
-- Rollback: revert the single staging commit (or do not promote). No DB or media mutation. A marked APK deployed before website update still uses the prior site's existing behavior.
+# KidFlix PDF reader R11
+
+One canvas reader now serves desktop, mobile browsers and Android, with no embedded native PDF toolbar or raw-source link in the player. The existing immersive/classroom controller owns fullscreen; page navigation, page rotation, real raster zoom, retry, keyboard focus and EN/FR/AR remain within the shared UI. Existing image, audio, video and sandboxed HTML renderers are retained.
+
+Viewing and exporting revalidate the current published edition, permitted source role, active media and original media identity. Viewing no longer depends on the analytics secret or the newsletter/download budget RPC. Export additionally requires the exact enabled published PDF output and `downloadAllowed`; ambiguous outputs are rejected. No new SQL or activation flag is required.
+
+An authorized download opens a preview, streams and validates the exact export response, reports actual received bytes in a green progress bar, paints the PDF preview, and invokes save automatically. Failed, cancelled, truncated, oversized and non-PDF responses never invoke save. Missing Content-Length produces an honest receiving state instead of a fabricated percentage. Blob URLs and workers are released on close/unmount. Existing 64 MiB document and rendering resource limits remain.
+
+The Documents storefront and the experience files list use the same preview/export flow. APK 1.0.2 (versionCode 3) includes a narrow DownloadManager handler for the exact published PDF export route; it adds no JavaScript bridge or device permission. Old APK versions receive the shared reader after web deployment, but require the APK update to save PDFs. The native handler revalidates the publication on its system transfer; the web UI reports download started, not OS save completion.
+
+Validation commands:
+
+- `npx tsc -p tsconfig.kidflix-pdf-r11.json --pretty false`
+- `node --test scripts/verify-kidflix-apk-pdf-r10.test.cjs scripts/verify-kidflix-unified-player-r9.test.cjs scripts/verify-kidflix-universal-presentation-r8.test.cjs scripts/verify-kidflix-immersive-r7.test.mjs`
+- `node scripts/kidflix-apk-pdf-r10-browser.cjs`
+- `python3 mobile/kidflix-android/scripts/verify_source.py` (from repository root)
+- Android workflow: Java unit tests, Android lint, APK/AAB compile.
+
+The browser harness uses the real player, PDF.js engine, preview dialog and production delivery handler, with publication and vault I/O replaced at their boundaries. It verifies desktop, Android, old/new APK and iPhone user agents, EN/FR/AR, canvas pixels, page navigation, zoom, fullscreen, rotation, permission denial, retry, transfer progress, automatic browser download and cancellation. It is not physical Android/iOS certification. Production deployment and the installed APK must be validated separately.

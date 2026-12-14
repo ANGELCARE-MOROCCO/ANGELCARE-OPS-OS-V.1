@@ -1,4 +1,6 @@
 "use client";
+import {PdfDownloadProvider} from "../detail/PdfDownloadProvider";
+import {usePdfDownload} from "../detail/pdf-download-context";
 import {PromoSlot} from '../../promo-studio/Runtime'
 import { KidFlixExperienceCard360 } from "../card360/KidFlixExperienceCard360";
 import {Artwork,HeroPlacement} from "../imagery/Runtime";
@@ -120,7 +122,10 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 function DocumentCard({resource,locale,onDownload}:{resource:DocumentItem;locale:Locale;onDownload:(r:DocumentItem)=>void}){return <KidFlixExperienceCard360 item={{...resource,skills:[...resource.skills,...resource.grades.map(k=>named(GRADES,k,locale)),...resource.documentUses.map(k=>named(USES,k,locale))]}} locale={locale} href={documentDetailHref(resource)} documentCard onDownload={resource.outputs.length?()=>onDownload(resource):undefined}/>}
-export function DocumentsStorefront({
+export function DocumentsStorefront(props: Parameters<typeof DocumentsStorefrontContent>[0]) {
+ return <PdfDownloadProvider><DocumentsStorefrontContent {...props}/></PdfDownloadProvider>;
+}
+function DocumentsStorefrontContent({
   locale,
   initial,
   initialFilters = {},
@@ -152,6 +157,21 @@ export function DocumentsStorefront({
     trigger = useRef<HTMLElement | null>(null),
     loaded = useRef(JSON.stringify(documentFilters(initialFilters))),
     request = useRef(0);
+  const requestPdf=usePdfDownload();
+  const listingAbort=useRef<AbortController|null>(null);
+  const [preparingPdf,setPreparingPdf]=useState(false),[pdfError,setPdfError]=useState("");
+  useEffect(()=>()=>listingAbort.current?.abort(),[]);
+  async function downloadPdf(item:DocumentItem,outputId:string){
+    if(preparingPdf||!requestPdf)return;
+    const abort=new AbortController();listingAbort.current?.abort();listingAbort.current=abort;setPreparingPdf(true);setPdfError("");
+    try{
+      const response=await fetch("/api/kidflix/pdf-download-info?"+new URLSearchParams({locale:item.contentLocale,key:item.key,release:item.releaseId||"",output:outputId}),{cache:"no-store",signal:abort.signal});
+      if(!response.ok)throw Error("PDF_NOT_AVAILABLE");
+      const value=await response.json();if(abort.signal.aborted)return;
+      setDownload(null);requestPdf({m:value.m,assetId:value.assetId,outputId,locale:item.contentLocale});
+    }catch{if(!abort.signal.aborted)setPdfError(tr(["The PDF could not be prepared. Please retry.","Le PDF n’a pas pu être préparé. Réessayez.","تعذر تجهيز الملف. أعد المحاولة."],locale));}
+    finally{if(listingAbort.current===abort){listingAbort.current=null;setPreparingPdf(false);}}
+  }
   useEffect(() => publish(data.edition), [data.edition, publish]);
   const signature = JSON.stringify(filters),
     view = filters.view === "list" ? "list" : "grid";
@@ -1546,9 +1566,9 @@ export function DocumentsStorefront({
       <dialog
         className={s.downloadDialog}
         ref={dialog}
-        onCancel={() => setDownload(null)}
+        onCancel={() => {listingAbort.current?.abort();setDownload(null);}}
         onClick={(e) => {
-          if (e.target === e.currentTarget) setDownload(null);
+          if (e.target === e.currentTarget) {listingAbort.current?.abort();setDownload(null);}
         }}
         aria-labelledby="document-download-title"
       >
@@ -1556,7 +1576,7 @@ export function DocumentsStorefront({
           <>
             <button
               className={s.dialogClose}
-              onClick={() => setDownload(null)}
+              onClick={() => {listingAbort.current?.abort();setDownload(null);}}
               aria-label={tr(["Close", "Fermer", "إغلاق"], locale)}
             >
               <I name="X" />
@@ -1572,11 +1592,15 @@ export function DocumentsStorefront({
                 locale,
               )}
             </p>
+            {preparingPdf?<p role="status">{tr(["Preparing preview…","Préparation de l’aperçu…","جارٍ تجهيز المعاينة…"],locale)}</p>:null}
+            {pdfError?<p role="alert">{pdfError}</p>:null}
             {download.outputs.map((o) => (
               <a
                 key={o.id}
                 className={s.fileOption}
-                href={
+                aria-disabled={preparingPdf}
+                onClick={event=>{if(o.mime==="application/pdf"){event.preventDefault();void downloadPdf(download,o.id);}}}
+                href={o.mime==="application/pdf"?"#":
                   "/api/kidflix/documents/download?" +
                   new URLSearchParams({
                     locale: download.contentLocale,

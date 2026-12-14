@@ -1,0 +1,6 @@
+.panel{background:white;color:#173655;min-width:0;width:100%;box-sizing:border-box}
+.heading{display:flex;align-items:center;gap:6px;padding:6px;background:#102b50;color:white}.heading div{min-width:0}.heading strong,.heading small{display:block;overflow-wrap:anywhere}.heading small{font-size:11px;margin-top:2px;opacity:.85}
+.progress{height:10px;background:#e2ebe5;border:1px solid #bed5c6;margin:8px 0 3px;overflow:hidden}.progress span{display:block;height:100%;background:#159447;transition:width .12s linear}.progress span[data-indeterminate=true]{background:repeating-linear-gradient(120deg,#159447 0,#159447 10px,#68c88d 10px,#68c88d 20px)}
+.status{display:flex;align-items:center;gap:6px;font-size:12px;margin:3px 0 7px}.status strong{color:#087332;font-variant-numeric:tabular-nums}.waiting{padding:24px 6px;background:#f1f5f9;font-size:13px;text-align:center}
+.close,.error button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;border:1px solid #1b426e;border-radius:0;background:#102b50;color:#fff;padding:4px 8px;font:inherit;margin-top:6px;cursor:pointer}.error{padding:6px;background:#fff4f1;border:1px solid #e6c4bd;font-size:13px}.error p{margin:0}.error small{display:block;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.progress span{transition:none}}

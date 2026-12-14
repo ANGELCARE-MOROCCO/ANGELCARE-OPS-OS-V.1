@@ -1,0 +1,6 @@
+{
+  "extends":"./tsconfig.json",
+  "compilerOptions":{"noEmit":true,"incremental":false,"skipLibCheck":true},
+  "include":["next-env.d.ts","angelcare-marketplace/css-modules.d.ts","angelcare-marketplace/kidflix/detail/Detail.tsx","angelcare-marketplace/kidflix/documents/DocumentsStorefront.tsx","app/api/kidflix/pdf-compat/route.ts","app/api/kidflix/pdf-download-info/route.ts"],
+  "exclude":["node_modules",".next"]
+}

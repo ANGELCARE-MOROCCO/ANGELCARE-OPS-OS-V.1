@@ -459,7 +459,7 @@ export function DetailWorkspace({
                   : tr(["Interactive resource viewer", "Lecteur de la ressource", "عارض المورد"], l))}
               </small>
             </div>
-            {!policy.ownsFullscreen?<div className={s.modeRow} data-kidflix-native-toolbar><NativeViewToolbar locale={l} controller={immersive} view={nativeView} allowLandscape={policy.allowLandscape} allowExpand={policy.allowExpand} trigger={focusButton}/></div>:null}
+            {!policy.ownsFullscreen&&!nativeView?.internalToolbar?<div className={s.modeRow} data-kidflix-native-toolbar><NativeViewToolbar locale={l} controller={immersive} view={nativeView} allowLandscape={policy.allowLandscape} allowExpand={policy.allowExpand} trigger={focusButton}/></div>:null}
             <div
               className={s.canvas}
               data-workspace-canvas
@@ -630,7 +630,7 @@ export function DetailWorkspace({
                   </p>
                   </div>
                   <a
-                    href={o.asset?.url || publishedOutputHref(m, o, l, !!p.preview)}
+                    href={o.mime==="application/pdf"?"#":o.asset?.url || publishedOutputHref(m, o, l, !!p.preview)}
                     download
                     target="_blank"
                     rel="noopener noreferrer"

@@ -208,7 +208,7 @@ jobs:
           export PRODUCT_DETAIL_PLAYWRIGHT="playwright"
           export PRODUCT_DETAIL_EVIDENCE="$RUNNER_TEMP/product-detail-approved-evidence"
           timeout --signal=TERM --kill-after=15s 5m node scripts/product-detail-approved/browser.cjs
-      - name: Verify isolated KidFlix APK PDF canvas rendering
+      - name: Verify universal KidFlix PDF delivery and canvas rendering
         timeout-minutes: 6
         working-directory: apps/marketplace-web
         shell: bash
@@ -217,6 +217,7 @@ jobs:
           export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
           export KIDFLIX_QA_CHROME="$(command -v google-chrome)"
           test -n "$KIDFLIX_QA_CHROME"
+          npx tsc -p tsconfig.kidflix-pdf-r11.json --pretty false
           timeout --signal=TERM --kill-after=15s 4m node scripts/kidflix-apk-pdf-r10-browser.cjs
       - name: Verify Promo Studio Stadium motion and native fallback
         timeout-minutes: 6

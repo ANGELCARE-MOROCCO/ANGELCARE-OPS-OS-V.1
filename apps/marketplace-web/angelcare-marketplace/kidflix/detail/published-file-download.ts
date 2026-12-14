@@ -1,6 +1,8 @@
 "use client";
 import { useRef, type MouseEvent } from "react";
 import { isNativeMediaUrl } from "../media-url";
+import {usePdfDownload} from "./pdf-download-context";
+import {pdfDownloadOutput} from "./pdf-policy";
 import { emitVisitor } from "../journey/events";
 import { local } from "./copy";
 import type { PlayerProps } from "./shared";
@@ -65,9 +67,15 @@ async function saveKidFlixNativeFile(
 }
 
 export function usePublishedFileDownload(p: PlayerProps, onError: (message: string) => void) {
-  const downloading = useRef(new Set<string>());
+  const downloading = useRef(new Set<string>()),requestPdf=usePdfDownload();
   return (event: MouseEvent<HTMLAnchorElement>, output: Row) => {
     const {m,locale,preview}=p;
+    if(output.mime==="application/pdf"){
+      event.preventDefault();
+      const allowed=pdfDownloadOutput(m,output.assetId,output.id);
+      if(preview||!allowed||!requestPdf){onError(locale==="fr"?"Le téléchargement de ce fichier n’est pas disponible.":locale==="ar"?"تنزيل هذا الملف غير متاح.":"This file is not available for download.");return;}
+      requestPdf({m,locale,assetId:output.assetId,outputId:output.id});return;
+    }
     if (!preview) emitVisitor(m.key, locale, m.releaseId, "download_intent");
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     const nativeUrl = output.asset?.url;
@@ -76,7 +84,7 @@ export function usePublishedFileDownload(p: PlayerProps, onError: (message: stri
     if (downloading.current.has(output.id)) return;
     downloading.current.add(output.id);
     void saveKidFlixNativeFile(nativeUrl, output.mime, local(output,"label",locale)||output.label||m.title)
-      .catch(() => onError(locale==="fr"?"Le téléchargement direct n’a pas abouti. Utilisez le bouton de téléchargement du lecteur PDF si disponible.":locale==="ar"?"تعذّر التنزيل المباشر. استخدم زر التنزيل داخل قارئ PDF إن توفر.":"Direct download failed. Use the PDF viewer’s download button if available."))
+      .catch(() => onError(locale==="fr"?"Le téléchargement n’a pas abouti. Réessayez.":locale==="ar"?"تعذّر التنزيل. أعد المحاولة.":"Download failed. Please retry."))
       .finally(() => downloading.current.delete(output.id));
   };
 }

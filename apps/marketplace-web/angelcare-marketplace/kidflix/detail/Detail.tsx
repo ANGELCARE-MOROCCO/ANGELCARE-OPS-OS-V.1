@@ -45,6 +45,7 @@ import { OutputStudio } from "../journey/OutputStudio";
 import { OfflineFiles } from "../journey/Offline";
 import { AdSlot, RuntimeJourney } from "../journey/Runtime";
 import { emitVisitor } from "../journey/events";
+import {PdfDownloadProvider} from "./PdfDownloadProvider";
 import { usePublishedFileDownload } from "./published-file-download";
 const Reading = dynamic(() => import("./Reading").then((m) => m.Reading)),
   Cards = dynamic(() => import("./VisualCards").then((m) => m.VisualCards)),
@@ -99,7 +100,7 @@ export function Detail({
         </Link>
       </article>
     );
-  return <DetailReady key={value.releaseId} locale={locale} value={value} />;
+  return <PdfDownloadProvider><DetailReady key={value.releaseId} locale={locale} value={value} /></PdfDownloadProvider>;
 }
 function DetailReady({
   locale,
@@ -301,7 +302,7 @@ function Files(p: PlayerProps) {
           </div>
           <a
             onClick={(event) => downloadFile(event, output)}
-            href={output.asset?.url || publishedOutputHref(m, output, locale)}
+            href={output.mime==="application/pdf"?"#":output.asset?.url || publishedOutputHref(m, output, locale)}
             target="_blank"
             rel="noopener noreferrer"
             download

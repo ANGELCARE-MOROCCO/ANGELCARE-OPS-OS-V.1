@@ -9,3 +9,10 @@
 @media print{.toolbar{display:none!important}}
 
 @media(max-height:480px) and (orientation:landscape){.toolbar button{min-height:36px;min-width:36px}.toolbar{gap:2px}}
+.toolbar[data-pdf=true]{background:#102b50;color:#fff;border-color:#102b50;padding:3px;gap:3px}
+.toolbar[data-pdf=true] button{background:#173d68;color:#fff;border-color:#486487;min-height:36px;min-width:36px}
+.toolbar[data-pdf=true] button:hover:not(:disabled),.toolbar[data-pdf=true] button[aria-pressed=true]{background:#245b90;color:#fff;border-color:#7cb5ef}
+.toolbar[data-pdf=true] .format{background:#102b50;color:#fff;border-color:#486487}
+.toolbar[data-pdf=true] .zoomGroup{border-color:#486487}
+.toolbar[data-pdf=true] .zoomGroup output{border-color:#486487}
+@media(max-width:900px){.toolbar[data-pdf=true] button{min-height:44px;min-width:44px}}

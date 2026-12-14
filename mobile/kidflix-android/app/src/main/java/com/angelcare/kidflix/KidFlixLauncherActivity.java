@@ -3,6 +3,8 @@ package com.angelcare.kidflix;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import android.content.Intent;
+import android.app.DownloadManager;
+import android.os.Environment;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslError;
@@ -62,21 +64,35 @@ public final class KidFlixLauncherActivity extends ComponentActivity {
         String previous=state==null?null:state.getString("lastSafe");
         open(Intent.ACTION_VIEW.equals(getIntent().getAction())?incoming(getIntent()):KidFlixUrlPolicy.allows(previous)?previous:KidFlixUrlPolicy.HOME);
     }
+    private void exportPdf(String url){
+        if(!trusted()||!committed||failed||!KidFlixUrlPolicy.allowsPdfDownload(url))return;
+        try{
+            DownloadManager.Request request=new DownloadManager.Request(Uri.parse(url));
+            request.setMimeType("application/pdf");request.setTitle("KidFlix PDF");
+            request.addRequestHeader("User-Agent",web.getSettings().getUserAgentString());
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            String name="KidFlix-"+System.currentTimeMillis()+".pdf";
+            if(Build.VERSION.SDK_INT>=29)request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,name);
+            else request.setDestinationInExternalFilesDir(this,Environment.DIRECTORY_DOWNLOADS,name);
+            DownloadManager manager=(DownloadManager)getSystemService(DOWNLOAD_SERVICE);
+            if(manager==null)throw new IllegalStateException();manager.enqueue(request);
+        }catch(Exception error){Toast.makeText(this,R.string.pdf_download_failed,Toast.LENGTH_LONG).show();}
+    }
     private void createWeb(){
         web=new WebView(this);web.setBackgroundColor(Color.WHITE);webContainer.addView(web,new FrameLayout.LayoutParams(-1,-1));
         WebView.setWebContentsDebuggingEnabled(false);
         WebSettings s=web.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);
         // Presentation capability only; no native bridge or permission changes.
-        s.setUserAgentString(s.getUserAgentString()+" KidFlixAPK/1.0.1");
+        s.setUserAgentString(s.getUserAgentString()+" KidFlixAPK/1.0.2 KidFlixExport/1");
         s.setAllowFileAccess(false);s.setAllowContentAccess(false);s.setAllowFileAccessFromFileURLs(false);s.setAllowUniversalAccessFromFileURLs(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);s.setJavaScriptCanOpenWindowsAutomatically(false);s.setSupportMultipleWindows(false);
         s.setGeolocationEnabled(false);s.setMediaPlaybackRequiresUserGesture(true);s.setSaveFormData(false);s.setCacheMode(WebSettings.LOAD_DEFAULT);
         if(Build.VERSION.SDK_INT>=26)s.setSafeBrowsingEnabled(true);
         CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(web,false);
-        web.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength)->{});
+        web.setDownloadListener((url,userAgent,contentDisposition,mimeType,contentLength)->{if("application/pdf".equals(mimeType))exportPdf(url);});
         web.setWebViewClient(new WebViewClient(){
-            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return r.isForMainFrame()&&!KidFlixUrlPolicy.allows(r.getUrl().toString());}
-            @Override public boolean shouldOverrideUrlLoading(WebView v,String url){return !KidFlixUrlPolicy.allows(url);}
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){if(r.isForMainFrame()&&KidFlixUrlPolicy.allowsPdfDownload(r.getUrl().toString())){exportPdf(r.getUrl().toString());return true;}return r.isForMainFrame()&&!KidFlixUrlPolicy.allows(r.getUrl().toString());}
+            @Override public boolean shouldOverrideUrlLoading(WebView v,String url){if(KidFlixUrlPolicy.allowsPdfDownload(url)){exportPdf(url);return true;}return !KidFlixUrlPolicy.allows(url);}
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 if(r.isForMainFrame()&&!KidFlixUrlPolicy.allows(r.getUrl().toString()))return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
                 return null;

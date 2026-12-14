@@ -19,9 +19,10 @@ import {useNativeView} from "./workspace/view-controls";
 import {activePresentationElement} from "./workspace/use-immersive-stage";
 import {acquirePresentationScrollLock} from "./workspace/scroll-lock";
 import {displayFormat} from "./published-media";
-import {usesApkPdfCompatibility} from "./apk-pdf-policy";
-import {ApkPdfContext} from "./apk-pdf-context";
-import {ApkPdfCompatibility} from "./ApkPdfCompatibility";
+
+
+import {PdfReader} from "./PdfReader";
+import {pdfHref} from "./pdf-policy";
 // Presentation hint, scoped to the Class Mode player only. Normal readers are unchanged.
 export const ClassroomPresentationContext = createContext(false);
 
@@ -161,14 +162,9 @@ export function Source({
     [sourceRevision, setSourceRevision] = useState(0),
     [viewportZoom,setViewportZoom]=useState(1);
   const viewPort=useRef<HTMLDivElement>(null),format=displayFormat(a?.mime),isPdf=a?.mime==="application/pdf";
-  const requestApk=useContext(ApkPdfContext);
-  const [clientApk,setClientApk]=useState(false);
-  useEffect(()=>{if(requestApk===null&&isPdf&&m.releaseId&&m.key)setClientApk(usesApkPdfCompatibility(navigator.userAgent));},[requestApk,isPdf,m.releaseId,m.key]);
-  const apk=requestApk??clientApk;
-  const apkPdf=isPdf&&apk===true&&!!m.releaseId&&!!m.key;
   const resetView=()=>{setViewportZoom(1);viewPort.current?.scrollTo({left:0,top:0})};
   useEffect(() => {setFailed(false);resetView()}, [id, a?.url]);
-  useNativeView({enabled:primaryView,identity:String(id),format:failed?"":format,zoom:a&&!failed&&allowZoom?viewportZoom:undefined,min:1,max:3,zoomLabel:isPdf?"viewport":"content",step:delta=>setViewportZoom(v=>Math.max(1,Math.min(3,v+delta))),fit:a&&!failed&&allowZoom?resetView:undefined,fitLabel:isPdf?(locale==="fr"?"Largeur normale":locale==="ar"?"عرض عادي":"Reset width"):undefined});
+  useNativeView({enabled:primaryView&&!isPdf,identity:String(id),format:failed?"":format,zoom:a&&!failed&&allowZoom?viewportZoom:undefined,min:1,max:3,zoomLabel:isPdf?"viewport":"content",step:delta=>setViewportZoom(v=>Math.max(1,Math.min(3,v+delta))),fit:a&&!failed&&allowZoom?resetView:undefined,fitLabel:isPdf?(locale==="fr"?"Largeur normale":locale==="ar"?"عرض عادي":"Reset width"):undefined});
   if (!a || failed)
     return (
       <div className={s.sourceMissing}>
@@ -181,9 +177,6 @@ export function Source({
   const publicImage = a.mime.startsWith("image/") && m.releaseId && m.key && typeof id === "string"
     ? "/api/kidflix/media?" + new URLSearchParams({ locale, key: m.key, asset: id, release: m.releaseId })
     : "";
-  // This media binding comes from the authorized published edition.
-  // Match the working admin-preview transport without an extra PDF proxy.
-  const publicPdf = a.mime === "application/pdf" ? a.url : "";
   const rendered=a.mime.startsWith("image/") ? (
     <img
       key={a.url+":"+sourceRevision}
@@ -194,27 +187,11 @@ export function Source({
       draggable={false}
       onError={() => setFailed(true)}
     />
-  ) : apkPdf ? (
-    <ApkPdfCompatibility key={a.url+":"+id+":"+sourceRevision} locale={locale} alt={alt||"PDF"}
-      href={typeof id==="string"?"/api/kidflix/pdf-compat?"+new URLSearchParams({locale,key:m.key,asset:id,release:m.releaseId}):""}/>
-  ) : a.mime === "application/pdf" ? (
-    <section className={s.pdfSource} data-kidflix-native-source="pdf" aria-label={alt || "PDF"}>
-      <iframe key={a.url + ":" + sourceRevision}
-        className={s.pdf}
-        src={(publicPdf || a.url) + "#toolbar=1"}
-        title={alt || "PDF"}
-        loading="eager"
-        onError={()=>setFailed(true)}
-      />
-      <div className={s.pdfSourceFooter}>
-        <span>PDF</span>
-        <a href={publicPdf || a.url} target="_blank" rel="noopener noreferrer">
-          {locale === "fr" ? "Ouvrir le document" : locale === "ar" ? "فتح المستند" : "Open document"} <I name="ArrowUpRight" size={14}/>
-        </a>
-      </div>
-    </section>
+  ) : isPdf ? (
+    <PdfReader key={a.url+":"+id+":"+sourceRevision} locale={locale} alt={alt||"PDF"} m={m} assetId={typeof id==="string"?id:undefined} primaryView={primaryView} allowZoom={allowZoom}
+      href={typeof id==="string"?(pdfHref(m,id,locale)||a.url):a.url}/>
   ) : null;
-  return primaryView?<div className={s.nativeViewPort} ref={viewPort} data-kidflix-source-viewport={isPdf?"pdf":"image"} data-zoomed={viewportZoom>1}><div className={s.nativeViewContent} style={{width:viewportZoom*100+"%"}}>{rendered}</div></div>:rendered;
+  return primaryView&&!isPdf?<div className={s.nativeViewPort} ref={viewPort} data-kidflix-source-viewport={isPdf?"pdf":"image"} data-zoomed={viewportZoom>1}><div className={s.nativeViewContent} style={{width:viewportZoom*100+"%"}}>{rendered}</div></div>:rendered;
 }
 export function Modal({
   title,
