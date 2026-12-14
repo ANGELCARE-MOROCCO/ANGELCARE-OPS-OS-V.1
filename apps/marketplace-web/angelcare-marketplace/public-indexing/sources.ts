@@ -146,7 +146,8 @@ async function cmsEntries(db: Db, page: number) {
   return out;
 }
 /** Reuse the native global distribution authority, independent of crawler geography. */
-function offers(db: Db, head = false) {
+function offers(db: Db, countOnly = false) {
+  // POST preserves JSON null RPC arguments. HEAD serializes them into URL parameters.
   return db
     .rpc(
       "ac_owc_discovery_r5",
@@ -156,10 +157,10 @@ function offers(db: Db, head = false) {
         p_territory_id: null,
         p_native_all: true,
       },
-      { count: "exact", head },
+      { count: "exact", head: false },
     )
     .select(
-      head
+      countOnly
         ? "id"
         : "id,slug,name_fr,name_en,name_ar,description_fr,description_en,description_ar,short_description_fr,short_description_en,short_description_ar,published_at",
     )
@@ -449,7 +450,7 @@ export async function sourceManifest(
     if (w === "angelcare") {
       const [cms, n, c, e] = await Promise.all([
         territory(db).then((t) => cmsMode(db, t)),
-        count(offers(db, true)),
+        count(offers(db, true).limit(1)),
         count(
           db
             .from("angelcare_marketplace_catalog_categories")

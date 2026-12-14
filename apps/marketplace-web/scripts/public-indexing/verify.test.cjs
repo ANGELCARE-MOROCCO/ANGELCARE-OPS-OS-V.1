@@ -137,8 +137,8 @@ test("cold source failures retry and return 503 rather than successful empty XML
 });
 function sources(fixture = {}) {
   const calls = [],
-    db = { from: (t) => q(t), rpc: (t, a) => q(t, a) };
-  function q(table, args) {
+    db = { from: (t) => q(t), rpc: (t, a, options) => q(t, a, options) };
+  function q(table, args, options) {
     const ops = [];
     const query = new Proxy(
       {},
@@ -146,9 +146,9 @@ function sources(fixture = {}) {
         get(_, key) {
           if (key === "then")
             return (resolve) => {
-              calls.push({ table, args, ops });
+              calls.push({ table, args, ops, options });
               resolve(
-                fixture.reply?.(table, args, ops) || {
+                fixture.reply?.(table, args, ops, options) || {
                   data: [],
                   count: 0,
                   error: null,
@@ -291,4 +291,32 @@ test("CMS sitemap uses published routing fields when an older immutable snapshot
     p.ORIGIN + "/angelcare-marketplace/fr/learning-at-home-guide",
   );
   assert.equal(urls[0].lastmod, "2026-12-01T00:00:00.000Z");
+});
+
+// Production incident: HEAD on ac_owc_discovery_r5 returned HTTP 400 without a count;
+// POST with JSON null arguments returned an exact count of 402 and one row.
+test("Marketplace offer count uses POST with native null arguments and a bounded exact-count request", async () => {
+  const { mod, calls } = sources({
+    reply: (table, args, ops, options) => {
+      if (table !== "ac_owc_discovery_r5") return null;
+      if (options?.head !== false) return { data: null, count: null, error: null };
+      return { data: [{ id: "offer" }], count: 402, error: null };
+    },
+  });
+  const manifest = await mod.sourceManifest("angelcare");
+  assert.deepEqual(manifest.parts.filter((v) => v.key.startsWith("offers-")), [
+    { world: "angelcare", key: "offers-0", sourceRows: 402 },
+  ]);
+  const call = calls.find((v) => v.table === "ac_owc_discovery_r5");
+  assert.deepEqual(call.args, { p_country: null, p_territory_code: null, p_territory_id: null, p_native_all: true });
+  assert.deepEqual(call.options, { count: "exact", head: false });
+  assert.deepEqual(call.ops, [["select", "id"], ["eq", "status", "published"], ["limit", 1]]);
+  await mod.sourceEntries("angelcare", "offers-0");
+  const leaf = calls.filter((v) => v.table === "ac_owc_discovery_r5").at(-1);
+  assert.deepEqual(leaf.ops.find((v) => v[0] === "range"), ["range", 0, 499]);
+  assert.ok(!leaf.ops.some((v) => v[0] === "limit"));
+});
+test("Marketplace count missing even over POST fails closed rather than silently omitting published offers", async () => {
+  const { mod } = sources({ reply: (table) => table === "ac_owc_discovery_r5" ? { count: null, data: null, error: null } : null });
+  await assert.rejects(mod.sourceManifest("angelcare"), /INDEXING_COUNT_FAILED:NO_COUNT/);
 });

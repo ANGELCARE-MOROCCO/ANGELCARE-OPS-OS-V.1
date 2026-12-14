@@ -649,7 +649,7 @@
     },
     {
       "path": "apps/marketplace-web/angelcare-marketplace/public-indexing/sources.ts",
-      "blob": "e1d47599a34a5d3d6a67cd46dd3606d8ff85bd43",
+      "blob": "e357d3991e3f51789911eec14d5a33d73f95d4a3",
       "mode": "100644"
     },
     {
@@ -1109,7 +1109,7 @@
     },
     {
       "path": "apps/marketplace-web/scripts/public-indexing/verify.test.cjs",
-      "blob": "93bdafa7da574bcbec4e568d55ad1527dabb9493",
+      "blob": "525e23ec37add7c5bfad8ae41a37106975c7da84",
       "mode": "100644"
     },
     {
