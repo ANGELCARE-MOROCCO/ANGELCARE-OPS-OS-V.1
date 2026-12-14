@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - release/angelcare-marketplace-final-20261209
+      - infra/angelcare-always-on-r1-20261214
       - upgrade/next-angelcare-upgrade
       - feat/jobkix-supply-robot-r1
       - integration/marketplace-consolidated-r1-20261129
@@ -27,7 +28,8 @@ on:
 
 concurrency:
   group: marketplace-image-${{ github.ref }}
-  cancel-in-progress: true
+  # Do not interrupt an in-flight canonical release promotion.
+  cancel-in-progress: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' }}
 
 permissions:
   contents: read
@@ -56,13 +58,13 @@ jobs:
         if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-kidflix-final-r7.cjs
       - name: Verify approved Marketplace integration file provenance
-        if: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' && github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
+        if: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' && github.ref_name != 'infra/angelcare-always-on-r1-20261214' && github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
       - name: Verify final approved-card consolidated release scope
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-unified-20261205.cjs
       - name: Verify December 9 unified release exact source
-        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' }}
+        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214') }}
         run: node apps/marketplace-web/scripts/release/verify-unified-20261209.cjs
       - name: Set up Node 24 for Imagery native-media regression gate
         uses: actions/setup-node@v4
@@ -70,17 +72,21 @@ jobs:
           node-version: '24'
 
       - name: Verify KidFlix R6+R7 source and original player contracts
-        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214') || github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         shell: bash
         run: |
           set -euo pipefail
           node --test apps/marketplace-web/scripts/verify-kidflix-detail-horizontal-r6.test.mjs apps/marketplace-web/scripts/verify-kidflix-immersive-r7.test.mjs apps/marketplace-web/scripts/verify-kidflix-player-skill-r1.test.mjs
 
+      - name: Verify Always-On release controller source
+        if: ${{ hashFiles('apps/marketplace-web/scripts/release/always-on-r1.test.cjs') != '' }}
+        run: node --test apps/marketplace-web/scripts/release/always-on-r1.test.cjs
+
       - name: Verify Marketplace source route constitution
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
 
       - name: Verify KidFlix Customer Impact source contracts
-        if: ${{ github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214') || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs
 
       - name: Verify canonical AngelCare imagery media contract
@@ -114,10 +120,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/approved-card-tools" --no-package-lock --ignore-scripts --no-audit --no-fund esbuild@0.28.2
           export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
           node -e 'require("esbuild"); console.log("PDF_REGRESSION_ESBUILD=READY")'
-          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
             JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs scripts/jobkix/autonomous-recovery-r32.test.cjs
           fi
-          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ]; then
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ]; then
             node --test scripts/verify-kidflix-public-views-visibility-r1.test.mjs
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
@@ -320,8 +326,21 @@ jobs:
           aptPkgs = []
           EOF
 
-      - name: Show Nixpacks build plan
-        run: nixpacks plan apps/marketplace-web --config /tmp/nixpacks-ci.toml
+      - name: Prepare exact tracked Marketplace build context (no CI dependencies or caches)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET_SHA"
+          mkdir -p "$RUNNER_TEMP/angelcare-release-source"
+          git archive "$TARGET_SHA" apps/marketplace-web | tar -xf - -C "$RUNNER_TEMP/angelcare-release-source"
+          SOURCE="$RUNNER_TEMP/angelcare-release-source/apps/marketplace-web"
+          test -f "$SOURCE/package-lock.json"
+          test ! -d "$SOURCE/node_modules"
+          test ! -d "$SOURCE/.next"
+          printf '%s\n' "$TARGET_SHA" > "$SOURCE/ANGELCARE_RELEASE_REVISION"
+          echo "MARKETPLACE_RELEASE_SOURCE=$SOURCE" >> "$GITHUB_ENV"
+          du -sh "$SOURCE"
+          nixpacks plan "$SOURCE" --config /tmp/nixpacks-ci.toml
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -332,7 +351,7 @@ jobs:
 
       - name: Build exact Marketplace image
         run: |
-          nixpacks build apps/marketplace-web \
+          nixpacks build "$MARKETPLACE_RELEASE_SOURCE" \
             --config /tmp/nixpacks-ci.toml \
             --no-cache \
             --name "${IMAGE}:${TARGET_SHA}" \
@@ -743,6 +762,36 @@ jobs:
           if-no-files-found: warn
           retention-days: 30
 
-      - name: Push exact Marketplace image
-        run: docker push "${IMAGE}:${TARGET_SHA}"
+      - name: Certify image identity and capture packaging evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/angelcare-release-evidence"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE:$TARGET_SHA")" = "$TARGET_SHA"
+          test "$(docker run --rm --entrypoint cat "$IMAGE:$TARGET_SHA" /app/ANGELCARE_RELEASE_REVISION)" = "$TARGET_SHA"
+          docker image inspect --format 'ID={{.Id}} SIZE_BYTES={{.Size}}' "$IMAGE:$TARGET_SHA" | tee "$RUNNER_TEMP/angelcare-release-evidence/image-size.txt"
+          docker history --format '{{.Size}}' "$IMAGE:$TARGET_SHA" > "$RUNNER_TEMP/angelcare-release-evidence/layer-sizes.txt"
+          if [ -f apps/marketplace-web/scripts/release/always-on-r1.test.cjs ]; then
+            node --test apps/marketplace-web/scripts/release/always-on-r1.test.cjs
+          fi
+
+      - name: Push exact Marketplace image and verify registry identity
+        shell: bash
+        env:
+          ALWAYS_ON_ENABLED: ${{ vars.ANGELCARE_ALWAYS_ON_R1_ENABLED }}
+          APPROVED_WORKER_SOURCE: ${{ vars.ANGELCARE_JOBKIX_COMPATIBLE_SHA }}
+          MAX_IMAGE_BYTES: ${{ vars.ANGELCARE_MAX_IMAGE_BYTES }}
+        run: |
+          set -euo pipefail
+          # The workflow revision owns publication even when rebuilding an older source SHA.
+          git show "$GITHUB_SHA:apps/marketplace-web/scripts/release/always-on-r1-publish.sh" > "$RUNNER_TEMP/always-on-r1-publish.sh"
+          bash "$RUNNER_TEMP/always-on-r1-publish.sh"
+
+      - name: Preserve release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: angelcare-always-on-r1-${{ env.TARGET_SHA }}
+          path: ${{ runner.temp }}/angelcare-release-evidence/
+          if-no-files-found: warn
 # manual-build-trigger: 20260920-070702

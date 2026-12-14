@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a certified AngelCare production release
+
+[Timer]
+OnBootSec=3min
+OnUnitInactiveSec=5min
+AccuracySec=30s
+Persistent=false
+
+[Install]
+WantedBy=timers.target
