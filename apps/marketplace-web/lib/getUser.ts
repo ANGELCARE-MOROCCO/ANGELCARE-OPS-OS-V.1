@@ -1,18 +1,20 @@
+import { emcPrincipal } from '@/lib/emc-service'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
 import { APP_SESSION_COOKIE } from '@/lib/auth/session'
 import { DEMO_COOKIE } from '@/lib/sanila-demo/authority'
 
 export async function getCurrentUser() {
+  const machine = emcPrincipal()
   const cookieStore = await cookies()
   if (cookieStore.get(DEMO_COOKIE)?.value) return null
   const token = cookieStore.get(APP_SESSION_COOKIE)?.value
 
-  if (!token) return null
+  if (!token && !machine) return null
 
   const supabase = await createServiceClient()
 
-  const { data: session, error: sessionError } = await supabase
+  const { data: session, error: sessionError } = machine ? {data: {user_id:machine.id,created_at:null,mfa_verified_at:null}, error:null} : await supabase
     .from('app_sessions')
     .select('*')
     .eq('session_token', token)
@@ -50,7 +52,7 @@ export async function getCurrentUser() {
       const durationHours = Math.max(1, Math.min(168, Number(policy.session_duration_hours || 12)))
       const createdAt = session.created_at ? new Date(session.created_at).getTime() : null
       if (createdAt && createdAt + durationHours * 3600000 <= now) return null
-      if (Boolean(policy.require_mfa) && tenantAccess.mfa_enrolled_at && !session.mfa_verified_at) return null
+      if (Boolean(policy.require_mfa) && (machine || (tenantAccess.mfa_enrolled_at && !session.mfa_verified_at))) return null
     }
   return user
 }
