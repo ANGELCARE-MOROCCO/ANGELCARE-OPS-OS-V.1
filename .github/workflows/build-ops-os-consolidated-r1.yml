@@ -2,7 +2,7 @@ name: Build Consolidated OPS OS Image R1
 
 on:
   push:
-    branches: [integration/ops-os-consolidated-r1-20261129]
+    branches: [integration/ops-os-consolidated-r1-20261129, emc-v5-integration-ops-20261227]
   workflow_dispatch:
 
 permissions:
@@ -28,6 +28,22 @@ jobs:
         with:
           ref: ${{ env.SOURCE_SHA }}
           path: source
+          fetch-depth: 0
+
+      - name: Verify exact EMC V5 additive source
+        if: ${{ github.ref_name == 'emc-v5-integration-ops-20261227' }}
+        working-directory: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=808a039a9bbdf0154ea2a470bac39247f39627d8
+          test "$(git merge-base "$BASE" HEAD)" = "$BASE"
+          diff -u <(printf '%s\n' '.github/workflows/build-ops-os-consolidated-r1.yml' 'apps/ops-web/app/api/emc/v1/collect/[adapter]/route.ts' 'apps/ops-web/lib/emc-service.ts' 'apps/ops-web/lib/getUser.ts' 'apps/ops-web/lib/revenue-command-center/canonical-server.ts') <(git diff --name-only "$BASE" HEAD | sort)
+          test "$(git rev-parse 'HEAD:apps/ops-web/app/api/emc/v1/collect/[adapter]/route.ts')" = '0e3cfd9715c6591b14221c80c1e861fe5b5722cb'
+          test "$(git rev-parse 'HEAD:apps/ops-web/lib/emc-service.ts')" = '4f11af36dab2fbfe5331b55daf8c1a1aac0f609c'
+          test "$(git rev-parse 'HEAD:apps/ops-web/lib/getUser.ts')" = '7df26726826e60332896c1288532870094eac105'
+          test "$(git rev-parse 'HEAD:apps/ops-web/lib/revenue-command-center/canonical-server.ts')" = '75fb78cc7d218e32c0807e2c2b02b75068759a0e'
+          echo EMC_V5_EXACT_ADDITIVE_SOURCE=PASS
 
       - name: Retrieve established OPS container recipe
         uses: actions/checkout@v4
@@ -212,6 +228,12 @@ jobs:
           assert(!fs.existsSync('.env.production.local'), 'Build secret in runtime image');
           console.log('OPS_CONSOLIDATED_AUTH_ROUTES_AND_ANDROID_ASSOCIATION=PASS');
           JS
+
+      - name: Verify compiled EMC V5 route
+        if: ${{ github.ref_name == 'emc-v5-integration-ops-20261227' }}
+        shell: bash
+        run: |
+          docker run --rm --entrypoint node "$IMAGE:$SOURCE_SHA" -e 'require("node:assert/strict")(require("./.next/server/app-paths-manifest.json")["/api/emc/v1/collect/[adapter]/route"])'
 
       - name: Publish immutable OPS OS image and record digest
         shell: bash
