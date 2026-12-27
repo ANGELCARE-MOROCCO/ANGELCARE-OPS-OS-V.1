@@ -5,6 +5,7 @@ on:
     branches:
       - release/angelcare-marketplace-final-20261209
       - infra/angelcare-always-on-r1-20261214
+      - emc-v5-integration-marketplace-20261227
       - upgrade/next-angelcare-upgrade
       - feat/jobkix-supply-robot-r1
       - integration/marketplace-consolidated-r1-20261129
@@ -57,8 +58,25 @@ jobs:
       - name: Verify final R6+R7 combined Marketplace lineage and scope
         if: ${{ github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-kidflix-final-r7.cjs
+      - name: Verify exact EMC V5 additive source
+        if: ${{ github.ref_name == 'emc-v5-integration-marketplace-20261227' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=f2c682be8a737e4bb8241f9ef84711443d4c7981
+          test "$(git merge-base "$BASE" HEAD)" = "$BASE"
+          diff -u <(printf '%s\n' '.github/workflows/build-marketplace-ghcr-oneoff.yml' 'apps/marketplace-web/app/api/emc/v1/collect/[adapter]/route.ts' 'apps/marketplace-web/lib/emc-service.ts' 'apps/marketplace-web/lib/getUser.ts') <(git diff --name-only "$BASE" HEAD | sort)
+          test "$(git rev-parse 'HEAD:apps/marketplace-web/app/api/emc/v1/collect/[adapter]/route.ts')" = '8e762cdc854649336f9d5925737169b0179bc8fd'
+          test "$(git rev-parse 'HEAD:apps/marketplace-web/lib/emc-service.ts')" = '4f11af36dab2fbfe5331b55daf8c1a1aac0f609c'
+          test "$(git rev-parse 'HEAD:apps/marketplace-web/lib/getUser.ts')" = '1d1fb6914925a2d4bcc50c82dc388766f6b5404d'
+          BASELINE="$RUNNER_TEMP/emc-v5-marketplace-baseline"
+          git worktree add --detach "$BASELINE" "$BASE"
+          trap 'git worktree remove --force "$BASELINE"' EXIT
+          node "$BASELINE/apps/marketplace-web/scripts/release/verify-unified-20261209.cjs"
+          echo EMC_V5_EXACT_ADDITIVE_SOURCE=PASS
+
       - name: Verify approved Marketplace integration file provenance
-        if: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' && github.ref_name != 'infra/angelcare-always-on-r1-20261214' && github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
+        if: ${{ github.ref_name != 'release/angelcare-marketplace-final-20261209' && github.ref_name != 'infra/angelcare-always-on-r1-20261214' && github.ref_name != 'emc-v5-integration-marketplace-20261227' && github.ref_name != 'release/angelcare-jobkix-r2-paired-20261130' && github.ref_name != 'feat/kidflix-immersive-r7-preserve-native-20261130' }}
         run: node apps/marketplace-web/scripts/release/verify-marketplace-final-r2.cjs
       - name: Verify final approved-card consolidated release scope
         if: ${{ github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
@@ -72,7 +90,7 @@ jobs:
           node-version: '24'
 
       - name: Verify KidFlix R6+R7 source and original player contracts
-        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214') || github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214' || github.ref_name == 'emc-v5-integration-marketplace-20261227') || github.ref_name == 'feat/kidflix-immersive-r7-preserve-native-20261130' || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -86,7 +104,7 @@ jobs:
         run: node apps/marketplace-web/scripts/release/verify-marketplace-release-constitution.mjs source
 
       - name: Verify KidFlix Customer Impact source contracts
-        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214') || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
+        if: ${{ (github.ref_name == 'release/angelcare-marketplace-final-20261209' || github.ref_name == 'infra/angelcare-always-on-r1-20261214' || github.ref_name == 'emc-v5-integration-marketplace-20261227') || github.ref_name == 'release/angelcare-jobkix-r2-paired-20261130' }}
         run: node --experimental-strip-types --test apps/marketplace-web/scripts/verify-kidflix-customer-impact-r1.test.mjs
 
       - name: Verify canonical AngelCare imagery media contract
@@ -120,10 +138,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/approved-card-tools" --no-package-lock --ignore-scripts --no-audit --no-fund esbuild@0.28.2
           export NODE_PATH="$RUNNER_TEMP/approved-card-tools/node_modules${NODE_PATH:+:$NODE_PATH}"
           node -e 'require("esbuild"); console.log("PDF_REGRESSION_ESBUILD=READY")'
-          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ] || [ "$GITHUB_REF_NAME" = "emc-v5-integration-marketplace-20261227" ] || [ "$GITHUB_REF_NAME" = "release/angelcare-jobkix-r2-paired-20261130" ]; then
             JOBKIX_TEST_TOOLS="$PWD" node --test scripts/jobkix/commercial-publication-r30.test.cjs scripts/jobkix/commercial-publication-r31.test.cjs scripts/jobkix/autonomous-recovery-r32.test.cjs
           fi
-          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ]; then
+          if [ "$GITHUB_REF_NAME" = "release/angelcare-marketplace-final-20261209" ] || [ "$GITHUB_REF_NAME" = "infra/angelcare-always-on-r1-20261214" ] || [ "$GITHUB_REF_NAME" = "emc-v5-integration-marketplace-20261227" ]; then
             node --test scripts/verify-kidflix-public-views-visibility-r1.test.mjs
           fi
           echo "=== KIDFLIX R8.1 / R9 / R10 REGRESSION GATES ==="
@@ -774,6 +792,12 @@ jobs:
           if [ -f apps/marketplace-web/scripts/release/always-on-r1.test.cjs ]; then
             node --test apps/marketplace-web/scripts/release/always-on-r1.test.cjs
           fi
+
+      - name: Verify compiled EMC V5 route
+        if: ${{ github.ref_name == 'emc-v5-integration-marketplace-20261227' }}
+        shell: bash
+        run: |
+          docker run --rm --entrypoint node "$IMAGE:$TARGET_SHA" -e 'require("node:assert/strict")(require("./.next/server/app-paths-manifest.json")["/api/emc/v1/collect/[adapter]/route"])'
 
       - name: Push exact Marketplace image and verify registry identity
         shell: bash
