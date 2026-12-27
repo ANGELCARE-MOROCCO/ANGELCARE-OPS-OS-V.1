@@ -1,3 +1,5 @@
+import { emcPrincipal } from '@/lib/emc-service'
+import { getCurrentUser } from '@/lib/getUser'
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
@@ -38,6 +40,7 @@ export function fail(error: unknown, status = 500) {
 }
 
 export async function getActor(supabase: SupabaseClient) {
+  if (emcPrincipal()) { const u=await getCurrentUser(); if (!u) throw Error("EMC_ACTOR_INACTIVE"); return {actorId:String(u.id),actor:String(u.email||"EMC")} }
   const { data } = await supabase.auth.getUser()
   return {
     actorId: data?.user?.id || null,
