@@ -1,0 +1,79 @@
+name: EMC V5 Marketplace - Promote Existing Image Only
+on:
+  push:
+    branches: [ops/emc-v5-marketplace-promotion-20261228]
+    paths: [.github/workflows/emc-v5-marketplace-promotion-only.yml]
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: angelcare-marketplace-production-promotion
+  cancel-in-progress: false
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      IMAGE: ghcr.io/angelcare-morocco/angelcare-marketplace
+      SOURCE: 1a2dee3f8c8daeab5e02afd693ed5981324d1bf1
+      PREVIOUS_SOURCE: f2c682be8a737e4bb8241f9ef84711443d4c7981
+      OLD: sha256:d512230d74f6f109793fea5afa534be9c504b962cce34a87ea334d89c71f0440
+      NEW: sha256:daca4a778b5097cde0a06a86fbeb3ad735575d255deaa1ead26324a13a5f3582
+      APPROVED_WORKER_SOURCE: ${{ vars.ANGELCARE_JOBKIX_COMPATIBLE_SHA }}
+      MAX_IMAGE_BYTES: ${{ vars.ANGELCARE_MAX_IMAGE_BYTES }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify canonical source and existing compatibility policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          tip="$(git ls-remote origin refs/heads/release/angelcare-marketplace-final-20261209 | cut -f1)"
+          test "$tip" = "$SOURCE"
+          test "$(git merge-base "$PREVIOUS_SOURCE" "$SOURCE")" = "$PREVIOUS_SOURCE"
+          diff -u <(printf '%s\n' '.github/workflows/build-marketplace-ghcr-oneoff.yml' 'apps/marketplace-web/app/api/emc/v1/collect/[adapter]/route.ts' 'apps/marketplace-web/lib/emc-service.ts' 'apps/marketplace-web/lib/getUser.ts' 'apps/marketplace-web/scripts/release/unified-20261209.json') <(git diff --name-only "$PREVIOUS_SOURCE" "$SOURCE" | sort)
+          [[ "$APPROVED_WORKER_SOURCE" =~ ^[a-f0-9]{40}$ ]] || { echo WORKER_COMPATIBILITY_BASELINE_REQUIRED; exit 1; }
+          git cat-file -e "$APPROVED_WORKER_SOURCE^{commit}"
+          git diff --quiet "$APPROVED_WORKER_SOURCE" "$SOURCE" -- apps/marketplace-web/workers/jobkix-robot apps/marketplace-web/workers/jobkix-supply apps/marketplace-web/deployment/jobkix-robot apps/marketplace-web/angelcare-marketplace/jobkix apps/marketplace-web/app/api/jobkix apps/marketplace-web/supabase apps/marketplace-web/package.json apps/marketplace-web/package-lock.json .github/workflows/jobkix-supply-robot-r1.yml || { echo WORKER_PAIR_RECERTIFICATION_REQUIRED; exit 1; }
+          [[ "$MAX_IMAGE_BYTES" =~ ^[1-9][0-9]{8,11}$ ]] || { echo IMAGE_SIZE_BUDGET_REQUIRED; exit 1; }
+          echo CANONICAL_SOURCE_AND_COMPATIBILITY=PASS
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify already-built image and promote exact digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          digest_of() {
+            local d
+            d="$(docker buildx imagetools inspect "$1" | awk '$1=="Digest:" {print $2; exit}')"
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf '%s\n' "$d"
+          }
+          assert_tip() { test "$(git ls-remote origin refs/heads/release/angelcare-marketplace-final-20261209 | cut -f1)" = "$SOURCE"; }
+          test "$(digest_of "$IMAGE:$SOURCE")" = "$NEW"
+          current="$(digest_of "$IMAGE:production")"
+          [[ "$current" == "$OLD" || "$current" == "$NEW" ]] || { echo UNEXPECTED_PRODUCTION_DIGEST; exit 1; }
+          docker pull "$IMAGE@$NEW"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE@$NEW")" = "$SOURCE"
+          test "$(docker run --rm --network none --entrypoint cat "$IMAGE@$NEW" /app/ANGELCARE_RELEASE_REVISION)" = "$SOURCE"
+          docker run --rm --network none --entrypoint node "$IMAGE@$NEW" -e 'require("node:assert/strict")(require("./.next/server/app-paths-manifest.json")["/api/emc/v1/collect/[adapter]/route"])'
+          bytes="$(docker image inspect --format '{{.Size}}' "$IMAGE@$NEW")"
+          (( bytes <= MAX_IMAGE_BYTES )) || { echo "IMAGE_SIZE_BUDGET_EXCEEDED=$bytes"; exit 1; }
+          assert_tip
+          for alias in latest production; do
+            assert_tip
+            now="$(digest_of "$IMAGE:production")"
+            [[ "$now" == "$OLD" || "$now" == "$NEW" ]]
+            if [[ "$(digest_of "$IMAGE:$alias")" != "$NEW" ]]; then
+              docker buildx imagetools create --prefer-index=false --tag "$IMAGE:$alias" "$IMAGE@$NEW"
+            fi
+            test "$(digest_of "$IMAGE:$alias")" = "$NEW"
+          done
+          echo PRODUCTION_PROMOTION=PASS
+          echo IMAGE_BUILDS=ZERO
+          echo COOLIFY_REDEPLOYMENT_REQUESTS=ZERO
+          echo "PRODUCTION_DIGEST=$NEW"
