@@ -794,7 +794,7 @@ jobs:
           fi
 
       - name: Verify compiled EMC V5 route
-        if: ${{ github.ref_name == 'emc-v5-integration-marketplace-20261227' }}
+        if: ${{ github.ref_name == 'emc-v5-integration-marketplace-20261227' || (github.ref_name == 'release/angelcare-marketplace-final-20261209' && hashFiles('apps/marketplace-web/lib/emc-service.ts') != '') }}
         shell: bash
         run: |
           docker run --rm --entrypoint node "$IMAGE:$TARGET_SHA" -e 'require("node:assert/strict")(require("./.next/server/app-paths-manifest.json")["/api/emc/v1/collect/[adapter]/route"])'
