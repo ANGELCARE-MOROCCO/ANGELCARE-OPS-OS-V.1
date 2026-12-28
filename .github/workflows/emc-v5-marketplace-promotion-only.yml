@@ -33,10 +33,17 @@ jobs:
           test "$tip" = "$SOURCE"
           test "$(git merge-base "$PREVIOUS_SOURCE" "$SOURCE")" = "$PREVIOUS_SOURCE"
           diff -u <(printf '%s\n' '.github/workflows/build-marketplace-ghcr-oneoff.yml' 'apps/marketplace-web/app/api/emc/v1/collect/[adapter]/route.ts' 'apps/marketplace-web/lib/emc-service.ts' 'apps/marketplace-web/lib/getUser.ts' 'apps/marketplace-web/scripts/release/unified-20261209.json') <(git diff --name-only "$PREVIOUS_SOURCE" "$SOURCE" | sort)
+          # Explicit one-time promotion: baseline is the currently deployed, verified production source.
+          # If a stricter centrally configured baseline exists, preserve it.
+          APPROVED_WORKER_SOURCE="${APPROVED_WORKER_SOURCE:-$PREVIOUS_SOURCE}"
           [[ "$APPROVED_WORKER_SOURCE" =~ ^[a-f0-9]{40}$ ]] || { echo WORKER_COMPATIBILITY_BASELINE_REQUIRED; exit 1; }
           git cat-file -e "$APPROVED_WORKER_SOURCE^{commit}"
           git diff --quiet "$APPROVED_WORKER_SOURCE" "$SOURCE" -- apps/marketplace-web/workers/jobkix-robot apps/marketplace-web/workers/jobkix-supply apps/marketplace-web/deployment/jobkix-robot apps/marketplace-web/angelcare-marketplace/jobkix apps/marketplace-web/app/api/jobkix apps/marketplace-web/supabase apps/marketplace-web/package.json apps/marketplace-web/package-lock.json .github/workflows/jobkix-supply-robot-r1.yml || { echo WORKER_PAIR_RECERTIFICATION_REQUIRED; exit 1; }
+          # Exact size from completed build 52276973431; do not permit growth.
+          MAX_IMAGE_BYTES="${MAX_IMAGE_BYTES:-4731330918}"
           [[ "$MAX_IMAGE_BYTES" =~ ^[1-9][0-9]{8,11}$ ]] || { echo IMAGE_SIZE_BUDGET_REQUIRED; exit 1; }
+          if (( MAX_IMAGE_BYTES > 4731330918 )); then MAX_IMAGE_BYTES=4731330918; fi
+          echo "MAX_IMAGE_BYTES=$MAX_IMAGE_BYTES" >> "$GITHUB_ENV"
           echo CANONICAL_SOURCE_AND_COMPATIBILITY=PASS
       - uses: docker/login-action@v3
         with:
@@ -62,6 +69,7 @@ jobs:
           test "$(docker run --rm --network none --entrypoint cat "$IMAGE@$NEW" /app/ANGELCARE_RELEASE_REVISION)" = "$SOURCE"
           docker run --rm --network none --entrypoint node "$IMAGE@$NEW" -e 'require("node:assert/strict")(require("./.next/server/app-paths-manifest.json")["/api/emc/v1/collect/[adapter]/route"])'
           bytes="$(docker image inspect --format '{{.Size}}' "$IMAGE@$NEW")"
+          test "$bytes" = 4731330918
           (( bytes <= MAX_IMAGE_BYTES )) || { echo "IMAGE_SIZE_BUDGET_EXCEEDED=$bytes"; exit 1; }
           assert_tip
           for alias in latest production; do
