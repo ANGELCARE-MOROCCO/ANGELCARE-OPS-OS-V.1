@@ -92,6 +92,16 @@ export async function POST(request: Request) {
     const messageText = clean(body.bodyText || body.body_text || body.text) || htmlToPlainText(messageHtml)
     const message = messageHtml
     const attachmentInputs = normalizeAttachmentsForSend(body.attachments)
+    // Optional immutable campaign context for exact outbox-to-step reconciliation.
+    // Never rely on temporal proximity when an authoritative step ID is available.
+    const campaignCorrelation = {
+      campaignId: clean(body.acquisitionCampaignId || body.acquisition_campaign_id || body.campaignId || body.campaign_id),
+      enrollmentId: clean(body.enrollmentId || body.enrollment_id),
+      stepId: clean(body.recipientStepId || body.recipient_step_id || body.stepId || body.step_id),
+      templateCode: clean(body.templateCode || body.template_code),
+      templateVersionId: clean(body.templateVersionId || body.template_version_id),
+    }
+    const hasCampaignCorrelation = Boolean(campaignCorrelation.campaignId && campaignCorrelation.stepId)
     const trackingEnabled = body.tracking !== false && body.tracking !== "false"
     const trackingId = trackingEnabled ? makeEmailOSId() : ""
     const trackingBaseUrl = absoluteBaseUrl(request)
@@ -182,6 +192,7 @@ export async function POST(request: Request) {
             externallyExposed: exposeOperatorExternally
           },
           ac360Guarded: true,
+          ...(hasCampaignCorrelation ? { acquisition: campaignCorrelation } : {}),
         },
         created_at: now,
         updated_at: now,
@@ -263,6 +274,7 @@ export async function POST(request: Request) {
                         externallyExposed: exposeOperatorExternally
                       },
                       ac360Guarded: true,
+          ...(hasCampaignCorrelation ? { acquisition: campaignCorrelation } : {}),
                           },
                           sent_by_user_id: operatorSnapshot.userId,
                           sent_by_name: operatorSnapshot.name,
@@ -308,6 +320,7 @@ export async function POST(request: Request) {
         outboxId,
         outboxPersisted,
         reconciliationRequired: !outboxPersisted,
+        ...(hasCampaignCorrelation ? { campaignCorrelation } : {}),
         outboxPersistenceError: outboxPersisted ? null : outboxPersistenceError,
         messageId: info.messageId || null,
         mailboxId: identity.mailboxId,
