@@ -92,6 +92,16 @@ export async function POST(request: Request) {
     const messageText = clean(body.bodyText || body.body_text || body.text) || htmlToPlainText(messageHtml)
     const message = messageHtml
     const attachmentInputs = normalizeAttachmentsForSend(body.attachments)
+    // Optional immutable campaign context for exact outbox-to-step reconciliation.
+    // Never rely on temporal proximity when an authoritative step ID is available.
+    const campaignCorrelation = {
+      campaignId: clean(body.acquisitionCampaignId || body.acquisition_campaign_id || body.campaignId || body.campaign_id),
+      enrollmentId: clean(body.enrollmentId || body.enrollment_id),
+      stepId: clean(body.recipientStepId || body.recipient_step_id || body.stepId || body.step_id),
+      templateCode: clean(body.templateCode || body.template_code),
+      templateVersionId: clean(body.templateVersionId || body.template_version_id),
+    }
+    const hasCampaignCorrelation = Boolean(campaignCorrelation.campaignId && campaignCorrelation.stepId)
     const trackingEnabled = body.tracking !== false && body.tracking !== "false"
     const trackingId = trackingEnabled ? makeEmailOSId() : ""
     const trackingBaseUrl = absoluteBaseUrl(request)
@@ -182,6 +192,7 @@ export async function POST(request: Request) {
             externallyExposed: exposeOperatorExternally
           },
           ac360Guarded: true,
+          ...(hasCampaignCorrelation ? { acquisition: campaignCorrelation } : {}),
         },
         created_at: now,
         updated_at: now,
@@ -219,53 +230,98 @@ export async function POST(request: Request) {
 
       const sentAt = nowIso()
 
-      await db.from("email_os_core_outbox").update({
-        mailbox_id: identity.mailboxId,
-        from_email: info.senderIdentity.fromAddress,
-        sender_identity_id: info.senderIdentity.identityId,
-        sender_identity_version: info.senderIdentity.version,
-        resolved_from_name: info.senderIdentity.fromName,
-        resolved_reply_to_name: info.senderIdentity.replyToName,
-        resolved_reply_to_address: info.senderIdentity.replyToAddress,
-        status: "sent",
-        provider_message_id: info.messageId || null,
-        sent_at: sentAt,
-        updated_at: sentAt,
-        last_error: null,
-        diagnostics: {
-          route: "compose/send",
-          transport: process.env.EMAIL_OS_BRIDGE_URL ? "angelcare-windows-email-bridge" : "central-send-mail",
-          attachmentCount: attachments.length,
-          tracking: {
-            enabled: trackingEnabled,
-            trackingId: trackingId || null,
-            status: trackingEnabled ? "active_not_opened" : "off"
-          },
-          resolvedMailboxKey: identity.key,
-          resolvedMailboxId: identity.mailboxId,
-          senderIdentity: info.senderIdentity,
-          resolvedFromName: info.senderIdentity.fromName,
-          smtpUser: identity.smtp.user,
-          accepted: info.accepted || [],
-          rejected: info.rejected || [],
-          operator: {
-            ...operatorSnapshot,
-            externalDisplayName: info.senderIdentity.fromName,
-            externallyExposed: exposeOperatorExternally
-          },
-          ac360Guarded: true,
-        },
-        sent_by_user_id: operatorSnapshot.userId,
-        sent_by_name: operatorSnapshot.name,
-        sent_by_email: operatorSnapshot.email,
-        sent_by_role: operatorSnapshot.role,
-        sent_by_department: operatorSnapshot.department,
-        sent_by_title: operatorSnapshot.title,
-      }).eq("id", outboxId).then(() => null, () => null)
+      // The provider has already accepted this message. Never resend because an
+      // outbox persistence update fails. Retry only the receipt write.
+      let outboxPersisted = false
+      let outboxPersistenceError = "OUTBOX_RECEIPT_UNCONFIRMED"
+
+      for (let persistenceAttempt = 0; persistenceAttempt < 3; persistenceAttempt++) {
+        try {
+          const { data: persistedOutbox, error: persistenceError } = await db
+            .from("email_os_core_outbox")
+            .update({
+                          mailbox_id: identity.mailboxId,
+                          from_email: info.senderIdentity.fromAddress,
+                          sender_identity_id: info.senderIdentity.identityId,
+                          sender_identity_version: info.senderIdentity.version,
+                          resolved_from_name: info.senderIdentity.fromName,
+                          resolved_reply_to_name: info.senderIdentity.replyToName,
+                          resolved_reply_to_address: info.senderIdentity.replyToAddress,
+                          status: "sent",
+                          provider_message_id: info.messageId || null,
+                          sent_at: sentAt,
+                          updated_at: sentAt,
+                          last_error: null,
+                          diagnostics: {
+                      route: "compose/send",
+                      transport: process.env.EMAIL_OS_BRIDGE_URL ? "angelcare-windows-email-bridge" : "central-send-mail",
+                      attachmentCount: attachments.length,
+                      tracking: {
+                        enabled: trackingEnabled,
+                        trackingId: trackingId || null,
+                        status: trackingEnabled ? "active_not_opened" : "off"
+                      },
+                      resolvedMailboxKey: identity.key,
+                      resolvedMailboxId: identity.mailboxId,
+                      senderIdentity: info.senderIdentity,
+                      resolvedFromName: info.senderIdentity.fromName,
+                      smtpUser: identity.smtp.user,
+                      accepted: info.accepted || [],
+                      rejected: info.rejected || [],
+                      operator: {
+                        ...operatorSnapshot,
+                        externalDisplayName: info.senderIdentity.fromName,
+                        externallyExposed: exposeOperatorExternally
+                      },
+                      ac360Guarded: true,
+          ...(hasCampaignCorrelation ? { acquisition: campaignCorrelation } : {}),
+                          },
+                          sent_by_user_id: operatorSnapshot.userId,
+                          sent_by_name: operatorSnapshot.name,
+                          sent_by_email: operatorSnapshot.email,
+                          sent_by_role: operatorSnapshot.role,
+                          sent_by_department: operatorSnapshot.department,
+                          sent_by_title: operatorSnapshot.title,
+            })
+            .eq("id", outboxId)
+            .select("id,status,provider_message_id")
+            .maybeSingle()
+
+          if (
+            !persistenceError &&
+            persistedOutbox?.status === "sent" &&
+            Boolean(info.messageId) &&
+            persistedOutbox.provider_message_id === info.messageId
+          ) {
+            outboxPersisted = true
+            break
+          }
+          outboxPersistenceError = clean(persistenceError?.code) || "OUTBOX_RECEIPT_NOT_VERIFIED"
+        } catch (persistenceFailure) {
+          outboxPersistenceError = persistenceFailure instanceof Error
+            ? persistenceFailure.name
+            : "OUTBOX_PERSISTENCE_EXCEPTION"
+        }
+
+        if (persistenceAttempt < 2) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 250 * (persistenceAttempt + 1)))
+        }
+      }
+
+      if (!outboxPersisted) {
+        console.error("[EMAIL_OS_SENT_OUTBOX_RECONCILIATION_REQUIRED]", {
+          outboxId,
+          errorCode: outboxPersistenceError,
+        })
+      }
 
       return {
         sent: true,
         outboxId,
+        outboxPersisted,
+        reconciliationRequired: !outboxPersisted,
+        ...(hasCampaignCorrelation ? { campaignCorrelation } : {}),
+        outboxPersistenceError: outboxPersisted ? null : outboxPersistenceError,
         messageId: info.messageId || null,
         mailboxId: identity.mailboxId,
         mailboxKey: identity.key,
