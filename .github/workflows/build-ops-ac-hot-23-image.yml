@@ -136,8 +136,34 @@ jobs:
           const assert = require('node:assert/strict');
           const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json','utf8'));
           assert(manifest['/api/email-os/compose/send/route'], 'Compiled Hotel Acquisition mail-send endpoint missing');
+          assert(manifest['/api/opsos-control-plane/health/ready/route'], 'Docker healthcheck readiness route missing');
           assert(!fs.existsSync('.env.production.local'), 'Build credentials embedded in published image');
           console.log('AC_HOT_23_IMAGE_ROUTE=PASS; BUILD_ENV_ABSENT=PASS');
+          JS
+
+      - name: Verify readiness route rejects missing runtime credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          CID="$(docker run -d -p 127.0.0.1::3000 -e SUPABASE_SERVICE_ROLE_KEY= -e NEXT_PUBLIC_SUPABASE_URL= "$IMAGE:$SOURCE_SHA")"
+          BODY="$RUNNER_TEMP/ac-hot-23-ready.json"
+          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true; rm -f "$BODY"' EXIT
+          PORT="$(docker port "$CID" 3000/tcp | head -1 | awk -F: '{print $NF}')"
+          STATUS=000
+          for ATTEMPT in $(seq 1 15); do
+            STATUS="$(curl -sS --connect-timeout 1 --max-time 2 -o "$BODY" -w '%{http_code}' "http://127.0.0.1:$PORT/api/opsos-control-plane/health/ready" || true)"
+            [ "$STATUS" = "503" ] && break
+            sleep 1
+          done
+          test "$STATUS" = 503
+          node - "$BODY" <<'JS'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const result = JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+          assert.equal(result.service,'angelcare-saas-ops');
+          assert.equal(result.ok,false);
+          assert.equal(result.checks.configuration.ok,false);
+          console.log('AC_HOT_23_READINESS_NEGATIVE_CONTROL=PASS');
           JS
 
       - name: Publish immutable OPS OS image and record digest
