@@ -219,7 +219,16 @@ export async function POST(request: Request) {
 
       const sentAt = nowIso()
 
-      await db.from("email_os_core_outbox").update({
+      // The provider has already accepted this message. Never resend because an
+      // outbox persistence update fails. Retry only the receipt write.
+      let outboxPersisted = false
+      let outboxPersistenceError = "OUTBOX_RECEIPT_UNCONFIRMED"
+
+      for (let persistenceAttempt = 0; persistenceAttempt < 3; persistenceAttempt++) {
+        try {
+          const { data: persistedOutbox, error: persistenceError } = await db
+            .from("email_os_core_outbox")
+            .update({
         mailbox_id: identity.mailboxId,
         from_email: info.senderIdentity.fromAddress,
         sender_identity_id: info.senderIdentity.identityId,
@@ -261,11 +270,45 @@ export async function POST(request: Request) {
         sent_by_role: operatorSnapshot.role,
         sent_by_department: operatorSnapshot.department,
         sent_by_title: operatorSnapshot.title,
-      }).eq("id", outboxId).then(() => null, () => null)
+            })
+            .eq("id", outboxId)
+            .select("id,status,provider_message_id")
+            .maybeSingle()
+
+          if (
+            !persistenceError &&
+            persistedOutbox?.status === "sent" &&
+            Boolean(info.messageId) &&
+            persistedOutbox.provider_message_id === info.messageId
+          ) {
+            outboxPersisted = true
+            break
+          }
+          outboxPersistenceError = clean(persistenceError?.code) || "OUTBOX_RECEIPT_NOT_VERIFIED"
+        } catch (persistenceFailure) {
+          outboxPersistenceError = persistenceFailure instanceof Error
+            ? persistenceFailure.name
+            : "OUTBOX_PERSISTENCE_EXCEPTION"
+        }
+
+        if (persistenceAttempt < 2) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 250 * (persistenceAttempt + 1)))
+        }
+      }
+
+      if (!outboxPersisted) {
+        console.error("[EMAIL_OS_SENT_OUTBOX_RECONCILIATION_REQUIRED]", {
+          outboxId,
+          errorCode: outboxPersistenceError,
+        })
+      }
 
       return {
         sent: true,
         outboxId,
+        outboxPersisted,
+        reconciliationRequired: !outboxPersisted,
+        outboxPersistenceError: outboxPersisted ? null : outboxPersistenceError,
         messageId: info.messageId || null,
         mailboxId: identity.mailboxId,
         mailboxKey: identity.key,
