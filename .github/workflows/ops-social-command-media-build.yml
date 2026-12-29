@@ -1,0 +1,38 @@
+name: Ops OS Social Command media build
+on:
+  push:
+    branches: [main, 'fix/ac-sc-media-r8']
+    paths:
+      - 'apps/ops-web/**'
+      - '.github/workflows/ops-social-command-media-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ops-social-media-build-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ops-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apps/ops-web
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SUPABASE_URL: 'https://build-fixture.invalid'
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: 'build-fixture-not-a-production-key'
+      SUPABASE_SERVICE_ROLE_KEY: 'build-fixture-not-a-production-key'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/ops-web/package-lock.json
+      - name: Native media contract tests
+        run: node scripts/social-command/verify-ac-sc-media-r8.mjs
+      - name: Install exact locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build Ops OS production application
+        run: npm run build
