@@ -14,7 +14,7 @@ permissions:
 
 concurrency:
   group: ops-ac-hot-23-image-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 env:
   SOURCE_SHA: ${{ github.sha }}
