@@ -132,7 +132,7 @@ payload = {
     "missingNodes": missing,
     "nodes": selected,
     "connections": graph,
-    "credentialsExported": False,
+    "credentialScrubbing": "best_effort_review_before_sharing",
     "writes": 0,
     "emailSends": 0,
     "serviceRestarts": 0,
@@ -154,3 +154,4 @@ print("SHA256:", hashlib.sha256(OUTPUT.read_bytes()).hexdigest())
 print("DATABASE_WRITES: ZERO")
 print("EMAILS_SENT: ZERO")
 print("SERVICES_RESTARTED: ZERO")
+print("REVIEW_EXPORT_FOR_SECRETS_BEFORE_SHARING: REQUIRED")
