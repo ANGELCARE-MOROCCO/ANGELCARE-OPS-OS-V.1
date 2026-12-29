@@ -1,6 +1,6 @@
 import crypto from "node:crypto"
 import { socialDb, nowIso, cleanString, jsonObject, stringArray } from "@/lib/social-command/db"
-import { createDeliveryUrl } from "@/lib/social-command/storage"
+import { createDeliveryUrl, verifyGatewayMedia } from "@/lib/social-command/storage"
 import type {
   BulkSlotDraft,
   SocialActionOperation,
@@ -119,7 +119,36 @@ export async function listPublications(limit = 260) {
   }))
 }
 
-export async function createMediaPlaceholder(input: { filename: string; mimeType: string; sizeBytes: number; actorUserId: string }) {
+export type MediaIngestPlacement = { campaignId: string | null; collectionIds: string[]; categoryIds: string[] }
+const ingestIntentKey = "__ac_sc_r7_placement"
+const validUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+
+export async function validateMediaIngestPlacement(input: Record<string, unknown>): Promise<MediaIngestPlacement> {
+  const campaignId = cleanString(input.campaignId, 120) || null
+  const collectionIds = stringArray(input.collectionIds), categoryIds = stringArray(input.categoryIds)
+  if ([...(campaignId ? [campaignId] : []), ...collectionIds, ...categoryIds].some(id => !validUuid(id)) || collectionIds.length > 50 || categoryIds.length > 50)
+    throw new Error("MEDIA_INGEST_INVALID_PLACEMENT")
+  const db = await socialDb()
+  const campaigns = new Set<string>(campaignId ? [campaignId] : [])
+  if (collectionIds.length) {
+    const { data, error } = await db.from("social_command_media_collections").select("id,campaign_id,status").in("id", collectionIds)
+    if (error || data?.length !== collectionIds.length || (data || []).some((c: any) => c.status !== "active")) throw new Error("MEDIA_INGEST_INVALID_COLLECTION")
+    for (const c of data || []) if (c.campaign_id) campaigns.add(c.campaign_id)
+  }
+  if (campaigns.size > 1) throw new Error("MEDIA_INGEST_CAMPAIGN_CONFLICT")
+  const resolvedCampaign = [...campaigns][0] || null
+  if (resolvedCampaign) {
+    const { data, error } = await db.from("social_command_campaigns").select("id,status").eq("id", resolvedCampaign).maybeSingle()
+    if (error || !data || data.status === "archived") throw new Error("MEDIA_INGEST_INVALID_CAMPAIGN")
+  }
+  if (categoryIds.length) {
+    const { data, error } = await db.from("social_command_media_categories").select("id,status").in("id", categoryIds)
+    if (error || data?.length !== categoryIds.length || (data || []).some((c: any) => c.status !== "active")) throw new Error("MEDIA_INGEST_INVALID_CATEGORY")
+  }
+  return { campaignId: resolvedCampaign, collectionIds, categoryIds }
+}
+
+export async function createMediaPlaceholder(input: { filename: string; mimeType: string; sizeBytes: number; actorUserId: string; placement?: MediaIngestPlacement }) {
   const db = await socialDb()
   const id = crypto.randomUUID()
   const safe = cleanString(input.filename, 180).replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_") || "asset"
@@ -139,7 +168,7 @@ export async function createMediaPlaceholder(input: { filename: string; mimeType
     thumbnail_key: null,
     campaign_id: null,
     tags: [],
-    metadata: {},
+    metadata: input.placement ? { [ingestIntentKey]: input.placement } : {},
     usage_count: 0,
     created_by: input.actorUserId,
     created_at: nowIso(),
@@ -150,20 +179,74 @@ export async function createMediaPlaceholder(input: { filename: string; mimeType
   return row as SocialMediaAsset
 }
 
-export async function completeMediaAsset(assetId: string, gateway: Record<string, any>) {
+type VerifiedMedia = Awaited<ReturnType<typeof verifyGatewayMedia>>
+function assertMediaReceipt(asset: any, verified: VerifiedMedia) {
+  if (!asset || asset.storage_provider !== "windows_node" || (asset.lifecycle_status || "active") !== "active")
+    throw new Error("MEDIA_INGEST_ASSET_NOT_ELIGIBLE")
+  if (Number(asset.size_bytes) > 0 && Number(asset.size_bytes) !== verified.size_bytes)
+    throw new Error("MEDIA_INGEST_SIZE_MISMATCH")
+  if (asset.sha256_hash && String(asset.sha256_hash).toLowerCase() !== verified.sha256_hash)
+    throw new Error("MEDIA_INGEST_HASH_MISMATCH")
+  if (asset.status === "ready" && (asset.storage_key !== verified.storage_key || asset.safe_filename !== verified.safe_filename ||
+      String(asset.mime_type).toLowerCase() !== verified.mime_type.toLowerCase() || Number(asset.size_bytes) !== verified.size_bytes))
+    throw new Error("MEDIA_INGEST_REGISTRY_MISMATCH")
+}
+export async function verifyExistingMedia(asset: SocialMediaAsset, gateway: Record<string, any>) {
+  const verified = await verifyGatewayMedia(asset.id, gateway)
+  assertMediaReceipt(asset, verified)
+  return verified
+}
+
+async function finalizeMediaCompatible(assetId: string, verified: VerifiedMedia) {
   const db = await socialDb()
-  const updates = {
-    status: "ready",
-    storage_key: cleanString(gateway.storageKey || gateway.storage_key, 1000),
-    safe_filename: cleanString(gateway.safeFilename || gateway.safe_filename || gateway.filename, 180),
-    mime_type: cleanString(gateway.mimeType || gateway.mime_type, 120),
-    size_bytes: Number(gateway.sizeBytes || gateway.size_bytes || 0),
-    sha256_hash: cleanString(gateway.sha256 || gateway.sha256_hash, 128) || null,
-    metadata: jsonObject(gateway.metadata || {}),
+  const {data: a,error: readError} = await db.from("social_command_media_assets").select("*").eq("id",assetId).maybeSingle()
+  if (readError) throw readError
+  assertMediaReceipt(a,verified)
+  if (a.status === "ready") return a
+  if (!["queued","uploading","stored","inspecting","failed"].includes(a.status)) throw new Error("MEDIA_INGEST_ASSET_NOT_ELIGIBLE")
+  const intent = jsonObject(a.metadata)[ingestIntentKey]
+  let campaignId = a.campaign_id
+  if (intent) {
+    const placement = await validateMediaIngestPlacement(jsonObject(intent))
+    const {data: links,error: linkRead} = await db.from("social_command_media_collection_items").select("collection_id").eq("asset_id",assetId)
+    if (linkRead) throw linkRead
+    const linkedIds = (links || []).map((l:any)=>l.collection_id)
+    const existingCampaigns = new Set<string>([campaignId,placement.campaignId].filter(Boolean))
+    if (linkedIds.length) {
+      const {data: existing,error: existingError} = await db.from("social_command_media_collections").select("campaign_id").in("id",linkedIds).eq("status","active")
+      if (existingError) throw existingError
+      for (const c of existing || []) if (c.campaign_id) existingCampaigns.add(c.campaign_id)
+    }
+    if (existingCampaigns.size > 1) throw new Error("MEDIA_INGEST_CAMPAIGN_CONFLICT")
+    campaignId = [...existingCampaigns][0] || null
+    if (placement.collectionIds.length) {
+      const {error} = await db.from("social_command_media_collection_items").upsert(placement.collectionIds.map(collection_id=>({asset_id:assetId,collection_id,sort_order:0})),{onConflict:"asset_id,collection_id",ignoreDuplicates:true})
+      if (error) throw error
+    }
+    if (placement.categoryIds.length) {
+      const {error} = await db.from("social_command_media_category_links").upsert(placement.categoryIds.map(category_id=>({asset_id:assetId,category_id})),{onConflict:"asset_id,category_id",ignoreDuplicates:true})
+      if (error) throw error
+    }
   }
-  const { data, error } = await db.from("social_command_media_assets").update(updates).eq("id", assetId).select("*").single()
+  const metadata = {...jsonObject(a.metadata),...verified.metadata}
+  delete metadata[ingestIntentKey]
+  let query = db.from("social_command_media_assets").update({...verified,metadata,campaign_id:campaignId,status:"ready",updated_at:nowIso()}).eq("id",assetId).eq("status",a.status).eq("storage_provider","windows_node").or("lifecycle_status.eq.active,lifecycle_status.is.null")
+  query = a.campaign_id ? query.eq("campaign_id",a.campaign_id) : query.is("campaign_id",null)
+  const {data,error} = await query.select("*").maybeSingle()
   if (error) throw error
-  return data as SocialMediaAsset
+  if (!data) throw new Error("MEDIA_INGEST_STATE_CHANGED_RETRY")
+  return data
+}
+export async function completeMediaAsset(assetId: string, gateway: Record<string, any>) {
+  if (!validUuid(assetId)) throw new Error("MEDIA_INGEST_INVALID_ASSET_ID")
+  const verified = await verifyGatewayMedia(assetId, gateway)
+  const db = await socialDb()
+  const { data, error } = await db.rpc("ac_sc_media_finalize_r7", { p_asset_id: assetId, p_verified: verified })
+  if (error && !["PGRST202","42883"].includes(error.code)) throw error
+  const asset = error ? await finalizeMediaCompatible(assetId, verified) : Array.isArray(data) ? data[0] : data
+  if (!asset || asset.id !== assetId || asset.status !== "ready") throw new Error("MEDIA_INGEST_FINALIZATION_FAILED")
+  assertMediaReceipt(asset, verified)
+  return asset as SocialMediaAsset
 }
 
 export async function createCampaign(input: Record<string, unknown>, actorUserId: string) {

@@ -62,7 +62,41 @@ async function gateway(pathname: string, init?: RequestInit) {
 }
 
 export async function fetchGatewayAsset(assetId: string) {
-  return gateway(`/admin/assets/${encodeURIComponent(assetId)}`)
+  return gateway(`/admin/assets/${encodeURIComponent(assetId)}`, {signal:AbortSignal.timeout(15000)})
+}
+
+// The gateway metadata is necessary but not sufficient: require the signed
+// native delivery endpoint to return the first byte and the expected total size.
+export async function verifyGatewayMedia(assetId: string, gateway: Record<string, any>) {
+  if (!gateway || typeof gateway !== "object") throw new Error("MEDIA_GATEWAY_METADATA_MISSING")
+  const storage_key = cleanString(gateway.storageKey || gateway.storage_key, 1000)
+  const safe_filename = cleanString(gateway.safeFilename || gateway.safe_filename || gateway.filename, 180)
+  const mime_type = cleanString(gateway.mimeType || gateway.mime_type, 120)
+  const size_bytes = Number(gateway.sizeBytes || gateway.size_bytes || 0)
+  const sha256_hash = cleanString(gateway.sha256 || gateway.sha256_hash, 128).toLowerCase()
+  const reportedId = gateway.assetId || gateway.asset_id || gateway.id
+  if (reportedId && String(reportedId) !== assetId) throw new Error("MEDIA_GATEWAY_ASSET_MISMATCH")
+  if (!storage_key || !safe_filename || /[\\/]/.test(safe_filename) || safe_filename === "." || safe_filename === ".." ||
+      !/^(image|video)\/[a-z0-9.+-]+$/i.test(mime_type) || !Number.isSafeInteger(size_bytes) || size_bytes <= 0 || !/^[a-f0-9]{64}$/.test(sha256_hash))
+    throw new Error("MEDIA_GATEWAY_METADATA_INVALID")
+  const response = await fetch(createDeliveryUrl({ id: assetId, safe_filename }, 60_000), {
+    headers: { Range: "bytes=0-0" }, redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(15_000),
+  })
+  const range = response.headers.get("content-range")
+  const actualMime = (response.headers.get("content-type") || "").split(";")[0].trim().toLowerCase()
+  if (response.status !== 206 || range !== `bytes 0-0/${size_bytes}` || actualMime !== mime_type.toLowerCase() || !response.body) {
+    await response.body?.cancel().catch(() => {})
+    throw new Error("MEDIA_GATEWAY_BINARY_NOT_VERIFIED")
+  }
+  const reader = response.body.getReader()
+  try {
+    const first = await reader.read()
+    if (first.done || first.value.byteLength !== 1) throw new Error("MEDIA_GATEWAY_BINARY_NOT_VERIFIED")
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+  const metadata = gateway.metadata && typeof gateway.metadata === "object" && !Array.isArray(gateway.metadata) ? gateway.metadata : {}
+  return { storage_key, safe_filename, mime_type, size_bytes, sha256_hash, metadata }
 }
 
 export async function deleteGatewayAsset(assetId: string) {

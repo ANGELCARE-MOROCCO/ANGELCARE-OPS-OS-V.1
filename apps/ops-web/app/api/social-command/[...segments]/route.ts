@@ -5,11 +5,12 @@ import { decryptSecret, encryptSecret, randomState, socialCommandEncryptionHealt
 import { cleanString, jsonObject, nowIso, socialDb, stringArray } from "@/lib/social-command/db"
 import {
   auditSocial, completeMediaAsset, createBulkPlan, createCampaign, createJobsForPublication,
-  createMediaPlaceholder, createOperation, createPublication, getActiveConnection, listCampaigns,
+  createMediaPlaceholder, validateMediaIngestPlacement, createOperation, createPublication, getActiveConnection, listCampaigns,
   listJobs, listMedia, listOperations, listPublications, replaceFutureJobs, updateOperation, updatePublication,
 } from "@/lib/social-command/repository"
 import { autoReconcileMetaWebhookSubscriptionsEnabled, buildMetaLoginUrl, cleanupExpiredMetaOAuthSessions, discoverMetaPages, exchangeMetaCode, getMetaGrantedScopes, inspectMetaWebhookSubscriptions, reconcileMetaWebhookSubscriptions, rotateStoredMetaSecrets, saveMetaConnection, verifyMetaConnection } from "@/lib/social-command/meta"
-import { createUploadSession, deleteGatewayAsset, fetchGatewayAsset, fetchGatewayHealth } from "@/lib/social-command/storage"
+import { createUploadSession, deleteGatewayAsset, fetchGatewayAsset, fetchGatewayHealth, mediaGatewayConfigured } from "@/lib/social-command/storage"
+import { listMediaVault } from "@/lib/social-command/media-vault"
 import { processDueJobs, processExecutionJob } from "@/lib/social-command/publishing"
 import { mz2Bootstrap } from "@/lib/social-command/mz2"
 import { bulkConversationAction, getConversation, listComments, listConversations, listMentions, replyToComment, sendConversationReply, updateCommentState, updateConversationState } from "@/lib/social-command/engagement"
@@ -108,7 +109,14 @@ export async function GET(request: Request, context: RouteContext) {
     const auth = await requireActor(); if (!auth.ok) return auth.response
     const access = requireSocialCommandRoutePermission(auth.actor, "GET", key); if (!access.ok) return access.response
     if (key === "bootstrap") return socialOk(await bootstrap())
-    if (key === "media") return socialOk(await listMedia())
+    if (key === "media") {
+      const query=new URL(request.url).searchParams
+      const campaignId=query.get("campaignId")||query.get("campaign_id"),format=query.get("format")
+      // The default endpoint and its response remain unchanged. Consumers may
+      // opt into effective campaign/format membership without workflow rewrites.
+      if(campaignId||format) return socialOk((await listMediaVault({campaignId,format,lifecycle:"active",status:"ready"},auth.actor)).assets)
+      return socialOk(await listMedia())
+    }
     if (key === "campaigns") return socialOk(await listCampaigns())
     if (key === "publications") return socialOk(await listPublications())
     if (key === "jobs") return socialOk(await listJobs())
@@ -222,8 +230,10 @@ export async function POST(request: Request, context: RouteContext) {
       await auditSocial(auth.actor.id,"meta.disconnected","connection",connection.id); return socialOk({disconnected:true})
     }
     if (key === "media/upload-session") {
-      const filename=cleanString(body.filename,180), mimeType=cleanString(body.mimeType,120), sizeBytes=Math.max(0,Number(body.sizeBytes||0)); if(!filename||!mimeType) throw new Error("filename and mimeType required")
-      const maxBytes=Math.max(sizeBytes,1); const asset=await createMediaPlaceholder({filename,mimeType,sizeBytes,actorUserId:auth.actor.id}); const upload=createUploadSession({assetId:asset.id,filename,mimeType,maxBytes,actorUserId:auth.actor.id})
+      const filename=cleanString(body.filename,180), mimeType=cleanString(body.mimeType,120), sizeBytes=Number(body.sizeBytes||0); if(!filename||!mimeType||!Number.isSafeInteger(sizeBytes)||sizeBytes<=0) throw new Error("filename, mimeType and positive sizeBytes required")
+      if(!mediaGatewayConfigured()) throw new Error("MEDIA_GATEWAY_NOT_CONFIGURED")
+      const placement=await validateMediaIngestPlacement(body)
+      const maxBytes=sizeBytes; const asset=await createMediaPlaceholder({filename,mimeType,sizeBytes,actorUserId:auth.actor.id,placement}); const upload=createUploadSession({assetId:asset.id,filename,mimeType,maxBytes,actorUserId:auth.actor.id})
       await auditSocial(auth.actor.id,"media.upload_session","media_asset",asset.id,{filename,mimeType,sizeBytes}); return socialOk({asset,upload})
     }
     if (key === "media/complete") {

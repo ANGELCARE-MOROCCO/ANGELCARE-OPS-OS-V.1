@@ -1,3 +1,5 @@
+import { assignMediaCampaigns, verifyMediaBatch } from "@/lib/social-command/media-bulk-placement"
+import { collectionMatchesFormat, effectiveMediaCampaignIds, MEDIA_FORMATS, type MediaPlacementFormat } from "@/lib/social-command/media-placement-contract"
 import crypto from "node:crypto"
 import { auditSocial } from "@/lib/social-command/repository"
 import type { SocialCommandActor } from "@/lib/social-command/auth"
@@ -23,34 +25,53 @@ export function mediaVaultPermissions(actor:SocialCommandActor):MediaVaultPermis
 }
 function requirePermission(actor:SocialCommandActor,key:keyof MediaVaultPermissions){const p=mediaVaultPermissions(actor);if(!p[key])throw new Error(`MEDIA_VAULT_PERMISSION_DENIED:${String(key)}`);return p}
 
-async function categories(){const db=await socialDb();const {data,error}=await db.from("social_command_media_categories").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});if(error)throw error;return (data||[]) as MediaVaultCategory[]}
-async function collections(){const db=await socialDb();const {data,error}=await db.from("social_command_media_collections").select("*").order("sort_order",{ascending:true}).order("name",{ascending:true});if(error)throw error;return (data||[]) as MediaVaultCollection[]}
+async function readPages(fetchPage:(from:number,to:number)=>PromiseLike<{data:any[]|null,error:any}>){
+  const result:any[]=[]
+  const pageSize=500
+  for(let from=0;;from+=pageSize){
+    const {data,error}=await fetchPage(from,from+pageSize-1)
+    if(error)throw error
+    result.push(...(data||[]))
+    if(!data||data.length<pageSize)return result
+  }
+}
+async function categories(){const db=await socialDb();return await readPages((from,to)=>db.from("social_command_media_categories").select("*").order("sort_order").order("name").order("id").range(from,to)) as MediaVaultCategory[]}
+async function collections(){const db=await socialDb();return await readPages((from,to)=>db.from("social_command_media_collections").select("*").order("sort_order").order("name").order("id").range(from,to)) as MediaVaultCollection[]}
 
 async function hydrate(raw:any[]):Promise<MediaVaultAsset[]>{
   if(!raw.length)return []
   const db=await socialDb();const ids=raw.map(r=>r.id)
-  const [catRows,colRows,cats,cols]=await Promise.all([
-    db.from("social_command_media_category_links").select("asset_id,category_id").in("asset_id",ids),
-    db.from("social_command_media_collection_items").select("asset_id,collection_id,sort_order").in("asset_id",ids).order("sort_order",{ascending:true}),
-    categories(),collections(),
-  ])
-  if(catRows.error)throw catRows.error;if(colRows.error)throw colRows.error
+  const catRows:any[]=[],colRows:any[]=[]
+  const [cats,cols]=await Promise.all([categories(),collections()])
+  for(let offset=0;offset<ids.length;offset+=60){
+    const chunk=ids.slice(offset,offset+60)
+    const [catLinks,colLinks]=await Promise.all([
+      readPages((from,to)=>db.from("social_command_media_category_links").select("asset_id,category_id").in("asset_id",chunk).order("asset_id").order("category_id").range(from,to)),
+      readPages((from,to)=>db.from("social_command_media_collection_items").select("asset_id,collection_id,sort_order").in("asset_id",chunk).order("sort_order").order("asset_id").order("collection_id").range(from,to)),
+    ])
+    catRows.push(...catLinks);colRows.push(...colLinks)
+  }
   const catById=new Map(cats.map(c=>[c.id,c])),colById=new Map(cols.map(c=>[c.id,c]))
   const catMap=new Map<string,MediaVaultCategory[]>(),colMap=new Map<string,MediaVaultCollection[]>()
-  for(const link of catRows.data||[]){const cat=catById.get(link.category_id);if(cat)catMap.set(link.asset_id,[...(catMap.get(link.asset_id)||[]),cat])}
-  for(const link of colRows.data||[]){const col=colById.get(link.collection_id);if(col)colMap.set(link.asset_id,[...(colMap.get(link.asset_id)||[]),col])}
-  return raw.map(row=>{let preview_url:string|null=null;try{if(row.status==="ready"&&row.lifecycle_status==="active")preview_url=createDeliveryUrl(row,6*60*60*1000)}catch{};return {...row,title:row.title||row.original_filename,description:row.description||"",lifecycle_status:row.lifecycle_status||"active",favorite:Boolean(row.favorite),updated_by:row.updated_by||null,updated_at:row.updated_at||row.created_at,categories:catMap.get(row.id)||[],collections:colMap.get(row.id)||[],preview_url} as MediaVaultAsset})
+  for(const link of catRows){const cat=catById.get(link.category_id);if(cat)catMap.set(link.asset_id,[...(catMap.get(link.asset_id)||[]),cat])}
+  for(const link of colRows){const col=colById.get(link.collection_id);if(col)colMap.set(link.asset_id,[...(colMap.get(link.asset_id)||[]),col])}
+  return raw.map(row=>{let preview_url:string|null=null;try{if(row.status==="ready"&&(row.lifecycle_status||"active")==="active")preview_url=createDeliveryUrl(row,6*60*60*1000)}catch{};return {...row,title:row.title||row.original_filename,description:row.description||"",lifecycle_status:row.lifecycle_status||"active",favorite:Boolean(row.favorite),updated_by:row.updated_by||null,updated_at:row.updated_at||row.created_at,categories:catMap.get(row.id)||[],collections:colMap.get(row.id)||[],preview_url} as MediaVaultAsset})
 }
 
 export async function listMediaVault(input:Record<string,unknown>,actor:SocialCommandActor):Promise<MediaVaultBootstrap>{
-  requirePermission(actor,"view");const db=await socialDb();const {data,error}=await db.from("social_command_media_assets").select("*").neq("status","deleted").order("created_at",{ascending:false}).limit(1200);if(error)throw error
+  requirePermission(actor,"view");const db=await socialDb();const data=await readPages((from,to)=>db.from("social_command_media_assets").select("*").neq("status","deleted").order("created_at",{ascending:false}).order("id").range(from,to))
   const all=await hydrate(data||[]);let assets=all
   const q=cleanString(input.q,300).toLowerCase(),life=cleanString(input.lifecycle,40).toLowerCase(),categoryId=cleanString(input.categoryId??input.category_id,120),collectionId=cleanString(input.collectionId??input.collection_id,120),campaignId=cleanString(input.campaignId??input.campaign_id,120),kind=cleanString(input.kind,40).toLowerCase(),status=cleanString(input.status,40).toLowerCase(),favorite=String(input.favorite||"").toLowerCase()
   if(life)assets=assets.filter(a=>a.lifecycle_status===life);else assets=assets.filter(a=>a.lifecycle_status!=="trashed")
   if(status)assets=assets.filter(a=>a.status===status)
   if(categoryId)assets=assets.filter(a=>a.categories.some(c=>c.id===categoryId))
   if(collectionId)assets=assets.filter(a=>a.collections.some(c=>c.id===collectionId))
-  if(campaignId)assets=assets.filter(a=>a.campaign_id===campaignId)
+  if(campaignId)assets=assets.filter(a=>effectiveMediaCampaignIds(a).includes(campaignId))
+  const format=cleanString(input.format,20).toLowerCase()
+  if(format){
+    if(!MEDIA_FORMATS.includes(format as MediaPlacementFormat))throw new Error("MEDIA_ASSIGN_INVALID_FORMAT")
+    assets=assets.filter(a=>a.collections.some(c=>c.status==="active"&&(!campaignId||c.campaign_id===campaignId)&&collectionMatchesFormat(c.name,format as MediaPlacementFormat)))
+  }
   if(kind==="image")assets=assets.filter(a=>a.mime_type.startsWith("image/"));if(kind==="video")assets=assets.filter(a=>a.mime_type.startsWith("video/"))
   if(favorite==="true")assets=assets.filter(a=>a.favorite)
   if(q)assets=assets.filter(a=>`${a.title} ${a.original_filename} ${a.description} ${(a.tags||[]).join(" ")} ${a.categories.map(c=>c.name).join(" ")} ${a.collections.map(c=>c.name).join(" ")}`.toLowerCase().includes(q))
@@ -90,7 +111,8 @@ export async function listMediaVaultPicker(input:Record<string,unknown>,actor:So
   if(records.length){
    const hydrated=await hydrate(records);
    for(const a of hydrated){
-    if(campaignId&&a.campaign_id&&a.campaign_id!==campaignId)continue;
+    const memberships=effectiveMediaCampaignIds(a);
+    if(campaignId&&memberships.length&&!memberships.includes(campaignId))continue;
     if(kind&&!(kind==="image"?a.mime_type.startsWith("image/"):kind==="video"?a.mime_type.startsWith("video/"):true))continue;
     if(mime&&!a.mime_type.startsWith(mime))continue;
     if(categoryId&&!a.categories.some(c=>c.id===categoryId))continue;
@@ -160,6 +182,12 @@ export async function updateMediaCollection(id:string,input:Record<string,unknow
 export async function purgeMediaCollection(id:string,confirmation:string,actor:SocialCommandActor){requirePermission(actor,"manageCollections");if(confirmation!=="PERMANENTLY DELETE")throw new Error("MEDIA_COLLECTION_CONFIRMATION_REQUIRED");const db=await socialDb();const {data:row,error:read}=await db.from("social_command_media_collections").select("id,name,status").eq("id",id).maybeSingle();if(read)throw read;if(!row)throw new Error("Media collection not found");if(row.status!=="trashed")throw new Error("MEDIA_COLLECTION_PURGE_REQUIRES_TRASH");const {error}=await db.from("social_command_media_collections").delete().eq("id",id);if(error)throw error;await auditSocial(actor.id,"media_vault.collection_deleted","media_collection",id,{name:row.name});return {purged:true,id}}
 
 export async function bulkMediaAction(input:Record<string,unknown>,actor:SocialCommandActor){
+  if(input.action==="assign-campaigns"||input.action==="verify-binary"){
+    requirePermission(actor,"classify")
+    const result=input.action==="assign-campaigns"?await assignMediaCampaigns(input,actor,mediaVaultPermissions(actor).manageCollections):await verifyMediaBatch(input)
+    await auditSocial(actor.id,input.action==="assign-campaigns"?"media_vault.campaign_assignment":"media_vault.binary_verification","media_asset",null,{ok:result.ok,failed:result.failed,ids:result.results.map(r=>r.id),targets:input.targets||[]})
+    return result
+  }
   const ids=stringArray(input.assetIds??input.asset_ids).slice(0,300);if(!ids.length)throw new Error("No media selected")
   const action=cleanString(input.action,40);const results=[] as any[]
   for(const id of ids){
