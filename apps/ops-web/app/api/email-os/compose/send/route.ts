@@ -229,47 +229,47 @@ export async function POST(request: Request) {
           const { data: persistedOutbox, error: persistenceError } = await db
             .from("email_os_core_outbox")
             .update({
-        mailbox_id: identity.mailboxId,
-        from_email: info.senderIdentity.fromAddress,
-        sender_identity_id: info.senderIdentity.identityId,
-        sender_identity_version: info.senderIdentity.version,
-        resolved_from_name: info.senderIdentity.fromName,
-        resolved_reply_to_name: info.senderIdentity.replyToName,
-        resolved_reply_to_address: info.senderIdentity.replyToAddress,
-        status: "sent",
-        provider_message_id: info.messageId || null,
-        sent_at: sentAt,
-        updated_at: sentAt,
-        last_error: null,
-        diagnostics: {
-          route: "compose/send",
-          transport: process.env.EMAIL_OS_BRIDGE_URL ? "angelcare-windows-email-bridge" : "central-send-mail",
-          attachmentCount: attachments.length,
-          tracking: {
-            enabled: trackingEnabled,
-            trackingId: trackingId || null,
-            status: trackingEnabled ? "active_not_opened" : "off"
-          },
-          resolvedMailboxKey: identity.key,
-          resolvedMailboxId: identity.mailboxId,
-          senderIdentity: info.senderIdentity,
-          resolvedFromName: info.senderIdentity.fromName,
-          smtpUser: identity.smtp.user,
-          accepted: info.accepted || [],
-          rejected: info.rejected || [],
-          operator: {
-            ...operatorSnapshot,
-            externalDisplayName: info.senderIdentity.fromName,
-            externallyExposed: exposeOperatorExternally
-          },
-          ac360Guarded: true,
-        },
-        sent_by_user_id: operatorSnapshot.userId,
-        sent_by_name: operatorSnapshot.name,
-        sent_by_email: operatorSnapshot.email,
-        sent_by_role: operatorSnapshot.role,
-        sent_by_department: operatorSnapshot.department,
-        sent_by_title: operatorSnapshot.title,
+                          mailbox_id: identity.mailboxId,
+                          from_email: info.senderIdentity.fromAddress,
+                          sender_identity_id: info.senderIdentity.identityId,
+                          sender_identity_version: info.senderIdentity.version,
+                          resolved_from_name: info.senderIdentity.fromName,
+                          resolved_reply_to_name: info.senderIdentity.replyToName,
+                          resolved_reply_to_address: info.senderIdentity.replyToAddress,
+                          status: "sent",
+                          provider_message_id: info.messageId || null,
+                          sent_at: sentAt,
+                          updated_at: sentAt,
+                          last_error: null,
+                          diagnostics: {
+                      route: "compose/send",
+                      transport: process.env.EMAIL_OS_BRIDGE_URL ? "angelcare-windows-email-bridge" : "central-send-mail",
+                      attachmentCount: attachments.length,
+                      tracking: {
+                        enabled: trackingEnabled,
+                        trackingId: trackingId || null,
+                        status: trackingEnabled ? "active_not_opened" : "off"
+                      },
+                      resolvedMailboxKey: identity.key,
+                      resolvedMailboxId: identity.mailboxId,
+                      senderIdentity: info.senderIdentity,
+                      resolvedFromName: info.senderIdentity.fromName,
+                      smtpUser: identity.smtp.user,
+                      accepted: info.accepted || [],
+                      rejected: info.rejected || [],
+                      operator: {
+                        ...operatorSnapshot,
+                        externalDisplayName: info.senderIdentity.fromName,
+                        externallyExposed: exposeOperatorExternally
+                      },
+                      ac360Guarded: true,
+                          },
+                          sent_by_user_id: operatorSnapshot.userId,
+                          sent_by_name: operatorSnapshot.name,
+                          sent_by_email: operatorSnapshot.email,
+                          sent_by_role: operatorSnapshot.role,
+                          sent_by_department: operatorSnapshot.department,
+                          sent_by_title: operatorSnapshot.title,
             })
             .eq("id", outboxId)
             .select("id,status,provider_message_id")
