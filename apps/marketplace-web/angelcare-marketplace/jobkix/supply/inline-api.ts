@@ -7,6 +7,7 @@ import {lookup} from 'node:dns/promises';
 import {request} from 'node:https';
 import {BlockList,isIP} from 'node:net';
 import type {ApiConfig} from './contracts';
+import {normalizeSourceCountry} from './country-normalization-r28';
 
 type Dict=Record<string,unknown>;
 type ApiSource={endpoint:string;country:string;config:unknown;credential?:string;credentialHeader?:string};
@@ -49,6 +50,27 @@ const path=(record:unknown,dotted:string):unknown=>{
  }
  return value;
 };
+// Revalidate known semantic paths against at least three distinct vacancy URLs.
+ // Existing valid field mappings always win; conflicting paths are not applied.
+function recoveryMappings(list:unknown[],mapping:Dict):Record<string,string>{
+ const candidates:Record<string,string[]>={title:['jobTitle','position.title'],company:['hiringOrganization.name','company.name','employer.name'],country:['jobLocation.address.addressCountry','location.countryCode','location.country']};
+ const unique=new Map<string,unknown>();
+ for(const item of list.slice(0,100)){const url=clean(path(item,typeof mapping.url==='string'?mapping.url:'url'));try{const u=new URL(url);if(u.protocol==='https:')unique.set(u.href,item)}catch{}}
+ const samples=[...unique.values()];
+ if(samples.length<3)return {};
+ const out:Record<string,string>={};
+ for(const [field,paths] of Object.entries(candidates)){
+  const normal=(v:unknown)=>field==='country'?normalizeSourceCountry(v):typeof v==='string'?v.trim():'';
+  const valid=paths.filter(p=>{
+   let count=0;
+   for(const item of samples){const candidate=normal(path(item,p)),existing=normal(path(item,typeof mapping[field]==='string'?String(mapping[field]):field));if(!candidate||/^(unknown|n\/a|confidential|undisclosed|null)$/i.test(candidate))continue;if(existing&&existing.toLowerCase()!==candidate.toLowerCase())return false;count++}
+   return count>=3;
+  });
+  if(valid.length===1)out[field]=valid[0];
+  else if(valid.length>1&&samples.every(item=>new Set(valid.map(p=>normal(path(item,p))).filter(Boolean).map(v=>v.toLowerCase())).size<=1))out[field]=valid[0];
+ }
+ return out;
+}
 const urlFor=(endpoint:string,params:ApiConfig,sourceCountry:string,page:number):URL=>{
  const u=new URL(endpoint);
  if(u.protocol!=='https:'||u.port&&u.port!=='443'||u.username||u.password||u.hash||
@@ -118,11 +140,22 @@ export async function collectInlineApi(source:ApiSource):Promise<Dict[]>{
   const document=await getJSON(u,headers);
   const list=path(document,responsePath);
   if(!Array.isArray(list))throw Error(`Result array path "${responsePath}" did not resolve to a JSON array`);
+  const recoveredMappings=recoveryMappings(list,mapping);
   for(const item of list){
    const row:Dict={};
    for(const [field,dotted] of Object.entries(mapping)){
     if(typeof dotted==='string'&&/^[A-Za-z][A-Za-z0-9]*$/.test(field))row[field]=clean(path(item,dotted));
    }
+   const learned:Dict={};
+   for(const [field,alias] of Object.entries(recoveredMappings)){
+    if(typeof row[field]==='string'&&String(row[field]).trim())continue;
+    const v=path(item,alias),value=field==='country'?normalizeSourceCountry(v):typeof v==='string'?v.trim().slice(0,240):'';
+    if(value&&!/^(unknown|n\/a|confidential|undisclosed|null)$/i.test(value)){row[field]=value;learned[field]=alias;}
+   }
+   if(Object.keys(learned).length)row._r32_mapping=learned;
+   // Retain only explicit non-secret structured posting fields, not entire API responses.
+   const original=dict(item),organization=dict(original.hiringOrganization),location=dict(original.jobLocation);
+   if(typeof original.url==='string'&&original.url===row.url)row._r32_original={url:original.url,hiringOrganization:{name:typeof organization.name==='string'?organization.name.slice(0,240):''},jobLocation:{address:dict(location.address)}};
    rows.push(row);
    if(rows.length>=limit)break;
   }
