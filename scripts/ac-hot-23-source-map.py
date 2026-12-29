@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import pwd
 from pathlib import Path
 import re
 import sqlite3
@@ -143,6 +144,9 @@ old_umask = os.umask(0o077)
 try:
     OUTPUT.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     OUTPUT.chmod(0o600)
+    if os.geteuid() == 0:
+        owner = pwd.getpwnam("angelcareops")
+        os.chown(OUTPUT, owner.pw_uid, owner.pw_gid)
 finally:
     os.umask(old_umask)
 print("===== AC-HOT-23 PUBLISHED SOURCE MAP =====")
