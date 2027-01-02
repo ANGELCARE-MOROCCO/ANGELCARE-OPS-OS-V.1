@@ -176,6 +176,10 @@ export async function POST(request: Request, context: RouteContext) {
       catch { await recordRejectedWebhook(rawBody, "invalid_json", signatureCheck); return new NextResponse("Invalid webhook payload", { status: 400 }) }
       return socialOk(await processMetaWebhookPayload(payload, rawBody))
     }
+    if (key === "worker/media-recovery-tick") {
+      if (!workerAuthorized(request)) return socialError("WORKER_UNAUTHORIZED", 401)
+      return socialOk(await runMediaRecoveryTick())
+    }
     if (key === "worker/tick") {
       if(!workerAuthorized(request)) return socialError("WORKER_UNAUTHORIZED",401)
       const body=await request.json().catch(()=>({})); const publishing=await processDueJobs(Math.max(1,Math.min(20,Number(body?.limit||8)))); let automation:unknown=null; try{automation=await processAutomationTick()}catch(error){automation={error:error instanceof Error?error.message:String(error)}}; let mediaRecovery:unknown=null;try{mediaRecovery=await runMediaRecoveryTick()}catch{mediaRecovery={status:"deferred"}}; return socialOk({publishing,automation,mediaRecovery})
