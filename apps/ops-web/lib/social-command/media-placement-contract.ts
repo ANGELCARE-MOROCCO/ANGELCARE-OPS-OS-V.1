@@ -34,3 +34,23 @@ export function collectionMatchesFormat(name: string, format: MediaPlacementForm
   const suffix = name.trim().split(/\s+[-–—/]\s+/).at(-1)?.trim().toLowerCase()
   return suffix === MEDIA_FORMAT_LABELS[format].toLowerCase() || suffix === format
 }
+
+
+export type MediaFormatAssignment = { campaign_id: string; format: MediaPlacementFormat; collection_id?: string | null }
+export function collectionFormat(collection: { name: string; format?: string | null }): MediaPlacementFormat | null {
+  const explicit = String(collection.format || "").trim().toLowerCase()
+  return MEDIA_FORMATS.find(f => explicit ? explicit === f || explicit === MEDIA_FORMAT_LABELS[f].toLowerCase() : collectionMatchesFormat(collection.name, f)) || null
+}
+export function legacyMediaFormatAssignments(asset: { campaign_id: string | null; metadata?: Record<string, unknown>; collections?: { id?: string; name: string; campaign_id: string | null; status: string; format?: string | null }[] }): MediaFormatAssignment[] {
+  const result: MediaFormatAssignment[] = []
+  for (const c of asset.collections || []) {
+    const format = collectionFormat(c)
+    if (c.status === "active" && c.campaign_id && format) result.push({ campaign_id:c.campaign_id, format, collection_id:c.id || null })
+  }
+  const direct = asset.campaign_id
+  const authorized = asset.metadata?.authorized_publication_formats
+  if (direct && Array.isArray(authorized)) for (const f of MEDIA_FORMATS) {
+    if (authorized.includes(f) && !result.some(r=>r.campaign_id===direct&&r.format===f)) result.push({campaign_id:direct,format:f,collection_id:null})
+  }
+  return result
+}

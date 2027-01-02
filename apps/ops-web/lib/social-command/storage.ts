@@ -53,11 +53,15 @@ async function gateway(pathname: string, init?: RequestInit) {
   if (!root || !token) throw new Error("Social Command media gateway is not configured")
   const headers = new Headers(init?.headers || {})
   headers.set("x-social-media-admin-token", token)
-  const response = await fetch(`${root}${pathname}`, { ...init, headers, cache: "no-store" })
+  const response = await fetch(`${root}${pathname}`, { ...init, headers, redirect:"error", cache: "no-store" })
   const text = await response.text().catch(() => "")
   let payload: any = null
   try { payload = text ? JSON.parse(text) : null } catch {}
-  if (!response.ok || payload?.ok === false) throw new Error(payload?.error || `Media gateway HTTP ${response.status}`)
+  if (!response.ok || payload?.ok === false) {
+    const error = new Error(typeof payload?.code === "string" ? payload.code : `MEDIA_GATEWAY_HTTP_${response.status}`)
+    Object.assign(error,{httpStatus:response.status})
+    throw error
+  }
   return payload?.data ?? payload
 }
 
@@ -128,3 +132,32 @@ export async function fetchGatewayHealth() {
     return { configured: true, healthy: false, publicUrl: root, error: error instanceof Error ? error.message : String(error) }
   }
 }
+
+
+// The new gateway endpoint hashes the original in its own asset directory and
+// repairs only the missing receipt for an identity-bound original.
+export async function fetchVerifiedGatewayAsset(asset: SocialMediaAsset) {
+  return gateway(`/admin/assets/${encodeURIComponent(asset.id)}/verify`, {
+    method:"POST",headers:{"content-type":"application/json"},signal:AbortSignal.timeout(30000),
+    body:JSON.stringify({expectedStorageKey:asset.storage_key,expectedFilename:asset.safe_filename,
+      expectedSha256:asset.sha256_hash,expectedBytes:Number(asset.size_bytes),expectedMime:asset.mime_type,
+      allowIncomplete:asset.status!=="ready"})
+  })
+}
+export type PreparedMedia = SocialMediaAsset & { publicationDeliveryUrl?: string }
+export async function prepareGatewayMedia(asset: SocialMediaAsset, format:string):Promise<PreparedMedia> {
+  const result=await gateway(`/admin/assets/${encodeURIComponent(asset.id)}/prepare`,{
+    method:"POST",headers:{"content-type":"application/json"},signal:AbortSignal.timeout(180000),
+    body:JSON.stringify({expectedStorageKey:asset.storage_key,expectedFilename:asset.safe_filename,
+      expectedSha256:asset.sha256_hash,expectedBytes:Number(asset.size_bytes),expectedMime:asset.mime_type,format})
+  })
+  if(result?.assetId!==asset.id||result.sourceSha256!==asset.sha256_hash?.toLowerCase()||!/^([a-f0-9]{64})$/.test(result.sha256||"")||!Number.isSafeInteger(result.sizeBytes)||result.sizeBytes<=0)throw new Error("MEDIA_PREPARATION_INVALID_RECEIPT")
+  if(!result.variant)return {...asset,publicationDeliveryUrl:createDeliveryUrl(asset)}
+  if(!/^[a-f0-9]{64}\.(jpg|mp4)$/.test(result.variant)||!/^image\/jpeg$|^video\/mp4$/.test(result.mimeType))throw new Error("MEDIA_PREPARATION_INVALID_VARIANT")
+  const token=signCompact({kind:"delivery",assetId:asset.id,variant:result.variant,exp:Date.now()+48*60*60*1000})
+  const url=`${baseUrl()}/media/${encodeURIComponent(asset.id)}/${result.variant}?token=${encodeURIComponent(token)}`
+  const probe=await fetch(url,{method:"HEAD",redirect:"error",cache:"no-store",signal:AbortSignal.timeout(15000)})
+  if(!probe.ok||Number(probe.headers.get("content-length"))!==result.sizeBytes||probe.headers.get("content-type")?.split(";")[0]!==result.mimeType)throw new Error("MEDIA_PREPARATION_DELIVERY_FAILED")
+  return {...asset,mime_type:result.mimeType,publicationDeliveryUrl:url}
+}
+export function publicationDeliveryUrl(asset:PreparedMedia){return asset.publicationDeliveryUrl||createDeliveryUrl(asset)}

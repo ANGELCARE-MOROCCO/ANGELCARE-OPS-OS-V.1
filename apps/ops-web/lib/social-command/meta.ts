@@ -1,6 +1,6 @@
 import { decryptSecret, encryptSecret } from "@/lib/social-command/crypto"
 import { cleanString, jsonObject, nowIso, socialDb, stringArray } from "@/lib/social-command/db"
-import { createDeliveryUrl } from "@/lib/social-command/storage"
+import { publicationDeliveryUrl } from "@/lib/social-command/storage"
 import type { SocialConnection, SocialExecutionJob, SocialMediaAsset, SocialPublication } from "@/lib/social-command/types"
 
 const DEFAULT_GRAPH_VERSION = "v26.0"
@@ -438,7 +438,11 @@ export async function publishInstagram(input: {
   if (existingContainer) {
     const status = await graphGet(existingContainer, { fields: "status_code,status" }, pageToken)
     const code = cleanString(status?.status_code, 80).toUpperCase()
-    if (code && !["FINISHED", "PUBLISHED"].includes(code)) {
+    if (code === "PUBLISHED") {
+      const prior=cleanString((state as any).mediaId,200)
+      return prior ? {done:true,status:"published",providerReference:prior,providerState:state} : {done:false,retryable:true,status:"confirming",providerReference:existingContainer,providerState:state,retryAfterSeconds:60}
+    }
+    if (code !== "FINISHED") {
       if (["ERROR", "EXPIRED"].includes(code)) return { done: true, status: "failed", error: cleanString(status?.status, 2000) || `Instagram container ${code}` }
       return { done: false, retryable: true, status: "confirming", providerReference: existingContainer, providerState: state, retryAfterSeconds: 15 }
     }
@@ -446,11 +450,24 @@ export async function publishInstagram(input: {
     return { done: true, status: "published", providerReference: cleanString(published?.id, 200) || existingContainer, providerState: { ...state, mediaId: published?.id || null } }
   }
 
+  const existingChildren=Array.isArray((state as any).childIds)?(state as any).childIds.filter((id:unknown)=>typeof id==="string"&&/^\d+$/.test(id)):[]
+  if(existingChildren.length>=2){
+    for(const id of existingChildren){
+      const child=await graphGet(id,{fields:"status_code,status"},pageToken)
+      const code=cleanString(child?.status_code,80).toUpperCase()
+      if(["ERROR","EXPIRED"].includes(code))return {done:true,status:"failed",error:"Instagram carousel child "+code}
+      if(code!=="FINISHED")return {done:false,retryable:true,status:"confirming",providerReference:id,providerState:state,retryAfterSeconds:15}
+    }
+    const parent=await graphPost(`${igId}/media`,{media_type:"CAROUSEL",children:existingChildren.join(","),caption},pageToken)
+    if(!parent?.id)throw new Error("Instagram did not return a carousel container")
+    return {done:false,retryable:true,status:"confirming",providerReference:String(parent.id),providerState:{...state,containerId:String(parent.id)},retryAfterSeconds:15}
+  }
+
   if (input.publication.format === "carousel" || (input.publication.format === "post" && input.media.length > 1)) {
     if (input.media.length < 2) return { done: true, status: "failed", error: "Instagram carousel requires at least 2 media assets" }
     const childIds: string[] = []
     for (const asset of input.media.slice(0, 10)) {
-      const url = createDeliveryUrl(asset)
+      const url = publicationDeliveryUrl(asset)
       const params: Record<string, string> = { is_carousel_item: "true" }
       if (/^video\//i.test(asset.mime_type)) {
         params.media_type = "VIDEO"
@@ -462,15 +479,12 @@ export async function publishInstagram(input: {
       if (!child?.id) throw new Error("Instagram did not return a carousel child container")
       childIds.push(String(child.id))
     }
-    const parent = await graphPost(`${igId}/media`, { media_type: "CAROUSEL", children: childIds.join(","), caption }, pageToken)
-    if (!parent?.id) throw new Error("Instagram did not return a carousel container")
-    const published = await graphPost(`${igId}/media_publish`, { creation_id: String(parent.id) }, pageToken)
-    return { done: true, status: "published", providerReference: cleanString(published?.id, 200), providerState: { containerId: parent.id, childIds } }
+    return {done:false,retryable:true,status:"confirming",providerReference:childIds[0],providerState:{childIds},retryAfterSeconds:15}
   }
 
   const asset = input.publication.format === "reel" ? firstVideo(input.media) : input.media[0]
   if (!asset) return { done: true, status: "failed", error: `No compatible media assigned for Instagram ${input.publication.format}` }
-  const deliveryUrl = createDeliveryUrl(asset)
+  const deliveryUrl = publicationDeliveryUrl(asset)
   const params: Record<string, string> = {}
   const isVideo = /^video\//i.test(asset.mime_type)
   if (input.publication.format === "reel") {
@@ -546,7 +560,7 @@ export async function publishFacebook(input: {
     const videoId = cleanString(start?.video_id, 200)
     const uploadUrl = cleanString(start?.upload_url, 2000)
     if (!videoId || !uploadUrl) throw new Error("Facebook did not create a Reel upload session")
-    const hosted = createDeliveryUrl(video)
+    const hosted = publicationDeliveryUrl(video)
     const uploadResponse = await fetch(uploadUrl, {
       method: "POST",
       headers: { Authorization: `OAuth ${pageToken}`, file_url: hosted },
@@ -575,7 +589,7 @@ export async function publishFacebook(input: {
   if (input.publication.format === "carousel" || pictureAssets.length > 1) {
     const photoIds: string[] = []
     for (const asset of pictureAssets.slice(0, 10)) {
-      const result = await graphPost(`${pageId}/photos`, { url: createDeliveryUrl(asset), published: "false" }, pageToken)
+      const result = await graphPost(`${pageId}/photos`, { url: publicationDeliveryUrl(asset), published: "false" }, pageToken)
       if (result?.id) photoIds.push(String(result.id))
     }
     if (!photoIds.length) return { done: true, status: "failed", error: "No compatible image assets for Facebook multi-image post" }
@@ -586,7 +600,7 @@ export async function publishFacebook(input: {
 
   const asset = input.media[0]
   if (/^image\//i.test(asset.mime_type)) {
-    const result = await graphPost(`${pageId}/photos`, { url: createDeliveryUrl(asset), caption, published: "true" }, pageToken)
+    const result = await graphPost(`${pageId}/photos`, { url: publicationDeliveryUrl(asset), caption, published: "true" }, pageToken)
     return { done: true, status: "published", providerReference: cleanString(result?.post_id || result?.id, 200) }
   }
 
@@ -596,3 +610,4 @@ export async function publishFacebook(input: {
   }
   return { done: true, status: "failed", error: "Unsupported Facebook media type" }
 }
+

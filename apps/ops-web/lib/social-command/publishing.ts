@@ -1,6 +1,8 @@
 import crypto from "node:crypto"
 import { nowIso, socialDb } from "@/lib/social-command/db"
 import { getActiveConnectionWithSecrets } from "@/lib/social-command/repository"
+import { prepareGatewayMedia } from "@/lib/social-command/storage"
+import { verifyAndRecordNativeMedia } from "@/lib/social-command/media-continuity"
 import { publishFacebook, publishInstagram } from "@/lib/social-command/meta"
 import type { SocialExecutionJob, SocialMediaAsset, SocialPublication } from "@/lib/social-command/types"
 
@@ -25,8 +27,9 @@ async function loadExecutionBundle(jobId: string) {
     if (assetsError) throw assetsError
     const map = new Map((assets || []).map((asset: any) => [asset.id, asset]))
     media = assetIds.map((id: string) => map.get(id)).filter(Boolean) as SocialMediaAsset[]
+
   }
-  return { job: job as SocialExecutionJob, publication: publication as SocialPublication, media }
+  return { job: job as SocialExecutionJob, publication: publication as SocialPublication, media, expectedMediaCount:assetIds.length }
 }
 
 async function recordAttempt(input: {
@@ -127,13 +130,19 @@ export async function processExecutionJob(jobId: string) {
   try {
     const connection = await getActiveConnectionWithSecrets()
     if (!connection) throw new Error("No active Meta connection")
-    if (bundle.media.some((asset) => asset.status !== "ready")) throw new Error("Publication contains media that is not ready")
+    const providerState=bundle.job.provider_state||{}
+    // In-flight provider containers retain their native identity and must be reconciled, not recreated.
+    const alreadySubmitted=Boolean(providerState.containerId||providerState.videoId||providerState.childIds)
+    if(!alreadySubmitted&&bundle.expectedMediaCount!==bundle.media.length)throw new Error("MEDIA_PUBLICATION_ASSET_MISSING")
+    if(!alreadySubmitted&&bundle.media.some((asset)=>asset.status!=="ready"||(asset.lifecycle_status||"active")!=="active"))throw new Error("MEDIA_PUBLICATION_ASSET_NOT_READY")
+    const prepared=[] as SocialMediaAsset[]
+    for(const asset of bundle.media){if(alreadySubmitted){prepared.push(asset);continue}const verified=await verifyAndRecordNativeMedia(asset);prepared.push(await prepareGatewayMedia(verified,bundle.publication.format))}
 
     await db.from("social_command_execution_jobs").update({ status: "publishing", updated_at: nowIso() }).eq("id", jobId).eq("status", "preparing")
     const liveJob = { ...bundle.job, status: "publishing" as const, attempt_count: attemptNo }
     const result = bundle.job.channel === "instagram"
-      ? await publishInstagram({ connection, publication: bundle.publication, media: bundle.media, job: liveJob })
-      : await publishFacebook({ connection, publication: bundle.publication, media: bundle.media, job: liveJob })
+      ? await publishInstagram({ connection, publication: bundle.publication, media: prepared, job: liveJob })
+      : await publishFacebook({ connection, publication: bundle.publication, media: prepared, job: liveJob })
 
     const finishedAt = nowIso()
     if (result.status === "published") {
@@ -213,3 +222,4 @@ export async function processDueJobs(limit = 8) {
   for (const row of data || []) results.push({ id: (row as any).id, result: await processExecutionJob((row as any).id) })
   return results
 }
+

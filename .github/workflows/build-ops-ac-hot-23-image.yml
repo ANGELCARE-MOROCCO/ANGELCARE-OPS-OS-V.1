@@ -6,6 +6,12 @@ on:
     paths:
       - '.github/workflows/build-ops-ac-hot-23-image.yml'
       - 'apps/ops-web/app/api/email-os/compose/send/route.ts'
+      - 'apps/ops-web/lib/social-command/**'
+      - 'apps/ops-web/app/api/social-command/**'
+      - 'apps/ops-web/app/(protected)/social-command/**'
+      - 'apps/ops-web/bridge/social-command-media-gateway/**'
+      - 'apps/ops-web/supabase/social-command/**'
+      - 'apps/ops-web/scripts/social-command/**'
   workflow_dispatch:
 
 permissions:
@@ -70,7 +76,10 @@ jobs:
 
       - name: Native media verification and placement contract tests
         working-directory: source/apps/ops-web
-        run: node scripts/social-command/verify-ac-sc-media-r8.mjs
+        run: |
+          node scripts/social-command/verify-ac-sc-media-r8.mjs
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          node scripts/social-command/verify-ac-sc-media-r9.mjs
 
       - name: Prepare existing build environment without exposing credentials
         env:
@@ -135,6 +144,7 @@ jobs:
           const fs = require('node:fs');
           const assert = require('node:assert/strict');
           const manifest = JSON.parse(fs.readFileSync('.next/server/app-paths-manifest.json','utf8'));
+          assert(manifest['/api/social-command/media-vault/[...segments]/route'], 'Compiled Social Command media vault endpoint missing');
           assert(manifest['/api/email-os/compose/send/route'], 'Compiled Hotel Acquisition mail-send endpoint missing');
           assert(manifest['/api/opsos-control-plane/health/ready/route'], 'Docker healthcheck readiness route missing');
           assert(!fs.existsSync('.env.production.local'), 'Build credentials embedded in published image');

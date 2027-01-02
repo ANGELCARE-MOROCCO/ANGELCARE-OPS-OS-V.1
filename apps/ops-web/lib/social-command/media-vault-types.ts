@@ -21,6 +21,7 @@ export type MediaVaultCollection = {
   description: string
   status: MediaVaultLifecycle
   campaign_id: string | null
+  format?: string | null
   sort_order: number
   created_by: string | null
   created_at: string
@@ -36,6 +37,8 @@ export type MediaVaultAsset = SocialMediaAsset & {
   updated_at: string
   categories: MediaVaultCategory[]
   collections: MediaVaultCollection[]
+  format_assignments?: import("@/lib/social-command/media-placement-contract").MediaFormatAssignment[]
+  binary_check?: { state: "verified" | "missing" | "retry" | "unknown"; checked_at?: string; reason?: string }
 }
 
 export type MediaVaultPermissions = {
@@ -73,3 +76,4 @@ export type MediaVaultBootstrap = {
   stats: MediaVaultStats
   permissions: MediaVaultPermissions
 }
+

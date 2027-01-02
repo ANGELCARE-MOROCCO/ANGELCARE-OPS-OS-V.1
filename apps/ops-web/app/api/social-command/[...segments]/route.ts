@@ -4,12 +4,13 @@ import { requireSocialCommandActor, requireSocialCommandRoutePermission, socialC
 import { decryptSecret, encryptSecret, randomState, socialCommandEncryptionHealth } from "@/lib/social-command/crypto"
 import { cleanString, jsonObject, nowIso, socialDb, stringArray } from "@/lib/social-command/db"
 import {
-  auditSocial, completeMediaAsset, createBulkPlan, createCampaign, createJobsForPublication,
+  auditSocial, recoverNativeMediaAsset, createBulkPlan, createCampaign, createJobsForPublication,
   createMediaPlaceholder, validateMediaIngestPlacement, createOperation, createPublication, getActiveConnection, listCampaigns,
   listJobs, listMedia, listOperations, listPublications, replaceFutureJobs, updateOperation, updatePublication,
 } from "@/lib/social-command/repository"
 import { autoReconcileMetaWebhookSubscriptionsEnabled, buildMetaLoginUrl, cleanupExpiredMetaOAuthSessions, discoverMetaPages, exchangeMetaCode, getMetaGrantedScopes, inspectMetaWebhookSubscriptions, reconcileMetaWebhookSubscriptions, rotateStoredMetaSecrets, saveMetaConnection, verifyMetaConnection } from "@/lib/social-command/meta"
-import { createUploadSession, deleteGatewayAsset, fetchGatewayAsset, fetchGatewayHealth, mediaGatewayConfigured } from "@/lib/social-command/storage"
+import { createUploadSession, deleteGatewayAsset, fetchGatewayHealth, mediaGatewayConfigured } from "@/lib/social-command/storage"
+import { runMediaRecoveryTick } from "@/lib/social-command/media-recovery-tick"
 import { listMediaVault } from "@/lib/social-command/media-vault"
 import { processDueJobs, processExecutionJob } from "@/lib/social-command/publishing"
 import { mz2Bootstrap } from "@/lib/social-command/mz2"
@@ -177,7 +178,7 @@ export async function POST(request: Request, context: RouteContext) {
     }
     if (key === "worker/tick") {
       if(!workerAuthorized(request)) return socialError("WORKER_UNAUTHORIZED",401)
-      const body=await request.json().catch(()=>({})); const publishing=await processDueJobs(Math.max(1,Math.min(20,Number(body?.limit||8)))); let automation:unknown=null; try{automation=await processAutomationTick()}catch(error){automation={error:error instanceof Error?error.message:String(error)}}; return socialOk({publishing,automation})
+      const body=await request.json().catch(()=>({})); const publishing=await processDueJobs(Math.max(1,Math.min(20,Number(body?.limit||8)))); let automation:unknown=null; try{automation=await processAutomationTick()}catch(error){automation={error:error instanceof Error?error.message:String(error)}}; let mediaRecovery:unknown=null;try{mediaRecovery=await runMediaRecoveryTick()}catch{mediaRecovery={status:"deferred"}}; return socialOk({publishing,automation,mediaRecovery})
     }
     const auth=await requireActor(); if(!auth.ok) return auth.response
     const access=requireSocialCommandRoutePermission(auth.actor,"POST",key); if(!access.ok) return access.response
@@ -237,7 +238,7 @@ export async function POST(request: Request, context: RouteContext) {
       await auditSocial(auth.actor.id,"media.upload_session","media_asset",asset.id,{filename,mimeType,sizeBytes}); return socialOk({asset,upload})
     }
     if (key === "media/complete") {
-      const assetId=cleanString(body.assetId,120); if(!assetId) throw new Error("assetId required"); const gateway=await fetchGatewayAsset(assetId); const asset=await completeMediaAsset(assetId,gateway); await auditSocial(auth.actor.id,"media.ready","media_asset",assetId,{sizeBytes:asset.size_bytes}); return socialOk(asset)
+      const assetId=cleanString(body.assetId,120); if(!assetId) throw new Error("assetId required"); const db=await socialDb();const {data:row,error}=await db.from("social_command_media_assets").select("*").eq("id",assetId).maybeSingle();if(error||!row)throw new Error("MEDIA_ASSET_NOT_FOUND");const asset=await recoverNativeMediaAsset(row); await auditSocial(auth.actor.id,"media.ready","media_asset",assetId,{sizeBytes:asset.size_bytes}); return socialOk(asset)
     }
     if (key === "campaigns") {const c=await createCampaign(body,auth.actor.id); await auditSocial(auth.actor.id,"campaign.created","campaign",c.id); return socialOk(c,{status:201})}
     if (key === "publications") {const p=await createPublication(body,auth.actor.id); await auditSocial(auth.actor.id,"publication.created","publication",p.id,{format:p.format,channels:p.channels}); return socialOk(p,{status:201})}
@@ -310,3 +311,4 @@ export async function DELETE(request: Request, context: RouteContext) {
   const {segments=[]}=await context.params; const key=pathKey(segments)
   try{const auth=await requireActor();if(!auth.ok)return auth.response;const access=requireSocialCommandRoutePermission(auth.actor,"DELETE",key);if(!access.ok)return access.response;const media=/^media\/([^/]+)$/.exec(key);if(media){const db=await socialDb();const id=media[1];await deleteGatewayAsset(id);await db.from("social_command_media_assets").update({status:"deleted",archived_at:nowIso()}).eq("id",id);await auditSocial(auth.actor.id,"media.deleted","media_asset",id);return socialOk({deleted:true,id})}return socialError("SOCIAL_COMMAND_ROUTE_NOT_FOUND",404,{path:key})}catch(error){return socialError(error,500,{path:key})}
 }
+
